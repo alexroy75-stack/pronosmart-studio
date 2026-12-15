@@ -1,0 +1,993 @@
+import { PRONOSMART_CONFIG } from './config.js';
+
+const DISPOSABLE_DOMAINS = new Set([
+  '10minutemail.com', 'temp-mail.org', 'guerrillamail.com', 'yopmail.com',
+  'mailinator.com', 'trashmail.com', 'tempmail.com', 'dispostable.com',
+  'getnada.com', 'sharklasers.com', 'maildrop.cc', 'throwawaymail.com',
+]);
+
+const BASE_FILTERS = [
+  { key: 'capolista', label: 'Solo Capoliste (1ª)', theme: 't-amber', on: false },
+  { key: 'top4', label: 'Top 4 • Testa-Coda', theme: 't-amber', on: false },
+  { key: 'valuebet', label: 'Solo Value Bet', theme: 't-green', on: false },
+];
+
+const MARKET_FILTERS = [
+  { key: 'dc', label: 'Doppia Chance (1X / X2)', theme: 't-sky', on: true },
+  { key: 'over', label: 'Over (1.5 / 2.5)', theme: 't-sky', on: true },
+  { key: 'mg_casa', label: 'Multigol Casa', theme: 't-amber', on: true },
+  { key: 'mg_trasf', label: 'Multigol Trasferta', theme: 't-coral', on: true },
+  { key: 'combo', label: 'Combo 1X/X2 + MG', theme: 't-violet', on: true },
+  { key: 'corner', label: 'Corner (Squadra / Globali)', theme: 't-teal', on: true },
+];
+
+const THEME_CLASS_MAP = {
+  amber: 't-amber',
+  sky: 't-sky',
+  coral: 't-coral',
+  teal: 't-teal',
+  indigo: 't-indigo',
+  violet: 't-violet',
+  green: 't-green',
+};
+
+const state = {
+  data: null,
+  mode: 'multi',
+  count: 2,
+  variantOffset: 0,
+  lastOddsProduct: 1.85,
+  sessionQuickFilter: 'all',
+  profile: null,
+  deviceHash: null,
+  telegramId: null,
+  plans: [],
+  activeMasa: null,
+  dal: { unit: 10, odd: 2.0, level: 1, profit: 0, logs: [] },
+};
+
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function normalizeEmail(raw) {
+  const clean = String(raw || '').trim().toLowerCase();
+  const parts = clean.split('@');
+  if (parts.length !== 2) return null;
+  let [local, domain] = parts;
+  if (!local || !domain || DISPOSABLE_DOMAINS.has(domain)) return null;
+  local = local.split('+')[0];
+  if (domain === 'gmail.com' || domain === 'googlemail.com') {
+    local = local.replace(/\./g, '');
+    domain = 'gmail.com';
+  }
+  return `${local}@${domain}`;
+}
+
+async function computeDeviceHash() {
+  let token = localStorage.getItem('ps_dev_token');
+  if (!token) {
+    token = `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+    localStorage.setItem('ps_dev_token', token);
+  }
+  const raw = [
+    navigator.userAgent,
+    navigator.language,
+    Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+    `${screen.width}x${screen.height}x${screen.colorDepth}`,
+    navigator.hardwareConcurrency || '',
+    token,
+  ].join('|');
+
+  if (window.crypto?.subtle) {
+    const buf = new TextEncoder().encode(raw);
+    const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(hashBuf))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  return btoa(raw).slice(0, 32);
+}
+
+function hasSupabase() {
+  return Boolean(PRONOSMART_CONFIG.SUPABASE_URL && PRONOSMART_CONFIG.SUPABASE_ANON_KEY);
+}
+
+async function sbFetch(path, options = {}) {
+  const url = `${PRONOSMART_CONFIG.SUPABASE_URL.replace(/\/$/, '')}${path}`;
+  const headers = {
+    apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
+    'Content-Type': 'application/json',
+    ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+    ...(options.headers || {}),
+  };
+  const res = await fetch(url, { ...options, headers });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) throw new Error(data?.message || data?.msg || data?.error_description || 'Errore Supabase');
+  return data;
+}
+
+// ==================== AUTH & TRIAL GUARD ====================
+function initTelegram() {
+  const tg = window.Telegram?.WebApp;
+  if (!tg) return;
+  try {
+    tg.ready();
+    tg.expand();
+    const uid = tg.initDataUnsafe?.user?.id;
+    if (uid) state.telegramId = Number(uid);
+  } catch {
+    // Ignore outside Telegram
+  }
+}
+
+async function loadLocalProfile() {
+  try {
+    if (window.location.hash && window.location.hash.includes('access_token=')) {
+      const params = new URLSearchParams(window.location.hash.slice(1));
+      const accessToken = params.get('access_token');
+      if (accessToken && hasSupabase()) {
+        const user = await sbFetch('/auth/v1/user', { token: accessToken });
+        const rows = await sbFetch(`/rest/v1/pronosmart_profiles?id=eq.${encodeURIComponent(user.id)}&select=*`, {
+          token: accessToken,
+        });
+        const prof = rows?.[0];
+        if (prof) {
+          state.profile = {
+            id: prof.id,
+            firstName: prof.first_name,
+            lastName: prof.last_name,
+            email: prof.email,
+            expiresAt: prof.pass_expires_at || prof.trial_ends_at,
+            accessToken,
+          };
+          localStorage.setItem('ps_profile', JSON.stringify(state.profile));
+        }
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        return;
+      }
+    }
+    const saved = JSON.parse(localStorage.getItem('ps_profile') || 'null');
+    if (saved && saved.expiresAt) state.profile = saved;
+  } catch {
+    state.profile = null;
+  }
+}
+
+function renderAccessStatus() {
+  const pill = document.getElementById('accessPill');
+  const gateBanner = document.getElementById('gateBanner');
+  const mainArea = document.getElementById('mainAppArea');
+  const demoBtn = document.getElementById('demoAccessBtn');
+
+  const isLocalHost = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+  if (!hasSupabase() || isLocalHost) {
+    demoBtn.classList.remove('hidden');
+  }
+
+  const now = Date.now();
+  const active = state.profile && new Date(state.profile.expiresAt).getTime() > now;
+
+  if (active) {
+    const daysLeft = Math.max(1, Math.ceil((new Date(state.profile.expiresAt).getTime() - now) / 86400000));
+    pill.textContent = `${state.profile.firstName} • Pass attivo (${daysLeft}g)`;
+    pill.style.borderColor = 'rgba(74, 222, 128, 0.7)';
+    pill.style.color = '#4ade80';
+    gateBanner.classList.add('hidden');
+    mainArea.classList.remove('hidden');
+  } else if (!hasSupabase() && !state.profile) {
+    // Local preview auto-ready when Supabase isn't wired yet, still showing trial trigger
+    pill.textContent = 'Modalità Anteprima Locale';
+    gateBanner.classList.remove('hidden');
+    mainArea.classList.remove('hidden');
+  } else {
+    pill.textContent = 'Pass non attivo — Prova 14g Gratis';
+    pill.style.borderColor = 'rgba(251, 191, 36, 0.7)';
+    pill.style.color = '#fbbf24';
+    gateBanner.classList.remove('hidden');
+    mainArea.classList.add('hidden');
+  }
+}
+
+async function handleTrialSubmit(e) {
+  e.preventDefault();
+  const fb = document.getElementById('authFeedback');
+  const firstName = document.getElementById('regFirstName').value.trim();
+  const lastName = document.getElementById('regLastName').value.trim();
+  const emailRaw = document.getElementById('regEmail').value.trim();
+  const termsOk = document.getElementById('regGdprTerms').checked;
+  const mktOk = document.getElementById('regGdprMkt').checked;
+
+  if (!termsOk) {
+    fb.textContent = 'Devi accettare Termini e Informativa Privacy (18+).';
+    return;
+  }
+  const normEmail = normalizeEmail(emailRaw);
+  if (!normEmail) {
+    fb.textContent = 'Inserisci una email reale (email temporanee non ammesse).';
+    return;
+  }
+
+  // Local anti-furbetti check even before Supabase
+  const localGuards = JSON.parse(localStorage.getItem('ps_local_guards') || '[]');
+  if (!hasSupabase()) {
+    const exp = new Date(Date.now() + PRONOSMART_CONFIG.TRIAL_DAYS * 86400000).toISOString();
+    state.profile = {
+      firstName,
+      lastName,
+      email: normEmail,
+      gdprMarketing: mktOk,
+      deviceHash: state.deviceHash,
+      telegramId: state.telegramId,
+      expiresAt: exp,
+    };
+    localStorage.setItem('ps_profile', JSON.stringify(state.profile));
+    if (!localGuards.includes(state.deviceHash)) {
+      localGuards.push(state.deviceHash);
+      localStorage.setItem('ps_local_guards', JSON.stringify(localGuards));
+    }
+    fb.style.color = '#4ade80';
+    fb.textContent = 'Pass Prova 14 Giorni attivato in anteprima locale!';
+    setTimeout(() => {
+      document.getElementById('authModal').classList.add('hidden');
+      renderAccessStatus();
+    }, 600);
+    return;
+  }
+
+  try {
+    fb.style.color = '#38bdf8';
+    fb.textContent = 'Verifica anti-duplicazione dispositivo in corso...';
+    const check = await sbFetch('/rest/v1/rpc/check_trial_eligibility', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_normalized_email: normEmail,
+        p_telegram_id: state.telegramId,
+        p_device_hash: state.deviceHash,
+        p_ip_hash: null,
+      }),
+    });
+    if (!check?.allowed) {
+      fb.style.color = '#fb7185';
+      fb.textContent = check?.reason || 'Prova non disponibile per questo dispositivo o account.';
+      return;
+    }
+
+    await sbFetch('/auth/v1/otp', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: emailRaw,
+        email_redirect_to: `${window.location.origin}${window.location.pathname}`,
+        data: {
+          first_name: firstName,
+          last_name: lastName,
+          normalized_email: normEmail,
+          gdpr_marketing_opt_in: mktOk,
+          device_hash: state.deviceHash,
+          telegram_user_id: state.telegramId,
+        },
+      }),
+    });
+    fb.style.color = '#4ade80';
+    fb.textContent = 'Ti abbiamo inviato un link di conferma via email: cliccalo per sbloccare i 14 giorni gratis.';
+  } catch (err) {
+    fb.style.color = '#fb7185';
+    fb.textContent = err.message || 'Errore durante la registrazione.';
+  }
+}
+
+// ==================== CARD & DATA RENDERING ====================
+function matchBelongsToMarket(sessionId, marketKey) {
+  if (marketKey === 'dc') return sessionId === '1x' || sessionId === 'x2' || sessionId === 'top4_testacoda' || sessionId === 'capolista';
+  if (marketKey === 'over') return sessionId === 'over_15' || sessionId === 'over_25';
+  if (marketKey === 'mg_casa') return sessionId.startsWith('mg_casa_');
+  if (marketKey === 'mg_trasf') return sessionId.startsWith('mg_trasf_');
+  if (marketKey === 'combo') return sessionId.startsWith('combo_');
+  if (marketKey === 'corner') return sessionId.startsWith('corner_');
+  return true;
+}
+
+function getThemeForCard(item) {
+  if (item.isValueBet) return 't-green';
+  return THEME_CLASS_MAP[item.sessionTheme] || 't-sky';
+}
+
+function renderCard(item) {
+  const themeCls = getThemeForCard(item);
+  const tagTxt = item.isValueBet ? 'VALUE BET' : (item.tagLabel || 'TOP PICK');
+  const box1Lbl = item.cornerMeta ? item.cornerMeta.teamLabel : (item.goalRoleLabel || 'GOL ATTESI');
+  const box1Val = item.cornerMeta ? `${item.cornerMeta.teamAvg} / match` : (item.goalRoleAvg ?? '-');
+  const box2Lbl = item.cornerMeta ? 'CORNER GLOBALI' : 'TENDENZA U/O';
+  const box2Val = item.cornerMeta ? `${item.cornerMeta.matchAvg} / match` : (item.uoAdvice || '-');
+  const scores = Array.isArray(item.exactScores) ? item.exactScores.slice(0, 3) : [];
+
+  return `
+    <article class="lunar-card interactive ${themeCls} match-card">
+      <div class="card-top">
+        <span class="time-pill">${esc(item.timeHHMM)}</span>
+        <div class="badge-group">
+          ${item.isLeader ? '<span class="tag-pill leader">1ª IN CLASSIFICA</span>' : ''}
+          ${item.isValueBet ? '<span class="tag-pill vb">VALUE BET</span>' : (!item.isLeader ? `<span class="tag-pill">${esc(tagTxt)}</span>` : '')}
+        </div>
+      </div>
+
+      <div>
+        <div class="league-line">${esc(item.country)} • ${esc(item.leagueName)}</div>
+        <div class="teams-title">${esc(item.homeName)} vs ${esc(item.awayName)}</div>
+      </div>
+
+      <div class="pick-pill">${esc(item.predictionText || item.label)}</div>
+
+      <div class="two-boxes">
+        <div class="sub-box">
+          <div class="lbl">${esc(box1Lbl)}</div>
+          <div class="val">${esc(box1Val)}</div>
+        </div>
+        <div class="sub-box">
+          <div class="lbl">${esc(box2Lbl)}</div>
+          <div class="val" style="color:var(--accent);">${esc(box2Val)}</div>
+        </div>
+      </div>
+
+      <div class="mg-row">
+        <span style="color:var(--text-muted); font-weight:700;">MULTIGOL CONSIGLIATO</span>
+        <strong>${esc(item.multigolAdvice || '2-4 / 2-5')}</strong>
+      </div>
+
+      <div>
+        <div class="lbl" style="font-size:10px; font-weight:800; color:var(--text-muted); margin-bottom:5px;">RISULTATI ESATTI PIÙ PROBABILI</div>
+        <div class="exact-grid">
+          ${scores.map((s) => `<div class="exact-pill">${esc(s.score)} <span style="color:var(--accent);">(${esc(s.pct)})</span></div>`).join('')}
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;">
+          <span style="font-weight:700; color:var(--text-muted);">FORZA SEGNALE</span>
+          <strong style="color:var(--accent); font-size:14px;">${esc(item.probPct)}%</strong>
+        </div>
+        <div class="bar45-track"><div class="bar45-fill" style="width:${Number(item.probPct) || 75}%;"></div></div>
+      </div>
+    </article>
+  `;
+}
+
+// ==================== GENERATOR & SUPERCOMBO ====================
+function renderFilterChips() {
+  document.getElementById('baseFilters').innerHTML = BASE_FILTERS.map((f, i) => `
+    <span class="filter-chip ${f.theme} ${f.on ? 'on' : ''}" data-base-idx="${i}">
+      <span>${f.on ? '✓' : '+'}</span> ${esc(f.label)}
+    </span>
+  `).join('');
+
+  document.getElementById('marketFilters').innerHTML = MARKET_FILTERS.map((f, i) => `
+    <span class="filter-chip ${f.theme} ${f.on ? 'on' : ''}" data-mkt-idx="${i}">
+      <span>${f.on ? '✓' : '+'}</span> ${esc(f.label)}
+    </span>
+  `).join('');
+
+  document.querySelectorAll('[data-base-idx]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const idx = Number(el.dataset.baseIdx);
+      BASE_FILTERS[idx].on = !BASE_FILTERS[idx].on;
+      renderFilterChips();
+      runGenerator(false);
+    });
+  });
+
+  document.querySelectorAll('[data-mkt-idx]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const idx = Number(el.dataset.mktIdx);
+      MARKET_FILTERS[idx].on = !MARKET_FILTERS[idx].on;
+      renderFilterChips();
+      runGenerator(false);
+    });
+  });
+}
+
+function areOptionsCompatible(selectedList, candidate) {
+  for (const prev of selectedList) {
+    if (prev.compatGroup === candidate.compatGroup) return false;
+    if (
+      (prev.compatGroup === 'outcome_home' && candidate.compatGroup === 'outcome_away') ||
+      (prev.compatGroup === 'outcome_away' && candidate.compatGroup === 'outcome_home')
+    ) return false;
+
+    const aMax3 = prev.ruleCode.endsWith('_1_3');
+    const bMax3 = candidate.ruleCode.endsWith('_1_3');
+    if ((prev.ruleCode === 'OVER_2.5' && bMax3) || (candidate.ruleCode === 'OVER_2.5' && aMax3)) return false;
+  }
+  return true;
+}
+
+function estimateLegOdd(opt) {
+  if (opt.numericOdd && opt.numericOdd > 1.01) return { odd: opt.numericOdd, estimated: false };
+  // Conservative statistical fallback when bookmaker odd isn't provided by API
+  const est = Math.max(1.18, Math.min(2.10, Number((0.96 / Math.max(0.48, opt.probPct / 100)).toFixed(2))));
+  return { odd: est, estimated: true };
+}
+
+function runGenerator(rotate = false) {
+  state.variantOffset = rotate ? state.variantOffset + 1 : 0;
+  const matches = state.data?.matches || [];
+  const msgEl = document.getElementById('generatorMsg');
+  const grid = document.getElementById('generatedCardsGrid');
+
+  if (!matches.length) {
+    msgEl.textContent = 'Nessuna partita disponibile nel feed attuale.';
+    grid.innerHTML = '';
+    return;
+  }
+
+  const activeBases = BASE_FILTERS.filter((f) => f.on).map((f) => f.key);
+  const activeMarkets = MARKET_FILTERS.filter((f) => f.on).map((f) => f.key);
+
+  const passesBase = (m) => {
+    if (!activeBases.length) return true;
+    return activeBases.some((b) => {
+      if (b === 'capolista') return m.isLeaderMatch;
+      if (b === 'top4') return m.isTop4TestaCoda;
+      if (b === 'valuebet') return m.hasValueBet;
+      return true;
+    });
+  };
+
+  if (state.mode === 'supercombo') {
+    const scCandidates = [];
+    for (const m of matches) {
+      if (!passesBase(m)) continue;
+      let opts = m.options.filter((o) => {
+        if (activeBases.includes('valuebet') && activeBases.length === 1 && !o.isValueBet) return false;
+        if (!activeMarkets.length) return true;
+        return matchBelongsToMarket(o.sessionId, 'dc') && (o.isLeader || o.isTop4TestaCoda)
+          ? true
+          : activeMarkets.some((mk) => matchBelongsToMarket(o.sessionId, mk));
+      });
+      opts.sort((a, b) => (b.probPct + (b.isValueBet ? 4 : 0)) - (a.probPct + (a.isValueBet ? 4 : 0)));
+
+      const comboLegs = [];
+      for (const o of opts) {
+        if (areOptionsCompatible(comboLegs, o)) {
+          comboLegs.push(o);
+          if (comboLegs.length >= 3) break;
+        }
+      }
+      if (comboLegs.length >= 2) {
+        const avgProb = Math.round(comboLegs.reduce((s, x) => s + x.probPct, 0) / comboLegs.length);
+        scCandidates.push({ match: m, legs: comboLegs, avgProb });
+      }
+    }
+
+    scCandidates.sort((a, b) => b.legs.length - a.legs.length || b.avgProb - a.avgProb);
+    if (!scCandidates.length) {
+      msgEl.textContent = 'Nessuna SuperCombo multi-mercato trovata con i filtri correnti: spunta più mercati.';
+      grid.innerHTML = '';
+      return;
+    }
+    const chosen = scCandidates[state.variantOffset % scCandidates.length];
+    let totOdd = 1;
+    let hasEst = false;
+    chosen.legs.forEach((l) => {
+      const e = estimateLegOdd(l);
+      totOdd *= e.odd;
+      if (e.estimated) hasEst = true;
+    });
+    state.lastOddsProduct = Number(totOdd.toFixed(2));
+    document.getElementById('sumEvents').textContent = `1 partita (${chosen.legs.length} mercati)`;
+    document.getElementById('sumOdds').textContent = `${totOdd.toFixed(2)}${hasEst ? ' (stima)' : ''}`;
+    document.getElementById('sumProb').textContent = `${chosen.avgProb}%`;
+    document.getElementById('sumWin').textContent = `${(10 * totOdd).toFixed(2)} €`;
+    msgEl.textContent = `SuperCombo compatibile pronta su ${chosen.match.homeName} vs ${chosen.match.awayName}.`;
+
+    const themeCls = chosen.legs.some((l) => l.isValueBet) ? 't-green' : 't-violet';
+    grid.innerHTML = `
+      <article class="lunar-card interactive ${themeCls} match-card" style="grid-column: 1 / -1;">
+        <div class="card-top">
+          <span class="time-pill">${esc(chosen.match.timeHHMM)}</span>
+          <div class="badge-group">
+            ${chosen.match.isLeaderMatch ? '<span class="tag-pill leader">1ª IN CLASSIFICA</span>' : ''}
+            ${chosen.match.isTop4TestaCoda ? '<span class="tag-pill leader">TOP 4 • TESTA-CODA</span>' : ''}
+            <span class="tag-pill">SUPERCOMBO • STESSA PARTITA</span>
+          </div>
+        </div>
+        <div>
+          <div class="league-line">${esc(chosen.match.country)} • ${esc(chosen.match.leagueName)}</div>
+          <div class="teams-title">${esc(chosen.match.homeName)} vs ${esc(chosen.match.awayName)}</div>
+        </div>
+        <div class="two-boxes" style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));">
+          ${chosen.legs.map((l) => `
+            <div class="sub-box">
+              <div class="lbl">${esc(l.market)} • Forza ${l.probPct}%</div>
+              <div class="val">${esc(l.label)}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="mg-row">
+          <span style="color:var(--text-muted); font-weight:700;">MULTIGOL &amp; TENDENZA</span>
+          <strong>${esc(chosen.match.multigolAdvice)} • ${esc(chosen.match.uoAdvice)}</strong>
+        </div>
+      </article>
+    `;
+    return;
+  }
+
+  // Classic Multipla Mode (2 / 3 / 4 distinct matches)
+  const pool = [];
+  for (const m of matches) {
+    if (!passesBase(m)) continue;
+    for (const o of m.options) {
+      if (activeBases.length === 1 && activeBases[0] === 'valuebet' && !o.isValueBet) continue;
+      const mktOk = !activeMarkets.length || activeMarkets.some((mk) => matchBelongsToMarket(o.sessionId, mk));
+      if (!mktOk) continue;
+      pool.push({
+        fixtureId: m.fixtureId,
+        timeHHMM: m.timeHHMM,
+        country: m.country,
+        leagueName: m.leagueName,
+        homeName: m.homeName,
+        awayName: m.awayName,
+        uoAdvice: m.uoAdvice,
+        multigolAdvice: m.multigolAdvice,
+        exactScores: m.exactScores,
+        goalRoleLabel: o.roleSide === 'away' ? 'GOL TRASF.' : 'GOL CASA',
+        goalRoleAvg: (o.roleSide === 'away' ? m.goalAwayAvg : m.goalHomeAvg).toFixed(2),
+        ...o,
+        predictionText: o.label,
+      });
+    }
+  }
+
+  pool.sort((a, b) => (b.probPct + (b.isValueBet ? 4 : 0) + (b.isLeader ? 2 : 0)) - (a.probPct + (a.isValueBet ? 4 : 0) + (a.isLeader ? 2 : 0)));
+
+  let orderedPool = pool;
+  if (rotate && pool.length > state.count) {
+    const shift = (state.variantOffset * 2) % pool.length;
+    orderedPool = [...pool.slice(shift), ...pool.slice(0, shift)];
+  }
+
+  const chosen = [];
+  const usedFixtures = new Set();
+  for (const p of orderedPool) {
+    if (usedFixtures.has(p.fixtureId)) continue;
+    usedFixtures.add(p.fixtureId);
+    chosen.push(p);
+    if (chosen.length >= state.count) break;
+  }
+
+  if (!chosen.length) {
+    msgEl.textContent = 'Nessuna partita qualificata con questi filtri: prova a spuntare più mercati.';
+    grid.innerHTML = '';
+    return;
+  }
+
+  msgEl.textContent = chosen.length < state.count
+    ? `Trovate ${chosen.length} gare idonee su ${state.count} richieste coi filtri attivi.`
+    : `Multipla da ${chosen.length} partite generata (massimo 1 giocata per gara).`;
+
+  let totOdd = 1;
+  let hasEst = false;
+  chosen.forEach((c) => {
+    const e = estimateLegOdd(c);
+    totOdd *= e.odd;
+    if (e.estimated) hasEst = true;
+  });
+  const avgProb = Math.round(chosen.reduce((s, c) => s + c.probPct, 0) / chosen.length);
+
+  state.lastOddsProduct = Number(totOdd.toFixed(2));
+  document.getElementById('sumEvents').textContent = `${chosen.length} partite`;
+  document.getElementById('sumOdds').textContent = `${totOdd.toFixed(2)}${hasEst ? ' (stima)' : ''}`;
+  document.getElementById('sumProb').textContent = `${avgProb}%`;
+  document.getElementById('sumWin').textContent = `${(10 * totOdd).toFixed(2)} €`;
+  grid.innerHTML = chosen.map(renderCard).join('');
+}
+
+// ==================== MASANIELLO PRO & D'ALEMBERT ====================
+function buildMasaMatrix(n, k, q) {
+  const m = Array.from({ length: n + 1 }, () => Array(k + 1).fill(0));
+  for (let i = 0; i <= n; i++) m[i][0] = 1;
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= Math.min(i, k); j++) {
+      if (i === j) m[i][j] = Math.pow(q, j);
+      else {
+        const w = m[i - 1][j - 1];
+        const l = m[i - 1][j];
+        m[i][j] = (q * w * l) / (w + (q - 1) * l);
+      }
+    }
+  }
+  return m;
+}
+
+function computeMasaStake(bank, remN, remK, q) {
+  if (remK <= 0 || remK > remN) return 0;
+  if (remN === remK) return bank;
+  const mat = buildMasaMatrix(remN, remK, q);
+  const w = mat[remN - 1][remK - 1];
+  const l = mat[remN - 1][remK];
+  return Math.max(0, bank * ((w - l) / (w + (q - 1) * l)));
+}
+
+function updateMasaPreview() {
+  const bank = Math.max(1, Number(document.getElementById('masaBank').value) || 100);
+  const n = Math.max(2, Math.min(25, Math.round(Number(document.getElementById('masaN').value) || 8)));
+  const k = Math.max(1, Math.min(n, Math.round(Number(document.getElementById('masaK').value) || 5)));
+  const q = Math.max(1.05, Number(document.getElementById('masaQ').value) || 1.85);
+  const mult = buildMasaMatrix(n, k, q)[n][k];
+  const finalBank = bank * mult;
+  const yieldPct = (mult - 1) * 100;
+  const firstStake = computeMasaStake(bank, n, k, q);
+
+  document.getElementById('masaTargetFinal').textContent = `${finalBank.toFixed(2)} €`;
+  document.getElementById('masaTargetPct').textContent = `${yieldPct >= 0 ? '+' : ''}${yieldPct.toFixed(1)}%`;
+  document.getElementById('masaPreviewStake').textContent = `${firstStake.toFixed(2)} €`;
+  document.getElementById('masaProspectMsg').textContent =
+    yieldPct > 2
+      ? `Piano sostenibile (${k} vittorie su ${n})`
+      : 'Attenzione: con questi parametri il profitto atteso e negativo o nullo';
+}
+
+function createMasaPlan(save = true) {
+  const name = document.getElementById('masaName').value.trim() || 'Piano Masaniello';
+  const bank = Math.max(1, Number(document.getElementById('masaBank').value) || 100);
+  const n = Math.max(2, Math.min(25, Math.round(Number(document.getElementById('masaN').value) || 8)));
+  const k = Math.max(1, Math.min(n, Math.round(Number(document.getElementById('masaK').value) || 5)));
+  const q = Math.max(1.05, Number(document.getElementById('masaQ').value) || 1.85);
+
+  state.activeMasa = {
+    id: `masa_${Date.now()}`,
+    planType: 'masaniello',
+    name,
+    initialBank: bank,
+    bank,
+    n,
+    k,
+    q,
+    remN: n,
+    remK: k,
+    step: 1,
+    logs: [],
+  };
+  document.getElementById('activeStepOdd').value = q.toFixed(2);
+  renderActiveMasa();
+  if (save) persistPlan(state.activeMasa);
+}
+
+function renderActiveMasa() {
+  const m = state.activeMasa;
+  if (!m) return;
+  const wonCycle = m.remK <= 0;
+  const lostCycle = m.remK > m.remN;
+  const stepOdd = Math.max(1.05, Number(document.getElementById('activeStepOdd').value) || m.q);
+  const stake = wonCycle || lostCycle ? 0 : computeMasaStake(m.bank, m.remN, m.remK, stepOdd);
+
+  document.getElementById('activeMasaTitle').textContent = wonCycle
+    ? `${m.name} — OBIETTIVO CENTRATO`
+    : lostCycle
+    ? `${m.name} — Ciclo terminato`
+    : `${m.name} — Giocata ${m.step} di ${m.n}`;
+  document.getElementById('activeMasaBank').textContent = `${m.bank.toFixed(2)} €`;
+  document.getElementById('activeMasaNeedK').textContent = Math.max(0, m.remK);
+  document.getElementById('activeMasaStake').textContent = `${stake.toFixed(2)} €`;
+  document.getElementById('masaLogPills').innerHTML = m.logs
+    .map((l) => `<span class="log-pill ${l.win ? 'win' : 'loss'}">#${l.step} • ${l.stake}€ @${l.odd} ${l.win ? '✓' : '✕'}</span>`)
+    .join('');
+}
+
+function recordMasaOutcome(win) {
+  const m = state.activeMasa;
+  if (!m || m.remK <= 0 || m.remK > m.remN) return;
+  const stepOdd = Math.max(1.05, Number(document.getElementById('activeStepOdd').value) || m.q);
+  const stake = computeMasaStake(m.bank, m.remN, m.remK, stepOdd);
+  m.bank = win ? m.bank + stake * (stepOdd - 1) : Math.max(0, m.bank - stake);
+  if (win) m.remK -= 1;
+  m.remN -= 1;
+  m.logs.push({ step: m.step, stake: stake.toFixed(2), odd: stepOdd.toFixed(2), win });
+  m.step += 1;
+  renderActiveMasa();
+  persistPlan(m);
+}
+
+function renderDalembert() {
+  state.dal.unit = Math.max(1, Number(document.getElementById('dalUnit').value) || 10);
+  state.dal.odd = Math.max(1.10, Number(document.getElementById('dalOdd').value) || 2.0);
+  const stake = state.dal.level * state.dal.unit;
+  document.getElementById('dalStake').textContent = `${stake.toFixed(2)} €`;
+  const profEl = document.getElementById('dalProfit');
+  profEl.textContent = `${state.dal.profit >= 0 ? '+' : ''}${state.dal.profit.toFixed(2)} €`;
+  profEl.style.color = state.dal.profit >= 0 ? '#4ade80' : '#fb7185';
+  document.getElementById('dalLogPills').innerHTML = state.dal.logs
+    .map((x, i) => `<span class="log-pill ${x.win ? 'win' : 'loss'}">#${i + 1} • ${x.stake}€ @${x.odd} ${x.win ? '✓' : '✕'}</span>`)
+    .join('');
+}
+
+function stepDalembert(win) {
+  renderDalembert();
+  const stake = state.dal.level * state.dal.unit;
+  state.dal.profit += win ? stake * (state.dal.odd - 1) : -stake;
+  state.dal.logs.push({ stake: stake.toFixed(2), odd: state.dal.odd.toFixed(2), win });
+  state.dal.level = win ? Math.max(1, state.dal.level - 1) : state.dal.level + 1;
+  renderDalembert();
+}
+
+function persistPlan(plan) {
+  const idx = state.plans.findIndex((p) => p.id === plan.id);
+  if (idx >= 0) state.plans[idx] = plan;
+  else state.plans.unshift(plan);
+  localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans.slice(0, 20)));
+  renderSavedPlans();
+}
+
+function renderSavedPlans() {
+  const box = document.getElementById('savedPlansGrid');
+  document.getElementById('plansStorageInfo').textContent = hasSupabase()
+    ? 'Sincronizzazione pronta su Supabase'
+    : 'Salvati nella memoria locale (pronti per sync Supabase)';
+
+  if (!state.plans.length) {
+    box.innerHTML = '<div class="subline">Nessun piano salvato: crea il tuo primo Masaniello Pro o D\'Alembert qui sopra.</div>';
+    return;
+  }
+
+  box.innerHTML = state.plans
+    .map((p, i) => `
+      <div class="lunar-card interactive ${p.planType === 'masaniello' ? 't-violet' : 't-teal'} match-card" style="padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <div style="font-weight:800; color:#fff;">${esc(p.name)}</div>
+            <div class="subline">
+              ${p.planType === 'masaniello'
+                ? `Masaniello • Cassa ${Number(p.bank).toFixed(2)}€ • Mancano ${Math.max(0, p.remK)} su ${p.remN}`
+                : `D'Alembert • Livello ${p.level} • Bilancio ${Number(p.profit).toFixed(2)}€`}
+            </div>
+          </div>
+          <button class="glow-btn ${p.planType === 'masaniello' ? 't-violet' : 't-teal'}" data-open-plan="${i}">Apri Piano</button>
+        </div>
+      </div>
+    `)
+    .join('');
+
+  box.querySelectorAll('[data-open-plan]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = state.plans[Number(btn.dataset.openPlan)];
+      if (!p) return;
+      if (p.planType === 'masaniello') {
+        state.activeMasa = p;
+        setMoneyMode('masa');
+        renderActiveMasa();
+      } else {
+        state.dal = { ...p };
+        document.getElementById('dalUnit').value = p.unit;
+        document.getElementById('dalOdd').value = p.odd;
+        setMoneyMode('dal');
+        renderDalembert();
+      }
+    });
+  });
+}
+
+// ==================== SESSIONS & HISTORY ====================
+function renderSessionsTab() {
+  const container = document.getElementById('sessionsContainer');
+  const sessions = state.data?.sessions || [];
+  const f = state.sessionQuickFilter;
+
+  const blocks = sessions
+    .map((s) => {
+      let picks = s.picks || [];
+      if (f === 'capolista') picks = picks.filter((p) => p.isLeader);
+      else if (f === 'top4_testacoda') picks = picks.filter((p) => p.isTop4TestaCoda || s.id === 'top4_testacoda');
+      else if (f === 'valuebet') picks = picks.filter((p) => p.isValueBet);
+      if (!picks.length) return '';
+
+      const themeCls = THEME_CLASS_MAP[s.theme] || 't-sky';
+      return `
+        <div class="session-block ${themeCls}">
+          <div class="session-header">
+            <h3>${esc(s.title)}</h3>
+            <span class="subline">${picks.length} partite</span>
+          </div>
+          <div class="cards-grid-2">
+            ${picks.map(renderCard).join('')}
+          </div>
+        </div>
+      `;
+    })
+    .filter(Boolean);
+
+  container.innerHTML = blocks.length
+    ? blocks.join('')
+    : '<div class="lunar-card t-slate panel subline">Nessuna sessione disponibile per questo filtro nella giornata attuale.</div>';
+}
+
+function renderHistoryAndPassTab() {
+  document.getElementById('passPlansGrid').innerHTML = PRONOSMART_CONFIG.PASS_PLANS.map((pl) => `
+    <div class="lunar-card interactive t-green" style="padding:14px;">
+      <div style="font-size:15px; font-weight:800; color:#4ade80;">${esc(pl.name)}</div>
+      <div style="font-size:22px; font-weight:800; margin:4px 0;">${esc(pl.priceLabel)} <span style="font-size:12px; color:#94a3b8;">(${esc(pl.monthlyEq)})</span></div>
+      <div class="subline">${esc(pl.note)} • Sblocco immediato su tutti i campionati</div>
+    </div>
+  `).join('');
+
+  const days = state.data?.statsHistory?.days || {};
+  const agg = {};
+  for (const dayObj of Object.values(days)) {
+    for (const [sid, sRec] of Object.entries(dayObj.sessions || {})) {
+      if (!agg[sid]) agg[sid] = { name: sRec.name || sid, wins: 0, losses: 0 };
+      agg[sid].wins += Number(sRec.wins || 0);
+      agg[sid].losses += Number(sRec.losses || 0);
+    }
+  }
+  const items = Object.values(agg).filter((a) => a.wins + a.losses > 0);
+  document.getElementById('historyStatsGrid').innerHTML = items.length
+    ? items
+        .map((a) => {
+          const pct = Math.round((a.wins / (a.wins + a.losses)) * 100);
+          return `
+            <div class="lunar-card interactive t-sky" style="padding:14px;">
+              <div style="display:flex; justify-content:space-between; font-weight:800;">
+                <span>${esc(a.name)}</span>
+                <span style="color:#4ade80;">${pct}% (${a.wins}/${a.wins + a.losses})</span>
+              </div>
+              <div class="bar45-track" style="margin-top:8px;"><div class="bar45-fill t-green" style="width:${pct}%;"></div></div>
+            </div>
+          `;
+        })
+        .join('')
+    : '<div class="subline">Lo storico per sessione si popola automaticamente ogni sera alle 23:00 dopo la chiusura delle partite.</div>';
+}
+
+// ==================== NAVIGATION & BOOTSTRAP ====================
+function switchMainTab(tab) {
+  ['generator', 'masaniello', 'sessions', 'history'].forEach((t) => {
+    document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+    document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
+  });
+}
+
+function setMoneyMode(mm) {
+  document.getElementById('masaPanelWrap').classList.toggle('hidden', mm !== 'masa');
+  document.getElementById('dalPanelWrap').classList.toggle('hidden', mm !== 'dal');
+  document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.mm === mm);
+  });
+}
+
+window.__openInfo = () => document.getElementById('infoModal').classList.remove('hidden');
+
+async function bootstrap() {
+  initTelegram();
+  state.deviceHash = await computeDeviceHash();
+  await loadLocalProfile();
+  state.plans = JSON.parse(localStorage.getItem('ps_saved_plans') || '[]');
+  renderAccessStatus();
+
+  // Wire nav tabs
+  document.querySelectorAll('.nav-card').forEach((btn) => {
+    btn.addEventListener('click', () => switchMainTab(btn.dataset.tab));
+  });
+
+  // Mode & count switches
+  document.querySelectorAll('#modeSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.mode = btn.dataset.mode;
+      document.querySelectorAll('#modeSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+      document.getElementById('countSwitch').classList.toggle('hidden', state.mode === 'supercombo');
+      runGenerator(false);
+    });
+  });
+
+  document.querySelectorAll('#countSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.count = Number(btn.dataset.cnt);
+      document.querySelectorAll('#countSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+      runGenerator(false);
+    });
+  });
+
+  document.getElementById('btnGenerate').addEventListener('click', () => runGenerator(false));
+  document.getElementById('btnVariant').addEventListener('click', () => runGenerator(true));
+
+  document.getElementById('btnToMasaniello').addEventListener('click', () => {
+    document.getElementById('masaQ').value = Math.max(1.15, state.lastOddsProduct).toFixed(2);
+    document.getElementById('masaName').value = state.mode === 'supercombo' ? 'SuperCombo PronoSmart' : `Multipla x${state.count}`;
+    switchMainTab('masaniello');
+    setMoneyMode('masa');
+    updateMasaPreview();
+    createMasaPlan(true);
+  });
+
+  document.getElementById('btnToDalembert').addEventListener('click', () => {
+    document.getElementById('dalOdd').value = Math.max(1.15, state.lastOddsProduct).toFixed(2);
+    switchMainTab('masaniello');
+    setMoneyMode('dal');
+    renderDalembert();
+  });
+
+  // Money management wiring
+  document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => setMoneyMode(b.dataset.mm));
+  });
+  ['masaBank', 'masaN', 'masaK', 'masaQ'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', updateMasaPreview);
+  });
+  document.getElementById('activeStepOdd').addEventListener('input', renderActiveMasa);
+  document.getElementById('btnCreateMasa').addEventListener('click', () => createMasaPlan(true));
+  document.getElementById('btnMasaWin').addEventListener('click', () => recordMasaOutcome(true));
+  document.getElementById('btnMasaLoss').addEventListener('click', () => recordMasaOutcome(false));
+
+  ['dalUnit', 'dalOdd'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', renderDalembert);
+  });
+  document.getElementById('btnDalWin').addEventListener('click', () => stepDalembert(true));
+  document.getElementById('btnDalLoss').addEventListener('click', () => stepDalembert(false));
+  document.getElementById('btnDalReset').addEventListener('click', () => {
+    state.dal = { unit: 10, odd: 2.0, level: 1, profit: 0, logs: [] };
+    renderDalembert();
+  });
+  document.getElementById('btnDalSave').addEventListener('click', () => {
+    persistPlan({
+      id: `dal_${Date.now()}`,
+      planType: 'dalembert',
+      name: `D'Alembert @${state.dal.odd.toFixed(2)}`,
+      ...state.dal,
+    });
+  });
+
+  // Session filter tabs
+  document.querySelectorAll('#sessionQuickFilter .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.sessionQuickFilter = b.dataset.sf;
+      document.querySelectorAll('#sessionQuickFilter .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+      renderSessionsTab();
+    });
+  });
+
+  // Modals
+  document.getElementById('openAuthBtn').addEventListener('click', () => document.getElementById('authModal').classList.remove('hidden'));
+  document.getElementById('gateOpenModalBtn').addEventListener('click', () => document.getElementById('authModal').classList.remove('hidden'));
+  document.getElementById('closeAuthBtn').addEventListener('click', () => document.getElementById('authModal').classList.add('hidden'));
+  document.getElementById('openInfoBtn').addEventListener('click', () => document.getElementById('infoModal').classList.remove('hidden'));
+  document.getElementById('closeInfoBtn').addEventListener('click', () => document.getElementById('infoModal').classList.add('hidden'));
+  document.getElementById('trialForm').addEventListener('submit', handleTrialSubmit);
+  document.getElementById('demoAccessBtn').addEventListener('click', () => {
+    state.profile = {
+      firstName: 'Anteprima',
+      lastName: 'Locale',
+      email: 'demo@pronosmart.local',
+      expiresAt: new Date(Date.now() + 14 * 86400000).toISOString(),
+    };
+    localStorage.setItem('ps_profile', JSON.stringify(state.profile));
+    document.getElementById('authModal').classList.add('hidden');
+    renderAccessStatus();
+  });
+
+  // Load latest data JSON
+  try {
+    const res = await fetch(`${PRONOSMART_CONFIG.DATA_URL}?t=${Date.now()}`);
+    if (!res.ok) throw new Error('Feed non ancora generato');
+    state.data = await res.json();
+    const dParts = String(state.data.targetDate || '').split('-');
+    const itDate = dParts.length === 3 ? `${dParts[2]}-${dParts[1]}-${dParts[0]}` : state.data.targetDate;
+    document.getElementById('dataSubtitle').textContent =
+      `Dati del ${itDate} • ${state.data.matches?.length || 0} partite qualificate • Aggiornamento h 23:00`;
+  } catch {
+    document.getElementById('dataSubtitle').textContent = 'Esegui il bot per generare web/data/latest.json';
+    state.data = { sessions: [], matches: [], statsHistory: { days: {} } };
+  }
+
+  renderFilterChips();
+  runGenerator(false);
+  updateMasaPreview();
+  createMasaPlan(false);
+  renderDalembert();
+  renderSavedPlans();
+  renderSessionsTab();
+  renderHistoryAndPassTab();
+}
+
+bootstrap();

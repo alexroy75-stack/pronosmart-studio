@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="app-wrap">
+
+    <!-- HEADER -->
+    <header class="lunar-card t-slate header-bar">
+      <div class="brand">
+        <span class="brand-bar"></span>
+        <div>
+          <h1>PRONOSMART <span>STUDIO</span></h1>
+          <p id="dataSubtitle" class="subline">Caricamento dati statistici del giorno...</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="accessPill" class="status-pill">Verifica accesso...</span>
+        <button id="openAuthBtn" class="glow-btn t-green" style="font-size:12px;">Pass 14 Giorni / Profilo</button>
+        <button id="openInfoBtn" class="glow-btn t-amber" style="font-size:12px;">ⓘ Informazioni</button>
+      </div>
+    </header>
+
+    <!-- NAVIGATION CARDS -->
+    <nav class="nav-grid">
+      <button id="nav-generator" class="lunar-card interactive t-sky nav-card active" data-tab="generator">
+        <div class="kicker">Strumento 1</div>
+        <div class="title">Generatore Multiple</div>
+        <div class="desc">Multipla 2-3-4 &amp; SuperCombo</div>
+      </button>
+
+      <button id="nav-masaniello" class="lunar-card interactive t-violet nav-card" data-tab="masaniello">
+        <div class="kicker">Strumento 2</div>
+        <div class="title">Masaniello Pro &amp; D'Alembert</div>
+        <div class="desc">Gestione cassa salvata per account</div>
+      </button>
+
+      <button id="nav-sessions" class="lunar-card interactive t-amber nav-card" data-tab="sessions">
+        <div class="kicker">Analisi Complete</div>
+        <div class="title">Sessioni &amp; Top 4</div>
+        <div class="desc">Capoliste, Testa-Coda &amp; Mercati</div>
+      </button>
+
+      <button id="nav-history" class="lunar-card interactive t-green nav-card" data-tab="history">
+        <div class="kicker">Trasparenza</div>
+        <div class="title">Storico &amp; Pass PRO</div>
+        <div class="desc">Rese per sessione e Pass scadenza</div>
+      </button>
+    </nav>
+
+    <!-- ACCESS GATE BANNER (locked if user hasn't activated 14-day trial or PRO pass) -->
+    <div id="gateBanner" class="lunar-card t-green panel hidden">
+      <div class="panel-head">
+        <div>
+          <h3>Sblocca la Prova Gratuita di 14 Giorni (senza carta)</h3>
+          <p class="subline">Inserisci Nome, Cognome ed Email per provare Generatore Multiple, SuperCombo, Top 4 Testa-Coda e salvare i tuoi piani Masaniello Pro.</p>
+        </div>
+        <button id="gateOpenModalBtn" class="glow-btn t-green">Attiva 14 Giorni Gratis</button>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main id="mainAppArea" style="display:flex; flex-direction:column; gap:18px;">
+
+      <!-- ==================== TAB 1: GENERATORE MULTIPLE & SUPERCOMBO ==================== -->
+      <section id="tab-generator" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="lunar-card t-sky panel">
+          <div class="panel-head">
+            <div>
+              <h2>Generatore Multiple &amp; SuperCombo</h2>
+              <p class="subline">Scegli se filtrare dalle Capoliste/Top 4 o da tutte le migliori partite, seleziona i mercati e crea la tua giocata.</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <div class="seg-group" id="modeSwitch">
+                <button class="seg-btn active" data-mode="multi">Multipla</button>
+                <button class="seg-btn" data-mode="supercombo">SuperCombo (Stessa Partita)</button>
+              </div>
+              <div class="seg-group" id="countSwitch">
+                <button class="seg-btn active" data-cnt="2">x2</button>
+                <button class="seg-btn" data-cnt="3">x3</button>
+                <button class="seg-btn" data-cnt="4">x4</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-label">1. Base Squadre (facoltativa — se vuota pesca tra tutte le migliori)</div>
+          <div id="baseFilters" class="chips-grid"></div>
+
+          <div class="section-label">2. Bottoni Mercati</div>
+          <div id="marketFilters" class="chips-grid"></div>
+
+          <div class="controls-row">
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button id="btnGenerate" class="glow-btn t-sky">Genera Giocata</button>
+              <button id="btnVariant" class="glow-btn t-violet">Cambia Variante</button>
+            </div>
+            <span id="generatorMsg" class="subline"></span>
+          </div>
+        </div>
+
+        <!-- Summary Bar with direct Masaniello & D'Alembert buttons -->
+        <div class="lunar-card t-amber summary-bar">
+          <div class="summary-metrics">
+            <div>
+              <div class="metric-lbl">Eventi / Gambe</div>
+              <div id="sumEvents" class="metric-val">-</div>
+            </div>
+            <div>
+              <div class="metric-lbl">Quota Stimata</div>
+              <div id="sumOdds" class="metric-val" style="color:#fbbf24;">-</div>
+            </div>
+            <div>
+              <div class="metric-lbl">Forza Media</div>
+              <div id="sumProb" class="metric-val" style="color:#38bdf8;">-</div>
+            </div>
+            <div>
+              <div class="metric-lbl">Simulazione (10 €)</div>
+              <div id="sumWin" class="metric-val" style="color:#4ade80;">-</div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button id="btnToMasaniello" class="glow-btn t-violet">Vai al Masaniello →</button>
+            <button id="btnToDalembert" class="glow-btn t-teal">Vai a D'Alembert →</button>
+          </div>
+        </div>
+
+        <div id="generatedCardsGrid" class="cards-grid-2"></div>
+      </section>
+
+      <!-- ==================== TAB 2: MASANIELLO PRO & D'ALEMBERT ==================== -->
+      <section id="tab-masaniello" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="lunar-card t-violet panel">
+          <div class="panel-head">
+            <div>
+              <h2>Gestione Cassa — Masaniello Pro &amp; D'Alembert</h2>
+              <p class="subline">Calcolo combinatorio reale a ciclo chiuso e progressione lineare. I piani vengono salvati sul tuo profilo.</p>
+            </div>
+            <div class="seg-group" id="moneyModeSwitch">
+              <button class="seg-btn active" data-mm="masa">Masaniello Pro</button>
+              <button class="seg-btn" data-mm="dal">Progressione D'Alembert</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MASANIELLO WORKSPACE -->
+        <div id="masaPanelWrap" style="display:flex; flex-direction:column; gap:16px;">
+          <div class="split-12">
+            <div class="lunar-card t-violet panel">
+              <div class="panel-head" style="padding-bottom:10px;">
+                <h3 style="color:#c084fc;">Pannello di Configurazione Piano</h3>
+                <button class="glow-btn t-amber" onclick="window.__openInfo()" style="padding:5px 10px; font-size:11px;">ⓘ Come funziona</button>
+              </div>
+              <div class="form-grid" style="margin-top:12px;">
+                <div class="field">
+                  <label>Nome del Piano</label>
+                  <input id="masaName" type="text" value="Multiple x2 PronoSmart" />
+                </div>
+                <div class="field">
+                  <label>Cassa Iniziale (€)</label>
+                  <input id="masaBank" type="number" min="10" step="5" value="100" />
+                </div>
+                <div class="field">
+                  <label>Giocate Totali</label>
+                  <input id="masaN" type="number" min="2" max="25" value="8" />
+                </div>
+                <div class="field">
+                  <label>Vittorie Attese</label>
+                  <input id="masaK" type="number" min="1" max="25" value="5" />
+                </div>
+              </div>
+              <div class="controls-row">
+                <div class="field" style="flex:1; min-width:160px;">
+                  <label>Quota Media / Prossimo Step</label>
+                  <input id="masaQ" type="number" min="1.05" step="0.05" value="1.85" />
+                </div>
+                <button id="btnCreateMasa" class="glow-btn t-violet" style="align-self:flex-end;">+ Crea e Salva Piano</button>
+              </div>
+            </div>
+
+            <div class="lunar-card t-sky panel" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+              <div>
+                <div class="section-label" style="margin-top:0;">Prospetto Rendimento</div>
+                <div id="masaProspectMsg" style="font-size:13px; font-weight:700;">Piano sostenibile</div>
+              </div>
+              <div class="two-boxes">
+                <div class="sub-box">
+                  <div class="lbl">Cassa Finale Attesa</div>
+                  <div id="masaTargetFinal" class="val" style="color:#4ade80;">-</div>
+                </div>
+                <div class="sub-box">
+                  <div class="lbl">Resa Netta</div>
+                  <div id="masaTargetPct" class="val" style="color:#38bdf8;">-</div>
+                </div>
+              </div>
+              <div class="sub-box" style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="lbl">Prima Puntata Consigliata</span>
+                <strong id="masaPreviewStake" style="font-size:18px; color:#fbbf24;">-</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Masa Tracker -->
+          <div class="lunar-card t-violet panel" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="panel-head" style="padding-bottom:10px;">
+              <div>
+                <div class="section-label" style="margin:0;">Piano Attivo</div>
+                <h3 id="activeMasaTitle">-</h3>
+              </div>
+              <div style="display:flex; gap:14px; font-size:13px;">
+                <span>Cassa attuale: <strong id="activeMasaBank">-</strong></span>
+                <span>Vittorie mancanti: <strong id="activeMasaNeedK" style="color:#fbbf24;">-</strong></span>
+              </div>
+            </div>
+
+            <div class="controls-row" style="margin-top:0;">
+              <div>
+                <div class="subline">Inserisci quota reale di questa giocata prima di registrare l'esito (supporto quota variabile):</div>
+                <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
+                  <span style="font-size:14px; font-weight:800;">Puntata consigliata: <span id="activeMasaStake" style="color:#fbbf24;">-</span></span>
+                  <input id="activeStepOdd" type="number" step="0.05" min="1.05" value="1.85" style="width:86px; padding:5px 8px; border-radius:8px; background:#070a11; border:1px solid rgba(148,163,184,0.35); color:#38bdf8; font-weight:800;" />
+                </div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <button id="btnMasaWin" class="glow-btn t-green">Vinta ✓</button>
+                <button id="btnMasaLoss" class="glow-btn t-coral">Persa ✕</button>
+              </div>
+            </div>
+
+            <div id="masaLogPills" class="log-pills"></div>
+          </div>
+        </div>
+
+        <!-- D'ALEMBERT WORKSPACE -->
+        <div id="dalPanelWrap" class="hidden lunar-card t-teal panel" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="panel-head">
+            <div>
+              <h3 style="color:#2dd4bf;">Progressione D'Alembert Adattata</h3>
+              <p class="subline">Aggiunge +1 unità se perdi e scala -1 unità se vinci; calcola la vincita attesa in base alla quota reale della multipla.</p>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <div class="field"><label>Unità Base (€)</label><input id="dalUnit" type="number" min="1" value="10" style="width:90px;" /></div>
+              <div class="field"><label>Quota Giocata</label><input id="dalOdd" type="number" min="1.10" step="0.05" value="2.00" style="width:96px;" /></div>
+            </div>
+          </div>
+
+          <div class="two-boxes">
+            <div class="sub-box">
+              <div class="lbl">Prossima Puntata Consigliata</div>
+              <div id="dalStake" class="val" style="color:#2dd4bf;">10.00 €</div>
+            </div>
+            <div class="sub-box">
+              <div class="lbl">Bilancio Netto Sessione</div>
+              <div id="dalProfit" class="val">0.00 €</div>
+            </div>
+          </div>
+
+          <div class="controls-row" style="margin-top:0;">
+            <div id="dalLogPills" class="log-pills"></div>
+            <div style="display:flex; gap:8px;">
+              <button id="btnDalWin" class="glow-btn t-green">Vinta ✓</button>
+              <button id="btnDalLoss" class="glow-btn t-coral">Persa ✕</button>
+              <button id="btnDalSave" class="glow-btn t-teal">Salva Piano</button>
+              <button id="btnDalReset" class="glow-btn t-slate">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SAVED PLANS -->
+        <div class="lunar-card t-slate panel">
+          <div class="panel-head" style="padding-bottom:10px;">
+            <h3>Piani Salvati sul Profilo</h3>
+            <span id="plansStorageInfo" class="subline"></span>
+          </div>
+          <div id="savedPlansGrid" class="cards-grid-2" style="margin-top:12px;"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: TUTTE LE SESSIONI & TOP 4 ==================== -->
+      <section id="tab-sessions" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="lunar-card t-amber panel">
+          <div class="panel-head">
+            <div>
+              <h2>Tutte le Sessioni Analizzate</h2>
+              <p class="subline">Ogni sessione mantiene il proprio colore uniforme (verde acceso riservato alle VALUE BET). Passa sulle card per illuminarle.</p>
+            </div>
+            <div class="seg-group" id="sessionQuickFilter">
+              <button class="seg-btn active" data-sf="all">Tutte</button>
+              <button class="seg-btn" data-sf="capolista">Capoliste</button>
+              <button class="seg-btn" data-sf="top4_testacoda">Top 4 Testa-Coda</button>
+              <button class="seg-btn" data-sf="valuebet">Solo Value Bet</button>
+            </div>
+          </div>
+        </div>
+        <div id="sessionsContainer" style="display:flex; flex-direction:column; gap:18px;"></div>
+      </section>
+
+      <!-- ==================== TAB 4: STORICO & PASS ACCESSO PRO ==================== -->
+      <section id="tab-history" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="lunar-card t-green panel">
+          <div class="panel-head">
+            <div>
+              <h2>Pass Accesso PRO — Zero Rinnovo Automatico</h2>
+              <p class="subline">Nessun abbonamento ricorrente nascosto: dopo i 14 giorni gratis scegli tu se ricaricare l'accesso.</p>
+            </div>
+          </div>
+          <div id="passPlansGrid" class="two-boxes" style="margin-top:14px;"></div>
+        </div>
+
+        <div class="lunar-card t-slate panel">
+          <div class="panel-head">
+            <div>
+              <h3>Storico Rendimento per Sessione</h3>
+              <p class="subline">Percentuale reale di riuscita calcolata ogni sera sui pronostici chiusi.</p>
+            </div>
+          </div>
+          <div id="historyStatsGrid" class="cards-grid-2" style="margin-top:14px;"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL: REGISTRAZIONE PROVA 14 GIORNI + GDPR + ANTI-FURBETTI -->
+  <div id="authModal" class="modal-backdrop hidden">
+    <div class="lunar-card t-green modal-box">
+      <div class="panel-head" style="padding-bottom:10px;">
+        <h3>Attiva Pass Prova 14 Giorni Gratis</h3>
+        <button id="closeAuthBtn" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
+      </div>
+      <form id="trialForm" style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
+        <div class="form-grid">
+          <div class="field">
+            <label>Nome *</label>
+            <input id="regFirstName" type="text" required placeholder="Mario" />
+          </div>
+          <div class="field">
+            <label>Cognome *</label>
+            <input id="regLastName" type="text" required placeholder="Rossi" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Email valida *</label>
+          <input id="regEmail" type="email" required placeholder="nome@esempio.it" />
+        </div>
+
+        <label style="display:flex; align-items:flex-start; gap:8px; font-size:12px; color:#e2e8f0; cursor:pointer;">
+          <input id="regGdprTerms" type="checkbox" required style="margin-top:3px;" />
+          <span>Dichiaro di avere 18+ anni, accetto Termini e Informativa Privacy (inclusa verifica tecnica anonimizzata anti-duplicazione prova del dispositivo/ID Telegram). *</span>
+        </label>
+
+        <label style="display:flex; align-items:flex-start; gap:8px; font-size:12px; color:#cbd5e1; cursor:pointer;">
+          <input id="regGdprMkt" type="checkbox" style="margin-top:3px;" />
+          <span>Acconsento a ricevere aggiornamenti statistici, offerte e comunicazioni PronoSmart via email (facoltativo).</span>
+        </label>
+
+        <div id="authFeedback" style="font-size:12px; color:#fbbf24; min-height:16px;"></div>
+
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
+          <button type="submit" class="glow-btn t-green">Inizia 14 Giorni Gratis</button>
+          <button type="button" id="demoAccessBtn" class="glow-btn t-slate hidden">Anteprima Locale Immediata</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: INFORMAZIONI -->
+  <div id="infoModal" class="modal-backdrop hidden">
+    <div class="lunar-card t-amber modal-box">
+      <div class="panel-head" style="padding-bottom:10px;">
+        <h3>ⓘ Informazioni — Guida PronoSmart Studio</h3>
+        <button id="closeInfoBtn" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px; font-size:13px; color:#e2e8f0;">
+        <div class="sub-box">
+          <strong style="color:#38bdf8;">Generatore Multiple &amp; SuperCombo</strong>
+          <p style="margin:4px 0 0; color:#cbd5e1;">In modalità Multipla scegli 2, 3 o 4 gare diverse. In modalità SuperCombo combini sullo stesso incontro solo mercati compatibili (es. Esito/Testa-Coda + Multigol + Corner).</p>
+        </div>
+        <div class="sub-box">
+          <strong style="color:#c084fc;">Masaniello Pro</strong>
+          <p style="margin:4px 0 0; color:#cbd5e1;">Imposti cassa, giocate totali e vittorie attese: il modello binomiale aggiorna la puntata dopo ogni risultato proteggendo il capitale massimo del ciclo.</p>
+        </div>
+        <div class="sub-box">
+          <strong style="color:#2dd4bf;">Progressione D'Alembert</strong>
+          <p style="margin:4px 0 0; color:#cbd5e1;">Aggiunge 1 unità dopo una giocata persa e scala di 1 unità dopo una giocata vinta, tarando il calcolo sulla quota inserita.</p>
+        </div>
+        <p style="margin:4px 0 0; font-size:11px; color:#fbbf24;">Strumento statistico per utenti maggiorenni (18+). Nessuna garanzia di guadagno; gioca sempre con responsabilità.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
