@@ -266,11 +266,11 @@ async function handleTrialSubmit(e) {
       return;
     }
 
-    await sbFetch('/auth/v1/otp', {
+    const redirectUrl = `${window.location.origin}${window.location.pathname}`;
+    await sbFetch(`/auth/v1/otp?redirect_to=${encodeURIComponent(redirectUrl)}`, {
       method: 'POST',
       body: JSON.stringify({
         email: emailRaw,
-        email_redirect_to: `${window.location.origin}${window.location.pathname}`,
         data: {
           first_name: firstName,
           last_name: lastName,
@@ -974,27 +974,72 @@ async function bootstrap() {
     e.preventDefault();
     const fb = document.getElementById('loginFeedback');
     const emailRaw = document.getElementById('loginEmail').value.trim();
-    if (!emailRaw) return;
+    const password = document.getElementById('loginPassword').value;
+    if (!emailRaw || !password) {
+      fb.style.color = '#fbbf24';
+      fb.textContent = 'Inserisci email e password (oppure usa Invia Link via Email).';
+      return;
+    }
     if (!hasSupabase()) {
       fb.textContent = 'Usa Anteprima Locale quando Supabase non è configurato.';
       return;
     }
     try {
       fb.style.color = '#38bdf8';
-      fb.textContent = 'Invio link di accesso alla tua email...';
-      await sbFetch('/auth/v1/otp', {
+      fb.textContent = 'Accesso in corso...';
+      const authData = await sbFetch('/auth/v1/token?grant_type=password', {
         method: 'POST',
-        body: JSON.stringify({
-          email: emailRaw,
-          create_user: false,
-          email_redirect_to: `${window.location.origin}${window.location.pathname}`,
-        }),
+        body: JSON.stringify({ email: emailRaw, password }),
       });
+      const accessToken = authData?.access_token;
+      const uid = authData?.user?.id;
+      if (!accessToken || !uid) throw new Error('Credenziali non valide');
+      const rows = await sbFetch(`/rest/v1/pronosmart_profiles?id=eq.${encodeURIComponent(uid)}&select=*`, {
+        token: accessToken,
+      });
+      const prof = rows?.[0];
+      state.profile = {
+        id: uid,
+        firstName: prof?.first_name || 'Utente',
+        lastName: prof?.last_name || '',
+        email: prof?.email || emailRaw,
+        role: prof?.role || 'user',
+        expiresAt: prof?.role === 'admin' ? '2099-12-31T23:59:59Z' : (prof?.pass_expires_at || prof?.trial_ends_at),
+        accessToken,
+      };
+      localStorage.setItem('ps_profile', JSON.stringify(state.profile));
       fb.style.color = '#4ade80';
-      fb.textContent = 'Link inviato! Apri la tua email e clicca il link per entrare subito.';
+      fb.textContent = 'Accesso riuscito!';
+      setTimeout(() => {
+        document.getElementById('authModal').classList.add('hidden');
+        renderAccessStatus();
+      }, 300);
     } catch (err) {
       fb.style.color = '#fb7185';
-      fb.textContent = err.message || 'Email non trovata o non ancora registrata.';
+      fb.textContent = err.message || 'Email o password non validi.';
+    }
+  });
+  document.getElementById('btnLoginMagicLink').addEventListener('click', async () => {
+    const fb = document.getElementById('loginFeedback');
+    const emailRaw = document.getElementById('loginEmail').value.trim();
+    if (!emailRaw) {
+      fb.style.color = '#fbbf24';
+      fb.textContent = 'Inserisci prima la tua email.';
+      return;
+    }
+    try {
+      fb.style.color = '#38bdf8';
+      fb.textContent = 'Invio link di accesso alla tua email...';
+      const redirectUrl = `${window.location.origin}${window.location.pathname}`;
+      await sbFetch(`/auth/v1/otp?redirect_to=${encodeURIComponent(redirectUrl)}`, {
+        method: 'POST',
+        body: JSON.stringify({ email: emailRaw, create_user: false }),
+      });
+      fb.style.color = '#4ade80';
+      fb.textContent = 'Link inviato! Apri la tua email e clicca Sign in.';
+    } catch (err) {
+      fb.style.color = '#fb7185';
+      fb.textContent = err.message || 'Email non trovata.';
     }
   });
   document.getElementById('demoAccessBtn').addEventListener('click', () => {
