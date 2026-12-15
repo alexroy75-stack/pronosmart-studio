@@ -168,11 +168,11 @@
                 </div>
                 <div class="field">
                   <label>Giocate Totali</label>
-                  <input id="masaN" type="number" min="2" max="25" value="8" />
+                  <input id="masaN" type="number" min="2" max="100" value="8" />
                 </div>
                 <div class="field">
                   <label>Vittorie Attese</label>
-                  <input id="masaK" type="number" min="1" max="25" value="5" />
+                  <input id="masaK" type="number" min="1" max="100" value="5" />
                 </div>
               </div>
               <div class="controls-row">
@@ -227,13 +227,19 @@
                   <input id="activeStepOdd" type="number" step="0.05" min="1.05" value="1.85" style="width:86px; padding:5px 8px; border-radius:8px; background:#070a11; border:1px solid rgba(148,163,184,0.35); color:#38bdf8; font-weight:800;" />
                 </div>
               </div>
-              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
                 <button id="btnMasaWin" class="glow-btn t-green">Vinta ✓</button>
                 <button id="btnMasaLoss" class="glow-btn t-coral">Persa ✕</button>
+                <div style="display:flex; align-items:center; gap:5px; padding:4px 6px; border-radius:10px; background:rgba(7,10,17,0.85); border:1px solid rgba(251,191,36,0.35);">
+                  <input id="activeCashoutAmt" type="number" step="0.5" min="0" placeholder="€ incassati" style="width:92px; padding:4px 6px; border-radius:7px; background:#0b101b; border:1px solid rgba(148,163,184,0.3); color:#fbbf24; font-weight:800; font-size:12px;" />
+                  <button id="btnMasaCashout" class="glow-btn t-amber" style="padding:5px 10px; font-size:12px;">Cashout</button>
+                </div>
+                <button id="btnMasaUndo" class="glow-btn t-slate" style="padding:7px 10px; font-size:12px;">Annulla</button>
               </div>
             </div>
 
             <div id="masaLogPills" class="log-pills"></div>
+            <div id="masaPlanTable" style="max-height:290px; overflow-y:auto; border-radius:10px; border:1px solid rgba(148,163,184,0.2); background:rgba(7,10,17,0.72);"></div>
           </div>
         </div>
 
