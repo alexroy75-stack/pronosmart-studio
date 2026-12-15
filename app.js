@@ -143,7 +143,8 @@ async function loadLocalProfile() {
             firstName: prof.first_name,
             lastName: prof.last_name,
             email: prof.email,
-            expiresAt: prof.pass_expires_at || prof.trial_ends_at,
+            role: prof.role || 'user',
+            expiresAt: prof.role === 'admin' ? '2099-12-31T23:59:59Z' : (prof.pass_expires_at || prof.trial_ends_at),
             accessToken,
           };
           localStorage.setItem('ps_profile', JSON.stringify(state.profile));
@@ -171,9 +172,16 @@ function renderAccessStatus() {
   }
 
   const now = Date.now();
-  const active = state.profile && new Date(state.profile.expiresAt).getTime() > now;
+  const isAdmin = state.profile?.role === 'admin';
+  const active = isAdmin || (state.profile && new Date(state.profile.expiresAt).getTime() > now);
 
-  if (active) {
+  if (isAdmin) {
+    pill.textContent = `${state.profile.firstName} • ADMIN (Illimitato)`;
+    pill.style.borderColor = 'rgba(74, 222, 128, 0.8)';
+    pill.style.color = '#4ade80';
+    gateBanner.classList.add('hidden');
+    mainArea.classList.remove('hidden');
+  } else if (active) {
     const daysLeft = Math.max(1, Math.ceil((new Date(state.profile.expiresAt).getTime() - now) / 86400000));
     pill.textContent = `${state.profile.firstName} • Pass attivo (${daysLeft}g)`;
     pill.style.borderColor = 'rgba(74, 222, 128, 0.7)';
