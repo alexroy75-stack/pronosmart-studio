@@ -962,6 +962,41 @@ async function bootstrap() {
   document.getElementById('openInfoBtn').addEventListener('click', () => document.getElementById('infoModal').classList.remove('hidden'));
   document.getElementById('closeInfoBtn').addEventListener('click', () => document.getElementById('infoModal').classList.add('hidden'));
   document.getElementById('trialForm').addEventListener('submit', handleTrialSubmit);
+  document.querySelectorAll('#authModeSwitch .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      const mode = b.dataset.am;
+      document.querySelectorAll('#authModeSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+      document.getElementById('trialForm').classList.toggle('hidden', mode !== 'trial');
+      document.getElementById('loginForm').classList.toggle('hidden', mode !== 'login');
+    });
+  });
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fb = document.getElementById('loginFeedback');
+    const emailRaw = document.getElementById('loginEmail').value.trim();
+    if (!emailRaw) return;
+    if (!hasSupabase()) {
+      fb.textContent = 'Usa Anteprima Locale quando Supabase non è configurato.';
+      return;
+    }
+    try {
+      fb.style.color = '#38bdf8';
+      fb.textContent = 'Invio link di accesso alla tua email...';
+      await sbFetch('/auth/v1/otp', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: emailRaw,
+          create_user: false,
+          email_redirect_to: `${window.location.origin}${window.location.pathname}`,
+        }),
+      });
+      fb.style.color = '#4ade80';
+      fb.textContent = 'Link inviato! Apri la tua email e clicca il link per entrare subito.';
+    } catch (err) {
+      fb.style.color = '#fb7185';
+      fb.textContent = err.message || 'Email non trovata o non ancora registrata.';
+    }
+  });
   document.getElementById('demoAccessBtn').addEventListener('click', () => {
     state.profile = {
       firstName: 'Anteprima',

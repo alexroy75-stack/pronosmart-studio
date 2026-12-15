@@ -327,13 +327,19 @@
     </main>
   </div>
 
-  <!-- MODAL: REGISTRAZIONE PROVA 14 GIORNI + GDPR + ANTI-FURBETTI -->
+  <!-- MODAL: REGISTRAZIONE PROVA 14 GIORNI / LOGIN ESISTENTE -->
   <div id="authModal" class="modal-backdrop hidden">
     <div class="lunar-card t-green modal-box">
       <div class="panel-head" style="padding-bottom:10px;">
-        <h3>Attiva Pass Prova 14 Giorni Gratis</h3>
+        <h3 id="authModalTitle">Accesso PronoSmart Studio</h3>
         <button id="closeAuthBtn" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
       </div>
+
+      <div class="seg-group" id="authModeSwitch" style="margin-top:12px;">
+        <button type="button" class="seg-btn active" data-am="trial">Prova 14 Giorni Gratis</button>
+        <button type="button" class="seg-btn" data-am="login">Già iscritto? Accedi</button>
+      </div>
+
       <form id="trialForm" style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
         <div class="form-grid">
           <div class="field">
@@ -366,6 +372,15 @@
           <button type="submit" class="glow-btn t-green">Inizia 14 Giorni Gratis</button>
           <button type="button" id="demoAccessBtn" class="glow-btn t-slate hidden">Anteprima Locale Immediata</button>
         </div>
+      </form>
+
+      <form id="loginForm" class="hidden" style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
+        <div class="field">
+          <label>La tua Email già registrata *</label>
+          <input id="loginEmail" type="email" required placeholder="alexroy75@libero.it" />
+        </div>
+        <div id="loginFeedback" style="font-size:12px; color:#fbbf24; min-height:16px;"></div>
+        <button type="submit" class="glow-btn t-sky">Invia Link di Accesso via Email</button>
       </form>
     </div>
   </div>
