@@ -475,6 +475,11 @@ function runGenerator(rotate = false) {
     if (!scCandidates.length) {
       msgEl.textContent = 'Nessuna SuperCombo multi-mercato trovata con i filtri correnti: spunta più mercati.';
       grid.innerHTML = '';
+      state.lastOddsProduct = 1.85;
+      document.getElementById('sumEvents').textContent = '0 partite';
+      document.getElementById('sumOdds').textContent = '-';
+      document.getElementById('sumProb').textContent = '-';
+      document.getElementById('sumWin').textContent = '-';
       return;
     }
     const chosen = scCandidates[state.variantOffset % scCandidates.length];
@@ -530,7 +535,10 @@ function runGenerator(rotate = false) {
     if (!passesBase(m)) continue;
     for (const o of m.options) {
       if (activeBases.length === 1 && activeBases[0] === 'valuebet' && !o.isValueBet) continue;
-      const mktOk = !activeMarkets.length || activeMarkets.some((mk) => matchBelongsToMarket(o.sessionId, mk));
+      const basePickAllowed =
+        (activeBases.includes('capolista') && o.sessionId === 'capolista') ||
+        (activeBases.includes('top4') && o.sessionId === 'top4_testacoda');
+      const mktOk = basePickAllowed || !activeMarkets.length || activeMarkets.some((mk) => matchBelongsToMarket(o.sessionId, mk));
       if (!mktOk) continue;
       pool.push({
         fixtureId: m.fixtureId,
@@ -570,6 +578,11 @@ function runGenerator(rotate = false) {
   if (!chosen.length) {
     msgEl.textContent = 'Nessuna partita qualificata con questi filtri: prova a spuntare più mercati.';
     grid.innerHTML = '';
+    state.lastOddsProduct = 1.85;
+    document.getElementById('sumEvents').textContent = '0 partite';
+    document.getElementById('sumOdds').textContent = '-';
+    document.getElementById('sumProb').textContent = '-';
+    document.getElementById('sumWin').textContent = '-';
     return;
   }
 

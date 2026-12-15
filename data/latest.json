@@ -1,15 +1,15 @@
 {
-  "targetDate": "2026-12-13",
-  "generatedAt": "2026-12-15T04:25:17.785Z",
-  "isTestSample": true,
+  "targetDate": "2026-12-16",
+  "generatedAt": "2026-12-15T23:16:35.418Z",
+  "isTestSample": false,
   "statsSummary": {
-    "totalRaw": 827,
-    "eligibleEuPro": 4,
+    "totalRaw": 138,
+    "eligibleEuPro": 42,
     "removedDuplicates": 0,
-    "standingsLeagues": 1,
-    "qualifiedMatches": 3,
-    "sessionsCount": 4,
-    "totalSelected": 6
+    "standingsLeagues": 13,
+    "qualifiedMatches": 32,
+    "sessionsCount": 12,
+    "totalSelected": 40
   },
   "sessions": [
     {
@@ -19,32 +19,78 @@
       "theme": "amber",
       "picks": [
         {
-          "fixtureId": 1550232,
-          "homeId": 487,
-          "awayId": 497,
-          "timestamp": 1797161400,
-          "timeHHMM": "12:30",
-          "leagueName": "Serie A",
-          "country": "Italy",
-          "homeName": "Lazio",
-          "awayName": "AS Roma",
+          "fixtureId": 1559212,
+          "homeId": 263,
+          "awayId": 14130,
+          "timestamp": 1797447600,
+          "timeHHMM": "20:00",
+          "leagueName": "Challenger Pro League",
+          "country": "Belgium",
+          "homeName": "Beerschot VA",
+          "awayName": "Club Brugge II",
           "sessionId": "capolista",
           "sessionTitle": "SESSIONE 1 — LE CAPOLISTA DEL GIORNO",
           "sessionName": "LE CAPOLISTA DEL GIORNO",
           "sessionTheme": "amber",
           "market": "Capolista",
-          "ruleCode": "1X",
+          "ruleCode": "1",
           "compatGroup": "outcome_home",
-          "numericOdd": 1.77,
+          "numericOdd": 1.25,
           "isLeader": true,
           "isTop4TestaCoda": false,
           "rankTag": null,
-          "isValueBet": true,
-          "tagLabel": "VALUE BET",
-          "probPct": 72,
+          "isValueBet": false,
+          "tagLabel": "1ª IN CLASSIFICA",
+          "probPct": 74,
           "goalRoleLabel": "GOL CASA (1ª)",
-          "goalRoleAvg": "2.18",
+          "goalRoleAvg": "3.25",
           "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6 / 2-5",
+          "exactScores": [
+            {
+              "score": "2-1",
+              "pct": "9%"
+            },
+            {
+              "score": "3-1",
+              "pct": "8%"
+            },
+            {
+              "score": "2-0",
+              "pct": "8%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "1 FISSO • Quota 1.25",
+          "line": "20:00 | Challenger Pro League - Belgium | Beerschot VA vs Club Brugge II -> 1 FISSO • Quota 1.25"
+        },
+        {
+          "fixtureId": 1604093,
+          "homeId": 2937,
+          "awayId": 26357,
+          "timestamp": 1797434100,
+          "timeHHMM": "16:15",
+          "leagueName": "Division 1",
+          "country": "Saudi-Arabia",
+          "homeName": "Al Wehda Club",
+          "awayName": "Al Ula",
+          "sessionId": "capolista",
+          "sessionTitle": "SESSIONE 1 — LE CAPOLISTA DEL GIORNO",
+          "sessionName": "LE CAPOLISTA DEL GIORNO",
+          "sessionTheme": "amber",
+          "market": "Capolista",
+          "ruleCode": "2",
+          "compatGroup": "outcome_away",
+          "numericOdd": 1.74,
+          "isLeader": true,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "1ª IN CLASSIFICA",
+          "probPct": 51,
+          "goalRoleLabel": "GOL TRASF. (1ª)",
+          "goalRoleAvg": "1.55",
+          "uoAdvice": "Under 3.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
             {
@@ -52,17 +98,17 @@
               "pct": "9%"
             },
             {
-              "score": "1-2",
-              "pct": "8%"
+              "score": "2-1",
+              "pct": "9%"
             },
             {
-              "score": "2-1",
-              "pct": "8%"
+              "score": "1-2",
+              "pct": "7%"
             }
           ],
           "cornerMeta": null,
-          "predictionText": "1X • Quota 1.77",
-          "line": "12:30 | Serie A - Italy | Lazio vs AS Roma -> 1X • Quota 1.77"
+          "predictionText": "2 FISSO • Quota 1.74",
+          "line": "16:15 | Division 1 - Saudi-Arabia | Al Wehda Club vs Al Ula -> 2 FISSO • Quota 1.74"
         }
       ]
     },
@@ -73,33 +119,87 @@
       "theme": "amber",
       "picks": [
         {
-          "fixtureId": 1550230,
-          "homeId": 505,
-          "awayId": 503,
-          "timestamp": 1797170400,
-          "timeHHMM": "15:00",
-          "leagueName": "Serie A",
-          "country": "Italy",
-          "homeName": "Inter",
-          "awayName": "Torino",
+          "fixtureId": 1556158,
+          "homeId": 293,
+          "awayId": 281,
+          "timestamp": 1797415200,
+          "timeHHMM": "11:00",
+          "leagueName": "J1 League",
+          "country": "Japan",
+          "homeName": "Gamba Osaka",
+          "awayName": "Kashiwa Reysol",
           "sessionId": "top4_testacoda",
           "sessionTitle": "SESSIONE 2 — TOP 4 • TESTA-CODA",
           "sessionName": "TOP 4 • TESTA-CODA",
           "sessionTheme": "amber",
           "market": "Top 4 Testa-Coda",
-          "ruleCode": "1",
-          "compatGroup": "outcome_home",
-          "numericOdd": 1.23,
+          "ruleCode": "X2_OVER_1.5",
+          "compatGroup": "outcome_away",
+          "numericOdd": null,
           "isLeader": false,
           "isTop4TestaCoda": true,
-          "rankTag": "2ª vs 13ª (+18 pt)",
+          "rankTag": "2ª vs 16ª (+19 pt)",
           "isValueBet": false,
-          "tagLabel": "TOP 4 • 2ª vs 13ª",
-          "probPct": 72,
-          "goalRoleLabel": "GOL CASA (TOP 4)",
-          "goalRoleAvg": "2.55",
+          "tagLabel": "TOP 4 • 2ª vs 16ª",
+          "probPct": 81,
+          "goalRoleLabel": "GOL TRASF. (TOP 4)",
+          "goalRoleAvg": "1.57",
+          "uoAdvice": "Under 3.5",
+          "multigolAdvice": "1-4 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "13%"
+            },
+            {
+              "score": "0-1",
+              "pct": "10%"
+            },
+            {
+              "score": "1-0",
+              "pct": "10%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "X2 + Over 1.5",
+          "line": "11:00 | J1 League - Japan | Gamba Osaka vs Kashiwa Reysol -> X2 + Over 1.5"
+        }
+      ]
+    },
+    {
+      "id": "1x",
+      "title": "SESSIONE 3 — DOPPIA CHANCE 1X • VALUE BET",
+      "name": "DOPPIA CHANCE 1X • VALUE BET",
+      "theme": "green",
+      "picks": [
+        {
+          "fixtureId": 1651285,
+          "homeId": 4809,
+          "awayId": 245,
+          "timestamp": 1797429600,
+          "timeHHMM": "15:00",
+          "leagueName": "Taça de Portugal",
+          "country": "Portugal",
+          "homeName": "Vianense",
+          "awayName": "Mafra",
+          "sessionId": "1x",
+          "sessionTitle": "SESSIONE 3 — DOPPIA CHANCE 1X • VALUE BET",
+          "sessionName": "DOPPIA CHANCE 1X • VALUE BET",
+          "sessionTheme": "green",
+          "market": "1X",
+          "ruleCode": "1X",
+          "compatGroup": "outcome_home",
+          "numericOdd": 1.42,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": true,
+          "tagLabel": "VALUE BET",
+          "probPct": 96,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "2.10",
           "uoAdvice": "Over 1.5",
-          "multigolAdvice": "1-4 / 2-6",
+          "multigolAdvice": "2-6 / 1-4",
           "exactScores": [
             {
               "score": "1-1",
@@ -115,29 +215,183 @@
             }
           ],
           "cornerMeta": null,
-          "predictionText": "1 FISSO • Quota 1.23",
-          "line": "15:00 | Serie A - Italy | Inter vs Torino -> 1 FISSO • Quota 1.23"
+          "predictionText": "1X • Quota 1.42",
+          "line": "15:00 | Taça de Portugal - Portugal | Vianense vs Mafra -> 1X • Quota 1.42"
+        },
+        {
+          "fixtureId": 1612306,
+          "homeId": 1575,
+          "awayId": 16431,
+          "timestamp": 1797433200,
+          "timeHHMM": "16:00",
+          "leagueName": "Premier League",
+          "country": "Egypt",
+          "homeName": "El Mokawloon",
+          "awayName": "Future FC",
+          "sessionId": "1x",
+          "sessionTitle": "SESSIONE 3 — DOPPIA CHANCE 1X • VALUE BET",
+          "sessionName": "DOPPIA CHANCE 1X • VALUE BET",
+          "sessionTheme": "green",
+          "market": "1X",
+          "ruleCode": "1X",
+          "compatGroup": "outcome_home",
+          "numericOdd": 1.3,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": true,
+          "tagLabel": "VALUE BET",
+          "probPct": 89,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "1.50",
+          "uoAdvice": "Under 3.5",
+          "multigolAdvice": "1-4 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-0",
+              "pct": "12%"
+            },
+            {
+              "score": "1-1",
+              "pct": "12%"
+            },
+            {
+              "score": "2-0",
+              "pct": "9%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "1X • Quota 1.30",
+          "line": "16:00 | Premier League - Egypt | El Mokawloon vs Future FC -> 1X • Quota 1.30"
+        }
+      ]
+    },
+    {
+      "id": "x2",
+      "title": "SESSIONE 4 — DOPPIA CHANCE X2 • VALUE BET",
+      "name": "DOPPIA CHANCE X2 • VALUE BET",
+      "theme": "green",
+      "picks": [
+        {
+          "fixtureId": 1604091,
+          "homeId": 10507,
+          "awayId": 2961,
+          "timestamp": 1797423900,
+          "timeHHMM": "13:25",
+          "leagueName": "Division 1",
+          "country": "Saudi-Arabia",
+          "homeName": "Al Jandal",
+          "awayName": "Al Orubah",
+          "sessionId": "x2",
+          "sessionTitle": "SESSIONE 4 — DOPPIA CHANCE X2 • VALUE BET",
+          "sessionName": "DOPPIA CHANCE X2 • VALUE BET",
+          "sessionTheme": "green",
+          "market": "X2",
+          "ruleCode": "X2",
+          "compatGroup": "outcome_away",
+          "numericOdd": 1.38,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": true,
+          "tagLabel": "VALUE BET",
+          "probPct": 92,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "1.14",
+          "uoAdvice": "Under 3.5",
+          "multigolAdvice": "1-4 / 1-3",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "13%"
+            },
+            {
+              "score": "1-0",
+              "pct": "12%"
+            },
+            {
+              "score": "0-1",
+              "pct": "12%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "X2 • Quota 1.38",
+          "line": "13:25 | Division 1 - Saudi-Arabia | Al Jandal vs Al Orubah -> X2 • Quota 1.38"
+        }
+      ]
+    },
+    {
+      "id": "over_25",
+      "title": "SESSIONE 5 — OVER 2.5",
+      "name": "OVER 2.5",
+      "theme": "sky",
+      "picks": [
+        {
+          "fixtureId": 1603109,
+          "homeId": 2944,
+          "awayId": 2939,
+          "timestamp": 1797436800,
+          "timeHHMM": "17:00",
+          "leagueName": "Pro League",
+          "country": "Saudi-Arabia",
+          "homeName": "Al-Fayha",
+          "awayName": "Al-Nassr",
+          "sessionId": "over_25",
+          "sessionTitle": "SESSIONE 5 — OVER 2.5",
+          "sessionName": "OVER 2.5",
+          "sessionTheme": "sky",
+          "market": "Over 2.5",
+          "ruleCode": "OVER_2.5",
+          "compatGroup": "goals_total",
+          "numericOdd": 1.4,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": true,
+          "tagLabel": "VALUE BET",
+          "probPct": 84,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "2.45",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-2",
+              "pct": "8%"
+            },
+            {
+              "score": "2-2",
+              "pct": "7%"
+            },
+            {
+              "score": "1-1",
+              "pct": "7%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Over 2.5 • Quota 1.40",
+          "line": "17:00 | Pro League - Saudi-Arabia | Al-Fayha vs Al-Nassr -> Over 2.5 • Quota 1.40"
         }
       ]
     },
     {
       "id": "mg_casa_13",
-      "title": "SESSIONE 3 — MULTIGOL CASA 1-3",
+      "title": "SESSIONE 6 — MULTIGOL CASA 1-3",
       "name": "MULTIGOL CASA 1-3",
       "theme": "amber",
       "picks": [
         {
-          "fixtureId": 1550230,
-          "homeId": 505,
-          "awayId": 503,
-          "timestamp": 1797170400,
-          "timeHHMM": "15:00",
-          "leagueName": "Serie A",
-          "country": "Italy",
-          "homeName": "Inter",
-          "awayName": "Torino",
+          "fixtureId": 1612306,
+          "homeId": 1575,
+          "awayId": 16431,
+          "timestamp": 1797433200,
+          "timeHHMM": "16:00",
+          "leagueName": "Premier League",
+          "country": "Egypt",
+          "homeName": "El Mokawloon",
+          "awayName": "Future FC",
           "sessionId": "mg_casa_13",
-          "sessionTitle": "SESSIONE 3 — MULTIGOL CASA 1-3",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
           "sessionName": "MULTIGOL CASA 1-3",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -149,41 +403,41 @@
           "rankTag": null,
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
-          "probPct": 80,
+          "probPct": 83,
           "goalRoleLabel": "GOL CASA",
-          "goalRoleAvg": "2.55",
-          "uoAdvice": "Over 1.5",
-          "multigolAdvice": "1-4 / 2-6",
+          "goalRoleAvg": "1.50",
+          "uoAdvice": "Under 3.5",
+          "multigolAdvice": "1-4 / 2-5",
           "exactScores": [
             {
-              "score": "1-1",
-              "pct": "10%"
-            },
-            {
-              "score": "2-1",
-              "pct": "10%"
-            },
-            {
               "score": "1-0",
+              "pct": "12%"
+            },
+            {
+              "score": "1-1",
+              "pct": "12%"
+            },
+            {
+              "score": "2-0",
               "pct": "9%"
             }
           ],
           "cornerMeta": null,
           "predictionText": "Multigol Casa 1-3",
-          "line": "15:00 | Serie A - Italy | Inter vs Torino -> Multigol Casa 1-3"
+          "line": "16:00 | Premier League - Egypt | El Mokawloon vs Future FC -> Multigol Casa 1-3"
         },
         {
-          "fixtureId": 1550232,
-          "homeId": 487,
-          "awayId": 497,
-          "timestamp": 1797161400,
-          "timeHHMM": "12:30",
-          "leagueName": "Serie A",
-          "country": "Italy",
-          "homeName": "Lazio",
-          "awayName": "AS Roma",
+          "fixtureId": 1654368,
+          "homeId": 22136,
+          "awayId": 548,
+          "timestamp": 1797444000,
+          "timeHHMM": "19:00",
+          "leagueName": "Copa del Rey",
+          "country": "Spain",
+          "homeName": "Reddis",
+          "awayName": "Real Sociedad",
           "sessionId": "mg_casa_13",
-          "sessionTitle": "SESSIONE 3 — MULTIGOL CASA 1-3",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
           "sessionName": "MULTIGOL CASA 1-3",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -195,9 +449,9 @@
           "rankTag": null,
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
-          "probPct": 79,
+          "probPct": 83,
           "goalRoleLabel": "GOL CASA",
-          "goalRoleAvg": "2.18",
+          "goalRoleAvg": "1.20",
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -207,29 +461,29 @@
             },
             {
               "score": "1-2",
-              "pct": "8%"
+              "pct": "9%"
             },
             {
               "score": "2-1",
-              "pct": "8%"
+              "pct": "7%"
             }
           ],
           "cornerMeta": null,
           "predictionText": "Multigol Casa 1-3",
-          "line": "12:30 | Serie A - Italy | Lazio vs AS Roma -> Multigol Casa 1-3"
+          "line": "19:00 | Copa del Rey - Spain | Reddis vs Real Sociedad -> Multigol Casa 1-3"
         },
         {
-          "fixtureId": 1550234,
-          "homeId": 492,
-          "awayId": 489,
-          "timestamp": 1797191100,
-          "timeHHMM": "20:45",
-          "leagueName": "Serie A",
-          "country": "Italy",
-          "homeName": "Napoli",
-          "awayName": "AC Milan",
+          "fixtureId": 1651285,
+          "homeId": 4809,
+          "awayId": 245,
+          "timestamp": 1797429600,
+          "timeHHMM": "15:00",
+          "leagueName": "Taça de Portugal",
+          "country": "Portugal",
+          "homeName": "Vianense",
+          "awayName": "Mafra",
           "sessionId": "mg_casa_13",
-          "sessionTitle": "SESSIONE 3 — MULTIGOL CASA 1-3",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
           "sessionName": "MULTIGOL CASA 1-3",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -241,9 +495,147 @@
           "rankTag": null,
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
-          "probPct": 73,
+          "probPct": 82,
           "goalRoleLabel": "GOL CASA",
-          "goalRoleAvg": "1.60",
+          "goalRoleAvg": "2.10",
+          "uoAdvice": "Over 1.5",
+          "multigolAdvice": "2-6 / 1-4",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "10%"
+            },
+            {
+              "score": "2-1",
+              "pct": "10%"
+            },
+            {
+              "score": "1-0",
+              "pct": "9%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Casa 1-3",
+          "line": "15:00 | Taça de Portugal - Portugal | Vianense vs Mafra -> Multigol Casa 1-3"
+        },
+        {
+          "fixtureId": 1627806,
+          "homeId": 10561,
+          "awayId": 25526,
+          "timestamp": 1797427800,
+          "timeHHMM": "14:30",
+          "leagueName": "1st Division",
+          "country": "South-Africa",
+          "homeName": "Hungry Lions",
+          "awayName": "Lerumo Lions",
+          "sessionId": "mg_casa_13",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
+          "sessionName": "MULTIGOL CASA 1-3",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 81,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "1.43",
+          "uoAdvice": "Under 3.5",
+          "multigolAdvice": "1-4 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "13%"
+            },
+            {
+              "score": "0-1",
+              "pct": "10%"
+            },
+            {
+              "score": "1-0",
+              "pct": "9%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Casa 1-3",
+          "line": "14:30 | 1st Division - South-Africa | Hungry Lions vs Lerumo Lions -> Multigol Casa 1-3"
+        },
+        {
+          "fixtureId": 1651286,
+          "homeId": 228,
+          "awayId": 4872,
+          "timestamp": 1797453900,
+          "timeHHMM": "21:45",
+          "leagueName": "Taça de Portugal",
+          "country": "Portugal",
+          "homeName": "Sporting CP",
+          "awayName": "Atlético CP",
+          "sessionId": "mg_casa_13",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
+          "sessionName": "MULTIGOL CASA 1-3",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 78,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "2.27",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "1-4 / 2-6",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "11%"
+            },
+            {
+              "score": "2-1",
+              "pct": "9%"
+            },
+            {
+              "score": "1-0",
+              "pct": "8%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Casa 1-3",
+          "line": "21:45 | Taça de Portugal - Portugal | Sporting CP vs Atlético CP -> Multigol Casa 1-3"
+        },
+        {
+          "fixtureId": 1639883,
+          "homeId": 492,
+          "awayId": 502,
+          "timestamp": 1797451200,
+          "timeHHMM": "21:00",
+          "leagueName": "Coppa Italia",
+          "country": "Italy",
+          "homeName": "Napoli",
+          "awayName": "Fiorentina",
+          "sessionId": "mg_casa_13",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
+          "sessionName": "MULTIGOL CASA 1-3",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 78,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "1.55",
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 2-6",
           "exactScores": [
@@ -252,38 +644,368 @@
               "pct": "11%"
             },
             {
-              "score": "1-2",
+              "score": "2-1",
               "pct": "9%"
             },
             {
-              "score": "0-1",
-              "pct": "8%"
+              "score": "1-0",
+              "pct": "9%"
             }
           ],
           "cornerMeta": null,
           "predictionText": "Multigol Casa 1-3",
-          "line": "20:45 | Serie A - Italy | Napoli vs AC Milan -> Multigol Casa 1-3"
+          "line": "21:00 | Coppa Italia - Italy | Napoli vs Fiorentina -> Multigol Casa 1-3"
+        },
+        {
+          "fixtureId": 1627807,
+          "homeId": 26397,
+          "awayId": 24758,
+          "timestamp": 1797427800,
+          "timeHHMM": "14:30",
+          "leagueName": "1st Division",
+          "country": "South-Africa",
+          "homeName": "Midlands Wanderers",
+          "awayName": "Highbury",
+          "sessionId": "mg_casa_13",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
+          "sessionName": "MULTIGOL CASA 1-3",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 78,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "1.00",
+          "uoAdvice": "Under 3.5",
+          "multigolAdvice": "1-4 / 1-3",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "13%"
+            },
+            {
+              "score": "0-1",
+              "pct": "12%"
+            },
+            {
+              "score": "1-0",
+              "pct": "12%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Casa 1-3",
+          "line": "14:30 | 1st Division - South-Africa | Midlands Wanderers vs Highbury -> Multigol Casa 1-3"
+        },
+        {
+          "fixtureId": 1627808,
+          "homeId": 25529,
+          "awayId": 10582,
+          "timestamp": 1797427800,
+          "timeHHMM": "14:30",
+          "leagueName": "1st Division",
+          "country": "South-Africa",
+          "homeName": "The Bees",
+          "awayName": "Orbit College",
+          "sessionId": "mg_casa_13",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
+          "sessionName": "MULTIGOL CASA 1-3",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 77,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "1.13",
+          "uoAdvice": "Under 2.5",
+          "multigolAdvice": "1-4 / 1-3",
+          "exactScores": [
+            {
+              "score": "1-0",
+              "pct": "24%"
+            },
+            {
+              "score": "0-0",
+              "pct": "20%"
+            },
+            {
+              "score": "2-0",
+              "pct": "15%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Casa 1-3",
+          "line": "14:30 | 1st Division - South-Africa | The Bees vs Orbit College -> Multigol Casa 1-3"
+        },
+        {
+          "fixtureId": 1654350,
+          "homeId": 16516,
+          "awayId": 3505,
+          "timestamp": 1797429600,
+          "timeHHMM": "15:00",
+          "leagueName": "Erovnuli Liga",
+          "country": "Georgia",
+          "homeName": "Shturmi",
+          "awayName": "Gagra",
+          "sessionId": "mg_casa_13",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
+          "sessionName": "MULTIGOL CASA 1-3",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 76,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "1.78",
+          "uoAdvice": "Under 3.5",
+          "multigolAdvice": "1-4 / 1-3",
+          "exactScores": [
+            {
+              "score": "1-0",
+              "pct": "14%"
+            },
+            {
+              "score": "2-0",
+              "pct": "14%"
+            },
+            {
+              "score": "1-1",
+              "pct": "9%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Casa 1-3",
+          "line": "15:00 | Erovnuli Liga - Georgia | Shturmi vs Gagra -> Multigol Casa 1-3"
+        },
+        {
+          "fixtureId": 1554241,
+          "homeId": 12323,
+          "awayId": 2647,
+          "timestamp": 1797436800,
+          "timeHHMM": "17:00",
+          "leagueName": "Prva Liga",
+          "country": "Serbia",
+          "homeName": "Loznica",
+          "awayName": "Metalac GM",
+          "sessionId": "mg_casa_13",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
+          "sessionName": "MULTIGOL CASA 1-3",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 76,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "1.20",
+          "uoAdvice": "Under 3.5",
+          "multigolAdvice": "1-4 / 1-3",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "13%"
+            },
+            {
+              "score": "1-0",
+              "pct": "12%"
+            },
+            {
+              "score": "0-1",
+              "pct": "11%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Casa 1-3",
+          "line": "17:00 | Prva Liga - Serbia | Loznica vs Metalac GM -> Multigol Casa 1-3"
+        }
+      ]
+    },
+    {
+      "id": "mg_casa_25",
+      "title": "SESSIONE 7 — MULTIGOL CASA 2-5",
+      "name": "MULTIGOL CASA 2-5",
+      "theme": "amber",
+      "picks": [
+        {
+          "fixtureId": 1648194,
+          "homeId": 1261,
+          "awayId": 209,
+          "timestamp": 1797443100,
+          "timeHHMM": "18:45",
+          "leagueName": "KNVB Beker",
+          "country": "Netherlands",
+          "homeName": "GVVV Veenendaal",
+          "awayName": "Feyenoord",
+          "sessionId": "mg_casa_25",
+          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 2-5",
+          "sessionName": "MULTIGOL CASA 2-5",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_2_5",
+          "compatGroup": "goals_home",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 77,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "2.58",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6",
+          "exactScores": [
+            {
+              "score": "2-2",
+              "pct": "7%"
+            },
+            {
+              "score": "2-1",
+              "pct": "6%"
+            },
+            {
+              "score": "3-2",
+              "pct": "6%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Casa 2-5 ⚠️ Rischio Over 5.5",
+          "line": "18:45 | KNVB Beker - Netherlands | GVVV Veenendaal vs Feyenoord -> Multigol Casa 2-5 ⚠️ Rischio Over 5.5"
+        },
+        {
+          "fixtureId": 1559212,
+          "homeId": 263,
+          "awayId": 14130,
+          "timestamp": 1797447600,
+          "timeHHMM": "20:00",
+          "leagueName": "Challenger Pro League",
+          "country": "Belgium",
+          "homeName": "Beerschot VA",
+          "awayName": "Club Brugge II",
+          "sessionId": "mg_casa_25",
+          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 2-5",
+          "sessionName": "MULTIGOL CASA 2-5",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_2_5",
+          "compatGroup": "goals_home",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 75,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "3.25",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6 / 2-5",
+          "exactScores": [
+            {
+              "score": "2-1",
+              "pct": "9%"
+            },
+            {
+              "score": "3-1",
+              "pct": "8%"
+            },
+            {
+              "score": "2-0",
+              "pct": "8%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Casa 2-5",
+          "line": "20:00 | Challenger Pro League - Belgium | Beerschot VA vs Club Brugge II -> Multigol Casa 2-5"
         }
       ]
     },
     {
       "id": "mg_trasf_13",
-      "title": "SESSIONE 4 — MULTIGOL TRASFERTA 1-3",
+      "title": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
       "name": "MULTIGOL TRASFERTA 1-3",
       "theme": "coral",
       "picks": [
         {
-          "fixtureId": 1550234,
-          "homeId": 492,
-          "awayId": 489,
-          "timestamp": 1797191100,
-          "timeHHMM": "20:45",
-          "leagueName": "Serie A",
-          "country": "Italy",
-          "homeName": "Napoli",
-          "awayName": "AC Milan",
+          "fixtureId": 1604090,
+          "homeId": 10503,
+          "awayId": 2958,
+          "timestamp": 1797423000,
+          "timeHHMM": "13:10",
+          "leagueName": "Division 1",
+          "country": "Saudi-Arabia",
+          "homeName": "Al Anwar",
+          "awayName": "Al Jabalain",
           "sessionId": "mg_trasf_13",
-          "sessionTitle": "SESSIONE 4 — MULTIGOL TRASFERTA 1-3",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
+          "sessionName": "MULTIGOL TRASFERTA 1-3",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "probPct": 89,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "1.43",
+          "uoAdvice": "Under 3.5",
+          "multigolAdvice": "1-4 / 1-3",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "13%"
+            },
+            {
+              "score": "0-1",
+              "pct": "13%"
+            },
+            {
+              "score": "1-0",
+              "pct": "11%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Trasferta 1-3",
+          "line": "13:10 | Division 1 - Saudi-Arabia | Al Anwar vs Al Jabalain -> Multigol Trasferta 1-3"
+        },
+        {
+          "fixtureId": 1647902,
+          "homeId": 40,
+          "awayId": 35,
+          "timestamp": 1797451200,
+          "timeHHMM": "21:00",
+          "leagueName": "League Cup",
+          "country": "England",
+          "homeName": "Liverpool",
+          "awayName": "Bournemouth",
+          "sessionId": "mg_trasf_13",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
           "sessionName": "MULTIGOL TRASFERTA 1-3",
           "sessionTheme": "coral",
           "market": "Multigol Trasferta",
@@ -295,10 +1017,102 @@
           "rankTag": null,
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
-          "probPct": 74,
+          "probPct": 85,
           "goalRoleLabel": "GOL TRASF.",
-          "goalRoleAvg": "1.90",
+          "goalRoleAvg": "2.00",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "10%"
+            },
+            {
+              "score": "2-1",
+              "pct": "9%"
+            },
+            {
+              "score": "1-2",
+              "pct": "8%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Trasferta 1-3",
+          "line": "21:00 | League Cup - England | Liverpool vs Bournemouth -> Multigol Trasferta 1-3"
+        },
+        {
+          "fixtureId": 1604093,
+          "homeId": 2937,
+          "awayId": 26357,
+          "timestamp": 1797434100,
+          "timeHHMM": "16:15",
+          "leagueName": "Division 1",
+          "country": "Saudi-Arabia",
+          "homeName": "Al Wehda Club",
+          "awayName": "Al Ula",
+          "sessionId": "mg_trasf_13",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
+          "sessionName": "MULTIGOL TRASFERTA 1-3",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 81,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "1.55",
           "uoAdvice": "Under 3.5",
+          "multigolAdvice": "2-6 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "9%"
+            },
+            {
+              "score": "2-1",
+              "pct": "9%"
+            },
+            {
+              "score": "1-2",
+              "pct": "7%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Trasferta 1-3",
+          "line": "16:15 | Division 1 - Saudi-Arabia | Al Wehda Club vs Al Ula -> Multigol Trasferta 1-3"
+        },
+        {
+          "fixtureId": 1654370,
+          "homeId": 9605,
+          "awayId": 530,
+          "timestamp": 1797451200,
+          "timeHHMM": "21:00",
+          "leagueName": "Copa del Rey",
+          "country": "Spain",
+          "homeName": "Arosa",
+          "awayName": "Atletico Madrid",
+          "sessionId": "mg_trasf_13",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
+          "sessionName": "MULTIGOL TRASFERTA 1-3",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 80,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "1.64",
+          "uoAdvice": "Over 2.5",
           "multigolAdvice": "1-4 / 2-6",
           "exactScores": [
             {
@@ -316,61 +1130,937 @@
           ],
           "cornerMeta": null,
           "predictionText": "Multigol Trasferta 1-3",
-          "line": "20:45 | Serie A - Italy | Napoli vs AC Milan -> Multigol Trasferta 1-3"
+          "line": "21:00 | Copa del Rey - Spain | Arosa vs Atletico Madrid -> Multigol Trasferta 1-3"
+        },
+        {
+          "fixtureId": 1654368,
+          "homeId": 22136,
+          "awayId": 548,
+          "timestamp": 1797444000,
+          "timeHHMM": "19:00",
+          "leagueName": "Copa del Rey",
+          "country": "Spain",
+          "homeName": "Reddis",
+          "awayName": "Real Sociedad",
+          "sessionId": "mg_trasf_13",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
+          "sessionName": "MULTIGOL TRASFERTA 1-3",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 77,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "2.56",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "9%"
+            },
+            {
+              "score": "1-2",
+              "pct": "9%"
+            },
+            {
+              "score": "2-1",
+              "pct": "7%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Trasferta 1-3",
+          "line": "19:00 | Copa del Rey - Spain | Reddis vs Real Sociedad -> Multigol Trasferta 1-3"
+        },
+        {
+          "fixtureId": 1651283,
+          "homeId": 214,
+          "awayId": 6358,
+          "timestamp": 1797444000,
+          "timeHHMM": "19:00",
+          "leagueName": "Taça de Portugal",
+          "country": "Portugal",
+          "homeName": "Maritimo",
+          "awayName": "Lusitânia Lourosa",
+          "sessionId": "mg_trasf_13",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
+          "sessionName": "MULTIGOL TRASFERTA 1-3",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 77,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "1.55",
+          "uoAdvice": "Under 3.5",
+          "multigolAdvice": "1-4 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "12%"
+            },
+            {
+              "score": "0-1",
+              "pct": "12%"
+            },
+            {
+              "score": "1-2",
+              "pct": "9%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Trasferta 1-3",
+          "line": "19:00 | Taça de Portugal - Portugal | Maritimo vs Lusitânia Lourosa -> Multigol Trasferta 1-3"
+        },
+        {
+          "fixtureId": 1553130,
+          "homeId": 336,
+          "awayId": 348,
+          "timestamp": 1797447600,
+          "timeHHMM": "20:00",
+          "leagueName": "Ekstraklasa",
+          "country": "Poland",
+          "homeName": "Jagiellonia",
+          "awayName": "Pogon Szczecin",
+          "sessionId": "mg_trasf_13",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
+          "sessionName": "MULTIGOL TRASFERTA 1-3",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 76,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "1.22",
+          "uoAdvice": "Over 1.5",
+          "multigolAdvice": "1-4 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "12%"
+            },
+            {
+              "score": "1-0",
+              "pct": "9%"
+            },
+            {
+              "score": "2-1",
+              "pct": "9%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Trasferta 1-3",
+          "line": "20:00 | Ekstraklasa - Poland | Jagiellonia vs Pogon Szczecin -> Multigol Trasferta 1-3"
+        },
+        {
+          "fixtureId": 1647901,
+          "homeId": 52,
+          "awayId": 746,
+          "timestamp": 1797449400,
+          "timeHHMM": "20:30",
+          "leagueName": "League Cup",
+          "country": "England",
+          "homeName": "Crystal Palace",
+          "awayName": "Sunderland",
+          "sessionId": "mg_trasf_13",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
+          "sessionName": "MULTIGOL TRASFERTA 1-3",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 76,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "1.00",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "11%"
+            },
+            {
+              "score": "2-1",
+              "pct": "9%"
+            },
+            {
+              "score": "1-0",
+              "pct": "8%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Trasferta 1-3",
+          "line": "20:30 | League Cup - England | Crystal Palace vs Sunderland -> Multigol Trasferta 1-3"
+        },
+        {
+          "fixtureId": 1654373,
+          "homeId": 5277,
+          "awayId": 532,
+          "timestamp": 1797451200,
+          "timeHHMM": "21:00",
+          "leagueName": "Copa del Rey",
+          "country": "Spain",
+          "homeName": "Sant Andreu",
+          "awayName": "Valencia",
+          "sessionId": "mg_trasf_13",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
+          "sessionName": "MULTIGOL TRASFERTA 1-3",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 76,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "1.90",
+          "uoAdvice": "Over 1.5",
+          "multigolAdvice": "1-4 / 2-6",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "10%"
+            },
+            {
+              "score": "1-2",
+              "pct": "9%"
+            },
+            {
+              "score": "2-1",
+              "pct": "8%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Trasferta 1-3",
+          "line": "21:00 | Copa del Rey - Spain | Sant Andreu vs Valencia -> Multigol Trasferta 1-3"
+        },
+        {
+          "fixtureId": 1654371,
+          "homeId": 799,
+          "awayId": 544,
+          "timestamp": 1797451200,
+          "timeHHMM": "21:00",
+          "leagueName": "Copa del Rey",
+          "country": "Spain",
+          "homeName": "Mirandes",
+          "awayName": "Deportivo La Coruna",
+          "sessionId": "mg_trasf_13",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
+          "sessionName": "MULTIGOL TRASFERTA 1-3",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 75,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "1.64",
+          "uoAdvice": "Under 3.5",
+          "multigolAdvice": "1-4 / 1-3",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "13%"
+            },
+            {
+              "score": "0-1",
+              "pct": "12%"
+            },
+            {
+              "score": "1-0",
+              "pct": "11%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "Multigol Trasferta 1-3",
+          "line": "21:00 | Copa del Rey - Spain | Mirandes vs Deportivo La Coruna -> Multigol Trasferta 1-3"
+        }
+      ]
+    },
+    {
+      "id": "combo_1x_14",
+      "title": "SESSIONE 9 — DOPPIA CHANCE 1X + MULTIGOL 1-4",
+      "name": "DOPPIA CHANCE 1X + MULTIGOL 1-4",
+      "theme": "teal",
+      "picks": [
+        {
+          "fixtureId": 1654366,
+          "homeId": 5254,
+          "awayId": 722,
+          "timestamp": 1797444000,
+          "timeHHMM": "19:00",
+          "leagueName": "Copa del Rey",
+          "country": "Spain",
+          "homeName": "Castellón",
+          "awayName": "Albacete",
+          "sessionId": "combo_1x_14",
+          "sessionTitle": "SESSIONE 9 — DOPPIA CHANCE 1X + MULTIGOL 1-4",
+          "sessionName": "DOPPIA CHANCE 1X + MULTIGOL 1-4",
+          "sessionTheme": "teal",
+          "market": "Combo",
+          "ruleCode": "COMBO_1X_MG_1_4",
+          "compatGroup": "outcome_home",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 86,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "2.25",
+          "uoAdvice": "Over 1.5",
+          "multigolAdvice": "1-4 / 2-5",
+          "exactScores": [
+            {
+              "score": "2-0",
+              "pct": "14%"
+            },
+            {
+              "score": "1-0",
+              "pct": "14%"
+            },
+            {
+              "score": "3-0",
+              "pct": "9%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "1X + Multigol 1-4",
+          "line": "19:00 | Copa del Rey - Spain | Castellón vs Albacete -> 1X + Multigol 1-4"
+        },
+        {
+          "fixtureId": 1612306,
+          "homeId": 1575,
+          "awayId": 16431,
+          "timestamp": 1797433200,
+          "timeHHMM": "16:00",
+          "leagueName": "Premier League",
+          "country": "Egypt",
+          "homeName": "El Mokawloon",
+          "awayName": "Future FC",
+          "sessionId": "combo_1x_14",
+          "sessionTitle": "SESSIONE 9 — DOPPIA CHANCE 1X + MULTIGOL 1-4",
+          "sessionName": "DOPPIA CHANCE 1X + MULTIGOL 1-4",
+          "sessionTheme": "teal",
+          "market": "Combo",
+          "ruleCode": "COMBO_1X_MG_1_4",
+          "compatGroup": "outcome_home",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 81,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "1.50",
+          "uoAdvice": "Under 3.5",
+          "multigolAdvice": "1-4 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-0",
+              "pct": "12%"
+            },
+            {
+              "score": "1-1",
+              "pct": "12%"
+            },
+            {
+              "score": "2-0",
+              "pct": "9%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "1X + Multigol 1-4",
+          "line": "16:00 | Premier League - Egypt | El Mokawloon vs Future FC -> 1X + Multigol 1-4"
+        }
+      ]
+    },
+    {
+      "id": "combo_1x_26",
+      "title": "SESSIONE 10 — DOPPIA CHANCE 1X + MULTIGOL 2-6",
+      "name": "DOPPIA CHANCE 1X + MULTIGOL 2-6",
+      "theme": "teal",
+      "picks": [
+        {
+          "fixtureId": 1559212,
+          "homeId": 263,
+          "awayId": 14130,
+          "timestamp": 1797447600,
+          "timeHHMM": "20:00",
+          "leagueName": "Challenger Pro League",
+          "country": "Belgium",
+          "homeName": "Beerschot VA",
+          "awayName": "Club Brugge II",
+          "sessionId": "combo_1x_26",
+          "sessionTitle": "SESSIONE 10 — DOPPIA CHANCE 1X + MULTIGOL 2-6",
+          "sessionName": "DOPPIA CHANCE 1X + MULTIGOL 2-6",
+          "sessionTheme": "teal",
+          "market": "Combo",
+          "ruleCode": "COMBO_1X_MG_2_6",
+          "compatGroup": "outcome_home",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 88,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "3.25",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6 / 2-5",
+          "exactScores": [
+            {
+              "score": "2-1",
+              "pct": "9%"
+            },
+            {
+              "score": "3-1",
+              "pct": "8%"
+            },
+            {
+              "score": "2-0",
+              "pct": "8%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "1X + Multigol 2-6",
+          "line": "20:00 | Challenger Pro League - Belgium | Beerschot VA vs Club Brugge II -> 1X + Multigol 2-6"
+        },
+        {
+          "fixtureId": 1651285,
+          "homeId": 4809,
+          "awayId": 245,
+          "timestamp": 1797429600,
+          "timeHHMM": "15:00",
+          "leagueName": "Taça de Portugal",
+          "country": "Portugal",
+          "homeName": "Vianense",
+          "awayName": "Mafra",
+          "sessionId": "combo_1x_26",
+          "sessionTitle": "SESSIONE 10 — DOPPIA CHANCE 1X + MULTIGOL 2-6",
+          "sessionName": "DOPPIA CHANCE 1X + MULTIGOL 2-6",
+          "sessionTheme": "teal",
+          "market": "Combo",
+          "ruleCode": "COMBO_1X_MG_2_6",
+          "compatGroup": "outcome_home",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 84,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "2.10",
+          "uoAdvice": "Over 1.5",
+          "multigolAdvice": "2-6 / 1-4",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "10%"
+            },
+            {
+              "score": "2-1",
+              "pct": "10%"
+            },
+            {
+              "score": "1-0",
+              "pct": "9%"
+            }
+          ],
+          "cornerMeta": null,
+          "predictionText": "1X + Multigol 2-6",
+          "line": "15:00 | Taça de Portugal - Portugal | Vianense vs Mafra -> 1X + Multigol 2-6"
+        }
+      ]
+    },
+    {
+      "id": "corner_team",
+      "title": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
+      "name": "CORNER SINGOLA SQUADRA",
+      "theme": "violet",
+      "picks": [
+        {
+          "fixtureId": 1647902,
+          "homeId": 40,
+          "awayId": 35,
+          "timestamp": 1797451200,
+          "timeHHMM": "21:00",
+          "leagueName": "League Cup",
+          "country": "England",
+          "homeName": "Liverpool",
+          "awayName": "Bournemouth",
+          "sessionId": "corner_team",
+          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
+          "sessionName": "CORNER SINGOLA SQUADRA",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_HOME_4.5",
+          "compatGroup": "corner_team",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "probPct": 99,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "1.64",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "10%"
+            },
+            {
+              "score": "2-1",
+              "pct": "9%"
+            },
+            {
+              "score": "1-2",
+              "pct": "8%"
+            }
+          ],
+          "cornerMeta": {
+            "teamLabel": "CORNER CASA",
+            "teamAvg": "9.8",
+            "matchAvg": "11.5"
+          },
+          "predictionText": "Corner Casa Over 4.5",
+          "line": "21:00 | League Cup - England | Liverpool vs Bournemouth -> Corner Casa Over 4.5"
+        },
+        {
+          "fixtureId": 1603108,
+          "homeId": 2931,
+          "awayId": 10509,
+          "timestamp": 1797431400,
+          "timeHHMM": "15:30",
+          "leagueName": "Pro League",
+          "country": "Saudi-Arabia",
+          "homeName": "Al-Fateh",
+          "awayName": "Al Kholood",
+          "sessionId": "corner_team",
+          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
+          "sessionName": "CORNER SINGOLA SQUADRA",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_HOME_4.5",
+          "compatGroup": "corner_team",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 80,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "0.71",
+          "uoAdvice": "Over 1.5",
+          "multigolAdvice": "2-6 / 1-4",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "11%"
+            },
+            {
+              "score": "1-2",
+              "pct": "10%"
+            },
+            {
+              "score": "0-1",
+              "pct": "9%"
+            }
+          ],
+          "cornerMeta": {
+            "teamLabel": "CORNER CASA",
+            "teamAvg": "6.2",
+            "matchAvg": "10.5"
+          },
+          "predictionText": "Corner Casa Over 4.5",
+          "line": "15:30 | Pro League - Saudi-Arabia | Al-Fateh vs Al Kholood -> Corner Casa Over 4.5"
+        },
+        {
+          "fixtureId": 1603109,
+          "homeId": 2944,
+          "awayId": 2939,
+          "timestamp": 1797436800,
+          "timeHHMM": "17:00",
+          "leagueName": "Pro League",
+          "country": "Saudi-Arabia",
+          "homeName": "Al-Fayha",
+          "awayName": "Al-Nassr",
+          "sessionId": "corner_team",
+          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
+          "sessionName": "CORNER SINGOLA SQUADRA",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_AWAY_4.5",
+          "compatGroup": "corner_team",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 80,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "2.45",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-2",
+              "pct": "8%"
+            },
+            {
+              "score": "2-2",
+              "pct": "7%"
+            },
+            {
+              "score": "1-1",
+              "pct": "7%"
+            }
+          ],
+          "cornerMeta": {
+            "teamLabel": "CORNER TRASF.",
+            "teamAvg": "5.6",
+            "matchAvg": "9.7"
+          },
+          "predictionText": "Corner Trasf. Over 4.5",
+          "line": "17:00 | Pro League - Saudi-Arabia | Al-Fayha vs Al-Nassr -> Corner Trasf. Over 4.5"
+        },
+        {
+          "fixtureId": 1648194,
+          "homeId": 1261,
+          "awayId": 209,
+          "timestamp": 1797443100,
+          "timeHHMM": "18:45",
+          "leagueName": "KNVB Beker",
+          "country": "Netherlands",
+          "homeName": "GVVV Veenendaal",
+          "awayName": "Feyenoord",
+          "sessionId": "corner_team",
+          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
+          "sessionName": "CORNER SINGOLA SQUADRA",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_AWAY_4.5",
+          "compatGroup": "corner_team",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 80,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "2.82",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6",
+          "exactScores": [
+            {
+              "score": "2-2",
+              "pct": "7%"
+            },
+            {
+              "score": "2-1",
+              "pct": "6%"
+            },
+            {
+              "score": "3-2",
+              "pct": "6%"
+            }
+          ],
+          "cornerMeta": {
+            "teamLabel": "CORNER TRASF.",
+            "teamAvg": "5.2",
+            "matchAvg": "-"
+          },
+          "predictionText": "Corner Trasf. Over 4.5",
+          "line": "18:45 | KNVB Beker - Netherlands | GVVV Veenendaal vs Feyenoord -> Corner Trasf. Over 4.5"
+        },
+        {
+          "fixtureId": 1654368,
+          "homeId": 22136,
+          "awayId": 548,
+          "timestamp": 1797444000,
+          "timeHHMM": "19:00",
+          "leagueName": "Copa del Rey",
+          "country": "Spain",
+          "homeName": "Reddis",
+          "awayName": "Real Sociedad",
+          "sessionId": "corner_team",
+          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
+          "sessionName": "CORNER SINGOLA SQUADRA",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_AWAY_4.5",
+          "compatGroup": "corner_team",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 80,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "2.56",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "9%"
+            },
+            {
+              "score": "1-2",
+              "pct": "9%"
+            },
+            {
+              "score": "2-1",
+              "pct": "7%"
+            }
+          ],
+          "cornerMeta": {
+            "teamLabel": "CORNER TRASF.",
+            "teamAvg": "7.6",
+            "matchAvg": "-"
+          },
+          "predictionText": "Corner Trasf. Over 4.5",
+          "line": "19:00 | Copa del Rey - Spain | Reddis vs Real Sociedad -> Corner Trasf. Over 4.5"
+        },
+        {
+          "fixtureId": 1559212,
+          "homeId": 263,
+          "awayId": 14130,
+          "timestamp": 1797447600,
+          "timeHHMM": "20:00",
+          "leagueName": "Challenger Pro League",
+          "country": "Belgium",
+          "homeName": "Beerschot VA",
+          "awayName": "Club Brugge II",
+          "sessionId": "corner_team",
+          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
+          "sessionName": "CORNER SINGOLA SQUADRA",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_AWAY_4.5",
+          "compatGroup": "corner_team",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 80,
+          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleAvg": "1.13",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6 / 2-5",
+          "exactScores": [
+            {
+              "score": "2-1",
+              "pct": "9%"
+            },
+            {
+              "score": "3-1",
+              "pct": "8%"
+            },
+            {
+              "score": "2-0",
+              "pct": "8%"
+            }
+          ],
+          "cornerMeta": {
+            "teamLabel": "CORNER TRASF.",
+            "teamAvg": "5.2",
+            "matchAvg": "9.6"
+          },
+          "predictionText": "Corner Trasf. Over 4.5",
+          "line": "20:00 | Challenger Pro League - Belgium | Beerschot VA vs Club Brugge II -> Corner Trasf. Over 4.5"
+        }
+      ]
+    },
+    {
+      "id": "corner_match",
+      "title": "SESSIONE 12 — CORNER PARTITA (OVER 9.5 / 10.5)",
+      "name": "CORNER PARTITA (OVER 9.5 / 10.5)",
+      "theme": "violet",
+      "picks": [
+        {
+          "fixtureId": 1647902,
+          "homeId": 40,
+          "awayId": 35,
+          "timestamp": 1797451200,
+          "timeHHMM": "21:00",
+          "leagueName": "League Cup",
+          "country": "England",
+          "homeName": "Liverpool",
+          "awayName": "Bournemouth",
+          "sessionId": "corner_match",
+          "sessionTitle": "SESSIONE 12 — CORNER PARTITA (OVER 9.5 / 10.5)",
+          "sessionName": "CORNER PARTITA (OVER 9.5 / 10.5)",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_MATCH_10.5",
+          "compatGroup": "corner_match",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "probPct": 88,
+          "goalRoleLabel": "GOL CASA",
+          "goalRoleAvg": "1.64",
+          "uoAdvice": "Over 2.5",
+          "multigolAdvice": "2-6 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "10%"
+            },
+            {
+              "score": "2-1",
+              "pct": "9%"
+            },
+            {
+              "score": "1-2",
+              "pct": "8%"
+            }
+          ],
+          "cornerMeta": {
+            "teamLabel": "CORNER CASA",
+            "teamAvg": "9.8",
+            "matchAvg": "11.5"
+          },
+          "predictionText": "Corner Partita Over 10.5",
+          "line": "21:00 | League Cup - England | Liverpool vs Bournemouth -> Corner Partita Over 10.5"
         }
       ]
     }
   ],
   "matches": [
     {
-      "fixtureId": 1550232,
-      "timestamp": 1797161400,
-      "timeHHMM": "12:30",
-      "leagueName": "Serie A",
-      "country": "Italy",
-      "homeName": "Lazio",
-      "awayName": "AS Roma",
-      "homeRank": 1,
-      "awayRank": 4,
-      "isLeaderMatch": true,
-      "isTop4TestaCoda": false,
-      "hasValueBet": true,
-      "goalHomeAvg": 2.18,
-      "goalAwayAvg": 2.4,
-      "uoAdvice": "Over 2.5",
-      "multigolAdvice": "2-6 / 2-5",
+      "fixtureId": 1556158,
+      "timestamp": 1797415200,
+      "timeHHMM": "11:00",
+      "leagueName": "J1 League",
+      "country": "Japan",
+      "homeName": "Gamba Osaka",
+      "awayName": "Kashiwa Reysol",
+      "homeRank": 16,
+      "awayRank": 2,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": true,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.55,
+      "goalAwayAvg": 1.57,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 2-5",
       "exactScores": [
         {
           "score": "1-1",
-          "pct": "9%"
+          "pct": "13%"
         },
         {
-          "score": "1-2",
-          "pct": "8%"
+          "score": "0-1",
+          "pct": "10%"
         },
         {
-          "score": "2-1",
-          "pct": "8%"
+          "score": "1-0",
+          "pct": "10%"
         }
       ],
       "options": [
         {
-          "sessionId": "capolista",
+          "sessionId": "top4_testacoda",
           "sessionTheme": "amber",
-          "market": "Capolista",
-          "ruleCode": "1X",
-          "compatGroup": "outcome_home",
-          "label": "1X • Quota 1.77",
-          "numericOdd": 1.77,
-          "probPct": 72,
-          "isLeader": true,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": true,
-          "tagLabel": "VALUE BET",
-          "roleSide": "home",
+          "market": "Top 4 Testa-Coda",
+          "ruleCode": "X2_OVER_1.5",
+          "compatGroup": "outcome_away",
+          "label": "X2 + Over 1.5",
+          "numericOdd": null,
+          "probPct": 81,
+          "isLeader": false,
+          "isTop4TestaCoda": true,
+          "rankTag": "2ª vs 16ª (+19 pt)",
+          "isValueBet": false,
+          "tagLabel": "TOP 4 • 2ª vs 16ª",
+          "roleSide": "away",
           "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1556159,
+      "timestamp": 1797415200,
+      "timeHHMM": "11:00",
+      "leagueName": "J1 League",
+      "country": "Japan",
+      "homeName": "Kashima",
+      "awayName": "Machida Zelvia",
+      "homeRank": 9,
+      "awayRank": 3,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 2.36,
+      "goalAwayAvg": 1.38,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "12%"
         },
+        {
+          "score": "1-0",
+          "pct": "11%"
+        },
+        {
+          "score": "2-1",
+          "pct": "9%"
+        }
+      ],
+      "options": [
         {
           "sessionId": "mg_casa_13",
           "sessionTheme": "amber",
@@ -379,7 +2069,7 @@
           "compatGroup": "goals_home",
           "label": "Multigol Casa 1-3",
           "numericOdd": null,
-          "probPct": 79,
+          "probPct": 71,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -391,22 +2081,379 @@
       ]
     },
     {
-      "fixtureId": 1550230,
-      "timestamp": 1797170400,
-      "timeHHMM": "15:00",
-      "leagueName": "Serie A",
-      "country": "Italy",
-      "homeName": "Inter",
-      "awayName": "Torino",
-      "homeRank": 2,
-      "awayRank": 13,
+      "fixtureId": 1604090,
+      "timestamp": 1797423000,
+      "timeHHMM": "13:10",
+      "leagueName": "Division 1",
+      "country": "Saudi-Arabia",
+      "homeName": "Al Anwar",
+      "awayName": "Al Jabalain",
+      "homeRank": 6,
+      "awayRank": 2,
       "isLeaderMatch": false,
-      "isTop4TestaCoda": true,
+      "isTop4TestaCoda": false,
       "hasValueBet": false,
-      "goalHomeAvg": 2.55,
+      "goalHomeAvg": 1.13,
+      "goalAwayAvg": 1.43,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 1-3",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "13%"
+        },
+        {
+          "score": "0-1",
+          "pct": "13%"
+        },
+        {
+          "score": "1-0",
+          "pct": "11%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 69,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 89,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1604091,
+      "timestamp": 1797423900,
+      "timeHHMM": "13:25",
+      "leagueName": "Division 1",
+      "country": "Saudi-Arabia",
+      "homeName": "Al Jandal",
+      "awayName": "Al Orubah",
+      "homeRank": 18,
+      "awayRank": 8,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": true,
+      "goalHomeAvg": 1.14,
+      "goalAwayAvg": 1.14,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 1-3",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "13%"
+        },
+        {
+          "score": "1-0",
+          "pct": "12%"
+        },
+        {
+          "score": "0-1",
+          "pct": "12%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "x2",
+          "sessionTheme": "green",
+          "market": "X2",
+          "ruleCode": "X2",
+          "compatGroup": "outcome_away",
+          "label": "X2 • Quota 1.38",
+          "numericOdd": 1.38,
+          "probPct": 92,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": true,
+          "tagLabel": "VALUE BET",
+          "roleSide": "away",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 71,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1604092,
+      "timestamp": 1797424800,
+      "timeHHMM": "13:40",
+      "leagueName": "Division 1",
+      "country": "Saudi-Arabia",
+      "homeName": "Al Okhdood",
+      "awayName": "Al Jeel",
+      "homeRank": 12,
+      "awayRank": 17,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.5,
+      "goalAwayAvg": 0.57,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "2-6 / 1-4",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "10%"
+        },
+        {
+          "score": "2-1",
+          "pct": "10%"
+        },
+        {
+          "score": "1-0",
+          "pct": "8%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 76,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1627807,
+      "timestamp": 1797427800,
+      "timeHHMM": "14:30",
+      "leagueName": "1st Division",
+      "country": "South-Africa",
+      "homeName": "Midlands Wanderers",
+      "awayName": "Highbury",
+      "homeRank": 13,
+      "awayRank": 6,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1,
       "goalAwayAvg": 1.25,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 1-3",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "13%"
+        },
+        {
+          "score": "0-1",
+          "pct": "12%"
+        },
+        {
+          "score": "1-0",
+          "pct": "12%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 78,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 75,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1627808,
+      "timestamp": 1797427800,
+      "timeHHMM": "14:30",
+      "leagueName": "1st Division",
+      "country": "South-Africa",
+      "homeName": "The Bees",
+      "awayName": "Orbit College",
+      "homeRank": 11,
+      "awayRank": 14,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.13,
+      "goalAwayAvg": 0.33,
+      "uoAdvice": "Under 2.5",
+      "multigolAdvice": "1-4 / 1-3",
+      "exactScores": [
+        {
+          "score": "1-0",
+          "pct": "24%"
+        },
+        {
+          "score": "0-0",
+          "pct": "20%"
+        },
+        {
+          "score": "2-0",
+          "pct": "15%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 77,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1627806,
+      "timestamp": 1797427800,
+      "timeHHMM": "14:30",
+      "leagueName": "1st Division",
+      "country": "South-Africa",
+      "homeName": "Hungry Lions",
+      "awayName": "Lerumo Lions",
+      "homeRank": 8,
+      "awayRank": 2,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.43,
+      "goalAwayAvg": 1.89,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "13%"
+        },
+        {
+          "score": "0-1",
+          "pct": "10%"
+        },
+        {
+          "score": "1-0",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 81,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1651285,
+      "timestamp": 1797429600,
+      "timeHHMM": "15:00",
+      "leagueName": "Taça de Portugal",
+      "country": "Portugal",
+      "homeName": "Vianense",
+      "awayName": "Mafra",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": true,
+      "goalHomeAvg": 2.1,
+      "goalAwayAvg": 1.38,
       "uoAdvice": "Over 1.5",
-      "multigolAdvice": "1-4 / 2-6",
+      "multigolAdvice": "2-6 / 1-4",
       "exactScores": [
         {
           "score": "1-1",
@@ -423,19 +2470,19 @@
       ],
       "options": [
         {
-          "sessionId": "top4_testacoda",
-          "sessionTheme": "amber",
-          "market": "Top 4 Testa-Coda",
-          "ruleCode": "1",
+          "sessionId": "1x",
+          "sessionTheme": "green",
+          "market": "1X",
+          "ruleCode": "1X",
           "compatGroup": "outcome_home",
-          "label": "1 FISSO • Quota 1.23",
-          "numericOdd": 1.23,
-          "probPct": 72,
+          "label": "1X • Quota 1.42",
+          "numericOdd": 1.42,
+          "probPct": 96,
           "isLeader": false,
-          "isTop4TestaCoda": true,
-          "rankTag": "2ª vs 13ª (+18 pt)",
-          "isValueBet": false,
-          "tagLabel": "TOP 4 • 2ª vs 13ª",
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": true,
+          "tagLabel": "VALUE BET",
           "roleSide": "home",
           "cornerMeta": null
         },
@@ -447,7 +2494,41 @@
           "compatGroup": "goals_home",
           "label": "Multigol Casa 1-3",
           "numericOdd": null,
-          "probPct": 80,
+          "probPct": 82,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 72,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "combo_1x_26",
+          "sessionTheme": "teal",
+          "market": "Combo",
+          "ruleCode": "COMBO_1X_MG_2_6",
+          "compatGroup": "outcome_home",
+          "label": "1X + Multigol 2-6",
+          "numericOdd": null,
+          "probPct": 84,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -459,21 +2540,1358 @@
       ]
     },
     {
-      "fixtureId": 1550234,
-      "timestamp": 1797191100,
-      "timeHHMM": "20:45",
-      "leagueName": "Serie A",
-      "country": "Italy",
-      "homeName": "Napoli",
-      "awayName": "AC Milan",
-      "homeRank": 9,
+      "fixtureId": 1654350,
+      "timestamp": 1797429600,
+      "timeHHMM": "15:00",
+      "leagueName": "Erovnuli Liga",
+      "country": "Georgia",
+      "homeName": "Shturmi",
+      "awayName": "Gagra",
+      "homeRank": null,
+      "awayRank": 9,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.78,
+      "goalAwayAvg": 0.78,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 1-3",
+      "exactScores": [
+        {
+          "score": "1-0",
+          "pct": "14%"
+        },
+        {
+          "score": "2-0",
+          "pct": "14%"
+        },
+        {
+          "score": "1-1",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 76,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1603108,
+      "timestamp": 1797431400,
+      "timeHHMM": "15:30",
+      "leagueName": "Pro League",
+      "country": "Saudi-Arabia",
+      "homeName": "Al-Fateh",
+      "awayName": "Al Kholood",
+      "homeRank": 17,
+      "awayRank": 9,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 0.71,
+      "goalAwayAvg": 1.67,
+      "uoAdvice": "Over 1.5",
+      "multigolAdvice": "2-6 / 1-4",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "11%"
+        },
+        {
+          "score": "1-2",
+          "pct": "10%"
+        },
+        {
+          "score": "0-1",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 72,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "corner_team",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_HOME_4.5",
+          "compatGroup": "corner_team",
+          "label": "Corner Casa Over 4.5",
+          "numericOdd": null,
+          "probPct": 80,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": {
+            "teamLabel": "CORNER CASA",
+            "teamAvg": "6.2",
+            "matchAvg": "10.5"
+          }
+        }
+      ]
+    },
+    {
+      "fixtureId": 1604097,
+      "timestamp": 1797431400,
+      "timeHHMM": "15:30",
+      "leagueName": "Division 1",
+      "country": "Saudi-Arabia",
+      "homeName": "Al-Adalah",
+      "awayName": "Hajer",
+      "homeRank": 11,
+      "awayRank": 14,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.38,
+      "goalAwayAvg": 1,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "12%"
+        },
+        {
+          "score": "0-1",
+          "pct": "10%"
+        },
+        {
+          "score": "1-0",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 69,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1603114,
+      "timestamp": 1797432300,
+      "timeHHMM": "15:45",
+      "leagueName": "Pro League",
+      "country": "Saudi-Arabia",
+      "homeName": "Al Shabab",
+      "awayName": "NEOM",
+      "homeRank": 8,
+      "awayRank": 6,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 2.09,
+      "goalAwayAvg": 1.27,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 2-6",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "12%"
+        },
+        {
+          "score": "1-0",
+          "pct": "10%"
+        },
+        {
+          "score": "2-1",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 76,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 70,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1612306,
+      "timestamp": 1797433200,
+      "timeHHMM": "16:00",
+      "leagueName": "Premier League",
+      "country": "Egypt",
+      "homeName": "El Mokawloon",
+      "awayName": "Future FC",
+      "homeRank": 7,
+      "awayRank": 8,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": true,
+      "goalHomeAvg": 1.5,
+      "goalAwayAvg": 1,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-0",
+          "pct": "12%"
+        },
+        {
+          "score": "1-1",
+          "pct": "12%"
+        },
+        {
+          "score": "2-0",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "1x",
+          "sessionTheme": "green",
+          "market": "1X",
+          "ruleCode": "1X",
+          "compatGroup": "outcome_home",
+          "label": "1X • Quota 1.30",
+          "numericOdd": 1.3,
+          "probPct": 89,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": true,
+          "tagLabel": "VALUE BET",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 83,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "combo_1x_14",
+          "sessionTheme": "teal",
+          "market": "Combo",
+          "ruleCode": "COMBO_1X_MG_1_4",
+          "compatGroup": "outcome_home",
+          "label": "1X + Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 81,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1604093,
+      "timestamp": 1797434100,
+      "timeHHMM": "16:15",
+      "leagueName": "Division 1",
+      "country": "Saudi-Arabia",
+      "homeName": "Al Wehda Club",
+      "awayName": "Al Ula",
+      "homeRank": 4,
+      "awayRank": 1,
+      "isLeaderMatch": true,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 2.86,
+      "goalAwayAvg": 1.55,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "2-6 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "9%"
+        },
+        {
+          "score": "2-1",
+          "pct": "9%"
+        },
+        {
+          "score": "1-2",
+          "pct": "7%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "capolista",
+          "sessionTheme": "amber",
+          "market": "Capolista",
+          "ruleCode": "2",
+          "compatGroup": "outcome_away",
+          "label": "2 FISSO • Quota 1.74",
+          "numericOdd": 1.74,
+          "probPct": 51,
+          "isLeader": true,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "1ª IN CLASSIFICA",
+          "roleSide": "away",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 81,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1603109,
+      "timestamp": 1797436800,
+      "timeHHMM": "17:00",
+      "leagueName": "Pro League",
+      "country": "Saudi-Arabia",
+      "homeName": "Al-Fayha",
+      "awayName": "Al-Nassr",
+      "homeRank": 12,
+      "awayRank": 3,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": true,
+      "goalHomeAvg": 2.14,
+      "goalAwayAvg": 2.45,
+      "uoAdvice": "Over 2.5",
+      "multigolAdvice": "2-6 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-2",
+          "pct": "8%"
+        },
+        {
+          "score": "2-2",
+          "pct": "7%"
+        },
+        {
+          "score": "1-1",
+          "pct": "7%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "over_25",
+          "sessionTheme": "sky",
+          "market": "Over 2.5",
+          "ruleCode": "OVER_2.5",
+          "compatGroup": "goals_total",
+          "label": "Over 2.5 • Quota 1.40",
+          "numericOdd": 1.4,
+          "probPct": 84,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": true,
+          "tagLabel": "VALUE BET",
+          "roleSide": "away",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 74,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "corner_team",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_AWAY_4.5",
+          "compatGroup": "corner_team",
+          "label": "Corner Trasf. Over 4.5",
+          "numericOdd": null,
+          "probPct": 80,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": {
+            "teamLabel": "CORNER TRASF.",
+            "teamAvg": "5.6",
+            "matchAvg": "9.7"
+          }
+        }
+      ]
+    },
+    {
+      "fixtureId": 1554241,
+      "timestamp": 1797436800,
+      "timeHHMM": "17:00",
+      "leagueName": "Prva Liga",
+      "country": "Serbia",
+      "homeName": "Loznica",
+      "awayName": "Metalac GM",
+      "homeRank": 13,
+      "awayRank": 11,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.2,
+      "goalAwayAvg": 1.1,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 1-3",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "13%"
+        },
+        {
+          "score": "1-0",
+          "pct": "12%"
+        },
+        {
+          "score": "0-1",
+          "pct": "11%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 76,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 69,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1593331,
+      "timestamp": 1797440400,
+      "timeHHMM": "18:00",
+      "leagueName": "Super League 1",
+      "country": "Greece",
+      "homeName": "Atromitos",
+      "awayName": "AEK Athens FC",
+      "homeRank": 13,
       "awayRank": 3,
       "isLeaderMatch": false,
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.6,
-      "goalAwayAvg": 1.9,
+      "goalAwayAvg": 1,
+      "uoAdvice": "Over 1.5",
+      "multigolAdvice": "1-4 / 2-6",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "11%"
+        },
+        {
+          "score": "1-0",
+          "pct": "10%"
+        },
+        {
+          "score": "2-1",
+          "pct": "10%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 73,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 73,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1648194,
+      "timestamp": 1797443100,
+      "timeHHMM": "18:45",
+      "leagueName": "KNVB Beker",
+      "country": "Netherlands",
+      "homeName": "GVVV Veenendaal",
+      "awayName": "Feyenoord",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 2.58,
+      "goalAwayAvg": 2.82,
+      "uoAdvice": "Over 2.5",
+      "multigolAdvice": "2-6",
+      "exactScores": [
+        {
+          "score": "2-2",
+          "pct": "7%"
+        },
+        {
+          "score": "2-1",
+          "pct": "6%"
+        },
+        {
+          "score": "3-2",
+          "pct": "6%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_25",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_2_5",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 2-5",
+          "numericOdd": null,
+          "probPct": 77,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "corner_team",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_AWAY_4.5",
+          "compatGroup": "corner_team",
+          "label": "Corner Trasf. Over 4.5",
+          "numericOdd": null,
+          "probPct": 80,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": {
+            "teamLabel": "CORNER TRASF.",
+            "teamAvg": "5.2",
+            "matchAvg": "-"
+          }
+        }
+      ]
+    },
+    {
+      "fixtureId": 1654366,
+      "timestamp": 1797444000,
+      "timeHHMM": "19:00",
+      "leagueName": "Copa del Rey",
+      "country": "Spain",
+      "homeName": "Castellón",
+      "awayName": "Albacete",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 2.25,
+      "goalAwayAvg": 1.09,
+      "uoAdvice": "Over 1.5",
+      "multigolAdvice": "1-4 / 2-5",
+      "exactScores": [
+        {
+          "score": "2-0",
+          "pct": "14%"
+        },
+        {
+          "score": "1-0",
+          "pct": "14%"
+        },
+        {
+          "score": "3-0",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "combo_1x_14",
+          "sessionTheme": "teal",
+          "market": "Combo",
+          "ruleCode": "COMBO_1X_MG_1_4",
+          "compatGroup": "outcome_home",
+          "label": "1X + Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 86,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1654367,
+      "timestamp": 1797444000,
+      "timeHHMM": "19:00",
+      "leagueName": "Copa del Rey",
+      "country": "Spain",
+      "homeName": "Girona",
+      "awayName": "Alaves",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 2,
+      "goalAwayAvg": 1.64,
       "uoAdvice": "Under 3.5",
+      "multigolAdvice": "2-6 / 1-4",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "11%"
+        },
+        {
+          "score": "2-1",
+          "pct": "10%"
+        },
+        {
+          "score": "1-0",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 71,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1654368,
+      "timestamp": 1797444000,
+      "timeHHMM": "19:00",
+      "leagueName": "Copa del Rey",
+      "country": "Spain",
+      "homeName": "Reddis",
+      "awayName": "Real Sociedad",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.2,
+      "goalAwayAvg": 2.56,
+      "uoAdvice": "Over 2.5",
+      "multigolAdvice": "2-6 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "9%"
+        },
+        {
+          "score": "1-2",
+          "pct": "9%"
+        },
+        {
+          "score": "2-1",
+          "pct": "7%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 83,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 77,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "corner_team",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_AWAY_4.5",
+          "compatGroup": "corner_team",
+          "label": "Corner Trasf. Over 4.5",
+          "numericOdd": null,
+          "probPct": 80,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": {
+            "teamLabel": "CORNER TRASF.",
+            "teamAvg": "7.6",
+            "matchAvg": "-"
+          }
+        }
+      ]
+    },
+    {
+      "fixtureId": 1651283,
+      "timestamp": 1797444000,
+      "timeHHMM": "19:00",
+      "leagueName": "Taça de Portugal",
+      "country": "Portugal",
+      "homeName": "Maritimo",
+      "awayName": "Lusitânia Lourosa",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1,
+      "goalAwayAvg": 1.55,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "12%"
+        },
+        {
+          "score": "0-1",
+          "pct": "12%"
+        },
+        {
+          "score": "1-2",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 70,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 77,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1553130,
+      "timestamp": 1797447600,
+      "timeHHMM": "20:00",
+      "leagueName": "Ekstraklasa",
+      "country": "Poland",
+      "homeName": "Jagiellonia",
+      "awayName": "Pogon Szczecin",
+      "homeRank": 8,
+      "awayRank": 7,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.7,
+      "goalAwayAvg": 1.22,
+      "uoAdvice": "Over 1.5",
+      "multigolAdvice": "1-4 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "12%"
+        },
+        {
+          "score": "1-0",
+          "pct": "9%"
+        },
+        {
+          "score": "2-1",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 74,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 76,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1559212,
+      "timestamp": 1797447600,
+      "timeHHMM": "20:00",
+      "leagueName": "Challenger Pro League",
+      "country": "Belgium",
+      "homeName": "Beerschot VA",
+      "awayName": "Club Brugge II",
+      "homeRank": 1,
+      "awayRank": 12,
+      "isLeaderMatch": true,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 3.25,
+      "goalAwayAvg": 1.13,
+      "uoAdvice": "Over 2.5",
+      "multigolAdvice": "2-6 / 2-5",
+      "exactScores": [
+        {
+          "score": "2-1",
+          "pct": "9%"
+        },
+        {
+          "score": "3-1",
+          "pct": "8%"
+        },
+        {
+          "score": "2-0",
+          "pct": "8%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "capolista",
+          "sessionTheme": "amber",
+          "market": "Capolista",
+          "ruleCode": "1",
+          "compatGroup": "outcome_home",
+          "label": "1 FISSO • Quota 1.25",
+          "numericOdd": 1.25,
+          "probPct": 74,
+          "isLeader": true,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "1ª IN CLASSIFICA",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_casa_25",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_2_5",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 2-5",
+          "numericOdd": null,
+          "probPct": 75,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "combo_1x_26",
+          "sessionTheme": "teal",
+          "market": "Combo",
+          "ruleCode": "COMBO_1X_MG_2_6",
+          "compatGroup": "outcome_home",
+          "label": "1X + Multigol 2-6",
+          "numericOdd": null,
+          "probPct": 88,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "corner_team",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_AWAY_4.5",
+          "compatGroup": "corner_team",
+          "label": "Corner Trasf. Over 4.5",
+          "numericOdd": null,
+          "probPct": 80,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": {
+            "teamLabel": "CORNER TRASF.",
+            "teamAvg": "5.2",
+            "matchAvg": "9.6"
+          }
+        }
+      ]
+    },
+    {
+      "fixtureId": 1647901,
+      "timestamp": 1797449400,
+      "timeHHMM": "20:30",
+      "leagueName": "League Cup",
+      "country": "England",
+      "homeName": "Crystal Palace",
+      "awayName": "Sunderland",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.7,
+      "goalAwayAvg": 1,
+      "uoAdvice": "Over 2.5",
+      "multigolAdvice": "2-6 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "11%"
+        },
+        {
+          "score": "2-1",
+          "pct": "9%"
+        },
+        {
+          "score": "1-0",
+          "pct": "8%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 73,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 76,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1639883,
+      "timestamp": 1797451200,
+      "timeHHMM": "21:00",
+      "leagueName": "Coppa Italia",
+      "country": "Italy",
+      "homeName": "Napoli",
+      "awayName": "Fiorentina",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.55,
+      "goalAwayAvg": 1.3,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 2-6",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "11%"
+        },
+        {
+          "score": "2-1",
+          "pct": "9%"
+        },
+        {
+          "score": "1-0",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 78,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1647902,
+      "timestamp": 1797451200,
+      "timeHHMM": "21:00",
+      "leagueName": "League Cup",
+      "country": "England",
+      "homeName": "Liverpool",
+      "awayName": "Bournemouth",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.64,
+      "goalAwayAvg": 2,
+      "uoAdvice": "Over 2.5",
+      "multigolAdvice": "2-6 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "10%"
+        },
+        {
+          "score": "2-1",
+          "pct": "9%"
+        },
+        {
+          "score": "1-2",
+          "pct": "8%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 85,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "corner_team",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_HOME_4.5",
+          "compatGroup": "corner_team",
+          "label": "Corner Casa Over 4.5",
+          "numericOdd": null,
+          "probPct": 99,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": {
+            "teamLabel": "CORNER CASA",
+            "teamAvg": "9.8",
+            "matchAvg": "11.5"
+          }
+        },
+        {
+          "sessionId": "corner_match",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_MATCH_10.5",
+          "compatGroup": "corner_match",
+          "label": "Corner Partita Over 10.5",
+          "numericOdd": null,
+          "probPct": 88,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": {
+            "teamLabel": "CORNER CASA",
+            "teamAvg": "9.8",
+            "matchAvg": "11.5"
+          }
+        }
+      ]
+    },
+    {
+      "fixtureId": 1654370,
+      "timestamp": 1797451200,
+      "timeHHMM": "21:00",
+      "leagueName": "Copa del Rey",
+      "country": "Spain",
+      "homeName": "Arosa",
+      "awayName": "Atletico Madrid",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.64,
+      "goalAwayAvg": 1.64,
+      "uoAdvice": "Over 2.5",
       "multigolAdvice": "1-4 / 2-6",
       "exactScores": [
         {
@@ -515,13 +3933,183 @@
           "compatGroup": "goals_away",
           "label": "Multigol Trasferta 1-3",
           "numericOdd": null,
-          "probPct": 74,
+          "probPct": 80,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1654371,
+      "timestamp": 1797451200,
+      "timeHHMM": "21:00",
+      "leagueName": "Copa del Rey",
+      "country": "Spain",
+      "homeName": "Mirandes",
+      "awayName": "Deportivo La Coruna",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 0.88,
+      "goalAwayAvg": 1.64,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 1-3",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "13%"
+        },
+        {
+          "score": "0-1",
+          "pct": "12%"
+        },
+        {
+          "score": "1-0",
+          "pct": "11%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 75,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1654373,
+      "timestamp": 1797451200,
+      "timeHHMM": "21:00",
+      "leagueName": "Copa del Rey",
+      "country": "Spain",
+      "homeName": "Sant Andreu",
+      "awayName": "Valencia",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 2,
+      "goalAwayAvg": 1.9,
+      "uoAdvice": "Over 1.5",
+      "multigolAdvice": "1-4 / 2-6",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "10%"
+        },
+        {
+          "score": "1-2",
+          "pct": "9%"
+        },
+        {
+          "score": "2-1",
+          "pct": "8%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 71,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 76,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1651286,
+      "timestamp": 1797453900,
+      "timeHHMM": "21:45",
+      "leagueName": "Taça de Portugal",
+      "country": "Portugal",
+      "homeName": "Sporting CP",
+      "awayName": "Atlético CP",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 2.27,
+      "goalAwayAvg": 1.5,
+      "uoAdvice": "Over 2.5",
+      "multigolAdvice": "1-4 / 2-6",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "11%"
+        },
+        {
+          "score": "2-1",
+          "pct": "9%"
+        },
+        {
+          "score": "1-0",
+          "pct": "8%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 78,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
           "cornerMeta": null
         }
       ]
