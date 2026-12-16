@@ -1090,3 +1090,20 @@ body {
   background: linear-gradient(160deg, #fb7185, #dc2626);
   box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
 }
+
+.masa-inline-input {
+  width: 78px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: #070a11;
+  border: 1px solid rgba(148, 163, 184, 0.38);
+  color: #f8fafc;
+  font-weight: 800;
+  font-size: 12.5px;
+  text-align: right;
+  outline: none;
+}
+.masa-inline-input:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+}

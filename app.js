@@ -46,7 +46,18 @@ const state = {
   telegramId: null,
   plans: [],
   activeMasa: null,
-  dal: { unit: 10, odd: 2.0, level: 1, profit: 0, logs: [] },
+  dal: {
+    id: 'dal_default',
+    planType: 'dalembert',
+    createdAt: new Date().toISOString(),
+    name: "D'Alembert PronoSmart",
+    initialBank: 200,
+    unit: 10,
+    odd: 2.0,
+    level: 1,
+    profit: 0,
+    logs: [],
+  },
 };
 
 function esc(str) {
@@ -1025,6 +1036,7 @@ function renderSchedina(legs) {
     setMoneyMode('masa');
     updateMasaPreview();
     createMasaPlan(true);
+    openMasaWorkspace();
   });
 
   recalcTicket();
@@ -1109,7 +1121,36 @@ function createMasaPlan(save = true) {
   };
   document.getElementById('activeStepOdd').value = q.toFixed(2);
   renderActiveMasa();
-  if (save) persistPlan(state.activeMasa);
+  if (save) {
+    persistPlan(state.activeMasa);
+    openMasaWorkspace();
+  }
+}
+
+function createDalPlan(save = true) {
+  const name = document.getElementById('dalName')?.value.trim() || "Piano D'Alembert";
+  const initialBank = Math.max(10, Number(document.getElementById('dalBank')?.value) || 200);
+  const unit = Math.max(1, Number(document.getElementById('dalUnit')?.value) || 10);
+  const odd = Math.max(1.10, Number(document.getElementById('dalOdd')?.value) || 2.0);
+  state.dal = {
+    id: `dal_${Date.now()}`,
+    planType: 'dalembert',
+    createdAt: new Date().toISOString(),
+    name,
+    initialBank,
+    unit,
+    odd,
+    level: 1,
+    profit: 0,
+    logs: [],
+  };
+  const stepOddEl = document.getElementById('dalStepOdd');
+  if (stepOddEl) stepOddEl.value = odd.toFixed(2);
+  renderDalembert();
+  if (save) {
+    persistPlan(state.dal);
+    openDalWorkspace();
+  }
 }
 
 function formatDateTimeIT(isoStr) {
@@ -1177,13 +1218,19 @@ function renderActiveMasa() {
   document.getElementById('activeMasaStake').textContent = `${stake.toFixed(2)} €`;
 
   const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  const setVal = (id, txt) => { const el = document.getElementById(id); if (el) el.value = txt; };
+  const winsDone = (m.logs || []).filter((l) => l.win).length;
+  const doneCount = (m.logs || []).length;
+
   setText('masaInfoName', m.name);
   setText('masaInfoCreated', stats.createdFormatted);
+  setText('masaInfoDone', `${doneCount} fatte • ${winsDone} vinte`);
   setText('masaInfoStatus', stats.statusTxt);
   setText('masaCtrlBank', `${stats.initBank.toFixed(2)} €`);
-  setText('masaCtrlN', String(m.n));
-  setText('masaCtrlK', String(m.k));
-  setText('masaCtrlQ', Number(m.q).toFixed(2));
+  setText('masaCtrlSummary', `${m.k} vinte su ${m.n} totali • Q. ${Number(m.q).toFixed(2)}`);
+  setVal('editMasaRemN', String(Math.max(1, stats.remN || 1)));
+  setVal('editMasaRemK', String(Math.max(1, stats.remK || 1)));
+  setVal('editMasaQ', Number(m.q || 1.85).toFixed(2));
   setText('masaLiveBank', `${stats.curBank.toFixed(2)} €`);
   const plEl = document.getElementById('masaLivePL');
   if (plEl) {
@@ -1303,6 +1350,31 @@ function resetActiveMasa() {
   persistPlan(m);
 }
 
+function applyMasaMidCycleEdit() {
+  const m = state.activeMasa;
+  const msgEl = document.getElementById('masaEditMsg');
+  if (!m) return;
+  const doneCount = (m.logs || []).length;
+  const winsDone = (m.logs || []).filter((l) => l.win).length;
+  const maxRem = Math.max(1, 200 - doneCount);
+  const newRemN = Math.max(1, Math.min(maxRem, Math.round(Number(document.getElementById('editMasaRemN').value) || 1)));
+  const newRemK = Math.max(1, Math.min(newRemN, Math.round(Number(document.getElementById('editMasaRemK').value) || 1)));
+  const newQ = Math.max(1.05, Number(document.getElementById('editMasaQ').value) || m.q);
+
+  m.remN = newRemN;
+  m.remK = newRemK;
+  m.n = doneCount + newRemN;
+  m.k = winsDone + newRemK;
+  m.q = newQ;
+  document.getElementById('activeStepOdd').value = newQ.toFixed(2);
+  renderActiveMasa();
+  persistPlan(m);
+  if (msgEl) {
+    msgEl.textContent = `Piano aggiornato in corsa: ${newRemK} attese su ${newRemN} rimanenti @${newQ.toFixed(2)}.`;
+    setTimeout(() => { msgEl.textContent = ''; }, 3200);
+  }
+}
+
 function undoMasaStep() {
   const m = state.activeMasa;
   if (!m || !m.logs.length) return;
@@ -1316,25 +1388,141 @@ function undoMasaStep() {
 }
 
 function renderDalembert() {
-  state.dal.unit = Math.max(1, Number(document.getElementById('dalUnit').value) || 10);
-  state.dal.odd = Math.max(1.10, Number(document.getElementById('dalOdd').value) || 2.0);
-  const stake = state.dal.level * state.dal.unit;
-  document.getElementById('dalStake').textContent = `${stake.toFixed(2)} €`;
-  const profEl = document.getElementById('dalProfit');
-  profEl.textContent = `${state.dal.profit >= 0 ? '+' : ''}${state.dal.profit.toFixed(2)} €`;
-  profEl.style.color = state.dal.profit >= 0 ? '#4ade80' : '#fb7185';
-  document.getElementById('dalLogPills').innerHTML = state.dal.logs
-    .map((x, i) => `<span class="log-pill ${x.win ? 'win' : 'loss'}">#${i + 1} • ${x.stake}€ @${x.odd} ${x.win ? '✓' : '✕'}</span>`)
+  const d = state.dal;
+  if (!d) return;
+  const initBank = Math.max(10, Number(d.initialBank || 200));
+  const curBank = initBank + Number(d.profit || 0);
+  const pl = Number(d.profit || 0);
+  const yieldPct = (pl / initBank) * 100;
+  const stepOdd = Math.max(1.10, Number(document.getElementById('dalStepOdd')?.value) || Number(d.odd || 2.0));
+  const stake = d.level * d.unit;
+  const expectedStepWin = stake * (stepOdd - 1);
+  const doneCount = (d.logs || []).length;
+  const winsDone = (d.logs || []).filter((x) => x.win).length;
+
+  const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  const setVal = (id, txt) => { const el = document.getElementById(id); if (el) el.value = txt; };
+
+  setText('activeDalTitle', `${d.name || "D'Alembert"} — Giocata #${doneCount + 1}`);
+  setText('dalInfoName', d.name || "D'Alembert PronoSmart");
+  setText('dalInfoCreated', formatDateTimeIT(d.createdAt));
+  setText('dalInfoDone', `${doneCount} fatte • ${winsDone} vinte`);
+  setText('dalCtrlBank', `${initBank.toFixed(2)} €`);
+  setVal('editDalUnit', String(d.unit));
+  setVal('editDalOdd', Number(d.odd || 2.0).toFixed(2));
+  setVal('editDalLevel', String(d.level));
+
+  setText('dalLiveBank', `${curBank.toFixed(2)} €`);
+  const plEl = document.getElementById('dalLivePL');
+  if (plEl) {
+    plEl.textContent = `${pl >= 0 ? '+' : ''}${pl.toFixed(2)} €`;
+    plEl.className = `pl-pill ${pl >= 0 ? 'pos' : 'neg'}`;
+  }
+  setText('dalLiveYield', `${yieldPct >= 0 ? '+' : ''}${yieldPct.toFixed(2)}%`);
+  setText('dalLiveStepProfit', `+${expectedStepWin.toFixed(2)} €`);
+  setText('dalLiveLevel', String(d.level));
+  setText('dalStake', `${stake.toFixed(2)} €`);
+
+  document.getElementById('dalLogPills').innerHTML = (d.logs || [])
+    .map((x, i) => `<span class="log-pill ${x.win ? 'win' : 'loss'}">#${i + 1} • L${x.level || 1} • ${x.stake}€ @${x.odd} ${x.win ? '✓' : '✕'}</span>`)
     .join('');
+
+  const tbl = document.getElementById('dalPlanTable');
+  if (tbl) {
+    const rows = (d.logs || []).map((x, idx) => {
+      const badge = x.win
+        ? '<span style="color:#4ade80; font-weight:800;">VINTA (−1 u) ✓</span>'
+        : '<span style="color:#fb7185; font-weight:800;">PERSA (+1 u) ✕</span>';
+      return `<tr style="border-bottom:1px solid rgba(148,163,184,0.12);">
+        <td style="padding:7px 10px;">#${idx + 1}</td>
+        <td style="padding:7px 10px; color:#2dd4bf;">L${x.level || 1}</td>
+        <td style="padding:7px 10px;">${x.odd}</td>
+        <td style="padding:7px 10px; font-weight:700;">${x.stake} €</td>
+        <td style="padding:7px 10px;">${badge}</td>
+        <td style="padding:7px 10px; text-align:right; font-weight:800;">${Number(x.bankAfter ?? curBank).toFixed(2)} €</td>
+      </tr>`;
+    }).join('') + `<tr style="background:rgba(45,212,191,0.14);">
+      <td style="padding:7px 10px; font-weight:800; color:#2dd4bf;">#${doneCount + 1} (ATTIVA)</td>
+      <td style="padding:7px 10px; color:#2dd4bf; font-weight:800;">L${d.level}</td>
+      <td style="padding:7px 10px; color:#38bdf8; font-weight:800;">${stepOdd.toFixed(2)}</td>
+      <td style="padding:7px 10px; color:#fbbf24; font-weight:800;">${stake.toFixed(2)} €</td>
+      <td style="padding:7px 10px;">In attesa</td>
+      <td style="padding:7px 10px; text-align:right;">${curBank.toFixed(2)} €</td>
+    </tr>`;
+
+    tbl.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:12px;">
+      <thead><tr style="background:rgba(15,23,42,0.95); color:#94a3b8; text-align:left; font-size:11px;">
+        <th style="padding:8px 10px;">PASSO</th><th style="padding:8px 10px;">LIV.</th><th style="padding:8px 10px;">QUOTA</th><th style="padding:8px 10px;">PUNTATA</th><th style="padding:8px 10px;">ESITO</th><th style="padding:8px 10px; text-align:right;">CASSA</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  }
 }
 
 function stepDalembert(win) {
+  const d = state.dal;
+  if (!d) return;
+  const stepOdd = Math.max(1.10, Number(document.getElementById('dalStepOdd')?.value) || Number(d.odd || 2.0));
+  const stake = d.level * d.unit;
+  const prevProfit = d.profit;
+  const prevLevel = d.level;
+  d.profit += win ? stake * (stepOdd - 1) : -stake;
+  const bankAfter = Math.max(10, Number(d.initialBank || 200)) + d.profit;
+  d.logs.push({
+    level: prevLevel,
+    stake: stake.toFixed(2),
+    odd: stepOdd.toFixed(2),
+    win,
+    prevProfit,
+    prevLevel,
+    bankAfter,
+  });
+  d.level = win ? Math.max(1, d.level - 1) : d.level + 1;
   renderDalembert();
-  const stake = state.dal.level * state.dal.unit;
-  state.dal.profit += win ? stake * (state.dal.odd - 1) : -stake;
-  state.dal.logs.push({ stake: stake.toFixed(2), odd: state.dal.odd.toFixed(2), win });
-  state.dal.level = win ? Math.max(1, state.dal.level - 1) : state.dal.level + 1;
+  persistPlan(d);
+}
+
+function applyDalMidCycleEdit() {
+  const d = state.dal;
+  if (!d) return;
+  d.unit = Math.max(1, Number(document.getElementById('editDalUnit')?.value) || d.unit);
+  d.odd = Math.max(1.10, Number(document.getElementById('editDalOdd')?.value) || d.odd);
+  d.level = Math.max(1, Math.round(Number(document.getElementById('editDalLevel')?.value) || d.level));
+  const stepOddEl = document.getElementById('dalStepOdd');
+  if (stepOddEl) stepOddEl.value = d.odd.toFixed(2);
   renderDalembert();
+  persistPlan(d);
+  const msgEl = document.getElementById('dalEditMsg');
+  if (msgEl) {
+    msgEl.textContent = `D'Alembert aggiornato in corsa: Unità ${d.unit}€, Liv. ${d.level}, Quota ${d.odd.toFixed(2)}.`;
+    setTimeout(() => { msgEl.textContent = ''; }, 3200);
+  }
+}
+
+function undoDalStep() {
+  const d = state.dal;
+  if (!d || !d.logs.length) return;
+  const last = d.logs.pop();
+  d.profit = last.prevProfit ?? 0;
+  d.level = last.prevLevel ?? 1;
+  renderDalembert();
+  persistPlan(d);
+}
+
+function resetDalPlanObj(d) {
+  if (!d) return;
+  d.level = 1;
+  d.profit = 0;
+  d.logs = [];
+}
+
+function resetActiveDal() {
+  if (!state.dal) return;
+  resetDalPlanObj(state.dal);
+  const stepOddEl = document.getElementById('dalStepOdd');
+  if (stepOddEl) stepOddEl.value = Number(state.dal.odd || 2.0).toFixed(2);
+  renderDalembert();
+  persistPlan(state.dal);
 }
 
 function persistPlan(plan) {
@@ -1369,18 +1557,38 @@ function renderSavedPlans() {
   box.innerHTML = state.plans
     .map((p, i) => {
       if (p.planType !== 'masaniello') {
+        const initB = Math.max(10, Number(p.initialBank || 200));
+        const curB = initB + Number(p.profit || 0);
+        const plCls = Number(p.profit || 0) >= 0 ? 'pos' : 'neg';
+        const yPct = (Number(p.profit || 0) / initB) * 100;
         return `
-          <div class="lunar-card interactive t-teal match-card" style="padding:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div class="lunar-card interactive t-teal match-card" style="padding:15px; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
               <div>
-                <div style="font-weight:800; color:#fff;">${esc(p.name)}</div>
-                <div class="subline">D'Alembert • Livello ${p.level} • Bilancio ${Number(p.profit).toFixed(2)}€</div>
-                <div class="subline" style="font-size:11px; color:#94a3b8; margin-top:2px;">${esc(formatSavedDateInfo(p.createdAt))}</div>
+                <div style="font-weight:800; font-size:15px; color:#fff;">${esc(p.name)}</div>
+                <div class="subline" style="font-size:11.5px; color:#94a3b8; margin-top:2px;">
+                  Creato il: <strong>${esc(formatDateTimeIT(p.createdAt))}</strong> • ${esc(formatSavedDateInfo(p.createdAt))}
+                </div>
               </div>
-              <div style="display:flex; gap:6px;">
-                <button class="glow-btn t-teal" data-open-plan="${i}">Apri Piano</button>
-                <button class="glow-btn t-coral" data-del-plan="${i}" style="padding:8px 10px;">✕</button>
+              <span class="tag-pill" style="color:#2dd4bf;">D'Alembert • Liv. ${p.level}</span>
+            </div>
+            <div class="two-boxes">
+              <div class="sub-box">
+                <div class="lbl">Cassa Attuale / Iniziale</div>
+                <div class="val">${curB.toFixed(2)} € <span style="font-size:11px; color:#94a3b8;">/ ${initB.toFixed(0)} €</span></div>
               </div>
+              <div class="sub-box">
+                <div class="lbl">P/L &amp; Rendimento</div>
+                <div class="val" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span class="pl-pill ${plCls}">${Number(p.profit) >= 0 ? '+' : ''}${Number(p.profit).toFixed(2)} €</span>
+                  <span style="font-size:12px; color:#2dd4bf;">(${yPct >= 0 ? '+' : ''}${yPct.toFixed(1)}%)</span>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
+              <button class="glow-btn t-teal" data-open-plan="${i}">Entra nel Piano →</button>
+              <button class="glow-btn t-amber" data-reset-plan="${i}" style="padding:8px 11px;">Resetta</button>
+              <button class="glow-btn t-coral" data-del-plan="${i}" style="padding:8px 10px;">✕</button>
             </div>
           </div>
         `;
@@ -1425,7 +1633,7 @@ function renderSavedPlans() {
           </div>
 
           <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
-            <button class="glow-btn t-violet" data-open-plan="${i}">Apri Piano</button>
+            <button class="glow-btn t-violet" data-open-plan="${i}">Entra nel Piano →</button>
             <button class="glow-btn t-amber" data-reset-plan="${i}" style="padding:8px 11px;">Resetta</button>
             <button class="glow-btn t-coral" data-del-plan="${i}" style="padding:8px 10px;">✕</button>
           </div>
@@ -1438,12 +1646,20 @@ function renderSavedPlans() {
     btn.addEventListener('click', () => {
       const p = state.plans[Number(btn.dataset.resetPlan)];
       if (!p) return;
-      resetMasaPlanObj(p);
-      localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans));
-      if (state.activeMasa?.id === p.id) {
-        state.activeMasa = p;
-        renderActiveMasa();
+      if (p.planType === 'masaniello') {
+        resetMasaPlanObj(p);
+        if (state.activeMasa?.id === p.id) {
+          state.activeMasa = p;
+          renderActiveMasa();
+        }
+      } else {
+        resetDalPlanObj(p);
+        if (state.dal?.id === p.id) {
+          state.dal = p;
+          renderDalembert();
+        }
       }
+      localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans));
       renderSavedPlans();
     });
   });
@@ -1454,14 +1670,14 @@ function renderSavedPlans() {
       if (!p) return;
       if (p.planType === 'masaniello') {
         state.activeMasa = p;
-        setMoneyMode('masa');
+        document.getElementById('activeStepOdd').value = Number(p.q || 1.85).toFixed(2);
         renderActiveMasa();
+        openMasaWorkspace();
       } else {
-        state.dal = { ...p };
-        document.getElementById('dalUnit').value = p.unit;
-        document.getElementById('dalOdd').value = p.odd;
-        setMoneyMode('dal');
+        state.dal = p;
+        document.getElementById('dalStepOdd').value = Number(p.odd || 2.0).toFixed(2);
         renderDalembert();
+        openDalWorkspace();
       }
     });
   });
@@ -1556,10 +1772,31 @@ function switchMainTab(tab) {
 }
 
 function setMoneyMode(mm) {
-  document.getElementById('masaPanelWrap').classList.toggle('hidden', mm !== 'masa');
-  document.getElementById('dalPanelWrap').classList.toggle('hidden', mm !== 'dal');
+  document.getElementById('plansHomeView')?.classList.remove('hidden');
+  document.getElementById('masaWorkspaceView')?.classList.add('hidden');
+  document.getElementById('dalWorkspaceView')?.classList.add('hidden');
+  document.getElementById('masaCreateWrap')?.classList.toggle('hidden', mm !== 'masa');
+  document.getElementById('dalCreateWrap')?.classList.toggle('hidden', mm !== 'dal');
   document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.mm === mm);
+  });
+}
+
+function openMasaWorkspace() {
+  document.getElementById('plansHomeView')?.classList.add('hidden');
+  document.getElementById('dalWorkspaceView')?.classList.add('hidden');
+  document.getElementById('masaWorkspaceView')?.classList.remove('hidden');
+  document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.mm === 'masa');
+  });
+}
+
+function openDalWorkspace() {
+  document.getElementById('plansHomeView')?.classList.add('hidden');
+  document.getElementById('masaWorkspaceView')?.classList.add('hidden');
+  document.getElementById('dalWorkspaceView')?.classList.remove('hidden');
+  document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.mm === 'dal');
   });
 }
 
@@ -1613,19 +1850,23 @@ async function bootstrap() {
     setMoneyMode('masa');
     updateMasaPreview();
     createMasaPlan(true);
+    openMasaWorkspace();
   });
 
   document.getElementById('btnToDalembert').addEventListener('click', () => {
     document.getElementById('dalOdd').value = Math.max(1.15, state.lastOddsProduct).toFixed(2);
+    document.getElementById('dalName').value = state.mode === 'supercombo' ? "D'Alembert SuperCombo" : `D'Alembert Multipla x${state.count}`;
     switchMainTab('masaniello');
-    setMoneyMode('dal');
-    renderDalembert();
+    createDalPlan(true);
   });
 
   // Money management wiring
   document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
     b.addEventListener('click', () => setMoneyMode(b.dataset.mm));
   });
+  document.getElementById('btnBackFromMasa').addEventListener('click', () => setMoneyMode('masa'));
+  document.getElementById('btnBackFromDal').addEventListener('click', () => setMoneyMode('dal'));
+
   ['masaBank', 'masaN', 'masaK', 'masaQ'].forEach((id) => {
     document.getElementById(id).addEventListener('input', updateMasaPreview);
   });
@@ -1636,25 +1877,15 @@ async function bootstrap() {
   document.getElementById('btnMasaCashout').addEventListener('click', recordMasaCashout);
   document.getElementById('btnMasaUndo').addEventListener('click', undoMasaStep);
   document.getElementById('btnMasaReset').addEventListener('click', resetActiveMasa);
+  document.getElementById('btnMasaApplyEdit').addEventListener('click', applyMasaMidCycleEdit);
 
-  ['dalUnit', 'dalOdd'].forEach((id) => {
-    document.getElementById(id).addEventListener('input', renderDalembert);
-  });
+  document.getElementById('dalStepOdd').addEventListener('input', renderDalembert);
+  document.getElementById('btnCreateDal').addEventListener('click', () => createDalPlan(true));
   document.getElementById('btnDalWin').addEventListener('click', () => stepDalembert(true));
   document.getElementById('btnDalLoss').addEventListener('click', () => stepDalembert(false));
-  document.getElementById('btnDalReset').addEventListener('click', () => {
-    state.dal = { unit: 10, odd: 2.0, level: 1, profit: 0, logs: [] };
-    renderDalembert();
-  });
-  document.getElementById('btnDalSave').addEventListener('click', () => {
-    persistPlan({
-      id: `dal_${Date.now()}`,
-      planType: 'dalembert',
-      createdAt: new Date().toISOString(),
-      name: `D'Alembert @${state.dal.odd.toFixed(2)}`,
-      ...state.dal,
-    });
-  });
+  document.getElementById('btnDalUndo').addEventListener('click', undoDalStep);
+  document.getElementById('btnDalReset').addEventListener('click', resetActiveDal);
+  document.getElementById('btnDalApplyEdit').addEventListener('click', applyDalMidCycleEdit);
 
   // Session filter tabs
   document.querySelectorAll('#sessionQuickFilter .seg-btn').forEach((b) => {
