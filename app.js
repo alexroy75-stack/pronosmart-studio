@@ -1292,7 +1292,7 @@ function renderActiveMasa() {
           <td style="padding:7px 10px;">${badge}</td>
           <td style="padding:7px 10px; text-align:right; font-weight:800;">${Number(done.bankAfter ?? m.bank).toFixed(2)} €</td>
         </tr>`;
-      } else if (s === m.step && !wonCycle && !lostCycle) {
+      } else if (s === m.step && !stats.wonCycle && !stats.lostCycle) {
         rowsHtml += `<tr style="background:rgba(168,85,247,0.16); border-bottom:1px solid rgba(192,132,252,0.35);">
           <td style="padding:7px 10px; font-weight:800; color:#c084fc;">#${s} (ATTIVA)</td>
           <td style="padding:7px 10px; color:#38bdf8; font-weight:800;">${stepOdd.toFixed(2)}</td>
