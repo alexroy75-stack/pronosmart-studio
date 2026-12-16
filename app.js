@@ -469,6 +469,14 @@ function softenLegForHigherProb(opt) {
     copy.label = 'X2';
     copy.probPct = Math.min(95, copy.probPct + 11);
     copy.numericOdd = null;
+  } else if (copy.ruleCode === 'MG_MATCH_2_4' || copy.ruleCode === 'MG_MATCH_1_3') {
+    copy.label = 'Multigol 1-4';
+    copy.probPct = Math.min(93, copy.probPct + 6);
+    copy.numericOdd = null;
+  } else if (copy.ruleCode === 'MG_MATCH_2_5') {
+    copy.label = 'Multigol 1-5';
+    copy.probPct = Math.min(94, copy.probPct + 5);
+    copy.numericOdd = null;
   }
   return copy;
 }
@@ -527,10 +535,32 @@ function runGenerator(rotate = false) {
     const scCandidates = [];
     for (const m of matches) {
       if (!passesBase(m)) continue;
-      let opts = m.options.filter((o) => {
+      // In SuperCombo (Bet Builder), use universal Multigol Partita instead of team Multigol Casa/Trasf.
+      const sourceOptions = [...m.options];
+      if (!sourceOptions.some((o) => o.sessionId === 'mg_match') && m.multigolAdvice) {
+        const primaryMg = String(m.multigolAdvice).split('/')[0].trim();
+        if (/^\d+-\d+$/.test(primaryMg)) {
+          sourceOptions.push({
+            sessionId: 'mg_match',
+            sessionTheme: 'teal',
+            market: 'Multigol Partita',
+            ruleCode: `MG_MATCH_${primaryMg.replace('-', '_')}`,
+            label: `Multigol ${primaryMg}`,
+            probPct: 76,
+            numericOdd: null,
+            compatGroup: 'goals_total',
+            isValueBet: false,
+            isLeader: false,
+            isTop4TestaCoda: false,
+          });
+        }
+      }
+
+      let opts = sourceOptions.filter((o) => {
+        if (o.sessionId.startsWith('mg_casa_') || o.sessionId.startsWith('mg_trasf_')) return false;
         if (activeBases.includes('valuebet') && activeBases.length === 1 && !o.isValueBet) return false;
-        // Include pure 1/2 signs, Goal GG, Cards, plus active markets
-        if (o.sessionId === 'segno_1' || o.sessionId === 'segno_2' || o.sessionId === 'goal_gg' || o.sessionId.startsWith('cards_')) {
+        // Include pure 1/2 signs, Goal GG, Multigol Partita, Cards, plus active markets
+        if (o.sessionId === 'segno_1' || o.sessionId === 'segno_2' || o.sessionId === 'goal_gg' || o.sessionId === 'mg_match' || o.sessionId.startsWith('cards_')) {
           return true;
         }
         if (o.isLeader || o.isTop4TestaCoda) return true;
