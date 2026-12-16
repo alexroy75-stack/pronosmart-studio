@@ -7,7 +7,7 @@ export const PRONOSMART_CONFIG = {
   SUPABASE_URL: 'https://rtrvbecwxmhztbqqmywc.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_Qb_LqzmzvjHizxWp6okgJA_eTAaM_Q-',
   WORKER_URL: 'https://rtrvbecwxmhztbqqmywc.supabase.co/functions/v1/pronosmart-auto-worker',
-  VAPID_PUBLIC_KEY: 'BGU0_p9PrlKkpWGe2N2eRFwTX5Tk8SieIE3goC-NpG5Rlkyz-hMx99mk-5jF4T7TMW-1SqByi4RFFgOlnarU3tg',
+  VAPID_PUBLIC_KEY: 'BGExpHwHPqyXx_o0MbfXAQdq1DgS3CHCHcaMlDYYFb59BBPO6ikdjqpIkmuqiOosraO2GuxrluBPBU7odigkKOM',
   TRIAL_DAYS: 14,
   PASS_PLANS: [
     { id: 'pass_3m', name: 'Pass 3 Mesi PRO', priceLabel: '3,90 €', monthlyEq: '1,30 €/mese', note: 'Zero rinnovo automatico' },
