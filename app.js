@@ -1121,23 +1121,193 @@ function computeMasaStake(bank, remN, remK, qRef, stepOdd = qRef) {
   return Math.max(0, bank * ((l - w) / (l + (effQ - 1) * w)));
 }
 
-function updateMasaPreview() {
-  const bank = Math.max(1, Number(document.getElementById('masaBank').value) || 100);
-  const n = Math.max(2, Math.min(200, Math.round(Number(document.getElementById('masaN').value) || 8)));
-  const k = Math.max(1, Math.min(n, Math.round(Number(document.getElementById('masaK').value) || 5)));
-  const q = Math.max(1.05, Number(document.getElementById('masaQ').value) || 1.85);
+function updateMasaProspectCard(ids) {
+  const bank = Math.max(1, Number(document.getElementById(ids.bank)?.value) || 100);
+  const n = Math.max(2, Math.min(200, Math.round(Number(document.getElementById(ids.n)?.value) || 8)));
+  const k = Math.max(1, Math.min(n, Math.round(Number(document.getElementById(ids.k)?.value) || 5)));
+  const q = parseOddInput(document.getElementById(ids.q)?.value, 1.85, 1.05);
   const mult = buildMasaMatrix(n, k, q)[n][k];
   const finalBank = bank * mult;
   const yieldPct = (mult - 1) * 100;
   const firstStake = computeMasaStake(bank, n, k, q);
 
-  document.getElementById('masaTargetFinal').textContent = `${finalBank.toFixed(2)} €`;
-  document.getElementById('masaTargetPct').textContent = `${yieldPct >= 0 ? '+' : ''}${yieldPct.toFixed(1)}%`;
-  document.getElementById('masaPreviewStake').textContent = `${firstStake.toFixed(2)} €`;
-  document.getElementById('masaProspectMsg').textContent =
+  const setT = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  setT(ids.targetFinal, `${finalBank.toFixed(2)} €`);
+  setT(ids.targetPct, `${yieldPct >= 0 ? '+' : ''}${yieldPct.toFixed(1)}%`);
+  setT(ids.previewStake, `${firstStake.toFixed(2)} €`);
+  setT(
+    ids.prospectMsg,
     yieldPct > 2
-      ? `Piano sostenibile (${k} vittorie su ${n})`
-      : 'Attenzione: con questi parametri il profitto atteso e negativo o nullo';
+      ? `Piano sostenibile (${k} vittorie su ${n} a quota ~${q.toFixed(2)})`
+      : 'Suggerimento: alza la quota target o regola le attese per aumentare la resa'
+  );
+}
+
+function updateMasaPreview() {
+  updateMasaProspectCard({
+    bank: 'masaBank',
+    n: 'masaN',
+    k: 'masaK',
+    q: 'masaQ',
+    targetFinal: 'masaTargetFinal',
+    targetPct: 'masaTargetPct',
+    previewStake: 'masaPreviewStake',
+    prospectMsg: 'masaProspectMsg',
+  });
+}
+
+function updateAutoMasaPreview() {
+  updateMasaProspectCard({
+    bank: 'autoMasaBank',
+    n: 'autoMasaN',
+    k: 'autoMasaK',
+    q: 'autoMasaQ',
+    targetFinal: 'autoMasaTargetFinal',
+    targetPct: 'autoMasaTargetPct',
+    previewStake: 'autoMasaPreviewStake',
+    prospectMsg: 'autoMasaProspectMsg',
+  });
+}
+
+function buildAutoTicketForConfig(autoCfg, offset = 0) {
+  const targetQ = Math.max(1.20, Number(autoCfg?.targetQ || 2.0));
+  const area = autoCfg?.area === 'world' ? 'world' : 'europa';
+  const style = autoCfg?.style === 'multi' ? 'multi' : 'safe';
+  const rawMatches = (state.data?.matches || []).filter((m) => !(area === 'europa' && m.region === 'world'));
+  if (!rawMatches.length) {
+    return { legs: [], odd: targetQ, avgProb: 0, note: 'Nessuna partita disponibile nel feed attuale.' };
+  }
+
+  const perMatch = [];
+  for (const m of rawMatches) {
+    const opts = (m.options || [])
+      .map((o) => {
+        const est = estimateLegOdd(o);
+        const odd = Number(est.odd || 1.35);
+        const score = (o.probPct || 70) + (o.isValueBet ? 4 : 0) + (o.isLeader ? 2 : 0);
+        return { match: m, opt: o, odd, score };
+      })
+      .filter((c) => c.odd >= 1.12 && c.odd <= Math.max(targetQ * 1.45, 2.95))
+      .sort((a, b) => b.score - a.score);
+    if (!opts.length) continue;
+
+    // Pick up to 2 diverse-odd top legs per match so combos can tune cleanly to targetQ
+    const picked = [opts[0]];
+    const alt = opts.find((c) => Math.abs(c.odd - opts[0].odd) >= 0.14 && c.opt.probPct >= 62);
+    if (alt) picked.push(alt);
+    perMatch.push({ match: m, topScore: opts[0].score, options: picked });
+  }
+
+  perMatch.sort((a, b) => b.topScore - a.topScore);
+  const topPool = perMatch.slice(0, 14);
+  if (!topPool.length) {
+    return { legs: [], odd: targetQ, avgProb: 0, note: 'Nessun evento idoneo con i filtri attivi.' };
+  }
+
+  const minLegs = style === 'multi' && topPool.length >= 2 ? 2 : 1;
+  const maxLegs = Math.min(topPool.length, style === 'safe' && targetQ <= 2.15 ? 2 : 3);
+  const combos = [];
+
+  const pushCombo = (items) => {
+    const prod = items.reduce((a, b) => a * b.odd, 1);
+    const avgProb = items.reduce((a, b) => a + (b.opt.probPct || 72), 0) / items.length;
+    const minOdd = Math.max(1.15, targetQ * 0.85);
+    const maxOdd = targetQ * 1.25;
+    const inBand = prod >= minOdd && prod <= maxOdd;
+    const relErr = Math.abs(prod - targetQ) / targetQ;
+    const sizeBonus = style === 'safe' && items.length <= 2 ? 2 : (style === 'multi' && items.length >= 2 ? 2 : 0);
+    const rankScore = (inBand ? 120 : 0) + avgProb + sizeBonus - relErr * 80;
+    combos.push({ items, prod, avgProb, rankScore });
+  };
+
+  for (let i = 0; i < topPool.length; i++) {
+    for (const o1 of topPool[i].options) {
+      if (minLegs <= 1) pushCombo([o1]);
+      if (maxLegs < 2) continue;
+      for (let j = i + 1; j < topPool.length; j++) {
+        for (const o2 of topPool[j].options) {
+          pushCombo([o1, o2]);
+          if (maxLegs < 3 || j >= 9) continue;
+          for (let k = j + 1; k < Math.min(topPool.length, 10); k++) {
+            pushCombo([o1, o2, topPool[k].options[0]]);
+          }
+        }
+      }
+    }
+  }
+
+  combos.sort((a, b) => b.rankScore - a.rankScore);
+  const topN = combos.slice(0, Math.min(5, combos.length));
+  const chosen = topN[offset % topN.length];
+  if (!chosen) return { legs: [], odd: targetQ, avgProb: 0, note: 'Nessuna combinazione trovata.' };
+
+  const legs = chosen.items.map((c) => ({
+    meta: `${c.match.country} • ${c.match.leagueName} • ${getDayTimeLabel(c.match.timeHHMM)}`,
+    match: `${c.match.homeName} vs ${c.match.awayName}`,
+    pick: c.opt.label,
+    odd: Number(c.odd.toFixed(2)),
+  }));
+  const odd = Number(legs.reduce((a, l) => a * Number(l.odd || 1), 1).toFixed(2));
+  return {
+    legs,
+    odd,
+    avgProb: Math.round(chosen.avgProb),
+    note: `Quota generata @${odd.toFixed(2)} (${legs.length} ${legs.length === 1 ? 'evento' : 'eventi'} • Prob. media ${Math.round(chosen.avgProb)}%)`,
+  };
+}
+
+function applyAutoTicketToActiveMasa(rotate = false) {
+  const m = state.activeMasa;
+  if (!m || !m.autoConfig || m.remK <= 0 || m.remK > m.remN) return false;
+  m._autoOffset = rotate ? ((m._autoOffset || 0) + 1) : 0;
+  const pick = buildAutoTicketForConfig(m.autoConfig, m._autoOffset);
+  if (!pick.legs.length) return false;
+  m.pendingTicket = pick.legs;
+  m.pendingOdd = Math.max(1.05, pick.odd);
+  const topEl = document.getElementById('activeStepOdd');
+  if (topEl) topEl.value = m.pendingOdd.toFixed(2);
+  renderActiveMasa();
+  persistPlan(m);
+  return true;
+}
+
+function createAutoMasaPlan() {
+  const targetQ = parseOddInput(document.getElementById('autoMasaQ')?.value, 2.0, 1.20);
+  const nameRaw = document.getElementById('autoMasaName')?.value.trim();
+  const name = nameRaw || `Masaniello Auto • @${targetQ.toFixed(2)}`;
+  const bank = Math.max(1, Number(document.getElementById('autoMasaBank')?.value) || 100);
+  const n = Math.max(2, Math.min(200, Math.round(Number(document.getElementById('autoMasaN')?.value) || 50)));
+  const k = Math.max(1, Math.min(n, Math.round(Number(document.getElementById('autoMasaK')?.value) || 35)));
+  const area = document.querySelector('#autoMasaAreaSwitch .seg-btn.active')?.dataset.area || 'europa';
+  const style = document.querySelector('#autoMasaStyleSwitch .seg-btn.active')?.dataset.astyle || 'safe';
+
+  const autoConfig = { targetQ, area, style };
+  const initialPick = buildAutoTicketForConfig(autoConfig, 0);
+  const initOdd = initialPick.legs.length ? Math.max(1.05, initialPick.odd) : targetQ;
+
+  state.activeMasa = {
+    id: `masa_${Date.now()}`,
+    planType: 'masaniello',
+    autoConfig,
+    _autoOffset: 0,
+    createdAt: new Date().toISOString(),
+    name,
+    initialBank: bank,
+    bank,
+    n,
+    k,
+    q: targetQ,
+    remN: n,
+    remK: k,
+    step: 1,
+    logs: [],
+    pendingTicket: initialPick.legs.length ? initialPick.legs : null,
+    pendingOdd: initOdd,
+  };
+  document.getElementById('activeStepOdd').value = initOdd.toFixed(2);
+  renderActiveMasa();
+  persistPlan(state.activeMasa);
+  openMasaWorkspace();
 }
 
 function openTicketDetailsModal(stepLabel, legs) {
@@ -1416,6 +1586,23 @@ function renderActiveMasa() {
   setText('masaLiveTargetYield', `${stats.targetYieldPct >= 0 ? '+' : ''}${stats.targetYieldPct.toFixed(2)}%`);
   setText('masaLiveRemN', String(stats.remN));
   setText('masaLiveRemK', String(stats.remK));
+
+  const autoBar = document.getElementById('autoMasaWorkspaceBar');
+  if (autoBar) {
+    const isAuto = Boolean(m.autoConfig);
+    autoBar.classList.toggle('hidden', !isAuto);
+    if (isAuto) {
+      const areaLbl = m.autoConfig.area === 'world' ? 'World' : 'Europa';
+      const styleLbl = m.autoConfig.style === 'multi' ? 'Multipla 2-3 gare' : 'Alta Probabilità';
+      const hasLegs = Array.isArray(m.pendingTicket) && m.pendingTicket.length > 0;
+      const statusHint = stats.wonCycle || stats.lostCycle
+        ? 'Ciclo concluso.'
+        : hasLegs
+        ? `Giocata #${m.step} pronta (${m.pendingTicket.length} ${m.pendingTicket.length === 1 ? 'evento' : 'eventi'} @${stepOdd.toFixed(2)}) — apri 📋 Vedi Scelte o clicca Genera per alternativa.`
+        : `Passo #${m.step} pronto: clicca «⚡ Genera / Alternativa Oggi» per selezionare la giocata automatica.`;
+      setText('autoMasaBarInfo', `Target ~${Number(m.autoConfig.targetQ || m.q).toFixed(2)} • ${areaLbl} • ${styleLbl} — ${statusHint}`);
+    }
+  }
   document.getElementById('masaLogPills').innerHTML = m.logs
     .map((l) => {
       const cls = l.cashout ? '' : (l.win ? 'win' : 'loss');
@@ -1895,7 +2082,7 @@ function renderSavedPlans() {
       const st = computeMasaLiveStats(p, p.q);
       const plCls = st.pl >= 0 ? 'pos' : 'neg';
       return `
-        <div class="lunar-card interactive t-violet match-card" style="padding:15px; gap:10px;">
+        <div class="lunar-card interactive ${p.autoConfig ? 't-sky' : 't-violet'} match-card" style="padding:15px; gap:10px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
             <div>
               <div style="font-weight:800; font-size:15px; color:#fff;">${esc(p.name)}</div>
@@ -1903,7 +2090,10 @@ function renderSavedPlans() {
                 Creato il: <strong>${esc(st.createdFormatted)}</strong> • ${esc(formatSavedDateInfo(p.createdAt))}
               </div>
             </div>
-            <span class="tag-pill">${esc(st.statusTxt)}</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              ${p.autoConfig ? '<span class="tag-pill" style="border-color:#38bdf8; color:#38bdf8; background:rgba(56,189,248,0.14);">⚡ AUTO</span>' : ''}
+              <span class="tag-pill">${esc(st.statusTxt)}</span>
+            </div>
           </div>
 
           <div class="two-boxes">
@@ -1971,7 +2161,11 @@ function renderSavedPlans() {
         state.activeMasa = p;
         const initOdd = Math.max(1.05, Number(p.pendingOdd || p.q || 1.85));
         document.getElementById('activeStepOdd').value = initOdd.toFixed(2);
-        renderActiveMasa();
+        if (p.autoConfig && !p.pendingTicket && p.remK > 0 && p.remK <= p.remN && (state.data?.matches || []).length) {
+          applyAutoTicketToActiveMasa(false);
+        } else {
+          renderActiveMasa();
+        }
         openMasaWorkspace();
       } else {
         state.dal = p;
@@ -2080,6 +2274,7 @@ function setMoneyMode(mm) {
   document.getElementById('masaWorkspaceView')?.classList.add('hidden');
   document.getElementById('dalWorkspaceView')?.classList.add('hidden');
   document.getElementById('masaCreateWrap')?.classList.toggle('hidden', mm !== 'masa');
+  document.getElementById('autoMasaCreateWrap')?.classList.toggle('hidden', mm !== 'auto');
   document.getElementById('dalCreateWrap')?.classList.toggle('hidden', mm !== 'dal');
   document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.mm === mm);
@@ -2092,8 +2287,9 @@ function openMasaWorkspace() {
   document.getElementById('plansHomeView')?.classList.add('hidden');
   document.getElementById('dalWorkspaceView')?.classList.add('hidden');
   document.getElementById('masaWorkspaceView')?.classList.remove('hidden');
+  const activeMode = state.activeMasa?.autoConfig ? 'auto' : 'masa';
   document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
-    b.classList.toggle('active', b.dataset.mm === 'masa');
+    b.classList.toggle('active', b.dataset.mm === activeMode);
   });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -2181,11 +2377,48 @@ async function bootstrap() {
   document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
     b.addEventListener('click', () => setMoneyMode(b.dataset.mm));
   });
-  document.getElementById('btnBackFromMasa').addEventListener('click', () => setMoneyMode('masa'));
   document.getElementById('btnBackFromDal').addEventListener('click', () => setMoneyMode('dal'));
 
   ['masaBank', 'masaN', 'masaK', 'masaQ'].forEach((id) => {
     document.getElementById(id).addEventListener('input', updateMasaPreview);
+  });
+  ['autoMasaBank', 'autoMasaN', 'autoMasaK', 'autoMasaQ'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', () => {
+      if (id === 'autoMasaQ') {
+        const curQ = parseOddInput(document.getElementById('autoMasaQ').value, 2.0, 1.20);
+        document.querySelectorAll('#autoMasaQuotaSwitch .seg-btn').forEach((b) => {
+          b.classList.toggle('active', Math.abs(Number(b.dataset.aq) - curQ) < 0.02);
+        });
+      }
+      updateAutoMasaPreview();
+    });
+  });
+  document.querySelectorAll('#autoMasaQuotaSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const qVal = Number(btn.dataset.aq || 2.0);
+      document.querySelectorAll('#autoMasaQuotaSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+      document.getElementById('autoMasaQ').value = qVal.toFixed(2);
+      const nameEl = document.getElementById('autoMasaName');
+      if (nameEl && nameEl.value.startsWith('Masaniello Auto')) {
+        nameEl.value = `Masaniello Auto • Quota ${qVal.toFixed(2)}`;
+      }
+      updateAutoMasaPreview();
+    });
+  });
+  document.querySelectorAll('#autoMasaAreaSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#autoMasaAreaSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+    });
+  });
+  document.querySelectorAll('#autoMasaStyleSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#autoMasaStyleSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+    });
+  });
+  document.getElementById('btnCreateAutoMasa').addEventListener('click', createAutoMasaPlan);
+  document.getElementById('btnAutoMasaRegen').addEventListener('click', () => applyAutoTicketToActiveMasa(true));
+  document.getElementById('btnBackFromMasa').addEventListener('click', () => {
+    setMoneyMode(state.activeMasa?.autoConfig ? 'auto' : 'masa');
   });
   const stepOddEl = document.getElementById('activeStepOdd');
   stepOddEl.addEventListener('input', () => refreshMasaDifferentialPreview('top', false));
@@ -2355,6 +2588,7 @@ async function bootstrap() {
   renderFilterChips();
   runGenerator(false);
   updateMasaPreview();
+  updateAutoMasaPreview();
   createMasaPlan(false);
   renderDalembert();
   renderSavedPlans();

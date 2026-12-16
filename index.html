@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261216_0845" />
+  <link rel="stylesheet" href="./styles.css?v=20261216_0900" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -190,6 +190,7 @@
             </div>
             <div class="seg-group" id="moneyModeSwitch">
               <button class="seg-btn active" data-mm="masa">Masaniello Pro</button>
+              <button class="seg-btn" data-mm="auto">⚡ Masaniello Automatico</button>
               <button class="seg-btn" data-mm="dal">Progressione D'Alembert</button>
             </div>
           </div>
@@ -253,6 +254,94 @@
             </div>
           </div>
 
+          <!-- Create Masaniello Automatico Box -->
+          <div id="autoMasaCreateWrap" class="hidden split-12">
+            <div class="lunar-card t-sky panel" style="display:flex; flex-direction:column; gap:14px;">
+              <div class="panel-head" style="padding-bottom:10px;">
+                <div>
+                  <h3 style="color:#38bdf8;">⚡ Crea Masaniello Automatico</h3>
+                  <p class="subline">Scegli la tua quota target e l'obiettivo del ciclo: il software seleziona ogni giorno le partite con la probabilità più alta.</p>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label>Nome Piano Automatico</label>
+                  <input id="autoMasaName" type="text" value="Masaniello Auto • Quota 2.00" />
+                </div>
+                <div class="field">
+                  <label>Cassa Iniziale (€)</label>
+                  <input id="autoMasaBank" type="number" min="10" step="5" value="100" />
+                </div>
+                <div class="field">
+                  <label>Giocate Totali</label>
+                  <input id="autoMasaN" type="number" min="2" max="200" value="50" />
+                </div>
+                <div class="field">
+                  <label>Vittorie Attese</label>
+                  <input id="autoMasaK" type="number" min="1" max="200" value="35" />
+                </div>
+              </div>
+
+              <div class="controls-row" style="margin-top:0; gap:12px;">
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                  <span style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Quota Target Giornaliera</span>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <div class="seg-group" id="autoMasaQuotaSwitch">
+                      <button type="button" class="seg-btn" data-aq="1.60">~1.60</button>
+                      <button type="button" class="seg-btn active" data-aq="2.00">~2.00</button>
+                      <button type="button" class="seg-btn" data-aq="2.40">~2.40</button>
+                    </div>
+                    <input id="autoMasaQ" type="text" inputmode="decimal" value="2.00" title="Quota target personalizzata (es. 1.75 o 2.20)" style="width:78px; padding:6px 8px; border-radius:8px; background:#070a11; border:1px solid rgba(56,189,248,0.55); color:#38bdf8; font-weight:800; text-align:center;" />
+                  </div>
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                  <span style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Campionati</span>
+                  <div class="seg-group" id="autoMasaAreaSwitch">
+                    <button type="button" class="seg-btn active" data-area="europa">Europa</button>
+                    <button type="button" class="seg-btn" data-area="world">World</button>
+                  </div>
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                  <span style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Selezione Partite</span>
+                  <div class="seg-group" id="autoMasaStyleSwitch">
+                    <button type="button" class="seg-btn active" data-astyle="safe">Alta Probabilità (1-2 gare)</button>
+                    <button type="button" class="seg-btn" data-astyle="multi">Multipla Prudenti (2-3 gare)</button>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:flex-end;">
+                <button id="btnCreateAutoMasa" type="button" class="glow-btn t-sky">⚡ Crea &amp; Genera Giocata di Oggi →</button>
+              </div>
+            </div>
+
+            <div class="lunar-card t-violet panel" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+              <div>
+                <div class="section-label" style="margin-top:0;">Prospetto Ciclo Automatico</div>
+                <div id="autoMasaProspectMsg" style="font-size:13px; font-weight:700;">-</div>
+              </div>
+              <div class="two-boxes">
+                <div class="sub-box">
+                  <div class="lbl">Cassa Finale Attesa</div>
+                  <div id="autoMasaTargetFinal" class="val" style="color:#4ade80;">-</div>
+                </div>
+                <div class="sub-box">
+                  <div class="lbl">Resa Netta</div>
+                  <div id="autoMasaTargetPct" class="val" style="color:#38bdf8;">-</div>
+                </div>
+              </div>
+              <div class="sub-box" style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="lbl">Prima Puntata Consigliata</span>
+                <strong id="autoMasaPreviewStake" style="font-size:18px; color:#fbbf24;">-</strong>
+              </div>
+              <div class="subline" style="font-size:11.5px; color:#94a3b8;">
+                La quota reale trovata oggi può variare di qualche centesimo (es. 1.95 o 2.08): il Masaniello Differenziale ricalcola la puntata esatta in automatico.
+              </div>
+            </div>
+          </div>
+
           <!-- Create D'Alembert Box -->
           <div id="dalCreateWrap" class="hidden lunar-card t-teal panel" style="display:flex; flex-direction:column; gap:14px;">
             <div class="panel-head" style="padding-bottom:10px;">
@@ -306,6 +395,14 @@
             </div>
           </div>
 
+          <div id="autoMasaWorkspaceBar" class="hidden" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 14px; border-radius:11px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35);">
+            <div>
+              <div style="font-size:12px; font-weight:800; color:#38bdf8;">⚡ MODALITÀ MASANIELLO AUTOMATICO</div>
+              <div id="autoMasaBarInfo" class="subline" style="font-size:12px; color:#e2e8f0; margin-top:2px;">-</div>
+            </div>
+            <button id="btnAutoMasaRegen" type="button" class="glow-btn t-sky" style="font-size:12px; padding:7px 12px;">⚡ Genera / Alternativa Oggi</button>
+          </div>
+
           <!-- 3-Card Live Dashboard + Mid-Cycle Editor -->
           <div class="masa-dash-grid">
             <div class="masa-dash-card">
@@ -354,16 +451,14 @@
             </div>
           </div>
 
+          <div class="subline" style="margin-bottom:-6px;">Quota reale di oggi (modificabile qui o nella riga attiva):</div>
           <div class="controls-row" style="margin-top:0; align-items:center;">
-            <div style="flex:1 1 260px; min-width:240px;">
-              <div class="subline">Quota reale di oggi (modificabile qui o in tabella):</div>
-              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:6px;">
-                <span style="font-size:14px; font-weight:800;">Puntata consigliata: <span id="activeMasaStake" style="color:#fbbf24; font-size:15px;">-</span></span>
-                <label for="activeStepOdd" style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#cbd5e1;">
-                  Quota Reale:
-                  <input id="activeStepOdd" type="text" inputmode="decimal" value="1.85" title="Inserisci la quota reale trovata (es. 2.15 o 1.95) e premi Invio o clicca fuori" style="width:78px; padding:5px 8px; border-radius:8px; background:#070a11; border:1px solid rgba(56,189,248,0.55); color:#38bdf8; font-weight:800; text-align:center;" />
-                </label>
-              </div>
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <span style="font-size:14px; font-weight:800;">Puntata consigliata: <span id="activeMasaStake" style="color:#fbbf24; font-size:15px;">-</span></span>
+              <label for="activeStepOdd" style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#cbd5e1;">
+                Quota Reale:
+                <input id="activeStepOdd" type="text" inputmode="decimal" value="1.85" title="Inserisci la quota reale trovata (es. 2.15 o 1.95) e premi Invio o clicca fuori" style="width:78px; padding:5px 8px; border-radius:8px; background:#070a11; border:1px solid rgba(56,189,248,0.55); color:#38bdf8; font-weight:800; text-align:center;" />
+              </label>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; margin-left:auto;">
               <button id="btnMasaWin" class="glow-btn t-green">Vinta ✓</button>
@@ -616,6 +711,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261216_0845"></script>
+  <script type="module" src="./app.js?v=20261216_0900"></script>
 </body>
 </html>
