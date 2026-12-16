@@ -338,25 +338,27 @@ function renderCard(item) {
   const themeCls = getThemeForCard(item);
   const tagTxt = item.isValueBet ? 'VALUE BET' : (item.tagLabel || 'TOP PICK');
   const fmt2 = (v) => (v !== undefined && v !== null ? Number(v).toFixed(2) : 'N/D');
+  const homeLbl = String(item.homeName || 'CASA').trim();
+  const awayLbl = String(item.awayName || 'TRASF.').trim();
   const hasGoalSplits = item.goalHomeAvg !== undefined && item.goalAwayAvg !== undefined;
   const homeGoalVal = hasGoalSplits ? `${fmt2(item.goalHomeAvg)} • ${fmt2(item.goalHomeConcededAvg)}` : (item.goalRoleAvg || 'N/D');
   const awayGoalVal = hasGoalSplits ? `${fmt2(item.goalAwayAvg)} • ${fmt2(item.goalAwayConcededAvg)}` : (item.uoAdvice || 'N/D');
 
   const cSum = item.cornerSummary;
   const cMeta = item.cornerMeta;
-  const cornerSplitVal = cSum
-    ? `Casa ${cSum.homeFor ?? 'N/D'}/${cSum.homeAgainst ?? 'N/D'} • Trasf. ${cSum.awayFor ?? 'N/D'}/${cSum.awayAgainst ?? 'N/D'}`
-    : (cMeta ? `${cMeta.teamLabel.replace('CORNER ', '')}: ${cMeta.teamAvg}` : 'N/D');
-  const cornerGlobVal = cSum?.matchAvg
+  const cornerTeamsVal = cSum
+    ? `${homeLbl} (Casa) ${cSum.homeFor ?? 'N/D'} • ${awayLbl} (Trasf.) ${cSum.awayFor ?? 'N/D'}`
+    : (cMeta ? `${cMeta.teamLabel.includes('TRASF') ? awayLbl + ' (Trasf.)' : homeLbl + ' (Casa)'}: ${cMeta.teamAvg}` : 'N/D');
+  const cornerTotVal = cSum?.matchAvg
     ? `${cSum.matchAvg} / match`
     : (cMeta?.matchAvg ? `${cMeta.matchAvg} / match` : 'N/D');
 
   const cm = item.cardsMeta;
-  const cardsMatchHtml = cm
-    ? `<span>${esc(cm.matchYellowAvg)}<span class="ref-card yellow" title="Gialli"></span></span><span style="margin-left:12px;">${esc(cm.matchRedAvg)}<span class="ref-card red" title="Rossi"></span></span>`
+  const cardsHomeHtml = cm
+    ? `<span>${esc(cm.homeYellowAvg)}<span class="ref-card yellow" title="Gialli Casa"></span></span><span style="margin-left:12px;">${esc(cm.homeRedAvg ?? '0.00')}<span class="ref-card red" title="Rossi Casa"></span></span>`
     : 'N/D';
-  const cardsTeamsHtml = cm
-    ? `Casa ${esc(cm.homeYellowAvg)}<span class="ref-card yellow"></span> <span style="margin:0 4px; color:var(--text-muted);">•</span> Trasf. ${esc(cm.awayYellowAvg)}<span class="ref-card yellow"></span>`
+  const cardsAwayHtml = cm
+    ? `<span>${esc(cm.awayYellowAvg)}<span class="ref-card yellow" title="Gialli Trasferta"></span></span><span style="margin-left:12px;">${esc(cm.awayRedAvg ?? '0.00')}<span class="ref-card red" title="Rossi Trasferta"></span></span>`
     : 'N/D';
 
   const scores = Array.isArray(item.exactScores) ? item.exactScores.slice(0, 3) : [];
@@ -385,34 +387,34 @@ function renderCard(item) {
 
       <div class="two-boxes">
         <div class="sub-box">
-          <div class="lbl">${hasGoalSplits ? 'MEDIA GOL CASA (FATTI / SUBITI)' : esc(item.goalRoleLabel || 'MEDIA GOL')}</div>
+          <div class="lbl">${hasGoalSplits ? `GOL CASA • ${esc(homeLbl.toUpperCase())} (F/S)` : esc(item.goalRoleLabel || 'MEDIA GOL')}</div>
           <div class="val">${esc(homeGoalVal)}</div>
         </div>
         <div class="sub-box">
-          <div class="lbl">${hasGoalSplits ? 'MEDIA GOL TRASF. (FATTI / SUBITI)' : 'TENDENZA U/O'}</div>
+          <div class="lbl">${hasGoalSplits ? `GOL TRASF. • ${esc(awayLbl.toUpperCase())} (F/S)` : 'TENDENZA U/O'}</div>
           <div class="val" style="color:var(--accent);">${esc(awayGoalVal)}</div>
         </div>
       </div>
 
       <div class="two-boxes">
         <div class="sub-box">
-          <div class="lbl">CORNER (FATTI / SUBITI)</div>
-          <div class="val" style="font-size:13px;">${esc(cornerSplitVal)}</div>
+          <div class="lbl">MEDIA CORNER (SOLO CASA / TRASF.)</div>
+          <div class="val" style="font-size:12.5px;">${esc(cornerTeamsVal)}</div>
         </div>
         <div class="sub-box">
-          <div class="lbl">CORNER TOTALI</div>
-          <div class="val" style="color:var(--accent);">${esc(cornerGlobVal)}</div>
+          <div class="lbl">MEDIA CORNER TOTALI</div>
+          <div class="val" style="color:var(--accent);">${esc(cornerTotVal)}</div>
         </div>
       </div>
 
       <div class="two-boxes">
         <div class="sub-box">
-          <div class="lbl">CARTELLINI MATCH</div>
-          <div class="val" style="display:flex; align-items:center; font-size:13.5px;">${cardsMatchHtml}</div>
+          <div class="lbl">CARTELLINI CASA • ${esc(homeLbl.toUpperCase())}</div>
+          <div class="val" style="display:flex; align-items:center; font-size:13.5px;">${cardsHomeHtml}</div>
         </div>
         <div class="sub-box">
-          <div class="lbl">MEDIA CARTELLINI SQUADRE</div>
-          <div class="val" style="display:flex; align-items:center; flex-wrap:wrap; font-size:12.5px;">${cardsTeamsHtml}</div>
+          <div class="lbl">CARTELLINI TRASF. • ${esc(awayLbl.toUpperCase())}</div>
+          <div class="val" style="display:flex; align-items:center; font-size:13.5px;">${cardsAwayHtml}</div>
         </div>
       </div>
 
