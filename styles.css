@@ -1,7 +1,7 @@
 :root {
-  --bg-top: #1e2636;
-  --bg-mid: #161c28;
-  --bg-deep: #111620;
+  --bg-top: #1e2638;
+  --bg-mid: #182030;
+  --bg-deep: #151d2c;
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
   --surface-sub: rgba(12, 17, 27, 0.72);
@@ -15,8 +15,12 @@ body {
   padding: 0;
   min-height: 100vh;
   background:
-    radial-gradient(110% 45% at 50% -6%, rgba(186, 198, 218, 0.22) 0%, transparent 60%),
-    linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-deep) 100%);
+    radial-gradient(110% 48% at 50% -6%, rgba(196, 208, 228, 0.24) 0%, transparent 62%),
+    radial-gradient(75% 45% at 10% 55%, rgba(56, 189, 248, 0.09) 0%, transparent 65%),
+    radial-gradient(80% 45% at 90% 85%, rgba(167, 139, 250, 0.10) 0%, transparent 65%),
+    radial-gradient(95% 40% at 50% 105%, rgba(186, 198, 218, 0.16) 0%, transparent 62%),
+    linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 50%, var(--bg-deep) 100%);
+  background-attachment: fixed;
   color: var(--text-main);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   line-height: 1.45;
@@ -786,15 +790,19 @@ body {
   width: 100%;
   max-width: 520px;
   border-radius: 18px;
-  background: linear-gradient(165deg, rgba(16, 24, 39, 0.94), rgba(8, 12, 22, 0.96));
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  box-shadow: 0 0 28px rgba(56, 189, 248, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: radial-gradient(120% 80% at 50% 0%, rgba(56, 189, 248, 0.14) 0%, rgba(15, 22, 36, 0.95) 56%, rgba(8, 12, 22, 0.98) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.52);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42), 0 0 24px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(186, 230, 253, 0.14);
   overflow: hidden;
-  transition: border-color 0.25s, box-shadow 0.25s;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .ticket-card:hover {
-  border-color: rgba(56, 189, 248, 0.78);
-  box-shadow: 0 0 36px rgba(56, 189, 248, 0.24);
+  transform: translateY(-2px);
+  border-color: #38bdf8;
+  box-shadow:
+    0 0 32px rgba(56, 189, 248, 0.65),
+    0 0 12px rgba(56, 189, 248, 0.55),
+    inset 0 0 22px rgba(56, 189, 248, 0.18);
 }
 
 .ticket-head {
@@ -1001,6 +1009,31 @@ body {
   background: rgba(45, 212, 191, 0.16);
   border: 1px solid rgba(45, 212, 191, 0.55);
   color: #ccfbf1;
+}
+.btn-attach-ticket {
+  grid-column: 1 / -1;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fef3c7;
+}
+.step-choices-btn {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: 800;
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.step-choices-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(56, 189, 248, 0.28);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
 }
 .copy-toast {
   font-size: 11.5px;

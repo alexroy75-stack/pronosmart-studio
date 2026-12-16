@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261216_0625" />
+  <link rel="stylesheet" href="./styles.css?v=20261216_0820" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -590,6 +590,29 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261216_0625"></script>
+  <!-- MODAL: VEDI SCELTE GIOCATA -->
+  <div id="ticketDetailsModal" class="modal-backdrop hidden">
+    <div class="lunar-card t-sky modal-box">
+      <div class="panel-head" style="padding-bottom:10px;">
+        <h3 id="ticketDetailsTitle" style="color:#38bdf8;">Scelte Investimento</h3>
+        <button id="closeTicketDetailsBtn" type="button" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
+      </div>
+      <div id="ticketDetailsBody" style="display:flex; flex-direction:column; gap:10px; margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: AGGANCIA SCHEDINA A PIANO ESISTENTE -->
+  <div id="attachPlanModal" class="modal-backdrop hidden">
+    <div class="lunar-card t-amber modal-box">
+      <div class="panel-head" style="padding-bottom:10px;">
+        <h3 style="color:#fbbf24;">Aggancia Schedina a un Piano Aperto</h3>
+        <button id="closeAttachPlanBtn" type="button" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
+      </div>
+      <p class="subline" style="margin:8px 0 12px;">Scegli su quale dei tuoi piani attivi collegare la schedina attuale (con la sua quota totale e i dettagli delle squadre):</p>
+      <div id="attachPlanList" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=20261216_0820"></script>
 </body>
 </html>

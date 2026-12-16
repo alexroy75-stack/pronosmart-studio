@@ -1001,6 +1001,7 @@ function renderSchedina(legs) {
         <div class="ticket-actions-row">
           <button type="button" class="btn-ticket-action btn-masa-ticket" id="btnTicketToMasa">Portami al Masaniello →</button>
           <button type="button" class="btn-ticket-action btn-dal-ticket" id="btnTicketToDal">Portami a D'Alembert →</button>
+          <button type="button" class="btn-ticket-action btn-attach-ticket hidden" id="btnTicketAttach">Aggancia a un Piano Aperto →</button>
           <button type="button" class="btn-ticket-action btn-copy" id="btnCopyTicket">Copia Schedina</button>
         </div>
         <div class="copy-toast" id="ticketCopyToast"></div>
@@ -1042,6 +1043,13 @@ function renderSchedina(legs) {
     }
   });
 
+  const attachBtn = document.getElementById('btnTicketAttach');
+  if (attachBtn) {
+    const hasOpenPlan = state.plans.some((p) => p.planType === 'dalembert' || (p.remK > 0 && p.remK <= p.remN));
+    attachBtn.classList.toggle('hidden', !hasOpenPlan);
+    attachBtn.addEventListener('click', openAttachPlanModal);
+  }
+
   document.getElementById('btnTicketToMasa').addEventListener('click', () => {
     const prod = currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1);
     state.lastOddsProduct = Number(prod.toFixed(2));
@@ -1049,7 +1057,7 @@ function renderSchedina(legs) {
     document.getElementById('masaName').value = state.mode === 'supercombo' ? 'SuperCombo PronoSmart' : `Multipla x${currentTicketLegs.length}`;
     switchMainTab('masaniello');
     updateMasaPreview();
-    createMasaPlan(true);
+    createMasaPlan(true, currentTicketLegs);
     openMasaWorkspace();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
@@ -1060,7 +1068,7 @@ function renderSchedina(legs) {
     document.getElementById('dalOdd').value = Math.max(1.15, state.lastOddsProduct).toFixed(2);
     document.getElementById('dalName').value = state.mode === 'supercombo' ? "D'Alembert SuperCombo" : `D'Alembert Multipla x${currentTicketLegs.length}`;
     switchMainTab('masaniello');
-    createDalPlan(true);
+    createDalPlan(true, currentTicketLegs);
     openDalWorkspace();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
@@ -1123,7 +1131,93 @@ function updateMasaPreview() {
       : 'Attenzione: con questi parametri il profitto atteso e negativo o nullo';
 }
 
-function createMasaPlan(save = true) {
+function openTicketDetailsModal(stepLabel, legs) {
+  const modal = document.getElementById('ticketDetailsModal');
+  const titleEl = document.getElementById('ticketDetailsTitle');
+  const bodyEl = document.getElementById('ticketDetailsBody');
+  if (!modal || !bodyEl || !Array.isArray(legs) || !legs.length) return;
+  if (titleEl) titleEl.textContent = `Scelte Investimento ${stepLabel}`;
+  const totOdd = legs.reduce((a, l) => a * Number(l.odd || 1), 1);
+  bodyEl.innerHTML = legs.map((l, idx) => `
+    <div class="ticket-leg">
+      <div>
+        <div class="leg-meta">#${idx + 1} • ${esc(l.meta || '')}</div>
+        <div class="leg-teams">${esc(l.match)}</div>
+        <span class="leg-pick">${esc(l.pick)}</span>
+      </div>
+      <div class="leg-right">
+        <span class="leg-odd">@ ${Number(l.odd || 1).toFixed(2)}</span>
+      </div>
+    </div>
+  `).join('') + `
+    <div class="sub-box" style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="lbl">Quota Totale Giocata</span>
+      <strong style="font-size:16px; color:#fbbf24;">${totOdd.toFixed(2)}</strong>
+    </div>
+  `;
+  modal.classList.remove('hidden');
+}
+
+function openAttachPlanModal() {
+  const modal = document.getElementById('attachPlanModal');
+  const listEl = document.getElementById('attachPlanList');
+  if (!modal || !listEl || !currentTicketLegs.length) return;
+
+  const openPlans = state.plans
+    .map((p, idx) => ({ p, idx }))
+    .filter(({ p }) => p.planType === 'dalembert' || (p.remK > 0 && p.remK <= p.remN));
+
+  if (!openPlans.length) {
+    listEl.innerHTML = '<div class="subline">Nessun piano aperto disponibile. Usa «Portami al Masaniello →» o «Portami a D\'Alembert →».</div>';
+    modal.classList.remove('hidden');
+    return;
+  }
+
+  const prod = currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1);
+  listEl.innerHTML = openPlans.map(({ p, idx }) => {
+    const isMasa = p.planType === 'masaniello';
+    const infoTxt = isMasa
+      ? `Masaniello • Giocata #${p.step} di ${p.n} • Cassa ${Number(p.bank).toFixed(2)}€`
+      : `D'Alembert • Giocata #${(p.logs || []).length + 1} • Liv. ${p.level} • Cassa ${(Number(p.initialBank || 200) + Number(p.profit || 0)).toFixed(2)}€`;
+    return `
+      <div class="sub-box" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div>
+          <div style="font-weight:800; color:#f8fafc;">${esc(p.name)}</div>
+          <div class="subline" style="font-size:11.5px;">${esc(infoTxt)}</div>
+          <div class="subline" style="font-size:11px; color:#94a3b8;">${esc(formatSavedDateInfo(p.createdAt))}</div>
+        </div>
+        <button type="button" class="glow-btn ${isMasa ? 't-violet' : 't-teal'}" data-attach-idx="${idx}" style="font-size:12px;">Aggancia qui (@${prod.toFixed(2)}) →</button>
+      </div>
+    `;
+  }).join('');
+
+  listEl.querySelectorAll('[data-attach-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = state.plans[Number(btn.dataset.attachIdx)];
+      if (!p) return;
+      p.pendingTicket = currentTicketLegs.map((l) => ({ ...l }));
+      modal.classList.add('hidden');
+      switchMainTab('masaniello');
+      if (p.planType === 'masaniello') {
+        state.activeMasa = p;
+        document.getElementById('activeStepOdd').value = Math.max(1.05, prod).toFixed(2);
+        renderActiveMasa();
+        persistPlan(p);
+        openMasaWorkspace();
+      } else {
+        state.dal = p;
+        document.getElementById('dalStepOdd').value = Math.max(1.10, prod).toFixed(2);
+        renderDalembert();
+        persistPlan(p);
+        openDalWorkspace();
+      }
+    });
+  });
+
+  modal.classList.remove('hidden');
+}
+
+function createMasaPlan(save = true, initialTicket = null) {
   const name = document.getElementById('masaName').value.trim() || 'Piano Masaniello';
   const bank = Math.max(1, Number(document.getElementById('masaBank').value) || 100);
   const n = Math.max(2, Math.min(200, Math.round(Number(document.getElementById('masaN').value) || 8)));
@@ -1144,6 +1238,7 @@ function createMasaPlan(save = true) {
     remK: k,
     step: 1,
     logs: [],
+    pendingTicket: Array.isArray(initialTicket) && initialTicket.length ? initialTicket.map((l) => ({ ...l })) : null,
   };
   document.getElementById('activeStepOdd').value = q.toFixed(2);
   renderActiveMasa();
@@ -1153,7 +1248,7 @@ function createMasaPlan(save = true) {
   }
 }
 
-function createDalPlan(save = true) {
+function createDalPlan(save = true, initialTicket = null) {
   const name = document.getElementById('dalName')?.value.trim() || "Piano D'Alembert";
   const initialBank = Math.max(10, Number(document.getElementById('dalBank')?.value) || 200);
   const unit = Math.max(1, Number(document.getElementById('dalUnit')?.value) || 10);
@@ -1169,6 +1264,7 @@ function createDalPlan(save = true) {
     level: 1,
     profit: 0,
     logs: [],
+    pendingTicket: Array.isArray(initialTicket) && initialTicket.length ? initialTicket.map((l) => ({ ...l })) : null,
   };
   const stepOddEl = document.getElementById('dalStepOdd');
   if (stepOddEl) stepOddEl.value = odd.toFixed(2);
@@ -1287,19 +1383,27 @@ function renderActiveMasa() {
           : done.win
           ? '<span style="color:#4ade80; font-weight:800;">VINTA ✓</span>'
           : '<span style="color:#fb7185; font-weight:800;">PERSA ✕</span>';
+        const choicesBtn = Array.isArray(done.ticketLegs) && done.ticketLegs.length
+          ? `<button type="button" class="step-choices-btn" data-masa-choices="log:${s - 1}">📋 Vedi Scelte (${done.ticketLegs.length})</button>`
+          : '<span style="color:#64748b;">-</span>';
         rowsHtml += `<tr style="border-bottom:1px solid rgba(148,163,184,0.12);">
           <td style="padding:7px 10px;">#${s}</td>
           <td style="padding:7px 10px;">${done.odd}</td>
           <td style="padding:7px 10px; font-weight:700;">${done.stake} €</td>
           <td style="padding:7px 10px;">${badge}</td>
+          <td style="padding:7px 10px;">${choicesBtn}</td>
           <td style="padding:7px 10px; text-align:right; font-weight:800;">${Number(done.bankAfter ?? m.bank).toFixed(2)} €</td>
         </tr>`;
       } else if (s === m.step && !stats.wonCycle && !stats.lostCycle) {
+        const activeChoicesBtn = Array.isArray(m.pendingTicket) && m.pendingTicket.length
+          ? `<button type="button" class="step-choices-btn" data-masa-choices="pending">📋 Vedi Scelte (${m.pendingTicket.length})</button>`
+          : '<span style="color:#64748b; font-size:11px;">Manuale</span>';
         rowsHtml += `<tr style="background:rgba(168,85,247,0.16); border-bottom:1px solid rgba(192,132,252,0.35);">
           <td style="padding:7px 10px; font-weight:800; color:#c084fc;">#${s} (ATTIVA)</td>
           <td style="padding:7px 10px; color:#38bdf8; font-weight:800;">${stepOdd.toFixed(2)}</td>
           <td style="padding:7px 10px; color:#fbbf24; font-weight:800;">${stake.toFixed(2)} €</td>
           <td style="padding:7px 10px; color:#cbd5e1;">In attesa</td>
+          <td style="padding:7px 10px;">${activeChoicesBtn}</td>
           <td style="padding:7px 10px; text-align:right;">${m.bank.toFixed(2)} €</td>
         </tr>`;
       } else {
@@ -1308,16 +1412,29 @@ function renderActiveMasa() {
           <td style="padding:7px 10px;">${m.q.toFixed(2)}</td>
           <td style="padding:7px 10px;">Dinamica</td>
           <td style="padding:7px 10px;">Da giocare</td>
+          <td style="padding:7px 10px;">-</td>
           <td style="padding:7px 10px; text-align:right;">-</td>
         </tr>`;
       }
     }
     tableBox.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:12px;">
       <thead><tr style="background:rgba(15,23,42,0.95); color:#94a3b8; text-align:left; font-size:11px;">
-        <th style="padding:8px 10px;">PASSO</th><th style="padding:8px 10px;">QUOTA</th><th style="padding:8px 10px;">PUNTATA</th><th style="padding:8px 10px;">ESITO</th><th style="padding:8px 10px; text-align:right;">CASSA</th>
+        <th style="padding:8px 10px;">PASSO</th><th style="padding:8px 10px;">QUOTA</th><th style="padding:8px 10px;">PUNTATA</th><th style="padding:8px 10px;">ESITO</th><th style="padding:8px 10px;">SCELTE</th><th style="padding:8px 10px; text-align:right;">CASSA</th>
       </tr></thead>
       <tbody>${rowsHtml}</tbody>
     </table>`;
+    tableBox.querySelectorAll('[data-masa-choices]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tag = btn.dataset.masaChoices;
+        if (tag === 'pending') {
+          openTicketDetailsModal(`#${m.step} (In Corso)`, m.pendingTicket || []);
+        } else if (tag.startsWith('log:')) {
+          const lIdx = Number(tag.split(':')[1]);
+          const logEntry = m.logs[lIdx];
+          if (logEntry?.ticketLegs) openTicketDetailsModal(`#${logEntry.step}`, logEntry.ticketLegs);
+        }
+      });
+    });
   }
 }
 
@@ -1332,7 +1449,18 @@ function recordMasaOutcome(win) {
   m.bank = win ? m.bank + stake * (stepOdd - 1) : Math.max(0, m.bank - stake);
   if (win) m.remK -= 1;
   m.remN -= 1;
-  m.logs.push({ step: m.step, stake: stake.toFixed(2), odd: stepOdd.toFixed(2), win, bankAfter: m.bank, prevBank, prevRemN, prevRemK });
+  m.logs.push({
+    step: m.step,
+    stake: stake.toFixed(2),
+    odd: stepOdd.toFixed(2),
+    win,
+    bankAfter: m.bank,
+    prevBank,
+    prevRemN,
+    prevRemK,
+    ticketLegs: Array.isArray(m.pendingTicket) ? m.pendingTicket.map((l) => ({ ...l })) : null,
+  });
+  m.pendingTicket = null;
   m.step += 1;
   renderActiveMasa();
   persistPlan(m);
@@ -1351,7 +1479,19 @@ function recordMasaCashout() {
   const prevRemK = m.remK;
   m.bank = Math.max(0, m.bank - stake + cashoutAmt);
   m.remN -= 1;
-  m.logs.push({ step: m.step, stake: stake.toFixed(2), odd: stepOdd.toFixed(2), cashout: true, cashoutAmt: cashoutAmt.toFixed(2), bankAfter: m.bank, prevBank, prevRemN, prevRemK });
+  m.logs.push({
+    step: m.step,
+    stake: stake.toFixed(2),
+    odd: stepOdd.toFixed(2),
+    cashout: true,
+    cashoutAmt: cashoutAmt.toFixed(2),
+    bankAfter: m.bank,
+    prevBank,
+    prevRemN,
+    prevRemK,
+    ticketLegs: Array.isArray(m.pendingTicket) ? m.pendingTicket.map((l) => ({ ...l })) : null,
+  });
+  m.pendingTicket = null;
   m.step += 1;
   document.getElementById('activeCashoutAmt').value = '';
   renderActiveMasa();
@@ -1365,6 +1505,7 @@ function resetMasaPlanObj(m) {
   m.remK = m.k;
   m.step = 1;
   m.logs = [];
+  m.pendingTicket = null;
 }
 
 function resetActiveMasa() {
@@ -1430,6 +1571,7 @@ function undoMasaStep() {
   m.remN = last.prevRemN;
   m.remK = last.prevRemK;
   m.step = last.step;
+  m.pendingTicket = last.ticketLegs || null;
   renderActiveMasa();
   persistPlan(m);
 }
@@ -1477,16 +1619,23 @@ function renderDalembert() {
 
   const tbl = document.getElementById('dalPlanTable');
   if (tbl) {
+    const activeChoicesBtn = Array.isArray(d.pendingTicket) && d.pendingTicket.length
+      ? `<button type="button" class="step-choices-btn" data-dal-choices="pending">📋 Vedi Scelte (${d.pendingTicket.length})</button>`
+      : '<span style="color:#64748b; font-size:11px;">Manuale</span>';
     const rows = (d.logs || []).map((x, idx) => {
       const badge = x.win
         ? '<span style="color:#4ade80; font-weight:800;">VINTA (−1 u) ✓</span>'
         : '<span style="color:#fb7185; font-weight:800;">PERSA (+1 u) ✕</span>';
+      const choicesBtn = Array.isArray(x.ticketLegs) && x.ticketLegs.length
+        ? `<button type="button" class="step-choices-btn" data-dal-choices="log:${idx}">📋 Vedi Scelte (${x.ticketLegs.length})</button>`
+        : '<span style="color:#64748b;">-</span>';
       return `<tr style="border-bottom:1px solid rgba(148,163,184,0.12);">
         <td style="padding:7px 10px;">#${idx + 1}</td>
         <td style="padding:7px 10px; color:#2dd4bf;">L${x.level || 1}</td>
         <td style="padding:7px 10px;">${x.odd}</td>
         <td style="padding:7px 10px; font-weight:700;">${x.stake} €</td>
         <td style="padding:7px 10px;">${badge}</td>
+        <td style="padding:7px 10px;">${choicesBtn}</td>
         <td style="padding:7px 10px; text-align:right; font-weight:800;">${Number(x.bankAfter ?? curBank).toFixed(2)} €</td>
       </tr>`;
     }).join('') + `<tr style="background:rgba(45,212,191,0.14);">
@@ -1495,15 +1644,28 @@ function renderDalembert() {
       <td style="padding:7px 10px; color:#38bdf8; font-weight:800;">${stepOdd.toFixed(2)}</td>
       <td style="padding:7px 10px; color:#fbbf24; font-weight:800;">${stake.toFixed(2)} €</td>
       <td style="padding:7px 10px;">In attesa</td>
+      <td style="padding:7px 10px;">${activeChoicesBtn}</td>
       <td style="padding:7px 10px; text-align:right;">${curBank.toFixed(2)} €</td>
     </tr>`;
 
     tbl.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:12px;">
       <thead><tr style="background:rgba(15,23,42,0.95); color:#94a3b8; text-align:left; font-size:11px;">
-        <th style="padding:8px 10px;">PASSO</th><th style="padding:8px 10px;">LIV.</th><th style="padding:8px 10px;">QUOTA</th><th style="padding:8px 10px;">PUNTATA</th><th style="padding:8px 10px;">ESITO</th><th style="padding:8px 10px; text-align:right;">CASSA</th>
+        <th style="padding:8px 10px;">PASSO</th><th style="padding:8px 10px;">LIV.</th><th style="padding:8px 10px;">QUOTA</th><th style="padding:8px 10px;">PUNTATA</th><th style="padding:8px 10px;">ESITO</th><th style="padding:8px 10px;">SCELTE</th><th style="padding:8px 10px; text-align:right;">CASSA</th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
+    tbl.querySelectorAll('[data-dal-choices]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tag = btn.dataset.dalChoices;
+        if (tag === 'pending') {
+          openTicketDetailsModal(`#${doneCount + 1} (In Corso)`, d.pendingTicket || []);
+        } else if (tag.startsWith('log:')) {
+          const lIdx = Number(tag.split(':')[1]);
+          const logEntry = d.logs[lIdx];
+          if (logEntry?.ticketLegs) openTicketDetailsModal(`#${lIdx + 1}`, logEntry.ticketLegs);
+        }
+      });
+    });
   }
 }
 
@@ -1524,7 +1686,9 @@ function stepDalembert(win) {
     prevProfit,
     prevLevel,
     bankAfter,
+    ticketLegs: Array.isArray(d.pendingTicket) ? d.pendingTicket.map((l) => ({ ...l })) : null,
   });
+  d.pendingTicket = null;
   d.level = win ? Math.max(1, d.level - 1) : d.level + 1;
   renderDalembert();
   persistPlan(d);
@@ -1562,6 +1726,7 @@ function undoDalStep() {
   const last = d.logs.pop();
   d.profit = last.prevProfit ?? 0;
   d.level = last.prevLevel ?? 1;
+  d.pendingTicket = last.ticketLegs || null;
   renderDalembert();
   persistPlan(d);
 }
@@ -1571,6 +1736,7 @@ function resetDalPlanObj(d) {
   d.level = 1;
   d.profit = 0;
   d.logs = [];
+  d.pendingTicket = null;
 }
 
 function resetActiveDal() {
@@ -1916,7 +2082,7 @@ async function bootstrap() {
     switchMainTab('masaniello');
     setMoneyMode('masa');
     updateMasaPreview();
-    createMasaPlan(true);
+    createMasaPlan(true, currentTicketLegs);
     openMasaWorkspace();
   });
 
@@ -1924,7 +2090,14 @@ async function bootstrap() {
     document.getElementById('dalOdd').value = Math.max(1.15, state.lastOddsProduct).toFixed(2);
     document.getElementById('dalName').value = state.mode === 'supercombo' ? "D'Alembert SuperCombo" : `D'Alembert Multipla x${state.count}`;
     switchMainTab('masaniello');
-    createDalPlan(true);
+    createDalPlan(true, currentTicketLegs);
+  });
+
+  document.getElementById('closeTicketDetailsBtn').addEventListener('click', () => {
+    document.getElementById('ticketDetailsModal').classList.add('hidden');
+  });
+  document.getElementById('closeAttachPlanBtn').addEventListener('click', () => {
+    document.getElementById('attachPlanModal').classList.add('hidden');
   });
 
   // Money management wiring
