@@ -1,6 +1,6 @@
 {
   "targetDate": "2026-12-16",
-  "generatedAt": "2026-12-16T10:40:26.448Z",
+  "generatedAt": "2026-12-16T11:00:20.878Z",
   "isTestSample": false,
   "statsSummary": {
     "totalRaw": 141,
@@ -6293,7 +6293,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1629196": {
       "fixtureId": 1629196,
@@ -6307,7 +6307,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1629197": {
       "fixtureId": 1629197,
@@ -6321,7 +6321,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1629198": {
       "fixtureId": 1629198,
@@ -6335,7 +6335,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1629199": {
       "fixtureId": 1629199,
@@ -6349,7 +6349,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1629200": {
       "fixtureId": 1629200,
@@ -6363,7 +6363,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1629201": {
       "fixtureId": 1629201,
@@ -6377,7 +6377,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1629202": {
       "fixtureId": 1629202,
@@ -6391,7 +6391,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1629203": {
       "fixtureId": 1629203,
@@ -6405,7 +6405,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1630594": {
       "fixtureId": 1630594,
@@ -6419,7 +6419,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1641841": {
       "fixtureId": 1641841,
@@ -6433,7 +6433,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1646236": {
       "fixtureId": 1646236,
@@ -6447,7 +6447,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1650754": {
       "fixtureId": 1650754,
@@ -6461,7 +6461,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1650755": {
       "fixtureId": 1650755,
@@ -6475,7 +6475,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1650756": {
       "fixtureId": 1650756,
@@ -6489,7 +6489,21 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
+    },
+    "1654458": {
+      "fixtureId": 1654458,
+      "matchDate": "2026-12-16",
+      "statusShort": "PST",
+      "finished": false,
+      "voided": true,
+      "gh": null,
+      "ga": null,
+      "homeCorners": null,
+      "awayCorners": null,
+      "totalCorners": null,
+      "totalCards": null,
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     },
     "1656655": {
       "fixtureId": 1656655,
@@ -6503,7 +6517,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T10:40:26.205Z"
+      "updatedAt": "2026-12-16T11:00:20.731Z"
     }
   }
 }
