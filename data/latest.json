@@ -1,6 +1,6 @@
 {
   "targetDate": "2026-12-16",
-  "generatedAt": "2026-12-16T08:20:21.865Z",
+  "generatedAt": "2026-12-16T08:40:23.448Z",
   "isTestSample": false,
   "statsSummary": {
     "totalRaw": 141,
@@ -87,7 +87,7 @@
           "market": "Capolista",
           "ruleCode": "1",
           "compatGroup": "outcome_home",
-          "numericOdd": 1.25,
+          "numericOdd": 1.27,
           "isLeader": true,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -132,8 +132,8 @@
             }
           ],
           "cornerMeta": null,
-          "predictionText": "1 FISSO • Quota 1.25",
-          "line": "20:00 | Challenger Pro League - Belgium | Beerschot VA vs Club Brugge II -> 1 FISSO • Quota 1.25"
+          "predictionText": "1 FISSO • Quota 1.27",
+          "line": "20:00 | Challenger Pro League - Belgium | Beerschot VA vs Club Brugge II -> 1 FISSO • Quota 1.27"
         }
       ]
     },
@@ -5176,8 +5176,8 @@
           "market": "Capolista",
           "ruleCode": "1",
           "compatGroup": "outcome_home",
-          "label": "1 FISSO • Quota 1.25",
-          "numericOdd": 1.25,
+          "label": "1 FISSO • Quota 1.27",
+          "numericOdd": 1.27,
           "probPct": 74,
           "isLeader": true,
           "isTop4TestaCoda": false,
