@@ -2014,8 +2014,19 @@ async function bootstrap() {
     state.data = await res.json();
     const dParts = String(state.data.targetDate || '').split('-');
     const itDate = dParts.length === 3 ? `${dParts[2]}-${dParts[1]}-${dParts[0]}` : state.data.targetDate;
+    let updTime = '23:00';
+    if (state.data.generatedAt) {
+      const genDate = new Date(state.data.generatedAt);
+      if (!Number.isNaN(genDate.getTime())) {
+        updTime = new Intl.DateTimeFormat('it-IT', {
+          timeZone: 'Europe/Rome',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(genDate);
+      }
+    }
     document.getElementById('dataSubtitle').textContent =
-      `Dati del ${itDate} • ${state.data.matches?.length || 0} partite qualificate • Aggiornamento h 23:00`;
+      `Dati del ${itDate} • ${state.data.matches?.length || 0} partite qualificate • Quote agg. h ${updTime} (auto ogni 20 min)`;
   } catch {
     document.getElementById('dataSubtitle').textContent = 'Esegui il bot per generare web/data/latest.json';
     state.data = { sessions: [], matches: [], statsHistory: { days: {} } };
