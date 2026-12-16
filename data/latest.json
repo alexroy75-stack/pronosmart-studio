@@ -1,6 +1,6 @@
 {
   "targetDate": "2026-12-16",
-  "generatedAt": "2026-12-16T12:40:24.453Z",
+  "generatedAt": "2026-12-16T13:00:18.867Z",
   "isTestSample": false,
   "statsSummary": {
     "totalRaw": 141,
@@ -358,7 +358,7 @@
           "market": "X2",
           "ruleCode": "X2",
           "compatGroup": "outcome_away",
-          "numericOdd": 1.38,
+          "numericOdd": 1.36,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -390,8 +390,8 @@
             }
           ],
           "cornerMeta": null,
-          "predictionText": "X2 • Quota 1.38",
-          "line": "13:25 | Division 1 - Saudi-Arabia | Al Jandal vs Al Orubah -> X2 • Quota 1.38"
+          "predictionText": "X2 • Quota 1.36",
+          "line": "13:25 | Division 1 - Saudi-Arabia | Al Jandal vs Al Orubah -> X2 • Quota 1.36"
         }
       ]
     },
@@ -2897,8 +2897,8 @@
           "market": "X2",
           "ruleCode": "X2",
           "compatGroup": "outcome_away",
-          "label": "X2 • Quota 1.38",
-          "numericOdd": 1.38,
+          "label": "X2 • Quota 1.36",
+          "numericOdd": 1.36,
           "probPct": 92,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -3532,62 +3532,6 @@
       ]
     },
     {
-      "fixtureId": 1604097,
-      "timestamp": 1797431400,
-      "timeHHMM": "15:30",
-      "leagueName": "Division 1",
-      "country": "Saudi-Arabia",
-      "region": "world",
-      "homeName": "Al-Adalah",
-      "awayName": "Hajer",
-      "homeRank": 11,
-      "awayRank": 14,
-      "isLeaderMatch": false,
-      "isTop4TestaCoda": false,
-      "hasValueBet": false,
-      "goalHomeAvg": 1.38,
-      "goalHomeConcededAvg": 1.75,
-      "goalAwayAvg": 1,
-      "goalAwayConcededAvg": 1.17,
-      "cardsMeta": null,
-      "cornerSummary": null,
-      "uoAdvice": "Under 3.5",
-      "multigolAdvice": "1-4 / 2-5",
-      "exactScores": [
-        {
-          "score": "1-1",
-          "pct": "12%"
-        },
-        {
-          "score": "0-1",
-          "pct": "10%"
-        },
-        {
-          "score": "1-0",
-          "pct": "9%"
-        }
-      ],
-      "options": [
-        {
-          "sessionId": "mg_casa_13",
-          "sessionTheme": "amber",
-          "market": "Multigol Casa",
-          "ruleCode": "MG_CASA_1_3",
-          "compatGroup": "goals_home",
-          "label": "Multigol Casa 1-3",
-          "numericOdd": null,
-          "probPct": 69,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "INDICE PRO",
-          "roleSide": "home",
-          "cornerMeta": null
-        }
-      ]
-    },
-    {
       "fixtureId": 1603108,
       "timestamp": 1797431400,
       "timeHHMM": "15:30",
@@ -3668,6 +3612,62 @@
           "rankTag": null,
           "isValueBet": false,
           "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1604097,
+      "timestamp": 1797431400,
+      "timeHHMM": "15:30",
+      "leagueName": "Division 1",
+      "country": "Saudi-Arabia",
+      "region": "world",
+      "homeName": "Al-Adalah",
+      "awayName": "Hajer",
+      "homeRank": 11,
+      "awayRank": 14,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.38,
+      "goalHomeConcededAvg": 1.75,
+      "goalAwayAvg": 1,
+      "goalAwayConcededAvg": 1.17,
+      "cardsMeta": null,
+      "cornerSummary": null,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "12%"
+        },
+        {
+          "score": "0-1",
+          "pct": "10%"
+        },
+        {
+          "score": "1-0",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 69,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
           "roleSide": "home",
           "cornerMeta": null
         }
@@ -6191,6 +6191,20 @@
     }
   },
   "settledOutcomes": {
+    "1554067": {
+      "fixtureId": 1554067,
+      "matchDate": "2026-12-16",
+      "statusShort": "FT",
+      "finished": true,
+      "voided": false,
+      "gh": 1,
+      "ga": 1,
+      "homeCorners": null,
+      "awayCorners": null,
+      "totalCorners": null,
+      "totalCards": null,
+      "updatedAt": "2026-12-16T13:00:18.637Z"
+    },
     "1556158": {
       "fixtureId": 1556158,
       "matchDate": "2026-12-16",
@@ -6203,7 +6217,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1556159": {
       "fixtureId": 1556159,
@@ -6217,7 +6231,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1569480": {
       "fixtureId": 1569480,
@@ -6231,7 +6245,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1622880": {
       "fixtureId": 1622880,
@@ -6245,7 +6259,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1629173": {
       "fixtureId": 1629173,
@@ -6259,7 +6273,21 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
+    },
+    "1629176": {
+      "fixtureId": 1629176,
+      "matchDate": "2026-12-16",
+      "statusShort": "FT",
+      "finished": true,
+      "voided": false,
+      "gh": 2,
+      "ga": 1,
+      "homeCorners": null,
+      "awayCorners": null,
+      "totalCorners": null,
+      "totalCards": null,
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1629196": {
       "fixtureId": 1629196,
@@ -6273,7 +6301,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1629197": {
       "fixtureId": 1629197,
@@ -6287,7 +6315,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1629198": {
       "fixtureId": 1629198,
@@ -6301,7 +6329,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1629199": {
       "fixtureId": 1629199,
@@ -6315,7 +6343,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1629200": {
       "fixtureId": 1629200,
@@ -6329,7 +6357,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1629201": {
       "fixtureId": 1629201,
@@ -6343,7 +6371,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1629202": {
       "fixtureId": 1629202,
@@ -6357,7 +6385,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1629203": {
       "fixtureId": 1629203,
@@ -6371,7 +6399,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1630483": {
       "fixtureId": 1630483,
@@ -6385,7 +6413,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1630594": {
       "fixtureId": 1630594,
@@ -6399,7 +6427,49 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
+    },
+    "1633963": {
+      "fixtureId": 1633963,
+      "matchDate": "2026-12-16",
+      "statusShort": "FT",
+      "finished": true,
+      "voided": false,
+      "gh": 1,
+      "ga": 0,
+      "homeCorners": null,
+      "awayCorners": null,
+      "totalCorners": null,
+      "totalCards": null,
+      "updatedAt": "2026-12-16T13:00:18.637Z"
+    },
+    "1633964": {
+      "fixtureId": 1633964,
+      "matchDate": "2026-12-16",
+      "statusShort": "FT",
+      "finished": true,
+      "voided": false,
+      "gh": 3,
+      "ga": 1,
+      "homeCorners": null,
+      "awayCorners": null,
+      "totalCorners": null,
+      "totalCards": null,
+      "updatedAt": "2026-12-16T13:00:18.637Z"
+    },
+    "1639361": {
+      "fixtureId": 1639361,
+      "matchDate": "2026-12-16",
+      "statusShort": "FT",
+      "finished": true,
+      "voided": false,
+      "gh": 0,
+      "ga": 1,
+      "homeCorners": null,
+      "awayCorners": null,
+      "totalCorners": null,
+      "totalCards": null,
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1641841": {
       "fixtureId": 1641841,
@@ -6413,7 +6483,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1646236": {
       "fixtureId": 1646236,
@@ -6427,7 +6497,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1650664": {
       "fixtureId": 1650664,
@@ -6441,7 +6511,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1650754": {
       "fixtureId": 1650754,
@@ -6455,7 +6525,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1650755": {
       "fixtureId": 1650755,
@@ -6469,7 +6539,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1650756": {
       "fixtureId": 1650756,
@@ -6483,7 +6553,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1651171": {
       "fixtureId": 1651171,
@@ -6497,7 +6567,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1651172": {
       "fixtureId": 1651172,
@@ -6511,7 +6581,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1654458": {
       "fixtureId": 1654458,
@@ -6525,7 +6595,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     },
     "1656655": {
       "fixtureId": 1656655,
@@ -6539,7 +6609,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:40:24.093Z"
+      "updatedAt": "2026-12-16T13:00:18.637Z"
     }
   }
 }
