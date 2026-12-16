@@ -999,8 +999,9 @@ function renderSchedina(legs) {
         </div>
 
         <div class="ticket-actions-row">
+          <button type="button" class="btn-ticket-action btn-masa-ticket" id="btnTicketToMasa">Portami al Masaniello →</button>
+          <button type="button" class="btn-ticket-action btn-dal-ticket" id="btnTicketToDal">Portami a D'Alembert →</button>
           <button type="button" class="btn-ticket-action btn-copy" id="btnCopyTicket">Copia Schedina</button>
-          <button type="button" class="btn-ticket-action btn-masa-ticket" id="btnTicketToMasa">Porta nel Masaniello →</button>
         </div>
         <div class="copy-toast" id="ticketCopyToast"></div>
       </div>
@@ -1047,10 +1048,21 @@ function renderSchedina(legs) {
     document.getElementById('masaQ').value = Math.max(1.15, state.lastOddsProduct).toFixed(2);
     document.getElementById('masaName').value = state.mode === 'supercombo' ? 'SuperCombo PronoSmart' : `Multipla x${currentTicketLegs.length}`;
     switchMainTab('masaniello');
-    setMoneyMode('masa');
     updateMasaPreview();
     createMasaPlan(true);
     openMasaWorkspace();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  document.getElementById('btnTicketToDal').addEventListener('click', () => {
+    const prod = currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1);
+    state.lastOddsProduct = Number(prod.toFixed(2));
+    document.getElementById('dalOdd').value = Math.max(1.15, state.lastOddsProduct).toFixed(2);
+    document.getElementById('dalName').value = state.mode === 'supercombo' ? "D'Alembert SuperCombo" : `D'Alembert Multipla x${currentTicketLegs.length}`;
+    switchMainTab('masaniello');
+    createDalPlan(true);
+    openDalWorkspace();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   recalcTicket();
@@ -1801,6 +1813,7 @@ function openMasaWorkspace() {
   document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.mm === 'masa');
   });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function openDalWorkspace() {
@@ -1810,6 +1823,7 @@ function openDalWorkspace() {
   document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.mm === 'dal');
   });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 window.__openInfo = () => document.getElementById('infoModal').classList.remove('hidden');

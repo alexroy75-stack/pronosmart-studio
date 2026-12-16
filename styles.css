@@ -987,6 +987,7 @@ body {
 }
 .btn-ticket-action:hover { transform: translateY(-1px); }
 .btn-copy {
+  grid-column: 1 / -1;
   background: rgba(56, 189, 248, 0.16);
   border: 1px solid rgba(56, 189, 248, 0.55);
   color: #e0f2fe;
@@ -995,6 +996,11 @@ body {
   background: rgba(167, 139, 250, 0.18);
   border: 1px solid rgba(167, 139, 250, 0.55);
   color: #ede9fe;
+}
+.btn-dal-ticket {
+  background: rgba(45, 212, 191, 0.16);
+  border: 1px solid rgba(45, 212, 191, 0.55);
+  color: #ccfbf1;
 }
 .copy-toast {
   font-size: 11.5px;
