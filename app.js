@@ -599,6 +599,10 @@ function softenLegForHigherProb(opt) {
     copy.label = 'Corner Partita Over 7.5';
     copy.probPct = Math.min(97, copy.probPct + 7);
     copy.numericOdd = null;
+  } else if (copy.ruleCode === 'CORNER_MATCH_8.5') {
+    copy.label = 'Corner Partita Over 7.5';
+    copy.probPct = Math.min(97, copy.probPct + 6);
+    copy.numericOdd = null;
   } else if (/^CORNER_(HOME|AWAY)_(\d+\.5)$/.test(copy.ruleCode)) {
     const m = /^CORNER_(HOME|AWAY)_(\d+\.5)$/.exec(copy.ruleCode);
     const side = m[1] === 'HOME' ? 'Casa' : 'Trasf.';
@@ -652,8 +656,16 @@ function areOptionsCompatible(selectedList, candidate) {
 
 function estimateLegOdd(opt) {
   if (opt.numericOdd && opt.numericOdd > 1.01) return { odd: opt.numericOdd, estimated: false };
-  // Conservative statistical fallback when bookmaker odd isn't provided by API
-  const est = Math.max(1.16, Math.min(2.15, Number((0.96 / Math.max(0.46, opt.probPct / 100)).toFixed(2))));
+  // Calibrated fallback when a minor league has no bookmaker odd in /odds
+  let floorOdd = 1.18;
+  const rc = String(opt.ruleCode || '');
+  if (rc.includes('_6.5')) floorOdd = 1.48;
+  else if (rc.includes('_5.5')) floorOdd = 1.36;
+  else if (rc.includes('_4.5')) floorOdd = 1.28;
+  else if (rc === 'CORNER_MATCH_10.5') floorOdd = 1.44;
+  else if (rc === 'CORNER_MATCH_9.5') floorOdd = 1.36;
+  else if (rc === 'CORNER_MATCH_8.5') floorOdd = 1.28;
+  const est = Math.max(floorOdd, Math.min(2.15, Number((0.97 / Math.max(0.46, opt.probPct / 100)).toFixed(2))));
   return { odd: est, estimated: true };
 }
 

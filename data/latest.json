@@ -1,6 +1,6 @@
 {
   "targetDate": "2026-12-16",
-  "generatedAt": "2026-12-16T02:10:52.131Z",
+  "generatedAt": "2026-12-16T03:48:15.235Z",
   "isTestSample": false,
   "statsSummary": {
     "totalRaw": 138,
@@ -9,7 +9,7 @@
     "standingsLeagues": 13,
     "qualifiedMatches": 32,
     "sessionsCount": 12,
-    "totalSelected": 42
+    "totalSelected": 40
   },
   "sessions": [
     {
@@ -2108,15 +2108,15 @@
           "sessionName": "CORNER SINGOLA SQUADRA",
           "sessionTheme": "violet",
           "market": "Corner",
-          "ruleCode": "CORNER_HOME_6.5",
+          "ruleCode": "CORNER_HOME_4.5",
           "compatGroup": "corner_team",
-          "numericOdd": null,
+          "numericOdd": 1.35,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
           "isValueBet": false,
           "tagLabel": "TOP PICK",
-          "probPct": 99,
+          "probPct": 92,
           "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.64",
           "goalHomeAvg": 1.64,
@@ -2159,77 +2159,8 @@
             "teamAvg": "9.8",
             "matchAvg": "11.5"
           },
-          "predictionText": "Corner Casa Over 6.5",
-          "line": "21:00 | League Cup - England | Liverpool vs Bournemouth -> Corner Casa Over 6.5"
-        },
-        {
-          "fixtureId": 1603108,
-          "homeId": 2931,
-          "awayId": 10509,
-          "timestamp": 1797431400,
-          "timeHHMM": "15:30",
-          "leagueName": "Pro League",
-          "country": "Saudi-Arabia",
-          "homeName": "Al-Fateh",
-          "awayName": "Al Kholood",
-          "sessionId": "corner_team",
-          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
-          "sessionName": "CORNER SINGOLA SQUADRA",
-          "sessionTheme": "violet",
-          "market": "Corner",
-          "ruleCode": "CORNER_HOME_4.5",
-          "compatGroup": "corner_team",
-          "numericOdd": null,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "INDICE PRO",
-          "probPct": 80,
-          "goalRoleLabel": "MEDIA GOL CASA",
-          "goalRoleAvg": "0.71",
-          "goalHomeAvg": 0.71,
-          "goalHomeConcededAvg": 1.86,
-          "goalAwayAvg": 1.67,
-          "goalAwayConcededAvg": 1.75,
-          "cardsMeta": {
-            "matchYellowAvg": "4.10",
-            "matchRedAvg": "1.00",
-            "homeYellowAvg": "3.20",
-            "awayYellowAvg": "1.60",
-            "homeRedAvg": "1.00",
-            "awayRedAvg": "0.00"
-          },
-          "cornerSummary": {
-            "homeFor": "6.2",
-            "homeAgainst": "6.0",
-            "awayFor": "4.8",
-            "awayAgainst": "4.0",
-            "matchAvg": "10.5"
-          },
-          "uoAdvice": "Over 1.5",
-          "multigolAdvice": "2-6 / 1-4",
-          "exactScores": [
-            {
-              "score": "1-1",
-              "pct": "11%"
-            },
-            {
-              "score": "1-2",
-              "pct": "10%"
-            },
-            {
-              "score": "0-1",
-              "pct": "9%"
-            }
-          ],
-          "cornerMeta": {
-            "teamLabel": "CORNER CASA",
-            "teamAvg": "6.2",
-            "matchAvg": "10.5"
-          },
-          "predictionText": "Corner Casa Over 4.5",
-          "line": "15:30 | Pro League - Saudi-Arabia | Al-Fateh vs Al Kholood -> Corner Casa Over 4.5"
+          "predictionText": "Corner Casa Over 4.5 • Quota 1.35",
+          "line": "21:00 | League Cup - England | Liverpool vs Bournemouth -> Corner Casa Over 4.5 • Quota 1.35"
         },
         {
           "fixtureId": 1603109,
@@ -2248,13 +2179,13 @@
           "market": "Corner",
           "ruleCode": "CORNER_AWAY_4.5",
           "compatGroup": "corner_team",
-          "numericOdd": null,
+          "numericOdd": 1.17,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
-          "probPct": 80,
+          "probPct": 75,
           "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "2.45",
           "goalHomeAvg": 2.14,
@@ -2297,8 +2228,8 @@
             "teamAvg": "5.6",
             "matchAvg": "9.7"
           },
-          "predictionText": "Corner Trasf. Over 4.5",
-          "line": "17:00 | Pro League - Saudi-Arabia | Al-Fayha vs Al-Nassr -> Corner Trasf. Over 4.5"
+          "predictionText": "Corner Trasf. Over 4.5 • Quota 1.17",
+          "line": "17:00 | Pro League - Saudi-Arabia | Al-Fayha vs Al-Nassr -> Corner Trasf. Over 4.5 • Quota 1.17"
         },
         {
           "fixtureId": 1648194,
@@ -2323,7 +2254,7 @@
           "rankTag": null,
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
-          "probPct": 80,
+          "probPct": 75,
           "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "2.82",
           "goalHomeAvg": 2.58,
@@ -2392,7 +2323,7 @@
           "rankTag": null,
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
-          "probPct": 80,
+          "probPct": 75,
           "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "2.56",
           "goalHomeAvg": 1.2,
@@ -2437,76 +2368,15 @@
           },
           "predictionText": "Corner Trasf. Over 5.5",
           "line": "19:00 | Copa del Rey - Spain | Reddis vs Real Sociedad -> Corner Trasf. Over 5.5"
-        },
-        {
-          "fixtureId": 1559212,
-          "homeId": 263,
-          "awayId": 14130,
-          "timestamp": 1797447600,
-          "timeHHMM": "20:00",
-          "leagueName": "Challenger Pro League",
-          "country": "Belgium",
-          "homeName": "Beerschot VA",
-          "awayName": "Club Brugge II",
-          "sessionId": "corner_team",
-          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
-          "sessionName": "CORNER SINGOLA SQUADRA",
-          "sessionTheme": "violet",
-          "market": "Corner",
-          "ruleCode": "CORNER_AWAY_4.5",
-          "compatGroup": "corner_team",
-          "numericOdd": null,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "INDICE PRO",
-          "probPct": 80,
-          "goalRoleLabel": "MEDIA GOL TRASF.",
-          "goalRoleAvg": "1.13",
-          "goalHomeAvg": 3.25,
-          "goalHomeConcededAvg": 1.25,
-          "goalAwayAvg": 1.13,
-          "goalAwayConcededAvg": 2,
-          "cardsMeta": {
-            "matchYellowAvg": "3.25",
-            "matchRedAvg": "0.67",
-            "homeYellowAvg": "1.33",
-            "awayYellowAvg": "2.00",
-            "homeRedAvg": "0.50",
-            "awayRedAvg": "0.00"
-          },
-          "cornerSummary": {
-            "homeFor": "7.3",
-            "homeAgainst": "2.7",
-            "awayFor": "5.2",
-            "awayAgainst": "4.0",
-            "matchAvg": "9.6"
-          },
-          "uoAdvice": "Over 2.5",
-          "multigolAdvice": "2-6 / 2-5",
-          "exactScores": [
-            {
-              "score": "2-1",
-              "pct": "9%"
-            },
-            {
-              "score": "3-1",
-              "pct": "8%"
-            },
-            {
-              "score": "2-0",
-              "pct": "8%"
-            }
-          ],
-          "cornerMeta": {
-            "teamLabel": "CORNER TRASF.",
-            "teamAvg": "5.2",
-            "matchAvg": "9.6"
-          },
-          "predictionText": "Corner Trasf. Over 4.5",
-          "line": "20:00 | Challenger Pro League - Belgium | Beerschot VA vs Club Brugge II -> Corner Trasf. Over 4.5"
-        },
+        }
+      ]
+    },
+    {
+      "id": "corner_match",
+      "title": "SESSIONE 12 — CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
+      "name": "CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
+      "theme": "violet",
+      "picks": [
         {
           "fixtureId": 1556158,
           "homeId": 293,
@@ -2517,20 +2387,20 @@
           "country": "Japan",
           "homeName": "Gamba Osaka",
           "awayName": "Kashiwa Reysol",
-          "sessionId": "corner_team",
-          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
-          "sessionName": "CORNER SINGOLA SQUADRA",
+          "sessionId": "corner_match",
+          "sessionTitle": "SESSIONE 12 — CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
+          "sessionName": "CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
           "sessionTheme": "violet",
           "market": "Corner",
-          "ruleCode": "CORNER_AWAY_4.5",
-          "compatGroup": "corner_team",
-          "numericOdd": null,
+          "ruleCode": "CORNER_MATCH_8.5",
+          "compatGroup": "corner_match",
+          "numericOdd": 1.46,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
           "isValueBet": false,
-          "tagLabel": "INDICE PRO",
-          "probPct": 75,
+          "tagLabel": "TOP PICK",
+          "probPct": 87,
           "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "1.57",
           "goalHomeAvg": 1.55,
@@ -2573,86 +2443,9 @@
             "teamAvg": "6.0",
             "matchAvg": "10.1"
           },
-          "predictionText": "Corner Trasf. Over 4.5",
-          "line": "11:00 | J1 League - Japan | Gamba Osaka vs Kashiwa Reysol -> Corner Trasf. Over 4.5"
+          "predictionText": "Corner Partita Over 8.5 • Quota 1.46",
+          "line": "11:00 | J1 League - Japan | Gamba Osaka vs Kashiwa Reysol -> Corner Partita Over 8.5 • Quota 1.46"
         },
-        {
-          "fixtureId": 1654366,
-          "homeId": 5254,
-          "awayId": 722,
-          "timestamp": 1797444000,
-          "timeHHMM": "19:00",
-          "leagueName": "Copa del Rey",
-          "country": "Spain",
-          "homeName": "Castellón",
-          "awayName": "Albacete",
-          "sessionId": "corner_team",
-          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
-          "sessionName": "CORNER SINGOLA SQUADRA",
-          "sessionTheme": "violet",
-          "market": "Corner",
-          "ruleCode": "CORNER_AWAY_4.5",
-          "compatGroup": "corner_team",
-          "numericOdd": null,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "INDICE PRO",
-          "probPct": 75,
-          "goalRoleLabel": "MEDIA GOL TRASF.",
-          "goalRoleAvg": "1.09",
-          "goalHomeAvg": 2.25,
-          "goalHomeConcededAvg": 0.13,
-          "goalAwayAvg": 1.09,
-          "goalAwayConcededAvg": 1.73,
-          "cardsMeta": {
-            "matchYellowAvg": "5.56",
-            "matchRedAvg": "0.25",
-            "homeYellowAvg": "2.75",
-            "awayYellowAvg": "2.60",
-            "homeRedAvg": "0.00",
-            "awayRedAvg": "0.00"
-          },
-          "cornerSummary": {
-            "homeFor": "4.8",
-            "homeAgainst": "3.8",
-            "awayFor": "5.5",
-            "awayAgainst": "5.3",
-            "matchAvg": "9.6"
-          },
-          "uoAdvice": "Over 1.5",
-          "multigolAdvice": "1-4 / 2-5",
-          "exactScores": [
-            {
-              "score": "2-0",
-              "pct": "14%"
-            },
-            {
-              "score": "1-0",
-              "pct": "14%"
-            },
-            {
-              "score": "3-0",
-              "pct": "9%"
-            }
-          ],
-          "cornerMeta": {
-            "teamLabel": "CORNER TRASF.",
-            "teamAvg": "5.5",
-            "matchAvg": "9.6"
-          },
-          "predictionText": "Corner Trasf. Over 4.5",
-          "line": "19:00 | Copa del Rey - Spain | Castellón vs Albacete -> Corner Trasf. Over 4.5"
-        }
-      ]
-    },
-    {
-      "id": "corner_match",
-      "title": "SESSIONE 12 — CORNER PARTITA (OVER 9.5 / 10.5)",
-      "name": "CORNER PARTITA (OVER 9.5 / 10.5)",
-      "theme": "violet",
-      "picks": [
         {
           "fixtureId": 1647902,
           "homeId": 40,
@@ -2664,19 +2457,19 @@
           "homeName": "Liverpool",
           "awayName": "Bournemouth",
           "sessionId": "corner_match",
-          "sessionTitle": "SESSIONE 12 — CORNER PARTITA (OVER 9.5 / 10.5)",
-          "sessionName": "CORNER PARTITA (OVER 9.5 / 10.5)",
+          "sessionTitle": "SESSIONE 12 — CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
+          "sessionName": "CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
           "sessionTheme": "violet",
           "market": "Corner",
-          "ruleCode": "CORNER_MATCH_10.5",
+          "ruleCode": "CORNER_MATCH_9.5",
           "compatGroup": "corner_match",
-          "numericOdd": null,
+          "numericOdd": 1.54,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
           "isValueBet": false,
-          "tagLabel": "TOP PICK",
-          "probPct": 88,
+          "tagLabel": "INDICE PRO",
+          "probPct": 78,
           "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.64",
           "goalHomeAvg": 1.64,
@@ -2719,8 +2512,77 @@
             "teamAvg": "9.8",
             "matchAvg": "11.5"
           },
-          "predictionText": "Corner Partita Over 10.5",
-          "line": "21:00 | League Cup - England | Liverpool vs Bournemouth -> Corner Partita Over 10.5"
+          "predictionText": "Corner Partita Over 9.5 • Quota 1.54",
+          "line": "21:00 | League Cup - England | Liverpool vs Bournemouth -> Corner Partita Over 9.5 • Quota 1.54"
+        },
+        {
+          "fixtureId": 1654366,
+          "homeId": 5254,
+          "awayId": 722,
+          "timestamp": 1797444000,
+          "timeHHMM": "19:00",
+          "leagueName": "Copa del Rey",
+          "country": "Spain",
+          "homeName": "Castellón",
+          "awayName": "Albacete",
+          "sessionId": "corner_match",
+          "sessionTitle": "SESSIONE 12 — CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
+          "sessionName": "CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_MATCH_8.5",
+          "compatGroup": "corner_match",
+          "numericOdd": 1.47,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 73,
+          "goalRoleLabel": "MEDIA GOL TRASF.",
+          "goalRoleAvg": "1.09",
+          "goalHomeAvg": 2.25,
+          "goalHomeConcededAvg": 0.13,
+          "goalAwayAvg": 1.09,
+          "goalAwayConcededAvg": 1.73,
+          "cardsMeta": {
+            "matchYellowAvg": "5.56",
+            "matchRedAvg": "0.25",
+            "homeYellowAvg": "2.75",
+            "awayYellowAvg": "2.60",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "4.8",
+            "homeAgainst": "3.8",
+            "awayFor": "5.5",
+            "awayAgainst": "5.3",
+            "matchAvg": "9.6"
+          },
+          "uoAdvice": "Over 1.5",
+          "multigolAdvice": "1-4 / 2-5",
+          "exactScores": [
+            {
+              "score": "2-0",
+              "pct": "14%"
+            },
+            {
+              "score": "1-0",
+              "pct": "14%"
+            },
+            {
+              "score": "3-0",
+              "pct": "9%"
+            }
+          ],
+          "cornerMeta": {
+            "teamLabel": "CORNER TRASF.",
+            "teamAvg": "5.5",
+            "matchAvg": "9.6"
+          },
+          "predictionText": "Corner Partita Over 8.5 • Quota 1.47",
+          "line": "19:00 | Copa del Rey - Spain | Castellón vs Albacete -> Corner Partita Over 8.5 • Quota 1.47"
         }
       ]
     }
@@ -2794,19 +2656,19 @@
           "cornerMeta": null
         },
         {
-          "sessionId": "corner_team",
+          "sessionId": "corner_match",
           "sessionTheme": "violet",
           "market": "Corner",
-          "ruleCode": "CORNER_AWAY_4.5",
-          "compatGroup": "corner_team",
-          "label": "Corner Trasf. Over 4.5",
-          "numericOdd": null,
-          "probPct": 75,
+          "ruleCode": "CORNER_MATCH_8.5",
+          "compatGroup": "corner_match",
+          "label": "Corner Partita Over 8.5 • Quota 1.46",
+          "numericOdd": 1.46,
+          "probPct": 87,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
           "isValueBet": false,
-          "tagLabel": "INDICE PRO",
+          "tagLabel": "TOP PICK",
           "roleSide": "away",
           "cornerMeta": {
             "teamLabel": "CORNER TRASF.",
@@ -3737,27 +3599,6 @@
           "cornerMeta": null
         },
         {
-          "sessionId": "corner_team",
-          "sessionTheme": "violet",
-          "market": "Corner",
-          "ruleCode": "CORNER_HOME_4.5",
-          "compatGroup": "corner_team",
-          "label": "Corner Casa Over 4.5",
-          "numericOdd": null,
-          "probPct": 80,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "INDICE PRO",
-          "roleSide": "home",
-          "cornerMeta": {
-            "teamLabel": "CORNER CASA",
-            "teamAvg": "6.2",
-            "matchAvg": "10.5"
-          }
-        },
-        {
           "sessionId": "mg_match",
           "sessionTheme": "teal",
           "market": "Multigol Partita",
@@ -4286,9 +4127,9 @@
           "market": "Corner",
           "ruleCode": "CORNER_AWAY_4.5",
           "compatGroup": "corner_team",
-          "label": "Corner Trasf. Over 4.5",
-          "numericOdd": null,
-          "probPct": 80,
+          "label": "Corner Trasf. Over 4.5 • Quota 1.17",
+          "numericOdd": 1.17,
+          "probPct": 75,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -4605,7 +4446,7 @@
           "compatGroup": "corner_team",
           "label": "Corner Trasf. Over 4.5",
           "numericOdd": null,
-          "probPct": 80,
+          "probPct": 75,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -4722,14 +4563,14 @@
           "cornerMeta": null
         },
         {
-          "sessionId": "corner_team",
+          "sessionId": "corner_match",
           "sessionTheme": "violet",
           "market": "Corner",
-          "ruleCode": "CORNER_AWAY_4.5",
-          "compatGroup": "corner_team",
-          "label": "Corner Trasf. Over 4.5",
-          "numericOdd": null,
-          "probPct": 75,
+          "ruleCode": "CORNER_MATCH_8.5",
+          "compatGroup": "corner_match",
+          "label": "Corner Partita Over 8.5 • Quota 1.47",
+          "numericOdd": 1.47,
+          "probPct": 73,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -4885,8 +4726,8 @@
           "market": "Cartellini",
           "ruleCode": "CARDS_3.5",
           "compatGroup": "cards",
-          "label": "Over 3.5 Cartellini",
-          "numericOdd": null,
+          "label": "Over 3.5 Cartellini • Quota 1.50",
+          "numericOdd": 1.5,
           "probPct": 89,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -4990,7 +4831,7 @@
           "compatGroup": "corner_team",
           "label": "Corner Trasf. Over 5.5",
           "numericOdd": null,
-          "probPct": 80,
+          "probPct": 75,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -5141,14 +4982,14 @@
           "cornerMeta": null
         },
         {
-          "sessionId": "cards_45",
+          "sessionId": "cards_35",
           "sessionTheme": "coral",
           "market": "Cartellini",
-          "ruleCode": "CARDS_4.5",
+          "ruleCode": "CARDS_3.5",
           "compatGroup": "cards",
-          "label": "Over 4.5 Cartellini",
+          "label": "Over 3.5 Cartellini",
           "numericOdd": null,
-          "probPct": 71,
+          "probPct": 86,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -5379,27 +5220,6 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "home",
           "cornerMeta": null
-        },
-        {
-          "sessionId": "corner_team",
-          "sessionTheme": "violet",
-          "market": "Corner",
-          "ruleCode": "CORNER_AWAY_4.5",
-          "compatGroup": "corner_team",
-          "label": "Corner Trasf. Over 4.5",
-          "numericOdd": null,
-          "probPct": 80,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "INDICE PRO",
-          "roleSide": "away",
-          "cornerMeta": {
-            "teamLabel": "CORNER TRASF.",
-            "teamAvg": "5.2",
-            "matchAvg": "9.6"
-          }
         },
         {
           "sessionId": "mg_match",
@@ -5697,11 +5517,11 @@
           "sessionId": "corner_team",
           "sessionTheme": "violet",
           "market": "Corner",
-          "ruleCode": "CORNER_HOME_6.5",
+          "ruleCode": "CORNER_HOME_4.5",
           "compatGroup": "corner_team",
-          "label": "Corner Casa Over 6.5",
-          "numericOdd": null,
-          "probPct": 99,
+          "label": "Corner Casa Over 4.5 • Quota 1.35",
+          "numericOdd": 1.35,
+          "probPct": 92,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -5718,16 +5538,16 @@
           "sessionId": "corner_match",
           "sessionTheme": "violet",
           "market": "Corner",
-          "ruleCode": "CORNER_MATCH_10.5",
+          "ruleCode": "CORNER_MATCH_9.5",
           "compatGroup": "corner_match",
-          "label": "Corner Partita Over 10.5",
-          "numericOdd": null,
-          "probPct": 88,
+          "label": "Corner Partita Over 9.5 • Quota 1.54",
+          "numericOdd": 1.54,
+          "probPct": 78,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
           "isValueBet": false,
-          "tagLabel": "TOP PICK",
+          "tagLabel": "INDICE PRO",
           "roleSide": "home",
           "cornerMeta": {
             "teamLabel": "CORNER CASA",
@@ -5881,23 +5701,6 @@
           "label": "Multigol 1-4",
           "numericOdd": null,
           "probPct": 82,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "TOP PICK",
-          "roleSide": "home",
-          "cornerMeta": null
-        },
-        {
-          "sessionId": "cards_35",
-          "sessionTheme": "coral",
-          "market": "Cartellini",
-          "ruleCode": "CARDS_3.5",
-          "compatGroup": "cards",
-          "label": "Over 3.5 Cartellini",
-          "numericOdd": null,
-          "probPct": 92,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
