@@ -1114,25 +1114,69 @@ function renderSchedina(legs) {
   }
 
   document.getElementById('btnTicketToMasa').addEventListener('click', () => {
-    const prod = currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1);
+    const prod = Math.max(1.15, currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1));
     state.lastOddsProduct = Number(prod.toFixed(2));
-    document.getElementById('masaQ').value = Math.max(1.15, state.lastOddsProduct).toFixed(2);
-    document.getElementById('masaName').value = state.mode === 'supercombo' ? 'SuperCombo PronoSmart' : `Multipla x${currentTicketLegs.length}`;
+    const openMasa = state.plans.filter((p) => p.planType === 'masaniello' && p.remK > 0 && p.remK <= p.remN);
+    if (openMasa.length > 1) {
+      openAttachPlanModal();
+      return;
+    }
+    if (openMasa.length === 1) {
+      const p = openMasa[0];
+      p.pendingTicket = currentTicketLegs.map((l) => ({ ...l }));
+      p.pendingOdd = state.lastOddsProduct;
+      state.activeMasa = p;
+      switchMainTab('masaniello');
+      document.getElementById('activeStepOdd').value = p.pendingOdd.toFixed(2);
+      renderActiveMasa();
+      persistPlan(p);
+      openMasaWorkspace();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    clearMasaForm();
+    state.stagedTicketForMasa = currentTicketLegs.map((l) => ({ ...l }));
     switchMainTab('masaniello');
-    updateMasaPreview();
-    createMasaPlan(true, currentTicketLegs);
-    openMasaWorkspace();
+    setMoneyMode('masa');
+    const msg = document.getElementById('masaCreateMsg');
+    if (msg) {
+      msg.style.color = '#38bdf8';
+      msg.textContent = `Nessun piano aperto: crea qui il tuo Masaniello (tutti i campi liberi); la schedina (@${state.lastOddsProduct.toFixed(2)}) verrà agganciata al Passo #1 appena premi Crea.`;
+    }
+    document.getElementById('masaName')?.focus();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   document.getElementById('btnTicketToDal').addEventListener('click', () => {
-    const prod = currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1);
+    const prod = Math.max(1.15, currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1));
     state.lastOddsProduct = Number(prod.toFixed(2));
-    document.getElementById('dalOdd').value = Math.max(1.15, state.lastOddsProduct).toFixed(2);
-    document.getElementById('dalName').value = state.mode === 'supercombo' ? "D'Alembert SuperCombo" : `D'Alembert Multipla x${currentTicketLegs.length}`;
+    const openDal = state.plans.filter((p) => p.planType === 'dalembert');
+    if (openDal.length > 1) {
+      openAttachPlanModal();
+      return;
+    }
+    if (openDal.length === 1) {
+      const p = openDal[0];
+      p.pendingTicket = currentTicketLegs.map((l) => ({ ...l }));
+      state.dal = p;
+      switchMainTab('masaniello');
+      document.getElementById('dalStepOdd').value = state.lastOddsProduct.toFixed(2);
+      renderDalembert();
+      persistPlan(p);
+      openDalWorkspace();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    clearDalForm();
+    state.stagedTicketForDal = currentTicketLegs.map((l) => ({ ...l }));
     switchMainTab('masaniello');
-    createDalPlan(true, currentTicketLegs);
-    openDalWorkspace();
+    setMoneyMode('dal');
+    const msg = document.getElementById('dalCreateMsg');
+    if (msg) {
+      msg.style.color = '#2dd4bf';
+      msg.textContent = `Nessun piano aperto: crea qui il tuo D'Alembert (tutti i campi liberi); la schedina (@${state.lastOddsProduct.toFixed(2)}) verrà agganciata al Passo #1 appena premi Crea.`;
+    }
+    document.getElementById('dalName')?.focus();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
@@ -3310,40 +3354,17 @@ async function bootstrap() {
   document.getElementById('btnVariant').addEventListener('click', () => triggerGeneratorWithBrain(true));
 
   document.getElementById('btnToMasaniello').addEventListener('click', () => {
-    const prod = Math.max(1.15, state.lastOddsProduct);
-    document.getElementById('masaQ').value = prod.toFixed(2);
-    document.getElementById('masaName').value = state.mode === 'supercombo' ? 'SuperCombo PronoSmart' : `Multipla x${state.count}`;
+    clearMasaForm();
     switchMainTab('masaniello');
     setMoneyMode('masa');
-    updateMasaPreview();
-    state.stagedTicketForMasa = currentTicketLegs.map((l) => ({ ...l }));
-    const created = createMasaPlan(true, state.stagedTicketForMasa);
-    if (!created) {
-      const msg = document.getElementById('masaCreateMsg');
-      if (msg) {
-        msg.style.color = '#38bdf8';
-        msg.textContent = `✓ Schedina pronta (@${prod.toFixed(2)}): inserisci ora Cassa, Giocate e Attese per avviare il piano!`;
-      }
-      document.getElementById('masaBank')?.focus();
-    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   document.getElementById('btnToDalembert').addEventListener('click', () => {
-    const prod = Math.max(1.15, state.lastOddsProduct);
-    document.getElementById('dalOdd').value = prod.toFixed(2);
-    document.getElementById('dalName').value = state.mode === 'supercombo' ? "D'Alembert SuperCombo" : `D'Alembert Multipla x${state.count}`;
+    clearDalForm();
     switchMainTab('masaniello');
     setMoneyMode('dal');
-    state.stagedTicketForDal = currentTicketLegs.map((l) => ({ ...l }));
-    const created = createDalPlan(true, state.stagedTicketForDal);
-    if (!created) {
-      const msg = document.getElementById('dalCreateMsg');
-      if (msg) {
-        msg.style.color = '#2dd4bf';
-        msg.textContent = `✓ Schedina pronta (@${prod.toFixed(2)}): inserisci ora Cassa Iniziale e Unità Base per avviare D'Alembert!`;
-      }
-      document.getElementById('dalBank')?.focus();
-    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   document.getElementById('closeTicketDetailsBtn').addEventListener('click', () => {
