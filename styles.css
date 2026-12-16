@@ -1338,3 +1338,82 @@ tr.masa-future-row:hover {
   color: #fef08a;
   transform: scale(1);
 }
+
+/* Per-leg WIN / LOSS status inside Vedi Scelte modal */
+.ticket-leg.leg-won {
+  border-color: rgba(74, 222, 128, 0.55) !important;
+  background: rgba(34, 197, 94, 0.10) !important;
+}
+.ticket-leg.leg-lost {
+  border-color: rgba(251, 113, 133, 0.65) !important;
+  background: rgba(244, 63, 94, 0.12) !important;
+}
+.ticket-leg.leg-lost .leg-teams,
+.ticket-leg.leg-lost .leg-pick {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  color: #fda4af;
+}
+.leg-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+.leg-status-pill.win { background: rgba(34, 197, 94, 0.22); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.5); }
+.leg-status-pill.loss { background: rgba(244, 63, 94, 0.24); color: #fecdd3; border: 1px solid rgba(251, 113, 133, 0.55); }
+.leg-status-pill.void { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); }
+.leg-status-pill.pending { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+
+/* Responsive smartphone progression card-rows (zero horizontal swipe) */
+@media (max-width: 640px) {
+  .masa-table-shell {
+    overflow-x: hidden;
+    max-height: 390px;
+  }
+  .masa-table-shell table,
+  .masa-table-shell tbody {
+    display: block;
+    width: 100%;
+  }
+  .masa-table-shell thead {
+    display: none;
+  }
+  .masa-table-shell tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 6px;
+    padding: 10px 10px;
+    align-items: center;
+  }
+  .masa-table-shell tbody td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 0 !important;
+    text-align: left !important;
+    min-width: 0;
+    word-break: break-word;
+  }
+  .masa-table-shell tbody td::before {
+    content: attr(data-lbl);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    opacity: 0.68;
+    text-transform: uppercase;
+  }
+  .masa-table-shell tbody tr.masa-future-row td::before {
+    color: #4c1d95;
+    opacity: 0.85;
+  }
+  .masa-table-odd-input {
+    width: 100%;
+    max-width: 80px;
+  }
+}

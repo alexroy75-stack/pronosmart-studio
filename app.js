@@ -1392,6 +1392,43 @@ function createAutoMasaPlan() {
   openMasaWorkspace();
 }
 
+function getLegOutcomeInfo(leg, outcomesMap = state.data?.settledOutcomes) {
+  if (!leg) return { status: 'NONE', scoreText: '' };
+  const out = leg.fixtureId && outcomesMap ? outcomesMap[String(leg.fixtureId)] : null;
+  if (out) {
+    const codes = Array.isArray(leg.ruleCodes) && leg.ruleCodes.length ? leg.ruleCodes : (leg.ruleCode ? [leg.ruleCode] : []);
+    let status = 'PENDING';
+    if (out.voided) {
+      status = 'VOID';
+    } else if (out.finished && codes.length) {
+      const verdicts = codes.map((c) => evaluateRuleAgainstOutcome(c, out));
+      if (verdicts.includes('LOSS')) status = 'LOSS';
+      else if (verdicts.every((v) => v === 'WIN')) status = 'WIN';
+      else if (verdicts.every((v) => v === 'VOID')) status = 'VOID';
+    }
+    let scoreText = out.voided ? 'Rinv.' : (out.finished && out.gh !== null && out.gh !== undefined && out.ga !== null && out.ga !== undefined ? `${out.gh}-${out.ga}` : '');
+    if (out.finished && codes.some((c) => String(c).startsWith('CORNER_')) && out.totalCorners !== null && out.totalCorners !== undefined) {
+      scoreText += ` (${out.totalCorners}c)`;
+    } else if (out.finished && codes.some((c) => String(c).startsWith('CARDS_')) && out.totalCards !== null && out.totalCards !== undefined) {
+      scoreText += ` (${out.totalCards} cart.)`;
+    }
+    return { status, scoreText: scoreText.trim() };
+  }
+  if (leg.verdict) return { status: leg.verdict, scoreText: leg.scoreText || '' };
+  return { status: leg.fixtureId ? 'PENDING' : 'NONE', scoreText: '' };
+}
+
+function annotateLegsWithVerdicts(legs, outcomesMap = state.data?.settledOutcomes) {
+  if (!Array.isArray(legs)) return null;
+  return legs.map((l) => {
+    const info = getLegOutcomeInfo(l, outcomesMap);
+    if (info.status === 'WIN' || info.status === 'LOSS' || info.status === 'VOID') {
+      return { ...l, verdict: info.status, scoreText: info.scoreText };
+    }
+    return { ...l };
+  });
+}
+
 function openTicketDetailsModal(stepLabel, legs) {
   const modal = document.getElementById('ticketDetailsModal');
   const titleEl = document.getElementById('ticketDetailsTitle');
@@ -1399,18 +1436,29 @@ function openTicketDetailsModal(stepLabel, legs) {
   if (!modal || !bodyEl || !Array.isArray(legs) || !legs.length) return;
   if (titleEl) titleEl.textContent = `Scelte Investimento ${stepLabel}`;
   const totOdd = legs.reduce((a, l) => a * Number(l.odd || 1), 1);
-  bodyEl.innerHTML = legs.map((l, idx) => `
-    <div class="ticket-leg">
-      <div>
-        <div class="leg-meta">#${idx + 1} • ${esc(l.meta || '')}</div>
-        <div class="leg-teams">${esc(l.match)}</div>
-        <span class="leg-pick">${esc(l.pick)}</span>
+  bodyEl.innerHTML = legs.map((l, idx) => {
+    const info = getLegOutcomeInfo(l);
+    const legCls = info.status === 'WIN' ? 'leg-won' : (info.status === 'LOSS' ? 'leg-lost' : '');
+    const scoreLbl = info.scoreText ? ` (${esc(info.scoreText)})` : '';
+    let pillHtml = '';
+    if (info.status === 'WIN') pillHtml = `<span class="leg-status-pill win">✓ VINTA${scoreLbl}</span>`;
+    else if (info.status === 'LOSS') pillHtml = `<span class="leg-status-pill loss">✕ PERSA${scoreLbl}</span>`;
+    else if (info.status === 'VOID') pillHtml = `<span class="leg-status-pill void">RINV.</span>`;
+    else if (info.status === 'PENDING') pillHtml = `<span class="leg-status-pill pending">In attesa</span>`;
+
+    return `
+      <div class="ticket-leg ${legCls}">
+        <div>
+          <div class="leg-meta">#${idx + 1} • ${esc(l.meta || '')}</div>
+          <div class="leg-teams">${esc(l.match)}${pillHtml}</div>
+          <span class="leg-pick">${esc(l.pick)}</span>
+        </div>
+        <div class="leg-right">
+          <span class="leg-odd">@ ${Number(l.odd || 1).toFixed(2)}</span>
+        </div>
       </div>
-      <div class="leg-right">
-        <span class="leg-odd">@ ${Number(l.odd || 1).toFixed(2)}</span>
-      </div>
-    </div>
-  `).join('') + `
+    `;
+  }).join('') + `
     <div class="sub-box" style="display:flex; justify-content:space-between; align-items:center;">
       <span class="lbl">Quota Totale Giocata</span>
       <strong style="font-size:16px; color:#fbbf24;">${totOdd.toFixed(2)}</strong>
@@ -1714,33 +1762,33 @@ function renderActiveMasa() {
           ? `<button type="button" class="step-choices-btn" data-masa-choices="log:${s - 1}">📋 Vedi Scelte (${done.ticketLegs.length})</button>`
           : '<span style="color:#64748b;">-</span>';
         rowsHtml += `<tr style="border-bottom:1px solid rgba(148,163,184,0.12);">
-          <td style="padding:7px 10px;">#${s}</td>
-          <td style="padding:7px 10px;">${done.odd}</td>
-          <td style="padding:7px 10px; font-weight:700;">${done.stake} €</td>
-          <td style="padding:7px 10px;">${badge}</td>
-          <td style="padding:7px 10px;">${choicesBtn}</td>
-          <td style="padding:7px 10px; text-align:right; font-weight:800;">${Number(done.bankAfter ?? m.bank).toFixed(2)} €</td>
+          <td data-lbl="PASSO" style="padding:7px 10px;">#${s}</td>
+          <td data-lbl="QUOTA" style="padding:7px 10px;">${done.odd}</td>
+          <td data-lbl="PUNTATA" style="padding:7px 10px; font-weight:700;">${done.stake} €</td>
+          <td data-lbl="ESITO" style="padding:7px 10px;">${badge}</td>
+          <td data-lbl="SCELTE" style="padding:7px 10px;">${choicesBtn}</td>
+          <td data-lbl="CASSA" style="padding:7px 10px; text-align:right; font-weight:800;">${Number(done.bankAfter ?? m.bank).toFixed(2)} €</td>
         </tr>`;
       } else if (s === m.step && !stats.wonCycle && !stats.lostCycle) {
         const activeChoicesBtn = Array.isArray(m.pendingTicket) && m.pendingTicket.length
           ? `<button type="button" class="step-choices-btn" data-masa-choices="pending">📋 Vedi Scelte (${m.pendingTicket.length})</button>`
           : '<span style="color:#cbd5e1; font-size:11px;">Manuale</span>';
         rowsHtml += `<tr class="masa-active-row">
-          <td style="padding:7px 10px; font-weight:800; color:#e9d5ff;">#${s} (ATTIVA)</td>
-          <td style="padding:5px 10px;"><input id="activeTableStepOdd" class="masa-table-odd-input" type="text" inputmode="decimal" value="${stepOdd.toFixed(2)}" title="Clicca e inserisci la quota reale di questa giocata (es. 2.15 o 1.95)" /></td>
-          <td id="masaActiveStakeCell" style="padding:7px 10px; color:#fde047; font-weight:800;">${stake.toFixed(2)} €</td>
-          <td style="padding:7px 10px; color:#f1f5f9; font-weight:700;">In attesa</td>
-          <td style="padding:7px 10px;">${activeChoicesBtn}</td>
-          <td style="padding:7px 10px; text-align:right; font-weight:800;">${m.bank.toFixed(2)} €</td>
+          <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800; color:#e9d5ff;">#${s} (ATTIVA)</td>
+          <td data-lbl="QUOTA" style="padding:5px 10px;"><input id="activeTableStepOdd" class="masa-table-odd-input" type="text" inputmode="decimal" value="${stepOdd.toFixed(2)}" title="Clicca e inserisci la quota reale di questa giocata (es. 2.15 o 1.95)" /></td>
+          <td id="masaActiveStakeCell" data-lbl="PUNTATA" style="padding:7px 10px; color:#fde047; font-weight:800;">${stake.toFixed(2)} €</td>
+          <td data-lbl="ESITO" style="padding:7px 10px; color:#f1f5f9; font-weight:700;">In attesa</td>
+          <td data-lbl="SCELTE" style="padding:7px 10px;">${activeChoicesBtn}</td>
+          <td data-lbl="CASSA" style="padding:7px 10px; text-align:right; font-weight:800;">${m.bank.toFixed(2)} €</td>
         </tr>`;
       } else {
         rowsHtml += `<tr class="masa-future-row">
-          <td style="padding:7px 10px; font-weight:800; color:#0f0624;">#${s}</td>
-          <td style="padding:7px 10px; color:#1e093d; font-weight:800;">${m.q.toFixed(2)}</td>
-          <td style="padding:7px 10px; color:#2e1065; font-weight:800;">Dinamica</td>
-          <td style="padding:7px 10px; color:#14082b; font-weight:700;">Da giocare</td>
-          <td style="padding:7px 10px; color:#4c1d95; font-weight:700;">-</td>
-          <td style="padding:7px 10px; text-align:right; color:#4c1d95; font-weight:700;">-</td>
+          <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800; color:#0f0624;">#${s}</td>
+          <td data-lbl="QUOTA" style="padding:7px 10px; color:#1e093d; font-weight:800;">${m.q.toFixed(2)}</td>
+          <td data-lbl="PUNTATA" style="padding:7px 10px; color:#2e1065; font-weight:800;">Dinamica</td>
+          <td data-lbl="ESITO" style="padding:7px 10px; color:#14082b; font-weight:700;">Da giocare</td>
+          <td data-lbl="SCELTE" style="padding:7px 10px; color:#4c1d95; font-weight:700;">-</td>
+          <td data-lbl="CASSA" style="padding:7px 10px; text-align:right; color:#4c1d95; font-weight:700;">-</td>
         </tr>`;
       }
     }
@@ -1801,7 +1849,7 @@ function recordMasaOutcome(win) {
     prevBank,
     prevRemN,
     prevRemK,
-    ticketLegs: Array.isArray(m.pendingTicket) ? m.pendingTicket.map((l) => ({ ...l })) : null,
+    ticketLegs: annotateLegsWithVerdicts(m.pendingTicket),
   });
   m.pendingTicket = null;
   m.pendingOdd = m.q;
@@ -1975,7 +2023,7 @@ function recordMasaCashout() {
     prevBank,
     prevRemN,
     prevRemK,
-    ticketLegs: Array.isArray(m.pendingTicket) ? m.pendingTicket.map((l) => ({ ...l })) : null,
+    ticketLegs: annotateLegsWithVerdicts(m.pendingTicket),
   });
   m.pendingTicket = null;
   m.pendingOdd = m.q;
@@ -2123,22 +2171,22 @@ function renderDalembert() {
         ? `<button type="button" class="step-choices-btn" data-dal-choices="log:${idx}">📋 Vedi Scelte (${x.ticketLegs.length})</button>`
         : '<span style="color:#64748b;">-</span>';
       return `<tr style="border-bottom:1px solid rgba(148,163,184,0.12);">
-        <td style="padding:7px 10px;">#${idx + 1}</td>
-        <td style="padding:7px 10px; color:#2dd4bf;">L${x.level || 1}</td>
-        <td style="padding:7px 10px;">${x.odd}</td>
-        <td style="padding:7px 10px; font-weight:700;">${x.stake} €</td>
-        <td style="padding:7px 10px;">${badge}</td>
-        <td style="padding:7px 10px;">${choicesBtn}</td>
-        <td style="padding:7px 10px; text-align:right; font-weight:800;">${Number(x.bankAfter ?? curBank).toFixed(2)} €</td>
+        <td data-lbl="PASSO" style="padding:7px 10px;">#${idx + 1}</td>
+        <td data-lbl="LIV." style="padding:7px 10px; color:#2dd4bf;">L${x.level || 1}</td>
+        <td data-lbl="QUOTA" style="padding:7px 10px;">${x.odd}</td>
+        <td data-lbl="PUNTATA" style="padding:7px 10px; font-weight:700;">${x.stake} €</td>
+        <td data-lbl="ESITO" style="padding:7px 10px;">${badge}</td>
+        <td data-lbl="SCELTE" style="padding:7px 10px;">${choicesBtn}</td>
+        <td data-lbl="CASSA" style="padding:7px 10px; text-align:right; font-weight:800;">${Number(x.bankAfter ?? curBank).toFixed(2)} €</td>
       </tr>`;
-    }).join('') + `<tr style="background:rgba(45,212,191,0.14);">
-      <td style="padding:7px 10px; font-weight:800; color:#2dd4bf;">#${doneCount + 1} (ATTIVA)</td>
-      <td style="padding:7px 10px; color:#2dd4bf; font-weight:800;">L${d.level}</td>
-      <td style="padding:7px 10px; color:#38bdf8; font-weight:800;">${stepOdd.toFixed(2)}</td>
-      <td style="padding:7px 10px; color:#fbbf24; font-weight:800;">${stake.toFixed(2)} €</td>
-      <td style="padding:7px 10px;">In attesa</td>
-      <td style="padding:7px 10px;">${activeChoicesBtn}</td>
-      <td style="padding:7px 10px; text-align:right;">${curBank.toFixed(2)} €</td>
+    }).join('') + `<tr class="masa-active-row">
+      <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800; color:#2dd4bf;">#${doneCount + 1} (ATTIVA)</td>
+      <td data-lbl="LIV." style="padding:7px 10px; color:#2dd4bf; font-weight:800;">L${d.level}</td>
+      <td data-lbl="QUOTA" style="padding:7px 10px; color:#38bdf8; font-weight:800;">${stepOdd.toFixed(2)}</td>
+      <td data-lbl="PUNTATA" style="padding:7px 10px; color:#fbbf24; font-weight:800;">${stake.toFixed(2)} €</td>
+      <td data-lbl="ESITO" style="padding:7px 10px;">In attesa</td>
+      <td data-lbl="SCELTE" style="padding:7px 10px;">${activeChoicesBtn}</td>
+      <td data-lbl="CASSA" style="padding:7px 10px; text-align:right;">${curBank.toFixed(2)} €</td>
     </tr>`;
 
     tbl.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:12px;">
@@ -2430,7 +2478,7 @@ function runClientAutoSettlement() {
         prevBank,
         prevRemN,
         prevRemK,
-        ticketLegs: p.pendingTicket,
+        ticketLegs: annotateLegsWithVerdicts(p.pendingTicket, outcomes),
       });
       p.pendingTicket = null;
       p.pendingOdd = p.q;
@@ -2466,7 +2514,7 @@ function runClientAutoSettlement() {
         prevProfit,
         prevLevel,
         bankAfter,
-        ticketLegs: p.pendingTicket,
+        ticketLegs: annotateLegsWithVerdicts(p.pendingTicket, outcomes),
       });
       p.pendingTicket = null;
       p.level = win ? Math.max(1, prevLevel - 1) : prevLevel + 1;
