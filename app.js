@@ -557,7 +557,7 @@ function runGenerator(rotate = false) {
       }
 
       let opts = sourceOptions.filter((o) => {
-        if (o.sessionId.startsWith('mg_casa_') || o.sessionId.startsWith('mg_trasf_')) return false;
+        if (o.sessionId.startsWith('mg_casa_') || o.sessionId.startsWith('mg_trasf_') || o.sessionId.startsWith('combo_')) return false;
         if (activeBases.includes('valuebet') && activeBases.length === 1 && !o.isValueBet) return false;
         // Include pure 1/2 signs, Goal GG, Multigol Partita, Cards, plus active markets
         if (o.sessionId === 'segno_1' || o.sessionId === 'segno_2' || o.sessionId === 'goal_gg' || o.sessionId === 'mg_match' || o.sessionId.startsWith('cards_')) {
@@ -583,7 +583,7 @@ function runGenerator(rotate = false) {
           if (comboLegs.length >= 4) break;
         }
       }
-      if (comboLegs.length >= 3 || (comboLegs.length >= 2 && scCandidates.length < 3)) {
+      if (comboLegs.length >= 3) {
         const avgProb = Math.round(comboLegs.reduce((s, x) => s + x.probPct, 0) / comboLegs.length);
         scCandidates.push({ match: m, legs: comboLegs, avgProb });
       }
