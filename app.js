@@ -389,7 +389,7 @@ function renderCard(item) {
           <div class="val" style="font-size:13px;">${esc(cornerSplitVal)}</div>
         </div>
         <div class="sub-box">
-          <div class="lbl">CORNER GLOBALI</div>
+          <div class="lbl">CORNER TOTALI</div>
           <div class="val" style="color:var(--accent);">${esc(cornerGlobVal)}</div>
         </div>
       </div>
