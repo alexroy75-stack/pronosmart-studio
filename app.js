@@ -1251,9 +1251,11 @@ function renderActiveMasa() {
   setText('masaInfoDone', `${doneCount} fatte • ${winsDone} vinte`);
   setText('masaInfoStatus', stats.statusTxt);
   setText('masaCtrlBank', `${stats.initBank.toFixed(2)} €`);
-  setText('masaCtrlSummary', `${m.k} vinte su ${m.n} totali • Q. ${Number(m.q).toFixed(2)}`);
-  setVal('editMasaRemN', String(Math.max(1, stats.remN || 1)));
-  setVal('editMasaRemK', String(Math.max(1, stats.remK || 1)));
+  setVal('editMasaCurBank', stats.curBank.toFixed(2));
+  setVal('editMasaTotalN', String(m.n));
+  setVal('editMasaTotalK', String(m.k));
+  setText('editMasaRemNHint', `(Rim: ${stats.remN})`);
+  setText('editMasaRemKHint', `(Rim: ${stats.remK})`);
   setVal('editMasaQ', Number(m.q || 1.85).toFixed(2));
   setText('masaLiveBank', `${stats.curBank.toFixed(2)} €`);
   const plEl = document.getElementById('masaLivePL');
@@ -1374,28 +1376,49 @@ function resetActiveMasa() {
   persistPlan(m);
 }
 
+function updateMasaEditHints() {
+  const m = state.activeMasa;
+  if (!m) return;
+  const doneCount = (m.logs || []).length;
+  const winsDone = (m.logs || []).filter((l) => l.win).length;
+  const totN = Math.max(doneCount + 1, Math.min(200, Math.round(Number(document.getElementById('editMasaTotalN')?.value) || m.n)));
+  const totK = Math.max(winsDone + 1, Math.min(totN, Math.round(Number(document.getElementById('editMasaTotalK')?.value) || m.k)));
+  const hN = document.getElementById('editMasaRemNHint');
+  const hK = document.getElementById('editMasaRemKHint');
+  if (hN) hN.textContent = `(Rim: ${Math.max(0, totN - doneCount)})`;
+  if (hK) hK.textContent = `(Rim: ${Math.max(0, totK - winsDone)})`;
+}
+
 function applyMasaMidCycleEdit() {
   const m = state.activeMasa;
   const msgEl = document.getElementById('masaEditMsg');
   if (!m) return;
   const doneCount = (m.logs || []).length;
   const winsDone = (m.logs || []).filter((l) => l.win).length;
-  const maxRem = Math.max(1, 200 - doneCount);
-  const newRemN = Math.max(1, Math.min(maxRem, Math.round(Number(document.getElementById('editMasaRemN').value) || 1)));
-  const newRemK = Math.max(1, Math.min(newRemN, Math.round(Number(document.getElementById('editMasaRemK').value) || 1)));
-  const newQ = Math.max(1.05, Number(document.getElementById('editMasaQ').value) || m.q);
+  const newBank = Math.max(1, Number(document.getElementById('editMasaCurBank')?.value) || m.bank);
+  const newTotalN = Math.max(doneCount + 1, Math.min(200, Math.round(Number(document.getElementById('editMasaTotalN')?.value) || m.n)));
+  const newTotalK = Math.max(winsDone + 1, Math.min(newTotalN, Math.round(Number(document.getElementById('editMasaTotalK')?.value) || m.k)));
+  const newQ = Math.max(1.05, Number(document.getElementById('editMasaQ')?.value) || m.q);
 
-  m.remN = newRemN;
-  m.remK = newRemK;
-  m.n = doneCount + newRemN;
-  m.k = winsDone + newRemK;
+  if (doneCount === 0) {
+    m.initialBank = newBank;
+    m.bank = newBank;
+  } else {
+    const delta = newBank - Number(m.bank || 0);
+    m.bank = newBank;
+    m.initialBank = Math.max(1, Number(m.initialBank || newBank) + delta);
+  }
+  m.n = newTotalN;
+  m.k = newTotalK;
+  m.remN = newTotalN - doneCount;
+  m.remK = newTotalK - winsDone;
   m.q = newQ;
   document.getElementById('activeStepOdd').value = newQ.toFixed(2);
   renderActiveMasa();
   persistPlan(m);
   if (msgEl) {
-    msgEl.textContent = `Piano aggiornato in corsa: ${newRemK} attese su ${newRemN} rimanenti @${newQ.toFixed(2)}.`;
-    setTimeout(() => { msgEl.textContent = ''; }, 3200);
+    msgEl.textContent = `Aggiornato: Cassa ${newBank.toFixed(2)}€ • ${newTotalK} attese su ${newTotalN} totali (${m.remK}/${m.remN} rim.) @${newQ.toFixed(2)}.`;
+    setTimeout(() => { msgEl.textContent = ''; }, 3600);
   }
 }
 
@@ -1432,6 +1455,7 @@ function renderDalembert() {
   setText('dalInfoCreated', formatDateTimeIT(d.createdAt));
   setText('dalInfoDone', `${doneCount} fatte • ${winsDone} vinte`);
   setText('dalCtrlBank', `${initBank.toFixed(2)} €`);
+  setVal('editDalCurBank', curBank.toFixed(2));
   setVal('editDalUnit', String(d.unit));
   setVal('editDalOdd', Number(d.odd || 2.0).toFixed(2));
   setVal('editDalLevel', String(d.level));
@@ -1509,6 +1533,15 @@ function stepDalembert(win) {
 function applyDalMidCycleEdit() {
   const d = state.dal;
   if (!d) return;
+  const curBankNow = Math.max(10, Number(d.initialBank || 200)) + Number(d.profit || 0);
+  const newCurBank = Math.max(1, Number(document.getElementById('editDalCurBank')?.value) || curBankNow);
+  if ((d.logs || []).length === 0) {
+    d.initialBank = newCurBank;
+    d.profit = 0;
+  } else {
+    const delta = newCurBank - curBankNow;
+    d.initialBank = Math.max(1, Number(d.initialBank || 200) + delta);
+  }
   d.unit = Math.max(1, Number(document.getElementById('editDalUnit')?.value) || d.unit);
   d.odd = Math.max(1.10, Number(document.getElementById('editDalOdd')?.value) || d.odd);
   d.level = Math.max(1, Math.round(Number(document.getElementById('editDalLevel')?.value) || d.level));
@@ -1518,8 +1551,8 @@ function applyDalMidCycleEdit() {
   persistPlan(d);
   const msgEl = document.getElementById('dalEditMsg');
   if (msgEl) {
-    msgEl.textContent = `D'Alembert aggiornato in corsa: Unità ${d.unit}€, Liv. ${d.level}, Quota ${d.odd.toFixed(2)}.`;
-    setTimeout(() => { msgEl.textContent = ''; }, 3200);
+    msgEl.textContent = `Aggiornato: Cassa ${newCurBank.toFixed(2)}€, Unità ${d.unit}€, Liv. ${d.level}, Quota ${d.odd.toFixed(2)}.`;
+    setTimeout(() => { msgEl.textContent = ''; }, 3600);
   }
 }
 
@@ -1789,6 +1822,8 @@ function renderHistoryAndPassTab() {
 
 // ==================== NAVIGATION & BOOTSTRAP ====================
 function switchMainTab(tab) {
+  document.getElementById('mainNavGrid')?.classList.remove('hidden');
+  document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
   ['generator', 'masaniello', 'sessions', 'history'].forEach((t) => {
     document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
     document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
@@ -1796,6 +1831,8 @@ function switchMainTab(tab) {
 }
 
 function setMoneyMode(mm) {
+  document.getElementById('mainNavGrid')?.classList.remove('hidden');
+  document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
   document.getElementById('plansHomeView')?.classList.remove('hidden');
   document.getElementById('masaWorkspaceView')?.classList.add('hidden');
   document.getElementById('dalWorkspaceView')?.classList.add('hidden');
@@ -1807,6 +1844,8 @@ function setMoneyMode(mm) {
 }
 
 function openMasaWorkspace() {
+  document.getElementById('mainNavGrid')?.classList.add('hidden');
+  document.getElementById('moneyHeaderBanner')?.classList.add('hidden');
   document.getElementById('plansHomeView')?.classList.add('hidden');
   document.getElementById('dalWorkspaceView')?.classList.add('hidden');
   document.getElementById('masaWorkspaceView')?.classList.remove('hidden');
@@ -1817,6 +1856,8 @@ function openMasaWorkspace() {
 }
 
 function openDalWorkspace() {
+  document.getElementById('mainNavGrid')?.classList.add('hidden');
+  document.getElementById('moneyHeaderBanner')?.classList.add('hidden');
   document.getElementById('plansHomeView')?.classList.add('hidden');
   document.getElementById('masaWorkspaceView')?.classList.add('hidden');
   document.getElementById('dalWorkspaceView')?.classList.remove('hidden');
@@ -1904,6 +1945,8 @@ async function bootstrap() {
   document.getElementById('btnMasaUndo').addEventListener('click', undoMasaStep);
   document.getElementById('btnMasaReset').addEventListener('click', resetActiveMasa);
   document.getElementById('btnMasaApplyEdit').addEventListener('click', applyMasaMidCycleEdit);
+  document.getElementById('editMasaTotalN').addEventListener('input', updateMasaEditHints);
+  document.getElementById('editMasaTotalK').addEventListener('input', updateMasaEditHints);
 
   document.getElementById('dalStepOdd').addEventListener('input', renderDalembert);
   document.getElementById('btnCreateDal').addEventListener('click', () => createDalPlan(true));
