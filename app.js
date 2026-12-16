@@ -414,7 +414,7 @@ function renderFilterChips() {
         clicked.on = !clicked.on;
       }
       renderFilterChips();
-      runGenerator(false);
+      setGeneratorReadyPrompt();
     });
   });
 
@@ -423,9 +423,90 @@ function renderFilterChips() {
       const idx = Number(el.dataset.mktIdx);
       MARKET_FILTERS[idx].on = !MARKET_FILTERS[idx].on;
       renderFilterChips();
-      runGenerator(false);
+      setGeneratorReadyPrompt();
     });
   });
+}
+
+let brainAnimTimer = null;
+let brainStepTimer = null;
+
+function setGeneratorReadyPrompt() {
+  if (brainAnimTimer) { clearTimeout(brainAnimTimer); brainAnimTimer = null; }
+  if (brainStepTimer) { clearInterval(brainStepTimer); brainStepTimer = null; }
+  const loader = document.getElementById('brainLoader');
+  const grid = document.getElementById('generatedCardsGrid');
+  if (loader) loader.classList.add('hidden');
+  if (grid) {
+    grid.classList.remove('hidden', 'cards-reveal');
+    grid.innerHTML = '';
+  }
+  const msgEl = document.getElementById('generatorMsg');
+  if (msgEl) {
+    msgEl.textContent = state.mode === 'supercombo'
+      ? 'Modalità SuperCombo pronta: imposta i filtri e premi «Genera Giocata».'
+      : 'Filtri aggiornati: premi «Genera Giocata» per calcolare la multipla.';
+  }
+  document.getElementById('sumEvents').textContent = '-';
+  document.getElementById('sumOdds').textContent = '-';
+  document.getElementById('sumProb').textContent = '-';
+  document.getElementById('sumWin').textContent = '-';
+}
+
+function triggerGeneratorWithBrain(rotate = false) {
+  if (brainAnimTimer) clearTimeout(brainAnimTimer);
+  if (brainStepTimer) clearInterval(brainStepTimer);
+
+  const loader = document.getElementById('brainLoader');
+  const grid = document.getElementById('generatedCardsGrid');
+  const titleEl = document.getElementById('brainTitleText');
+  const statusEl = document.getElementById('brainStatusText');
+
+  if (!loader || !grid) {
+    runGenerator(rotate);
+    return;
+  }
+
+  const isSC = state.mode === 'supercombo';
+  if (titleEl) {
+    titleEl.textContent = isSC ? 'ELABORAZIONE SUPERCOMBO IN CORSO' : `ELABORAZIONE MULTIPLA x${state.count} IN CORSO`;
+  }
+
+  const steps = isSC
+    ? [
+        'Inizializzazione rete statistica lunare...',
+        'Incrocio Esito, Multigol Partita, Corner e Cartellini...',
+        state.scLevel === 'safe' ? 'Ottimizzazione Più Probabilità sui 3-4 pilastri...' : 'Calcolo combinazione Quota Alta sui 3-4 pilastri...',
+      ]
+    : [
+        'Inizializzazione rete statistica lunare...',
+        'Selezione migliori quote e probabilità del giorno...',
+        'Composizione multipla ottimale...',
+      ];
+
+  let stepIdx = 0;
+  if (statusEl) statusEl.textContent = steps[0];
+
+  grid.classList.add('hidden');
+  grid.classList.remove('cards-reveal');
+  loader.classList.remove('hidden');
+  loader.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  brainStepTimer = setInterval(() => {
+    stepIdx = Math.min(steps.length - 1, stepIdx + 1);
+    if (statusEl) statusEl.textContent = steps[stepIdx];
+  }, 520);
+
+  brainAnimTimer = setTimeout(() => {
+    clearInterval(brainStepTimer);
+    brainStepTimer = null;
+    brainAnimTimer = null;
+    loader.classList.add('hidden');
+    grid.classList.remove('hidden');
+    runGenerator(rotate);
+    void grid.offsetWidth;
+    grid.classList.add('cards-reveal');
+  }, 1580);
 }
 
 function getSuperComboPillar(compatGroup) {
@@ -1148,7 +1229,7 @@ async function bootstrap() {
       state.mode = btn.dataset.mode;
       document.querySelectorAll('#modeSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
       document.getElementById('scLevelSwitch').classList.toggle('hidden', state.mode !== 'supercombo');
-      runGenerator(false);
+      setGeneratorReadyPrompt();
     });
   });
 
@@ -1156,7 +1237,7 @@ async function bootstrap() {
     btn.addEventListener('click', () => {
       state.scLevel = btn.dataset.sclvl;
       document.querySelectorAll('#scLevelSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
-      runGenerator(false);
+      setGeneratorReadyPrompt();
     });
   });
 
@@ -1164,12 +1245,12 @@ async function bootstrap() {
     btn.addEventListener('click', () => {
       state.count = Number(btn.dataset.cnt);
       document.querySelectorAll('#countSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
-      runGenerator(false);
+      setGeneratorReadyPrompt();
     });
   });
 
-  document.getElementById('btnGenerate').addEventListener('click', () => runGenerator(false));
-  document.getElementById('btnVariant').addEventListener('click', () => runGenerator(true));
+  document.getElementById('btnGenerate').addEventListener('click', () => triggerGeneratorWithBrain(false));
+  document.getElementById('btnVariant').addEventListener('click', () => triggerGeneratorWithBrain(true));
 
   document.getElementById('btnToMasaniello').addEventListener('click', () => {
     document.getElementById('masaQ').value = Math.max(1.15, state.lastOddsProduct).toFixed(2);
