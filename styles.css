@@ -1072,3 +1072,21 @@ body {
 }
 .masa-rem-box .lbl { font-size: 10.5px; color: #94a3b8; font-weight: 700; }
 .masa-rem-box .num { font-size: 17px; font-weight: 800; color: #f8fafc; margin-top: 2px; }
+
+/* Referee Yellow / Red card visual icons */
+.ref-card {
+  display: inline-block;
+  width: 9px;
+  height: 13px;
+  border-radius: 2.5px;
+  vertical-align: -2px;
+  margin-left: 4px;
+}
+.ref-card.yellow {
+  background: linear-gradient(160deg, #fde047, #eab308);
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.55);
+}
+.ref-card.red {
+  background: linear-gradient(160deg, #fb7185, #dc2626);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
+}

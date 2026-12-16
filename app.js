@@ -334,14 +334,18 @@ function renderCard(item) {
   const cSum = item.cornerSummary;
   const cMeta = item.cornerMeta;
   const cornerSplitVal = cSum
-    ? `C: ${cSum.homeFor ?? 'N/D'}/${cSum.homeAgainst ?? 'N/D'} • T: ${cSum.awayFor ?? 'N/D'}/${cSum.awayAgainst ?? 'N/D'}`
+    ? `Casa ${cSum.homeFor ?? 'N/D'}/${cSum.homeAgainst ?? 'N/D'} • Trasf. ${cSum.awayFor ?? 'N/D'}/${cSum.awayAgainst ?? 'N/D'}`
     : (cMeta ? `${cMeta.teamLabel.replace('CORNER ', '')}: ${cMeta.teamAvg}` : 'N/D');
   const cornerGlobVal = cSum?.matchAvg
     ? `${cSum.matchAvg} / match`
     : (cMeta?.matchAvg ? `${cMeta.matchAvg} / match` : 'N/D');
 
-  const cardsVal = item.cardsMeta
-    ? `${item.cardsMeta.matchYellowAvg}G • ${item.cardsMeta.matchRedAvg}R (C: ${item.cardsMeta.homeYellowAvg} | T: ${item.cardsMeta.awayYellowAvg})`
+  const cm = item.cardsMeta;
+  const cardsMatchHtml = cm
+    ? `<span>${esc(cm.matchYellowAvg)}<span class="ref-card yellow" title="Gialli"></span></span><span style="margin-left:12px;">${esc(cm.matchRedAvg)}<span class="ref-card red" title="Rossi"></span></span>`
+    : 'N/D';
+  const cardsTeamsHtml = cm
+    ? `Casa ${esc(cm.homeYellowAvg)}<span class="ref-card yellow"></span> <span style="margin:0 4px; color:var(--text-muted);">•</span> Trasf. ${esc(cm.awayYellowAvg)}<span class="ref-card yellow"></span>`
     : 'N/D';
 
   const scores = Array.isArray(item.exactScores) ? item.exactScores.slice(0, 3) : [];
@@ -390,9 +394,15 @@ function renderCard(item) {
         </div>
       </div>
 
-      <div class="mg-row">
-        <span style="color:var(--text-muted); font-weight:700;">CARTELLINI (GIALLI / ROSSI)</span>
-        <strong style="font-size:12.5px;">${esc(cardsVal)}</strong>
+      <div class="two-boxes">
+        <div class="sub-box">
+          <div class="lbl">CARTELLINI MATCH</div>
+          <div class="val" style="display:flex; align-items:center; font-size:13.5px;">${cardsMatchHtml}</div>
+        </div>
+        <div class="sub-box">
+          <div class="lbl">MEDIA CARTELLINI SQUADRE</div>
+          <div class="val" style="display:flex; align-items:center; flex-wrap:wrap; font-size:12.5px;">${cardsTeamsHtml}</div>
+        </div>
       </div>
 
       <div class="mg-row">
