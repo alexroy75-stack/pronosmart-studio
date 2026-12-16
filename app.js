@@ -1586,6 +1586,7 @@ function renderActiveMasa() {
   setText('masaLiveTargetYield', `${stats.targetYieldPct >= 0 ? '+' : ''}${stats.targetYieldPct.toFixed(2)}%`);
   setText('masaLiveRemN', String(stats.remN));
   setText('masaLiveRemK', String(stats.remK));
+  document.getElementById('btnReplayVictory')?.classList.toggle('hidden', !stats.wonCycle);
 
   const autoBar = document.getElementById('autoMasaWorkspaceBar');
   if (autoBar) {
@@ -1636,23 +1637,23 @@ function renderActiveMasa() {
       } else if (s === m.step && !stats.wonCycle && !stats.lostCycle) {
         const activeChoicesBtn = Array.isArray(m.pendingTicket) && m.pendingTicket.length
           ? `<button type="button" class="step-choices-btn" data-masa-choices="pending">📋 Vedi Scelte (${m.pendingTicket.length})</button>`
-          : '<span style="color:#64748b; font-size:11px;">Manuale</span>';
-        rowsHtml += `<tr style="background:rgba(168,85,247,0.16); border-bottom:1px solid rgba(192,132,252,0.35);">
-          <td style="padding:7px 10px; font-weight:800; color:#c084fc;">#${s} (ATTIVA)</td>
+          : '<span style="color:#cbd5e1; font-size:11px;">Manuale</span>';
+        rowsHtml += `<tr class="masa-active-row">
+          <td style="padding:7px 10px; font-weight:800; color:#e9d5ff;">#${s} (ATTIVA)</td>
           <td style="padding:5px 10px;"><input id="activeTableStepOdd" class="masa-table-odd-input" type="text" inputmode="decimal" value="${stepOdd.toFixed(2)}" title="Clicca e inserisci la quota reale di questa giocata (es. 2.15 o 1.95)" /></td>
-          <td id="masaActiveStakeCell" style="padding:7px 10px; color:#fbbf24; font-weight:800;">${stake.toFixed(2)} €</td>
-          <td style="padding:7px 10px; color:#cbd5e1;">In attesa</td>
+          <td id="masaActiveStakeCell" style="padding:7px 10px; color:#fde047; font-weight:800;">${stake.toFixed(2)} €</td>
+          <td style="padding:7px 10px; color:#f1f5f9; font-weight:700;">In attesa</td>
           <td style="padding:7px 10px;">${activeChoicesBtn}</td>
-          <td style="padding:7px 10px; text-align:right;">${m.bank.toFixed(2)} €</td>
+          <td style="padding:7px 10px; text-align:right; font-weight:800;">${m.bank.toFixed(2)} €</td>
         </tr>`;
       } else {
-        rowsHtml += `<tr style="opacity:0.5; border-bottom:1px solid rgba(148,163,184,0.08);">
-          <td style="padding:7px 10px;">#${s}</td>
-          <td style="padding:7px 10px;">${m.q.toFixed(2)}</td>
-          <td style="padding:7px 10px;">Dinamica</td>
-          <td style="padding:7px 10px;">Da giocare</td>
-          <td style="padding:7px 10px;">-</td>
-          <td style="padding:7px 10px; text-align:right;">-</td>
+        rowsHtml += `<tr class="masa-future-row">
+          <td style="padding:7px 10px; font-weight:700; color:#f3e8ff;">#${s}</td>
+          <td style="padding:7px 10px; color:#e9d5ff; font-weight:700;">${m.q.toFixed(2)}</td>
+          <td style="padding:7px 10px; color:#d8b4fe; font-weight:700;">Dinamica</td>
+          <td style="padding:7px 10px; color:#e9d5ff;">Da giocare</td>
+          <td style="padding:7px 10px; color:#d8b4fe;">-</td>
+          <td style="padding:7px 10px; text-align:right; color:#d8b4fe;">-</td>
         </tr>`;
       }
     }
@@ -1721,14 +1722,155 @@ function recordMasaOutcome(win) {
   document.getElementById('activeStepOdd').value = Number(m.q || 1.85).toFixed(2);
   renderActiveMasa();
   persistPlan(m);
+  if (win && m.remK <= 0) {
+    launchMasaVictoryCelebration(m);
+  }
+}
+
+let victoryAnimState = { rafCoins: 0, timerTicker: 0, rafCash: 0 };
+
+function closeMasaVictoryCelebration() {
+  if (victoryAnimState.rafCoins) cancelAnimationFrame(victoryAnimState.rafCoins);
+  if (victoryAnimState.rafCash) cancelAnimationFrame(victoryAnimState.rafCash);
+  if (victoryAnimState.timerTicker) clearInterval(victoryAnimState.timerTicker);
+  victoryAnimState = { rafCoins: 0, timerTicker: 0, rafCash: 0 };
+  document.getElementById('masaVictoryModal')?.classList.add('hidden');
+}
+
+function launchMasaVictoryCelebration(m) {
+  const modal = document.getElementById('masaVictoryModal');
+  const canvas = document.getElementById('victoryCoinsCanvas');
+  const cashEl = document.getElementById('victoryFinalCash');
+  const tickerEl = document.getElementById('victoryStepsTicker');
+  if (!modal || !canvas || !cashEl || !tickerEl || !m) return;
+
+  closeMasaVictoryCelebration();
+  modal.classList.remove('hidden');
+
+  const initBank = Math.max(1, Number(m.initialBank || 100));
+  const finalBank = Number(m.bank || initBank);
+  const netProfit = finalBank - initBank;
+  const yieldPct = (netProfit / initBank) * 100;
+
+  document.getElementById('victoryPlanTitle').textContent = `${m.name} (${(m.logs || []).length} giocate)`;
+  const pbEl = document.getElementById('victoryProfitBadge');
+  if (pbEl) {
+    pbEl.textContent = `${netProfit >= 0 ? '+' : ''}${netProfit.toFixed(2)} € netti`;
+    pbEl.className = `pl-pill ${netProfit >= 0 ? 'pos' : 'neg'}`;
+  }
+  const ytEl = document.getElementById('victoryYieldText');
+  if (ytEl) ytEl.textContent = `Rendimento ${yieldPct >= 0 ? '+' : ''}${yieldPct.toFixed(1)}%`;
+
+  const logs = Array.isArray(m.logs) ? m.logs : [];
+  tickerEl.innerHTML = logs.map((l, idx) => {
+    const typeCls = l.cashout ? 'co' : (l.win ? 'win' : 'loss');
+    const mark = l.cashout ? `CO ${l.cashoutAmt}€` : (l.win ? '✓' : '✕');
+    return `<span class="victory-step-chip ${typeCls}" data-vstep="${idx}">#${l.step} • ${l.stake}€ @${l.odd} ${mark} → ${Number(l.bankAfter ?? finalBank).toFixed(2)}€</span>`;
+  }).join('');
+
+  // Smooth cash roll-up synchronized across all steps
+  const rollStart = performance.now();
+  const totalRollMs = Math.max(1500, Math.min(3000, logs.length * 160));
+  const rollCash = (now) => {
+    const t = Math.min(1, (now - rollStart) / totalRollMs);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const curVal = initBank + (finalBank - initBank) * eased;
+    cashEl.textContent = `${curVal.toFixed(2)} €`;
+    if (t < 1) {
+      victoryAnimState.rafCash = requestAnimationFrame(rollCash);
+    } else {
+      cashEl.textContent = `${finalBank.toFixed(2)} €`;
+    }
+  };
+  victoryAnimState.rafCash = requestAnimationFrame(rollCash);
+
+  // Sequential illumination of every step chip
+  if (logs.length) {
+    let stepIdx = 0;
+    const intervalMs = Math.max(75, Math.floor(totalRollMs / logs.length));
+    const lightNext = () => {
+      const chip = tickerEl.querySelector(`[data-vstep="${stepIdx}"]`);
+      if (chip) {
+        chip.classList.add('lit');
+        chip.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+      stepIdx += 1;
+      if (stepIdx >= logs.length && victoryAnimState.timerTicker) {
+        clearInterval(victoryAnimState.timerTicker);
+        victoryAnimState.timerTicker = 0;
+      }
+    };
+    lightNext();
+    if (logs.length > 1) {
+      victoryAnimState.timerTicker = setInterval(lightNext, intervalMs);
+    }
+  }
+
+  // Golden coin waterfall & sparkles on full-screen canvas
+  const ctx = canvas.getContext('2d');
+  const resize = () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  };
+  resize();
+
+  const coins = Array.from({ length: 68 }, () => ({
+    x: Math.random() * canvas.width,
+    y: -Math.random() * canvas.height,
+    r: 9 + Math.random() * 11,
+    vy: 2.6 + Math.random() * 4.2,
+    vx: (Math.random() - 0.5) * 1.4,
+    spin: Math.random() * Math.PI * 2,
+    vSpin: 0.08 + Math.random() * 0.14,
+  }));
+
+  const drawCoins = () => {
+    if (modal.classList.contains('hidden')) return;
+    if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) resize();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const c of coins) {
+      c.y += c.vy;
+      c.x += c.vx;
+      c.spin += c.vSpin;
+      if (c.y - c.r > canvas.height) {
+        c.y = -c.r - Math.random() * 90;
+        c.x = Math.random() * canvas.width;
+      }
+      const scaleX = Math.max(0.22, Math.abs(Math.cos(c.spin)));
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.scale(scaleX, 1);
+      const grad = ctx.createRadialGradient(-c.r * 0.3, -c.r * 0.3, 1, 0, 0, c.r);
+      grad.addColorStop(0, '#fef9c3');
+      grad.addColorStop(0.55, '#facc15');
+      grad.addColorStop(1, '#b45309');
+      ctx.beginPath();
+      ctx.arc(0, 0, c.r, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#fde047';
+      ctx.stroke();
+      if (scaleX > 0.45) {
+        ctx.fillStyle = '#78350f';
+        ctx.font = `900 ${Math.round(c.r * 1.05)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('€', 0, 1);
+      }
+      ctx.restore();
+    }
+    victoryAnimState.rafCoins = requestAnimationFrame(drawCoins);
+  };
+  victoryAnimState.rafCoins = requestAnimationFrame(drawCoins);
 }
 
 function recordMasaCashout() {
   const m = state.activeMasa;
   if (!m || m.remK <= 0 || m.remK > m.remN) return;
-  const raw = document.getElementById('activeCashoutAmt').value;
-  if (raw === '' || Number(raw) < 0) return;
+  const raw = String(document.getElementById('activeCashoutAmt').value || '').trim().replace(',', '.');
   const cashoutAmt = Number(raw);
+  if (raw === '' || !Number.isFinite(cashoutAmt) || cashoutAmt < 0) return;
   const stepOdd = parseOddInput(document.getElementById('activeStepOdd').value, m.pendingOdd || m.q, 1.05);
   const stake = computeMasaStake(m.bank, m.remN, m.remK, m.q, stepOdd);
   const prevBank = m.bank;
@@ -2417,6 +2559,10 @@ async function bootstrap() {
   });
   document.getElementById('btnCreateAutoMasa').addEventListener('click', createAutoMasaPlan);
   document.getElementById('btnAutoMasaRegen').addEventListener('click', () => applyAutoTicketToActiveMasa(true));
+  document.getElementById('btnReplayVictory').addEventListener('click', () => {
+    if (state.activeMasa) launchMasaVictoryCelebration(state.activeMasa);
+  });
+  document.getElementById('closeVictoryBtn').addEventListener('click', closeMasaVictoryCelebration);
   document.getElementById('btnBackFromMasa').addEventListener('click', () => {
     setMoneyMode(state.activeMasa?.autoConfig ? 'auto' : 'masa');
   });

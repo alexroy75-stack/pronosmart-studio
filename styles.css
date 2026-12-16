@@ -1172,3 +1172,153 @@ body {
   box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
   background: #0b1120;
 }
+
+/* Luminous Cashout Pill Card */
+.cashout-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 7px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(15, 23, 42, 0.94));
+  border: 1px solid rgba(251, 191, 36, 0.68);
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.24);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.cashout-card:hover,
+.cashout-card:focus-within {
+  border-color: #fde047;
+  box-shadow: 0 0 20px rgba(250, 204, 21, 0.42);
+}
+.cashout-input {
+  width: 98px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(9, 14, 26, 0.95);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  color: #fef08a;
+  font-weight: 800;
+  font-size: 12.5px;
+  text-align: center;
+  outline: none;
+}
+.cashout-input::placeholder {
+  color: #fde68a;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+/* Masaniello Plan Table Rows: Dark Frame, Deep Violet Active, Illuminated Light Violet Upcoming */
+.masa-table-shell {
+  max-height: 320px;
+  overflow-y: auto;
+  border-radius: 12px;
+  border: 2px solid #04060b;
+  background: #04060b;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.95), 0 10px 26px rgba(2, 6, 23, 0.8);
+}
+tr.masa-active-row {
+  background: linear-gradient(90deg, rgba(126, 34, 206, 0.55), rgba(147, 51, 234, 0.36));
+  border-top: 1px solid rgba(216, 180, 254, 0.72);
+  border-bottom: 1px solid rgba(216, 180, 254, 0.72);
+}
+tr.masa-future-row {
+  background: linear-gradient(90deg, rgba(192, 132, 252, 0.22), rgba(216, 180, 254, 0.15));
+  border-bottom: 1px solid rgba(216, 180, 254, 0.24);
+  color: #f3e8ff;
+  transition: background 0.18s ease;
+}
+tr.masa-future-row:hover {
+  background: linear-gradient(90deg, rgba(192, 132, 252, 0.32), rgba(216, 180, 254, 0.24));
+}
+
+/* Victory Celebration Overlay */
+.victory-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: radial-gradient(circle at 50% 35%, rgba(88, 28, 135, 0.65), rgba(4, 6, 11, 0.92));
+  backdrop-filter: blur(8px);
+}
+#victoryCoinsCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.victory-card {
+  position: relative;
+  z-index: 2;
+  width: min(620px, 100%);
+  padding: 24px 22px;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(15, 23, 42, 0.96), rgba(30, 27, 75, 0.94));
+  border: 1px solid rgba(250, 204, 21, 0.75);
+  box-shadow: 0 0 42px rgba(250, 204, 21, 0.35), 0 0 80px rgba(168, 85, 247, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+  animation: victoryPopIn 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+@keyframes victoryPopIn {
+  from { opacity: 0; transform: scale(0.88) translateY(16px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.victory-cash-big {
+  font-size: clamp(32px, 5vw, 46px);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  background: linear-gradient(90deg, #fde047, #4ade80, #fef08a);
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(74, 222, 128, 0.45));
+}
+.victory-steps-ticker {
+  max-height: 165px;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(5, 8, 17, 0.85);
+  border: 1px solid rgba(192, 132, 252, 0.35);
+}
+.victory-step-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.9);
+  color: #64748b;
+  transform: scale(0.95);
+  transition: all 0.2s ease;
+}
+.victory-step-chip.lit.win {
+  border-color: #4ade80;
+  background: rgba(34, 197, 94, 0.2);
+  color: #bbf7d0;
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.35);
+  transform: scale(1);
+}
+.victory-step-chip.lit.loss {
+  border-color: #fb7185;
+  background: rgba(244, 63, 94, 0.16);
+  color: #fecdd3;
+  transform: scale(1);
+}
+.victory-step-chip.lit.co {
+  border-color: #fbbf24;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fef08a;
+  transform: scale(1);
+}

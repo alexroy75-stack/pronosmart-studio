@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261216_0900" />
+  <link rel="stylesheet" href="./styles.css?v=20261216_0920" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -391,6 +391,7 @@
               <h3 id="activeMasaTitle">-</h3>
             </div>
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button id="btnReplayVictory" type="button" class="glow-btn t-amber hidden" style="font-size:12px; padding:7px 12px;">🏆 Celebrazione Vittoria</button>
               <button id="btnBackFromMasa" type="button" class="glow-btn t-slate" style="font-size:12px; padding:7px 12px;">← Torna ai Piani</button>
             </div>
           </div>
@@ -463,16 +464,16 @@
             <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; margin-left:auto;">
               <button id="btnMasaWin" class="glow-btn t-green">Vinta ✓</button>
               <button id="btnMasaLoss" class="glow-btn t-coral">Persa ✕</button>
-              <div style="display:flex; align-items:center; gap:5px; padding:4px 6px; border-radius:10px; background:rgba(7,10,17,0.85); border:1px solid rgba(251,191,36,0.35);">
-                <input id="activeCashoutAmt" type="number" step="0.5" min="0" placeholder="€ incassati" style="width:108px; padding:4px 8px; border-radius:7px; background:#0b101b; border:1px solid rgba(148,163,184,0.3); color:#fbbf24; font-weight:800; font-size:12px;" />
-                <button id="btnMasaCashout" class="glow-btn t-amber" style="padding:5px 10px; font-size:12px;">Cashout</button>
+              <div class="cashout-card">
+                <input id="activeCashoutAmt" class="cashout-input" type="text" inputmode="decimal" placeholder="Incasso €" title="Inserisci l'importo incassato dal Cashout (es. 45.50)" />
+                <button id="btnMasaCashout" class="glow-btn t-amber" style="padding:5px 11px; font-size:12px;">Cashout ⚡</button>
               </div>
               <button id="btnMasaUndo" class="glow-btn t-slate" style="padding:7px 10px; font-size:12px;">Annulla</button>
             </div>
           </div>
 
           <div id="masaLogPills" class="log-pills"></div>
-          <div id="masaPlanTable" style="max-height:310px; overflow-y:auto; border-radius:10px; border:1px solid rgba(148,163,184,0.2); background:rgba(7,10,17,0.72);"></div>
+          <div id="masaPlanTable" class="masa-table-shell"></div>
         </div>
 
         <!-- SCREEN 2B: DEDICATED D'ALEMBERT WORKSPACE -->
@@ -711,6 +712,28 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261216_0900"></script>
+  <!-- MODAL: CELEBRAZIONE VITTORIA MASANIELLO (CASCATA MONETE + CONTEGGIO GIOCATE) -->
+  <div id="masaVictoryModal" class="victory-backdrop hidden">
+    <canvas id="victoryCoinsCanvas"></canvas>
+    <div class="victory-card">
+      <div style="font-size:13px; font-weight:900; letter-spacing:0.12em; color:#fde047; text-transform:uppercase;">🏆 OBIETTIVO MASANIELLO CENTRATO 🏆</div>
+      <h2 id="victoryPlanTitle" style="margin:0; font-size:21px; color:#f8fafc;">-</h2>
+      <div style="display:flex; flex-direction:column; align-items:center; gap:4px; margin:2px 0;">
+        <span style="font-size:11.5px; font-weight:800; color:#cbd5e1; text-transform:uppercase; letter-spacing:0.08em;">Cassa Finale Raggiunta</span>
+        <div id="victoryFinalCash" class="victory-cash-big">0.00 €</div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
+          <span id="victoryProfitBadge" class="pl-pill pos" style="font-size:13px; padding:5px 12px;">+0.00 €</span>
+          <span id="victoryYieldText" style="font-size:13px; font-weight:800; color:#38bdf8;">+0.0%</span>
+        </div>
+      </div>
+      <div style="text-align:left; font-size:11px; font-weight:800; color:#d8b4fe; text-transform:uppercase; letter-spacing:0.06em;">Sequenza Giocate del Ciclo</div>
+      <div id="victoryStepsTicker" class="victory-steps-ticker"></div>
+      <div style="display:flex; justify-content:center; margin-top:4px;">
+        <button id="closeVictoryBtn" type="button" class="glow-btn t-amber" style="padding:10px 22px; font-size:13px;">Chiudi e Torna al Piano ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=20261216_0920"></script>
 </body>
 </html>
