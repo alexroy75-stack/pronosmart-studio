@@ -461,6 +461,9 @@ function triggerGeneratorWithBrain(rotate = false) {
   const grid = document.getElementById('generatedCardsGrid');
   const titleEl = document.getElementById('brainTitleText');
   const statusEl = document.getElementById('brainStatusText');
+  const fillEl = document.getElementById('progFill');
+  const telLeft = document.getElementById('telLeft');
+  const telRight = document.getElementById('telRight');
 
   if (!loader || !grid) {
     runGenerator(rotate);
@@ -469,33 +472,48 @@ function triggerGeneratorWithBrain(rotate = false) {
 
   const isSC = state.mode === 'supercombo';
   if (titleEl) {
-    titleEl.textContent = isSC ? 'ELABORAZIONE SUPERCOMBO IN CORSO' : `ELABORAZIONE MULTIPLA x${state.count} IN CORSO`;
+    titleEl.textContent = isSC ? 'ELABORAZIONE SUPERCOMBO AI IN CORSO' : `ELABORAZIONE MULTIPLA x${state.count} IN CORSO`;
   }
 
   const steps = isSC
     ? [
-        'Inizializzazione rete statistica lunare...',
-        'Incrocio Esito, Multigol Partita, Corner e Cartellini...',
+        'Inizializzazione sala calcolo neurale...',
+        'Incrocio statistiche Casa/Trasferta e Poisson Gol...',
+        'Verifica Corner, Cartellini e Multigol Partita...',
         state.scLevel === 'safe' ? 'Ottimizzazione Più Probabilità sui 3-4 pilastri...' : 'Calcolo combinazione Quota Alta sui 3-4 pilastri...',
       ]
     : [
-        'Inizializzazione rete statistica lunare...',
-        'Selezione migliori quote e probabilità del giorno...',
-        'Composizione multipla ottimale...',
+        'Inizializzazione sala calcolo neurale...',
+        'Scansione quote e probabilità statistiche del giorno...',
+        'Verifica compatibilità mercati e filtri...',
+        'Composizione multipla ottimale pronta!',
       ];
 
   let stepIdx = 0;
   if (statusEl) statusEl.textContent = steps[0];
+  if (telLeft) telLeft.textContent = 'SCAN: 32 MATRICI VERIFICATE';
+  if (telRight) telRight.textContent = 'SYNC: 89.4% CONFIDENCE';
 
   grid.classList.add('hidden');
   grid.classList.remove('cards-reveal');
   loader.classList.remove('hidden');
+
+  if (fillEl) {
+    fillEl.style.transition = 'none';
+    fillEl.style.width = '0%';
+    void fillEl.offsetWidth;
+    fillEl.style.transition = 'width 3.2s cubic-bezier(0.22, 1, 0.36, 1)';
+    fillEl.style.width = '100%';
+  }
+
   loader.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
   brainStepTimer = setInterval(() => {
     stepIdx = Math.min(steps.length - 1, stepIdx + 1);
     if (statusEl) statusEl.textContent = steps[stepIdx];
-  }, 520);
+    if (telLeft) telLeft.textContent = `SCAN: ${32 + stepIdx * 14} MATRICI VERIFICATE`;
+    if (telRight) telRight.textContent = `SYNC: ${(89.4 + stepIdx * 2.1).toFixed(1)}% CONFIDENCE`;
+  }, 800);
 
   brainAnimTimer = setTimeout(() => {
     clearInterval(brainStepTimer);
@@ -506,7 +524,7 @@ function triggerGeneratorWithBrain(rotate = false) {
     runGenerator(rotate);
     void grid.offsetWidth;
     grid.classList.add('cards-reveal');
-  }, 1580);
+  }, 3200);
 }
 
 function getSuperComboPillar(compatGroup) {

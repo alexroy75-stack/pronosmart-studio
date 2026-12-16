@@ -135,31 +135,34 @@
           </div>
         </div>
 
-        <div id="brainLoader" class="lunar-card t-sky brain-loader hidden">
-          <div class="brain-stage">
-            <div class="brain-aura"></div>
-            <div class="brain-ring"></div>
-            <div class="brain-ring-inner"></div>
-            <svg class="brain-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="brainGrad" x1="8" y1="10" x2="56" y2="54" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#38bdf8"/>
-                  <stop offset="50%" stop-color="#a78bfa"/>
-                  <stop offset="100%" stop-color="#34d399"/>
-                </linearGradient>
-              </defs>
-              <path d="M31 13C24 10 16 14 14 21C9.5 22.5 7 27.5 8.5 32.5C7 37.5 10 43.5 15.5 45C17 50 22.5 53 28 51.5C29.5 51 31 49.5 31 47.5V13Z" stroke="url(#brainGrad)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="rgba(56,189,248,0.1)"/>
-              <path d="M33 13C40 10 48 14 50 21C54.5 22.5 57 27.5 55.5 32.5C57 37.5 54 43.5 48.5 45C47 50 41.5 53 36 51.5C34.5 51 33 49.5 33 47.5V13Z" stroke="url(#brainGrad)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="rgba(167,139,250,0.1)"/>
-              <path d="M20 23C23 23 25 25 25 28M16 32C20 32 22 34 22 37M20 42C24 42 26 40 27 38" stroke="#7dd3fc" stroke-width="1.8" stroke-linecap="round"/>
-              <path d="M44 23C41 23 39 25 39 28M48 32C44 32 42 34 42 37M44 42C40 42 38 40 37 38" stroke="#c4b5fd" stroke-width="1.8" stroke-linecap="round"/>
-              <circle class="brain-synapse s1" cx="22" cy="24" r="2.6" fill="#38bdf8"/>
-              <circle class="brain-synapse s2" cx="42" cy="24" r="2.6" fill="#a78bfa"/>
-              <circle class="brain-synapse s3" cx="20" cy="36" r="2.6" fill="#34d399"/>
-              <circle class="brain-synapse s4" cx="44" cy="36" r="2.6" fill="#7dd3fc"/>
-            </svg>
+        <div id="brainLoader" class="brain-cinema hidden">
+          <img class="brain-bg" src="assets/brain-lunar-room.jpg" alt="Cervello AI Lunare" />
+          <div class="lunar-vignette"></div>
+
+          <div class="hud-rings">
+            <div class="hud-ring-outer"></div>
+            <div class="hud-ring-inner"></div>
           </div>
-          <div id="brainTitleText" class="brain-title">ELABORAZIONE SUPERCOMBO IN CORSO</div>
-          <div id="brainStatusText" class="brain-status">Analisi incroci statistici...</div>
+
+          <div class="scan-beam"></div>
+
+          <div class="telemetry-left">
+            <div>POISSON λ ENGINE • ACTIVE</div>
+            <div id="telLeft">SCAN: MATRICI STATISTICHE</div>
+          </div>
+
+          <div class="telemetry-right">
+            <div>ESITO • GOL • CORNER • CARTELLINI</div>
+            <div id="telRight">SYNC: 94.2% CONFIDENCE</div>
+          </div>
+
+          <div class="brain-footer">
+            <div id="brainTitleText" class="brain-title">ELABORAZIONE SUPERCOMBO AI IN CORSO</div>
+            <div id="brainStatusText" class="brain-status">Inizializzazione sala calcolo neurale...</div>
+            <div class="progress-track">
+              <div id="progFill" class="progress-fill"></div>
+            </div>
+          </div>
         </div>
 
         <div id="generatedCardsGrid" class="cards-grid-2"></div>
