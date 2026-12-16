@@ -326,10 +326,19 @@ function getDayTimeLabel(timeHHMM) {
 function renderCard(item) {
   const themeCls = getThemeForCard(item);
   const tagTxt = item.isValueBet ? 'VALUE BET' : (item.tagLabel || 'TOP PICK');
-  const box1Lbl = item.cornerMeta ? item.cornerMeta.teamLabel : (item.goalRoleLabel || 'MEDIA GOL');
-  const box1Val = item.cornerMeta ? `${item.cornerMeta.teamAvg} / match` : (item.goalRoleAvg ?? '-');
-  const box2Lbl = item.cornerMeta ? 'CORNER GLOBALI' : 'TENDENZA U/O';
-  const box2Val = item.cornerMeta ? `${item.cornerMeta.matchAvg} / match` : (item.uoAdvice || '-');
+  const hasGoalSplits = item.goalHomeAvg !== undefined && item.goalAwayAvg !== undefined;
+  const box1Lbl = item.cornerMeta
+    ? item.cornerMeta.teamLabel
+    : (hasGoalSplits ? 'MEDIA GOL CASA (FATTI / SUBITI)' : (item.goalRoleLabel || 'MEDIA GOL'));
+  const box1Val = item.cornerMeta
+    ? `${item.cornerMeta.teamAvg} / match`
+    : (hasGoalSplits ? `${Number(item.goalHomeAvg).toFixed(2)} • ${Number(item.goalHomeConcededAvg ?? 0).toFixed(2)}` : (item.goalRoleAvg ?? '-'));
+  const box2Lbl = item.cornerMeta
+    ? 'CORNER GLOBALI'
+    : (hasGoalSplits ? 'MEDIA GOL TRASF. (FATTI / SUBITI)' : 'TENDENZA U/O');
+  const box2Val = item.cornerMeta
+    ? `${item.cornerMeta.matchAvg} / match`
+    : (hasGoalSplits ? `${Number(item.goalAwayAvg).toFixed(2)} • ${Number(item.goalAwayConcededAvg ?? 0).toFixed(2)}` : (item.uoAdvice || '-'));
   const scores = Array.isArray(item.exactScores) ? item.exactScores.slice(0, 3) : [];
   let pickDisplay = item.predictionText || item.label || '';
   if (!item.numericOdd && item.showEstOdd) {
@@ -369,6 +378,11 @@ function renderCard(item) {
         <span style="color:var(--text-muted); font-weight:700;">MULTIGOL CONSIGLIATO</span>
         <strong>${esc(item.multigolAdvice || '2-4 / 2-5')}</strong>
       </div>
+      ${item.cardsMeta ? `
+      <div class="mg-row">
+        <span style="color:var(--text-muted); font-weight:700;">CARTELLINI (GIALLI / ROSSI)</span>
+        <strong>${esc(item.cardsMeta.matchYellowAvg)}G • ${esc(item.cardsMeta.matchRedAvg)}R <span style="font-size:11px; color:var(--text-muted);">(C: ${esc(item.cardsMeta.homeYellowAvg)} | T: ${esc(item.cardsMeta.awayYellowAvg)})</span></strong>
+      </div>` : ''}
 
       <div>
         <div class="lbl" style="font-size:10px; font-weight:800; color:var(--text-muted); margin-bottom:5px;">RISULTATI ESATTI PIÙ PROBABILI</div>
@@ -441,6 +455,8 @@ function setGeneratorReadyPrompt() {
     grid.classList.remove('hidden', 'cards-reveal');
     grid.innerHTML = '';
   }
+  const ticketEl = document.getElementById('ticketContainer');
+  if (ticketEl) { ticketEl.classList.add('hidden'); ticketEl.innerHTML = ''; }
   const msgEl = document.getElementById('generatorMsg');
   if (msgEl) {
     msgEl.textContent = state.mode === 'supercombo'
@@ -544,12 +560,11 @@ function softenLegForHigherProb(opt) {
     copy.label = 'Corner Partita Over 7.5';
     copy.probPct = Math.min(97, copy.probPct + 7);
     copy.numericOdd = null;
-  } else if (copy.ruleCode === 'CORNER_HOME_4.5') {
-    copy.label = 'Corner Casa Over 3.5';
-    copy.probPct = Math.min(97, copy.probPct + 7);
-    copy.numericOdd = null;
-  } else if (copy.ruleCode === 'CORNER_AWAY_4.5') {
-    copy.label = 'Corner Trasf. Over 3.5';
+  } else if (/^CORNER_(HOME|AWAY)_(\d+\.5)$/.test(copy.ruleCode)) {
+    const m = /^CORNER_(HOME|AWAY)_(\d+\.5)$/.exec(copy.ruleCode);
+    const side = m[1] === 'HOME' ? 'Casa' : 'Trasf.';
+    const lowerLine = Math.max(3.5, Number(m[2]) - 1);
+    copy.label = `Corner ${side} Over ${lowerLine}`;
     copy.probPct = Math.min(97, copy.probPct + 7);
     copy.numericOdd = null;
   } else if (copy.ruleCode === 'OVER_2.5') {
@@ -697,6 +712,7 @@ function runGenerator(rotate = false) {
       document.getElementById('sumOdds').textContent = '-';
       document.getElementById('sumProb').textContent = '-';
       document.getElementById('sumWin').textContent = '-';
+      renderSchedina([]);
       return;
     }
 
@@ -767,6 +783,13 @@ function runGenerator(rotate = false) {
         `;
       })
       .join('');
+    const scTicketLegs = chosenList.map((chosen) => ({
+      meta: `${chosen.match.country} • ${chosen.match.leagueName} • ${getDayTimeLabel(chosen.match.timeHHMM)}`,
+      match: `${chosen.match.homeName} vs ${chosen.match.awayName}`,
+      pick: chosen.legs.map((l) => l.label).join(' + '),
+      odd: Number(chosen.matchOdd.toFixed(2)),
+    }));
+    renderSchedina(scTicketLegs);
     return;
   }
 
@@ -791,6 +814,11 @@ function runGenerator(rotate = false) {
         uoAdvice: m.uoAdvice,
         multigolAdvice: m.multigolAdvice,
         exactScores: m.exactScores,
+        goalHomeAvg: m.goalHomeAvg,
+        goalHomeConcededAvg: m.goalHomeConcededAvg,
+        goalAwayAvg: m.goalAwayAvg,
+        goalAwayConcededAvg: m.goalAwayConcededAvg,
+        cardsMeta: m.cardsMeta || null,
         goalRoleLabel: o.roleSide === 'away' ? 'MEDIA GOL TRASF.' : 'MEDIA GOL CASA',
         goalRoleAvg: (o.roleSide === 'away' ? m.goalAwayAvg : m.goalHomeAvg).toFixed(2),
         showEstOdd: true,
@@ -825,6 +853,7 @@ function runGenerator(rotate = false) {
     document.getElementById('sumOdds').textContent = '-';
     document.getElementById('sumProb').textContent = '-';
     document.getElementById('sumWin').textContent = '-';
+    renderSchedina([]);
     return;
   }
 
@@ -847,6 +876,141 @@ function runGenerator(rotate = false) {
   document.getElementById('sumProb').textContent = `${avgProb}%`;
   document.getElementById('sumWin').textContent = `${(10 * totOdd).toFixed(2)} €`;
   grid.innerHTML = chosen.map(renderCard).join('');
+  const multiTicketLegs = chosen.map((c) => ({
+    meta: `${c.country} • ${c.leagueName} • ${getDayTimeLabel(c.timeHHMM)}`,
+    match: `${c.homeName} vs ${c.awayName}`,
+    pick: c.predictionText || c.label,
+    odd: estimateLegOdd(c).odd,
+  }));
+  renderSchedina(multiTicketLegs);
+}
+
+// ==================== SCHEDINA RIEPILOGO ====================
+let currentTicketLegs = [];
+
+function renderSchedina(legs) {
+  const container = document.getElementById('ticketContainer');
+  if (!container) return;
+  currentTicketLegs = Array.isArray(legs) ? legs.map((l) => ({ ...l })) : [];
+  if (!currentTicketLegs.length) {
+    container.classList.add('hidden');
+    container.innerHTML = '';
+    return;
+  }
+
+  container.classList.remove('hidden');
+  container.innerHTML = `
+    <div class="ticket-card">
+      <div class="ticket-head">
+        <div class="ticket-title-wrap">
+          <span class="ticket-title">Schedina Riepilogo</span>
+          <span class="ticket-badge" id="ticketLegCount">${currentTicketLegs.length}</span>
+        </div>
+        <div class="ticket-odd-pill" id="ticketHeadOdd">-</div>
+      </div>
+
+      <div class="ticket-list" id="ticketList">
+        ${currentTicketLegs.map((l, idx) => `
+          <div class="ticket-leg">
+            <div>
+              <div class="leg-meta">${esc(l.meta)}</div>
+              <div class="leg-teams">${esc(l.match)}</div>
+              <span class="leg-pick">${esc(l.pick)}</span>
+            </div>
+            <div class="leg-right">
+              <span class="leg-odd">${Number(l.odd).toFixed(2)}</span>
+              <button type="button" class="leg-del" data-del-leg="${idx}" title="Rimuovi evento">✕</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="ticket-footer">
+        <div class="stake-row">
+          <span class="stake-label">Importo Simulato (€)</span>
+          <div class="stake-ctrl">
+            <button type="button" class="step-btn" id="ticketStakeMinus">−</button>
+            <input class="stake-input" id="ticketStakeInput" type="number" min="1" step="1" value="10" />
+            <button type="button" class="step-btn" id="ticketStakePlus">+</button>
+          </div>
+        </div>
+
+        <div class="summary-lines">
+          <div class="sum-line">
+            <span class="lbl">Quota totale stimata</span>
+            <span class="val-odd" id="ticketTotOdd">-</span>
+          </div>
+          <div class="sum-line">
+            <span class="lbl">Ritorno potenziale</span>
+            <span class="val-win" id="ticketTotWin">-</span>
+          </div>
+        </div>
+
+        <div class="ticket-actions-row">
+          <button type="button" class="btn-ticket-action btn-copy" id="btnCopyTicket">Copia Schedina</button>
+          <button type="button" class="btn-ticket-action btn-masa-ticket" id="btnTicketToMasa">Porta nel Masaniello →</button>
+        </div>
+        <div class="copy-toast" id="ticketCopyToast"></div>
+      </div>
+    </div>
+  `;
+
+  container.querySelectorAll('[data-del-leg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.delLeg);
+      if (currentTicketLegs.length <= 1) return;
+      currentTicketLegs.splice(idx, 1);
+      renderSchedina(currentTicketLegs);
+    });
+  });
+
+  document.getElementById('ticketStakeMinus').addEventListener('click', () => {
+    const inp = document.getElementById('ticketStakeInput');
+    inp.value = Math.max(1, (Number(inp.value) || 1) - 1);
+    recalcTicket();
+  });
+  document.getElementById('ticketStakePlus').addEventListener('click', () => {
+    const inp = document.getElementById('ticketStakeInput');
+    inp.value = Math.max(1, (Number(inp.value) || 1) + 1);
+    recalcTicket();
+  });
+  document.getElementById('ticketStakeInput').addEventListener('input', recalcTicket);
+
+  document.getElementById('btnCopyTicket').addEventListener('click', () => {
+    const stake = Math.max(1, Number(document.getElementById('ticketStakeInput').value) || 1);
+    const prod = currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1).toFixed(2);
+    const txt = currentTicketLegs.map((l, i) => `${i + 1}. ${l.match} → ${l.pick} (@${Number(l.odd).toFixed(2)})`).join('\n')
+      + `\nQuota Totale: ${prod} | Importo: ${stake}€`;
+    navigator.clipboard?.writeText(txt).catch(() => {});
+    const toast = document.getElementById('ticketCopyToast');
+    if (toast) {
+      toast.textContent = 'Schedina copiata negli appunti!';
+      setTimeout(() => { toast.textContent = ''; }, 2200);
+    }
+  });
+
+  document.getElementById('btnTicketToMasa').addEventListener('click', () => {
+    const prod = currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1);
+    state.lastOddsProduct = Number(prod.toFixed(2));
+    document.getElementById('masaQ').value = Math.max(1.15, state.lastOddsProduct).toFixed(2);
+    document.getElementById('masaName').value = state.mode === 'supercombo' ? 'SuperCombo PronoSmart' : `Multipla x${currentTicketLegs.length}`;
+    switchMainTab('masaniello');
+    setMoneyMode('masa');
+    updateMasaPreview();
+    createMasaPlan(true);
+  });
+
+  recalcTicket();
+}
+
+function recalcTicket() {
+  if (!currentTicketLegs.length) return;
+  const stake = Math.max(1, Number(document.getElementById('ticketStakeInput')?.value) || 1);
+  const prod = currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1);
+  const win = stake * prod;
+  document.getElementById('ticketHeadOdd').textContent = `Quota Tot. ${prod.toFixed(2)}`;
+  document.getElementById('ticketTotOdd').textContent = prod.toFixed(2);
+  document.getElementById('ticketTotWin').textContent = `${win.toFixed(2)} €`;
 }
 
 // ==================== MASANIELLO PRO & D'ALEMBERT ====================
