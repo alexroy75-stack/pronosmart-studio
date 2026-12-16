@@ -46,18 +46,9 @@ const state = {
   telegramId: null,
   plans: [],
   activeMasa: null,
-  dal: {
-    id: 'dal_default',
-    planType: 'dalembert',
-    createdAt: new Date().toISOString(),
-    name: "D'Alembert PronoSmart",
-    initialBank: 200,
-    unit: 10,
-    odd: 2.0,
-    level: 1,
-    profit: 0,
-    logs: [],
-  },
+  dal: null,
+  stagedTicketForMasa: null,
+  stagedTicketForDal: null,
 };
 
 const COUNTRY_FLAGS = {
@@ -1194,16 +1185,37 @@ function computeMasaStake(bank, remN, remK, qRef, stepOdd = qRef) {
 }
 
 function updateMasaProspectCard(ids) {
-  const bank = Math.max(1, Number(document.getElementById(ids.bank)?.value) || 100);
-  const n = Math.max(2, Math.min(200, Math.round(Number(document.getElementById(ids.n)?.value) || 8)));
-  const k = Math.max(1, Math.min(n, Math.round(Number(document.getElementById(ids.k)?.value) || 5)));
-  const q = parseOddInput(document.getElementById(ids.q)?.value, 1.85, 1.05);
+  const bankRaw = String(document.getElementById(ids.bank)?.value ?? '').trim();
+  const nRaw = String(document.getElementById(ids.n)?.value ?? '').trim();
+  const kRaw = String(document.getElementById(ids.k)?.value ?? '').trim();
+  const qRaw = String(document.getElementById(ids.q)?.value ?? '').trim().replace(',', '.');
+
+  const bank = Number(bankRaw);
+  const n = Math.round(Number(nRaw));
+  const k = Math.round(Number(kRaw));
+  const q = Number(qRaw);
+
+  const setT = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  if (!bankRaw || !nRaw || !kRaw || !qRaw || !Number.isFinite(bank) || bank < 1 || !Number.isFinite(n) || n < 2 || n > 200 || !Number.isFinite(k) || k < 1 || !Number.isFinite(q) || q < 1.05) {
+    setT(ids.targetFinal, '-');
+    setT(ids.targetPct, '-');
+    setT(ids.previewStake, '-');
+    setT(ids.prospectMsg, 'Inserisci Cassa, Giocate Totali, Attese e Quota per vedere il prospetto.');
+    return;
+  }
+  if (k > n) {
+    setT(ids.targetFinal, '-');
+    setT(ids.targetPct, '-');
+    setT(ids.previewStake, '-');
+    setT(ids.prospectMsg, 'Le vittorie attese devono essere minori o uguali alle giocate totali.');
+    return;
+  }
+
   const mult = buildMasaMatrix(n, k, q)[n][k];
   const finalBank = bank * mult;
   const yieldPct = (mult - 1) * 100;
   const firstStake = computeMasaStake(bank, n, k, q);
 
-  const setT = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
   setT(ids.targetFinal, `${finalBank.toFixed(2)} €`);
   setT(ids.targetPct, `${yieldPct >= 0 ? '+' : ''}${yieldPct.toFixed(1)}%`);
   setT(ids.previewStake, `${firstStake.toFixed(2)} €`);
@@ -1351,12 +1363,29 @@ function applyAutoTicketToActiveMasa(rotate = false) {
 }
 
 function createAutoMasaPlan() {
-  const targetQ = parseOddInput(document.getElementById('autoMasaQ')?.value, 2.0, 1.20);
+  const msgEl = document.getElementById('autoMasaCreateMsg');
+  const qRaw = String(document.getElementById('autoMasaQ')?.value ?? '').trim().replace(',', '.');
+  const bankRaw = String(document.getElementById('autoMasaBank')?.value ?? '').trim();
+  const nRaw = String(document.getElementById('autoMasaN')?.value ?? '').trim();
+  const kRaw = String(document.getElementById('autoMasaK')?.value ?? '').trim();
+  const targetQ = Number(qRaw);
+  const bank = Number(bankRaw);
+  const n = Math.round(Number(nRaw));
+  const k = Math.round(Number(kRaw));
+
+  if (!bankRaw || !nRaw || !kRaw || !qRaw || !Number.isFinite(bank) || bank < 1 || !Number.isFinite(n) || n < 2 || n > 200 || !Number.isFinite(k) || k < 1 || k > n || !Number.isFinite(targetQ) || targetQ < 1.15) {
+    if (msgEl) {
+      msgEl.style.color = '#fbbf24';
+      msgEl.textContent = k > n
+        ? 'Le vittorie attese devono essere minori o uguali alle giocate totali.'
+        : 'Compila Cassa, Giocate Totali, Attese e Quota Target per creare il piano.';
+    }
+    return;
+  }
+  if (msgEl) msgEl.textContent = '';
+
   const nameRaw = document.getElementById('autoMasaName')?.value.trim();
   const name = nameRaw || `Masaniello Auto • @${targetQ.toFixed(2)}`;
-  const bank = Math.max(1, Number(document.getElementById('autoMasaBank')?.value) || 100);
-  const n = Math.max(2, Math.min(200, Math.round(Number(document.getElementById('autoMasaN')?.value) || 50)));
-  const k = Math.max(1, Math.min(n, Math.round(Number(document.getElementById('autoMasaK')?.value) || 35)));
   const area = document.querySelector('#autoMasaAreaSwitch .seg-btn.active')?.dataset.area || 'europa';
   const style = document.querySelector('#autoMasaStyleSwitch .seg-btn.active')?.dataset.astyle || 'safe';
 
@@ -1528,15 +1557,35 @@ function openAttachPlanModal() {
 }
 
 function createMasaPlan(save = true, initialTicket = null) {
-  const name = document.getElementById('masaName').value.trim() || 'Piano Masaniello';
-  const bank = Math.max(1, Number(document.getElementById('masaBank').value) || 100);
-  const n = Math.max(2, Math.min(200, Math.round(Number(document.getElementById('masaN').value) || 8)));
-  const k = Math.max(1, Math.min(n, Math.round(Number(document.getElementById('masaK').value) || 5)));
-  const q = Math.max(1.05, Number(document.getElementById('masaQ').value) || 1.85);
-  const initOdd = Array.isArray(initialTicket) && initialTicket.length
-    ? Math.max(1.05, Number(initialTicket.reduce((a, b) => a * Number(b.odd || 1), 1).toFixed(2)))
+  const msgEl = document.getElementById('masaCreateMsg');
+  const ticketLegs = initialTicket || state.stagedTicketForMasa;
+  const bankRaw = String(document.getElementById('masaBank')?.value ?? '').trim();
+  const nRaw = String(document.getElementById('masaN')?.value ?? '').trim();
+  const kRaw = String(document.getElementById('masaK')?.value ?? '').trim();
+  const qRaw = String(document.getElementById('masaQ')?.value ?? '').trim().replace(',', '.');
+
+  const bank = Number(bankRaw);
+  const n = Math.round(Number(nRaw));
+  const k = Math.round(Number(kRaw));
+  const q = Number(qRaw);
+
+  if (!bankRaw || !nRaw || !kRaw || !qRaw || !Number.isFinite(bank) || bank < 1 || !Number.isFinite(n) || n < 2 || n > 200 || !Number.isFinite(k) || k < 1 || k > n || !Number.isFinite(q) || q < 1.05) {
+    if (msgEl) {
+      msgEl.style.color = '#fbbf24';
+      msgEl.textContent = k > n
+        ? 'Le vittorie attese devono essere minori o uguali alle giocate totali.'
+        : 'Compila Cassa, Giocate Totali, Attese e Quota prima di creare il piano.';
+    }
+    return false;
+  }
+  if (msgEl) msgEl.textContent = '';
+
+  const name = document.getElementById('masaName').value.trim() || `Masaniello ${k}/${n}`;
+  const initOdd = Array.isArray(ticketLegs) && ticketLegs.length
+    ? Math.max(1.05, Number(ticketLegs.reduce((a, b) => a * Number(b.odd || 1), 1).toFixed(2)))
     : q;
 
+  state.stagedTicketForMasa = null;
   state.activeMasa = ensurePlanUuid({
     id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `masa_${Date.now()}`,
     planType: 'masaniello',
@@ -1553,7 +1602,7 @@ function createMasaPlan(save = true, initialTicket = null) {
     remK: k,
     step: 1,
     logs: [],
-    pendingTicket: Array.isArray(initialTicket) && initialTicket.length ? initialTicket.map((l) => ({ ...l })) : null,
+    pendingTicket: Array.isArray(ticketLegs) && ticketLegs.length ? ticketLegs.map((l) => ({ ...l })) : null,
     pendingOdd: initOdd,
   });
   document.getElementById('activeStepOdd').value = initOdd.toFixed(2);
@@ -1562,13 +1611,30 @@ function createMasaPlan(save = true, initialTicket = null) {
     persistPlan(state.activeMasa);
     openMasaWorkspace();
   }
+  return true;
 }
 
 function createDalPlan(save = true, initialTicket = null) {
+  const msgEl = document.getElementById('dalCreateMsg');
+  const ticketLegs = initialTicket || state.stagedTicketForDal;
+  const bankRaw = String(document.getElementById('dalBank')?.value ?? '').trim();
+  const unitRaw = String(document.getElementById('dalUnit')?.value ?? '').trim();
+  const oddRaw = String(document.getElementById('dalOdd')?.value ?? '').trim().replace(',', '.');
+  const initialBank = Number(bankRaw);
+  const unit = Number(unitRaw);
+  const odd = Number(oddRaw);
+
+  if (!bankRaw || !unitRaw || !oddRaw || !Number.isFinite(initialBank) || initialBank < 1 || !Number.isFinite(unit) || unit < 1 || !Number.isFinite(odd) || odd < 1.10) {
+    if (msgEl) {
+      msgEl.style.color = '#fbbf24';
+      msgEl.textContent = "Compila Cassa Iniziale, Unità Base e Quota prima di creare D'Alembert.";
+    }
+    return false;
+  }
+  if (msgEl) msgEl.textContent = '';
+
   const name = document.getElementById('dalName')?.value.trim() || "Piano D'Alembert";
-  const initialBank = Math.max(10, Number(document.getElementById('dalBank')?.value) || 200);
-  const unit = Math.max(1, Number(document.getElementById('dalUnit')?.value) || 10);
-  const odd = Math.max(1.10, Number(document.getElementById('dalOdd')?.value) || 2.0);
+  state.stagedTicketForDal = null;
   state.dal = ensurePlanUuid({
     id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `dal_${Date.now()}`,
     planType: 'dalembert',
@@ -1582,7 +1648,7 @@ function createDalPlan(save = true, initialTicket = null) {
     level: 1,
     profit: 0,
     logs: [],
-    pendingTicket: Array.isArray(initialTicket) && initialTicket.length ? initialTicket.map((l) => ({ ...l })) : null,
+    pendingTicket: Array.isArray(ticketLegs) && ticketLegs.length ? ticketLegs.map((l) => ({ ...l })) : null,
   });
   const stepOddEl = document.getElementById('dalStepOdd');
   if (stepOddEl) stepOddEl.value = odd.toFixed(2);
@@ -1590,6 +1656,84 @@ function createDalPlan(save = true, initialTicket = null) {
   if (save) {
     persistPlan(state.dal);
     openDalWorkspace();
+  }
+  return true;
+}
+
+function clearMasaForm() {
+  ['masaName', 'masaBank', 'masaN', 'masaK', 'masaQ'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  state.stagedTicketForMasa = null;
+  const msg = document.getElementById('masaCreateMsg');
+  if (msg) msg.textContent = '';
+  updateMasaPreview();
+}
+
+function clearAutoMasaForm() {
+  ['autoMasaName', 'autoMasaBank', 'autoMasaN', 'autoMasaK', 'autoMasaQ'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.querySelectorAll('#autoMasaQuotaSwitch .seg-btn').forEach((b) => b.classList.remove('active'));
+  const msg = document.getElementById('autoMasaCreateMsg');
+  if (msg) msg.textContent = '';
+  updateAutoMasaPreview();
+}
+
+function clearDalForm() {
+  ['dalName', 'dalBank', 'dalUnit', 'dalOdd'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  state.stagedTicketForDal = null;
+  const msg = document.getElementById('dalCreateMsg');
+  if (msg) msg.textContent = '';
+}
+
+function deleteActiveMasaPlan() {
+  const m = state.activeMasa;
+  const wasAuto = Boolean(m?.autoConfig);
+  if (m?.id) {
+    const idx = state.plans.findIndex((p) => p.id === m.id);
+    if (idx >= 0) state.plans.splice(idx, 1);
+    localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans));
+    deletePlanFromCloud(m.id);
+  }
+  state.activeMasa = null;
+  if (wasAuto) clearAutoMasaForm();
+  else clearMasaForm();
+  renderSavedPlans();
+  setMoneyMode(wasAuto ? 'auto' : 'masa');
+}
+
+function deleteActiveDalPlan() {
+  const d = state.dal;
+  if (d?.id) {
+    const idx = state.plans.findIndex((p) => p.id === d.id);
+    if (idx >= 0) state.plans.splice(idx, 1);
+    localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans));
+    deletePlanFromCloud(d.id);
+  }
+  state.dal = null;
+  clearDalForm();
+  renderSavedPlans();
+  setMoneyMode('dal');
+}
+
+function deleteAllSavedPlans() {
+  const toDelete = [...state.plans];
+  state.plans = [];
+  state.activeMasa = null;
+  state.dal = null;
+  localStorage.setItem('ps_saved_plans', '[]');
+  clearMasaForm();
+  clearAutoMasaForm();
+  clearDalForm();
+  renderSavedPlans();
+  for (const p of toDelete) {
+    if (p?.id) deletePlanFromCloud(p.id);
   }
 }
 
@@ -2572,6 +2716,7 @@ function formatSavedDateInfo(iso) {
 
 function renderSavedPlans() {
   const box = document.getElementById('savedPlansGrid');
+  document.getElementById('btnDeleteAllPlans')?.classList.toggle('hidden', !state.plans.length);
   document.getElementById('plansStorageInfo').textContent = hasSupabase()
     ? 'Sincronizzazione pronta su Supabase'
     : 'Salvati nella memoria locale (pronti per sync Supabase)';
@@ -3162,20 +3307,40 @@ async function bootstrap() {
   document.getElementById('btnVariant').addEventListener('click', () => triggerGeneratorWithBrain(true));
 
   document.getElementById('btnToMasaniello').addEventListener('click', () => {
-    document.getElementById('masaQ').value = Math.max(1.15, state.lastOddsProduct).toFixed(2);
+    const prod = Math.max(1.15, state.lastOddsProduct);
+    document.getElementById('masaQ').value = prod.toFixed(2);
     document.getElementById('masaName').value = state.mode === 'supercombo' ? 'SuperCombo PronoSmart' : `Multipla x${state.count}`;
     switchMainTab('masaniello');
     setMoneyMode('masa');
     updateMasaPreview();
-    createMasaPlan(true, currentTicketLegs);
-    openMasaWorkspace();
+    state.stagedTicketForMasa = currentTicketLegs.map((l) => ({ ...l }));
+    const created = createMasaPlan(true, state.stagedTicketForMasa);
+    if (!created) {
+      const msg = document.getElementById('masaCreateMsg');
+      if (msg) {
+        msg.style.color = '#38bdf8';
+        msg.textContent = `✓ Schedina pronta (@${prod.toFixed(2)}): inserisci ora Cassa, Giocate e Attese per avviare il piano!`;
+      }
+      document.getElementById('masaBank')?.focus();
+    }
   });
 
   document.getElementById('btnToDalembert').addEventListener('click', () => {
-    document.getElementById('dalOdd').value = Math.max(1.15, state.lastOddsProduct).toFixed(2);
+    const prod = Math.max(1.15, state.lastOddsProduct);
+    document.getElementById('dalOdd').value = prod.toFixed(2);
     document.getElementById('dalName').value = state.mode === 'supercombo' ? "D'Alembert SuperCombo" : `D'Alembert Multipla x${state.count}`;
     switchMainTab('masaniello');
-    createDalPlan(true, currentTicketLegs);
+    setMoneyMode('dal');
+    state.stagedTicketForDal = currentTicketLegs.map((l) => ({ ...l }));
+    const created = createDalPlan(true, state.stagedTicketForDal);
+    if (!created) {
+      const msg = document.getElementById('dalCreateMsg');
+      if (msg) {
+        msg.style.color = '#2dd4bf';
+        msg.textContent = `✓ Schedina pronta (@${prod.toFixed(2)}): inserisci ora Cassa Iniziale e Unità Base per avviare D'Alembert!`;
+      }
+      document.getElementById('dalBank')?.focus();
+    }
   });
 
   document.getElementById('closeTicketDetailsBtn').addEventListener('click', () => {
@@ -3251,6 +3416,12 @@ async function bootstrap() {
     }
   });
   document.getElementById('btnCreateMasa').addEventListener('click', () => createMasaPlan(true));
+  document.getElementById('btnClearMasaForm')?.addEventListener('click', clearMasaForm);
+  document.getElementById('btnClearAutoMasaForm')?.addEventListener('click', clearAutoMasaForm);
+  document.getElementById('btnClearDalForm')?.addEventListener('click', clearDalForm);
+  document.getElementById('btnMasaDeletePlan')?.addEventListener('click', deleteActiveMasaPlan);
+  document.getElementById('btnDalDeletePlan')?.addEventListener('click', deleteActiveDalPlan);
+  document.getElementById('btnDeleteAllPlans')?.addEventListener('click', deleteAllSavedPlans);
   document.getElementById('btnMasaWin').addEventListener('click', () => recordMasaOutcome(true));
   document.getElementById('btnMasaLoss').addEventListener('click', () => recordMasaOutcome(false));
   document.getElementById('btnMasaCashout').addEventListener('click', recordMasaCashout);
@@ -3460,8 +3631,6 @@ async function bootstrap() {
   runGenerator(false);
   updateMasaPreview();
   updateAutoMasaPreview();
-  createMasaPlan(false);
-  renderDalembert();
   await loadAndMergeCloudPlans();
   runClientAutoSettlement();
   renderSavedPlans();

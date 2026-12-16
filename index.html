@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261217_0010" />
+  <link rel="stylesheet" href="./styles.css?v=20261217_0040" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -224,28 +224,32 @@
               <div class="form-grid" style="margin-top:12px;">
                 <div class="field">
                   <label>Nome del Piano</label>
-                  <input id="masaName" type="text" value="Multiple x2 PronoSmart" />
+                  <input id="masaName" type="text" value="" placeholder="es. Il mio Masaniello" />
                 </div>
                 <div class="field">
                   <label>Cassa Iniziale (€)</label>
-                  <input id="masaBank" type="number" min="10" step="5" value="100" />
+                  <input id="masaBank" type="number" min="1" step="any" value="" placeholder="es. 100" />
                 </div>
                 <div class="field">
                   <label>Giocate Totali</label>
-                  <input id="masaN" type="number" min="2" max="200" value="8" />
+                  <input id="masaN" type="number" min="2" max="200" value="" placeholder="es. 30" />
                 </div>
                 <div class="field">
                   <label>Vittorie Attese</label>
-                  <input id="masaK" type="number" min="1" max="200" value="5" />
+                  <input id="masaK" type="number" min="1" max="200" value="" placeholder="es. 20" />
                 </div>
               </div>
               <div class="controls-row">
                 <div class="field" style="flex:1; min-width:160px;">
                   <label>Quota Media / Prossimo Step</label>
-                  <input id="masaQ" type="number" min="1.05" step="0.05" value="1.85" />
+                  <input id="masaQ" type="text" inputmode="decimal" value="" placeholder="es. 1.85" />
                 </div>
-                <button id="btnCreateMasa" class="glow-btn t-violet" style="align-self:flex-end;">+ Crea ed Entra nel Piano →</button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-self:flex-end;">
+                  <button id="btnClearMasaForm" type="button" class="glow-btn t-slate" style="font-size:12px;">🗑 Svuota</button>
+                  <button id="btnCreateMasa" type="button" class="glow-btn t-violet">+ Crea ed Entra nel Piano →</button>
+                </div>
               </div>
+              <div id="masaCreateMsg" class="subline" style="font-size:12px; color:#fbbf24; min-height:16px; margin-top:8px;"></div>
             </div>
 
             <div class="lunar-card t-sky panel" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
@@ -282,19 +286,19 @@
               <div class="form-grid">
                 <div class="field">
                   <label>Nome Piano Automatico</label>
-                  <input id="autoMasaName" type="text" value="Masaniello Auto • Quota 2.00" />
+                  <input id="autoMasaName" type="text" value="" placeholder="es. Masaniello Auto" />
                 </div>
                 <div class="field">
                   <label>Cassa Iniziale (€)</label>
-                  <input id="autoMasaBank" type="number" min="10" step="5" value="100" />
+                  <input id="autoMasaBank" type="number" min="1" step="any" value="" placeholder="es. 100" />
                 </div>
                 <div class="field">
                   <label>Giocate Totali</label>
-                  <input id="autoMasaN" type="number" min="2" max="200" value="50" />
+                  <input id="autoMasaN" type="number" min="2" max="200" value="" placeholder="es. 50" />
                 </div>
                 <div class="field">
                   <label>Vittorie Attese</label>
-                  <input id="autoMasaK" type="number" min="1" max="200" value="35" />
+                  <input id="autoMasaK" type="number" min="1" max="200" value="" placeholder="es. 35" />
                 </div>
               </div>
 
@@ -304,10 +308,10 @@
                   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     <div class="seg-group" id="autoMasaQuotaSwitch">
                       <button type="button" class="seg-btn" data-aq="1.60">~1.60</button>
-                      <button type="button" class="seg-btn active" data-aq="2.00">~2.00</button>
+                      <button type="button" class="seg-btn" data-aq="2.00">~2.00</button>
                       <button type="button" class="seg-btn" data-aq="2.40">~2.40</button>
                     </div>
-                    <input id="autoMasaQ" type="text" inputmode="decimal" value="2.00" title="Quota target personalizzata (es. 1.75 o 2.20)" style="width:78px; padding:6px 8px; border-radius:8px; background:#070a11; border:1px solid rgba(56,189,248,0.55); color:#38bdf8; font-weight:800; text-align:center;" />
+                    <input id="autoMasaQ" type="text" inputmode="decimal" value="" placeholder="es. 2.00" title="Quota target personalizzata (es. 1.75 o 2.20)" style="width:82px; padding:6px 8px; border-radius:8px; background:#070a11; border:1px solid rgba(56,189,248,0.55); color:#38bdf8; font-weight:800; text-align:center;" />
                   </div>
                 </div>
 
@@ -328,8 +332,12 @@
                 </div>
               </div>
 
-              <div style="display:flex; justify-content:flex-end;">
-                <button id="btnCreateAutoMasa" type="button" class="glow-btn t-sky">⚡ Crea &amp; Genera Giocata di Oggi →</button>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div id="autoMasaCreateMsg" class="subline" style="font-size:12px; color:#fbbf24;"></div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
+                  <button id="btnClearAutoMasaForm" type="button" class="glow-btn t-slate" style="font-size:12px;">🗑 Svuota</button>
+                  <button id="btnCreateAutoMasa" type="button" class="glow-btn t-sky">⚡ Crea &amp; Genera Giocata di Oggi →</button>
+                </div>
               </div>
             </div>
 
@@ -369,23 +377,27 @@
             <div class="form-grid">
               <div class="field">
                 <label>Nome del Piano</label>
-                <input id="dalName" type="text" value="D'Alembert PronoSmart" />
+                <input id="dalName" type="text" value="" placeholder="es. D'Alembert Pro" />
               </div>
               <div class="field">
                 <label>Cassa Iniziale (€)</label>
-                <input id="dalBank" type="number" min="10" step="10" value="200" />
+                <input id="dalBank" type="number" min="1" step="any" value="" placeholder="es. 200" />
               </div>
               <div class="field">
                 <label>Unità Base (€)</label>
-                <input id="dalUnit" type="number" min="1" step="1" value="10" />
+                <input id="dalUnit" type="number" min="1" step="any" value="" placeholder="es. 10" />
               </div>
               <div class="field">
                 <label>Quota di Riferimento</label>
-                <input id="dalOdd" type="number" min="1.10" step="0.05" value="2.00" />
+                <input id="dalOdd" type="text" inputmode="decimal" value="" placeholder="es. 2.00" />
               </div>
             </div>
-            <div style="display:flex; justify-content:flex-end;">
-              <button id="btnCreateDal" class="glow-btn t-teal">+ Crea ed Entra in D'Alembert →</button>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div id="dalCreateMsg" class="subline" style="font-size:12px; color:#fbbf24;"></div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
+                <button id="btnClearDalForm" type="button" class="glow-btn t-slate" style="font-size:12px;">🗑 Svuota</button>
+                <button id="btnCreateDal" type="button" class="glow-btn t-teal">+ Crea ed Entra in D'Alembert →</button>
+              </div>
             </div>
           </div>
 
@@ -393,7 +405,10 @@
           <div id="savedPlansWrap" class="lunar-card t-slate panel">
             <div class="panel-head" style="padding-bottom:10px;">
               <h3>Piani Salvati sul Profilo</h3>
-              <span id="plansStorageInfo" class="subline"></span>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span id="plansStorageInfo" class="subline"></span>
+                <button id="btnDeleteAllPlans" type="button" class="glow-btn t-coral hidden" style="font-size:11.5px; padding:5px 10px;">🗑 Annulla Tutti</button>
+              </div>
             </div>
             <div id="savedPlansGrid" class="cards-grid-2" style="margin-top:12px;"></div>
           </div>
@@ -429,7 +444,10 @@
               <div class="masa-kv"><span class="k">Creato il</span><span class="v" id="masaInfoCreated">-</span></div>
               <div class="masa-kv"><span class="k">Giocate Fatte / Vinte</span><span class="v" id="masaInfoDone">-</span></div>
               <div class="masa-kv"><span class="k">Stato</span><span class="v" id="masaInfoStatus" style="color:#38bdf8;">-</span></div>
-              <button id="btnMasaReset" type="button" class="glow-btn t-coral" style="margin-top:auto; font-size:12px; padding:7px 10px;">Resetta Piano</button>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:auto;">
+                <button id="btnMasaReset" type="button" class="glow-btn t-amber" style="flex:1; font-size:12px; padding:7px 10px;">Resetta Passo 1</button>
+                <button id="btnMasaDeletePlan" type="button" class="glow-btn t-coral" style="flex:1; font-size:12px; padding:7px 10px;">🗑 Annulla Tutto</button>
+              </div>
             </div>
 
             <div class="masa-dash-card">
@@ -513,7 +531,10 @@
               <div class="masa-kv"><span class="k">Creato il</span><span class="v" id="dalInfoCreated">-</span></div>
               <div class="masa-kv"><span class="k">Giocate Fatte / Vinte</span><span class="v" id="dalInfoDone">-</span></div>
               <div class="masa-kv"><span class="k">Stato</span><span class="v" style="color:#2dd4bf;">In corso</span></div>
-              <button id="btnDalReset" type="button" class="glow-btn t-coral" style="margin-top:auto; font-size:12px; padding:7px 10px;">Resetta Piano</button>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:auto;">
+                <button id="btnDalReset" type="button" class="glow-btn t-amber" style="flex:1; font-size:12px; padding:7px 10px;">Resetta Passo 1</button>
+                <button id="btnDalDeletePlan" type="button" class="glow-btn t-coral" style="flex:1; font-size:12px; padding:7px 10px;">🗑 Annulla Tutto</button>
+              </div>
             </div>
 
             <div class="masa-dash-card" style="border-color:rgba(45,212,191,0.32);">
@@ -782,6 +803,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261217_0010"></script>
+  <script type="module" src="./app.js?v=20261217_0040"></script>
 </body>
 </html>
