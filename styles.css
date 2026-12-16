@@ -1002,3 +1002,73 @@ body {
   text-align: center;
   min-height: 15px;
 }
+
+/* ==================== MASANIELLO LIVE DASHBOARD ==================== */
+.masa-dash-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .masa-dash-grid { grid-template-columns: 1fr; }
+}
+.masa-dash-card {
+  border-radius: 13px;
+  padding: 13px 14px;
+  background: rgba(11, 17, 29, 0.86);
+  border: 1px solid rgba(167, 139, 250, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.masa-dash-card h4 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #c084fc;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.masa-kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.masa-kv .k { color: #94a3b8; }
+.masa-kv .v { font-weight: 800; color: #f8fafc; text-align: right; }
+.pl-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 12.5px;
+}
+.pl-pill.pos {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(74, 222, 128, 0.55);
+}
+.pl-pill.neg {
+  color: #fb7185;
+  background: rgba(244, 63, 94, 0.14);
+  border: 1px solid rgba(251, 113, 133, 0.55);
+}
+.masa-rem-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+.masa-rem-box {
+  border-radius: 9px;
+  padding: 7px 8px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  text-align: center;
+}
+.masa-rem-box .lbl { font-size: 10.5px; color: #94a3b8; font-weight: 700; }
+.masa-rem-box .num { font-size: 17px; font-weight: 800; color: #f8fafc; margin-top: 2px; }

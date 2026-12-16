@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261216_0305" />
+  <link rel="stylesheet" href="./styles.css?v=20261216_0325" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -284,6 +284,37 @@
               </div>
             </div>
 
+            <div class="masa-dash-grid">
+              <div class="masa-dash-card">
+                <h4>Informazioni Piano</h4>
+                <div class="masa-kv"><span class="k">Nome Progetto</span><span class="v" id="masaInfoName">-</span></div>
+                <div class="masa-kv"><span class="k">Creato il</span><span class="v" id="masaInfoCreated">-</span></div>
+                <div class="masa-kv"><span class="k">Stato</span><span class="v" id="masaInfoStatus" style="color:#38bdf8;">-</span></div>
+                <button id="btnMasaReset" type="button" class="glow-btn t-coral" style="margin-top:auto; font-size:12px; padding:7px 10px;">Resetta Piano</button>
+              </div>
+
+              <div class="masa-dash-card">
+                <h4>Pannello di Controllo</h4>
+                <div class="masa-kv"><span class="k">Cassa Iniziale</span><span class="v" id="masaCtrlBank">-</span></div>
+                <div class="masa-kv"><span class="k">Tentativi Totali</span><span class="v" id="masaCtrlN">-</span></div>
+                <div class="masa-kv"><span class="k">Vittorie Attese</span><span class="v" id="masaCtrlK">-</span></div>
+                <div class="masa-kv"><span class="k">Quota di Riferimento</span><span class="v" id="masaCtrlQ" style="color:#fbbf24;">-</span></div>
+              </div>
+
+              <div class="masa-dash-card">
+                <h4>Pannello in Live</h4>
+                <div class="masa-kv"><span class="k">Cassa Attuale</span><span class="v" id="masaLiveBank">-</span></div>
+                <div class="masa-kv"><span class="k">P/L Attuale</span><span id="masaLivePL" class="pl-pill pos">+0.00 €</span></div>
+                <div class="masa-kv"><span class="k">Rendimento Attuale</span><span class="v" id="masaLiveYield">0.00%</span></div>
+                <div class="masa-kv"><span class="k">Prospetto Profitto Finale</span><span class="v" id="masaLiveTargetProfit" style="color:#4ade80;">-</span></div>
+                <div class="masa-kv"><span class="k">Prospetto Rendimento</span><span class="v" id="masaLiveTargetYield" style="color:#38bdf8;">-</span></div>
+                <div class="masa-rem-row">
+                  <div class="masa-rem-box"><div class="lbl">Giocate Rimanenti</div><div class="num" id="masaLiveRemN">-</div></div>
+                  <div class="masa-rem-box"><div class="lbl">Attese Rimanenti</div><div class="num" id="masaLiveRemK" style="color:#fbbf24;">-</div></div>
+                </div>
+              </div>
+            </div>
+
             <div id="masaLogPills" class="log-pills"></div>
             <div id="masaPlanTable" style="max-height:290px; overflow-y:auto; border-radius:10px; border:1px solid rgba(148,163,184,0.2); background:rgba(7,10,17,0.72);"></div>
           </div>
@@ -469,6 +500,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261216_0305"></script>
+  <script type="module" src="./app.js?v=20261216_0325"></script>
 </body>
 </html>

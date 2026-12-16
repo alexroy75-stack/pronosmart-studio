@@ -1102,22 +1102,89 @@ function createMasaPlan(save = true) {
   if (save) persistPlan(state.activeMasa);
 }
 
+function formatDateTimeIT(isoStr) {
+  const d = isoStr ? new Date(isoStr) : new Date();
+  if (Number.isNaN(d.getTime())) return '-';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${dd}-${mm}-${yyyy} ${hh}:${min}`;
+}
+
+function computeMasaLiveStats(m, refOdd) {
+  const initBank = Math.max(1, Number(m.initialBank || m.bank || 100));
+  const curBank = Number(m.bank || 0);
+  const q = Math.max(1.05, Number(refOdd || m.q || 1.85));
+  const remN = Math.max(0, Number(m.remN ?? m.n ?? 0));
+  const remK = Math.max(0, Number(m.remK ?? m.k ?? 0));
+  const wonCycle = remK <= 0;
+  const lostCycle = remK > remN;
+
+  const pl = curBank - initBank;
+  const yieldPct = (pl / initBank) * 100;
+
+  let expectedFinalBank = curBank;
+  if (!wonCycle && !lostCycle && remN > 0 && remK > 0) {
+    expectedFinalBank = curBank * buildMasaMatrix(remN, remK, q)[remN][remK];
+  }
+  const targetProfit = expectedFinalBank - initBank;
+  const targetYieldPct = (targetProfit / initBank) * 100;
+  const statusTxt = wonCycle ? 'Completato ✓' : (lostCycle ? 'Chiuso' : 'In corso');
+
+  return {
+    initBank,
+    curBank,
+    q,
+    remN,
+    remK,
+    wonCycle,
+    lostCycle,
+    pl,
+    yieldPct,
+    targetProfit,
+    targetYieldPct,
+    statusTxt,
+    createdFormatted: formatDateTimeIT(m.createdAt),
+  };
+}
+
 function renderActiveMasa() {
   const m = state.activeMasa;
   if (!m) return;
-  const wonCycle = m.remK <= 0;
-  const lostCycle = m.remK > m.remN;
   const stepOdd = Math.max(1.05, Number(document.getElementById('activeStepOdd').value) || m.q);
-  const stake = wonCycle || lostCycle ? 0 : computeMasaStake(m.bank, m.remN, m.remK, stepOdd);
+  const stats = computeMasaLiveStats(m, stepOdd);
+  const stake = stats.wonCycle || stats.lostCycle ? 0 : computeMasaStake(m.bank, m.remN, m.remK, stepOdd);
 
-  document.getElementById('activeMasaTitle').textContent = wonCycle
+  document.getElementById('activeMasaTitle').textContent = stats.wonCycle
     ? `${m.name} — OBIETTIVO CENTRATO`
-    : lostCycle
+    : stats.lostCycle
     ? `${m.name} — Ciclo terminato`
     : `${m.name} — Giocata ${m.step} di ${m.n}`;
   document.getElementById('activeMasaBank').textContent = `${m.bank.toFixed(2)} €`;
-  document.getElementById('activeMasaNeedK').textContent = Math.max(0, m.remK);
+  document.getElementById('activeMasaNeedK').textContent = stats.remK;
   document.getElementById('activeMasaStake').textContent = `${stake.toFixed(2)} €`;
+
+  const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  setText('masaInfoName', m.name);
+  setText('masaInfoCreated', stats.createdFormatted);
+  setText('masaInfoStatus', stats.statusTxt);
+  setText('masaCtrlBank', `${stats.initBank.toFixed(2)} €`);
+  setText('masaCtrlN', String(m.n));
+  setText('masaCtrlK', String(m.k));
+  setText('masaCtrlQ', Number(m.q).toFixed(2));
+  setText('masaLiveBank', `${stats.curBank.toFixed(2)} €`);
+  const plEl = document.getElementById('masaLivePL');
+  if (plEl) {
+    plEl.textContent = `${stats.pl >= 0 ? '+' : ''}${stats.pl.toFixed(2)} €`;
+    plEl.className = `pl-pill ${stats.pl >= 0 ? 'pos' : 'neg'}`;
+  }
+  setText('masaLiveYield', `${stats.yieldPct >= 0 ? '+' : ''}${stats.yieldPct.toFixed(2)}%`);
+  setText('masaLiveTargetProfit', `${stats.targetProfit >= 0 ? '+' : ''}${stats.targetProfit.toFixed(2)} €`);
+  setText('masaLiveTargetYield', `${stats.targetYieldPct >= 0 ? '+' : ''}${stats.targetYieldPct.toFixed(2)}%`);
+  setText('masaLiveRemN', String(stats.remN));
+  setText('masaLiveRemK', String(stats.remK));
   document.getElementById('masaLogPills').innerHTML = m.logs
     .map((l) => {
       const cls = l.cashout ? '' : (l.win ? 'win' : 'loss');
@@ -1208,6 +1275,24 @@ function recordMasaCashout() {
   persistPlan(m);
 }
 
+function resetMasaPlanObj(m) {
+  if (!m || m.planType !== 'masaniello') return;
+  m.bank = Math.max(1, Number(m.initialBank || 100));
+  m.remN = m.n;
+  m.remK = m.k;
+  m.step = 1;
+  m.logs = [];
+}
+
+function resetActiveMasa() {
+  const m = state.activeMasa;
+  if (!m) return;
+  resetMasaPlanObj(m);
+  document.getElementById('activeStepOdd').value = Number(m.q || 1.85).toFixed(2);
+  renderActiveMasa();
+  persistPlan(m);
+}
+
 function undoMasaStep() {
   const m = state.activeMasa;
   if (!m || !m.logs.length) return;
@@ -1272,26 +1357,86 @@ function renderSavedPlans() {
   }
 
   box.innerHTML = state.plans
-    .map((p, i) => `
-      <div class="lunar-card interactive ${p.planType === 'masaniello' ? 't-violet' : 't-teal'} match-card" style="padding:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-          <div>
-            <div style="font-weight:800; color:#fff;">${esc(p.name)}</div>
-            <div class="subline">
-              ${p.planType === 'masaniello'
-                ? `Masaniello • Cassa ${Number(p.bank).toFixed(2)}€ • Mancano ${Math.max(0, p.remK)} su ${p.remN}`
-                : `D'Alembert • Livello ${p.level} • Bilancio ${Number(p.profit).toFixed(2)}€`}
+    .map((p, i) => {
+      if (p.planType !== 'masaniello') {
+        return `
+          <div class="lunar-card interactive t-teal match-card" style="padding:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+              <div>
+                <div style="font-weight:800; color:#fff;">${esc(p.name)}</div>
+                <div class="subline">D'Alembert • Livello ${p.level} • Bilancio ${Number(p.profit).toFixed(2)}€</div>
+                <div class="subline" style="font-size:11px; color:#94a3b8; margin-top:2px;">${esc(formatSavedDateInfo(p.createdAt))}</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="glow-btn t-teal" data-open-plan="${i}">Apri Piano</button>
+                <button class="glow-btn t-coral" data-del-plan="${i}" style="padding:8px 10px;">✕</button>
+              </div>
             </div>
-            <div class="subline" style="font-size:11px; color:#94a3b8; margin-top:2px;">${esc(formatSavedDateInfo(p.createdAt))}</div>
           </div>
-          <div style="display:flex; gap:6px;">
-            <button class="glow-btn ${p.planType === 'masaniello' ? 't-violet' : 't-teal'}" data-open-plan="${i}">Apri Piano</button>
+        `;
+      }
+      const st = computeMasaLiveStats(p, p.q);
+      const plCls = st.pl >= 0 ? 'pos' : 'neg';
+      return `
+        <div class="lunar-card interactive t-violet match-card" style="padding:15px; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:800; font-size:15px; color:#fff;">${esc(p.name)}</div>
+              <div class="subline" style="font-size:11.5px; color:#94a3b8; margin-top:2px;">
+                Creato il: <strong>${esc(st.createdFormatted)}</strong> • ${esc(formatSavedDateInfo(p.createdAt))}
+              </div>
+            </div>
+            <span class="tag-pill">${esc(st.statusTxt)}</span>
+          </div>
+
+          <div class="two-boxes">
+            <div class="sub-box">
+              <div class="lbl">Cassa Attuale / Iniziale</div>
+              <div class="val">${st.curBank.toFixed(2)} € <span style="font-size:11px; color:#94a3b8;">/ ${st.initBank.toFixed(0)} €</span></div>
+            </div>
+            <div class="sub-box">
+              <div class="lbl">P/L &amp; Rendimento Attuale</div>
+              <div class="val" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="pl-pill ${plCls}">${st.pl >= 0 ? '+' : ''}${st.pl.toFixed(2)} €</span>
+                <span style="font-size:12px; color:#38bdf8;">(${st.yieldPct >= 0 ? '+' : ''}${st.yieldPct.toFixed(1)}%)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-boxes">
+            <div class="sub-box">
+              <div class="lbl">Prospetto Profitto / Resa</div>
+              <div class="val" style="font-size:13px; color:#4ade80;">${st.targetProfit >= 0 ? '+' : ''}${st.targetProfit.toFixed(2)} € (${st.targetYieldPct >= 0 ? '+' : ''}${st.targetYieldPct.toFixed(1)}%)</div>
+            </div>
+            <div class="sub-box">
+              <div class="lbl">Rimanenti • Quota Rif.</div>
+              <div class="val" style="font-size:13px;">${st.remK} att. su ${st.remN} gioc. • @${st.q.toFixed(2)}</div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
+            <button class="glow-btn t-violet" data-open-plan="${i}">Apri Piano</button>
+            <button class="glow-btn t-amber" data-reset-plan="${i}" style="padding:8px 11px;">Resetta</button>
             <button class="glow-btn t-coral" data-del-plan="${i}" style="padding:8px 10px;">✕</button>
           </div>
         </div>
-      </div>
-    `)
+      `;
+    })
     .join('');
+
+  box.querySelectorAll('[data-reset-plan]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = state.plans[Number(btn.dataset.resetPlan)];
+      if (!p) return;
+      resetMasaPlanObj(p);
+      localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans));
+      if (state.activeMasa?.id === p.id) {
+        state.activeMasa = p;
+        renderActiveMasa();
+      }
+      renderSavedPlans();
+    });
+  });
 
   box.querySelectorAll('[data-open-plan]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1480,6 +1625,7 @@ async function bootstrap() {
   document.getElementById('btnMasaLoss').addEventListener('click', () => recordMasaOutcome(false));
   document.getElementById('btnMasaCashout').addEventListener('click', recordMasaCashout);
   document.getElementById('btnMasaUndo').addEventListener('click', undoMasaStep);
+  document.getElementById('btnMasaReset').addEventListener('click', resetActiveMasa);
 
   ['dalUnit', 'dalOdd'].forEach((id) => {
     document.getElementById(id).addEventListener('input', renderDalembert);
