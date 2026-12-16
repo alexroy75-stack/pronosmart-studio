@@ -140,11 +140,51 @@ function initTelegram() {
   }
 }
 
+function ensurePlanUuid(plan) {
+  const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (plan && !uuidRe.test(String(plan.id || ''))) {
+    plan.id = window.crypto?.randomUUID ? window.crypto.randomUUID() : `00000000-0000-4000-8000-${String(Date.now()).padStart(12, '0').slice(-12)}`;
+  }
+  return plan;
+}
+
+async function ensureValidAccessToken() {
+  const p = state.profile;
+  if (!p?.accessToken || !hasSupabase()) return null;
+  try {
+    const parts = String(p.accessToken).split('.');
+    if (parts.length === 3) {
+      const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+      if (payload?.exp && (payload.exp * 1000 - Date.now()) > 60000) {
+        return p.accessToken;
+      }
+    }
+  } catch {
+    // Fall through to refresh
+  }
+  if (!p.refreshToken) return p.accessToken;
+  try {
+    const refData = await sbFetch('/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      body: JSON.stringify({ refresh_token: p.refreshToken }),
+    });
+    if (refData?.access_token) {
+      p.accessToken = refData.access_token;
+      if (refData.refresh_token) p.refreshToken = refData.refresh_token;
+      localStorage.setItem('ps_profile', JSON.stringify(p));
+    }
+  } catch {
+    // Keep existing token
+  }
+  return p.accessToken;
+}
+
 async function loadLocalProfile() {
   try {
     if (window.location.hash && window.location.hash.includes('access_token=')) {
       const params = new URLSearchParams(window.location.hash.slice(1));
       const accessToken = params.get('access_token');
+      const refreshToken = params.get('refresh_token') || null;
       if (accessToken && hasSupabase()) {
         const user = await sbFetch('/auth/v1/user', { token: accessToken });
         const rows = await sbFetch(`/rest/v1/pronosmart_profiles?id=eq.${encodeURIComponent(user.id)}&select=*`, {
@@ -160,6 +200,7 @@ async function loadLocalProfile() {
             role: prof.role || 'user',
             expiresAt: prof.role === 'admin' ? '2099-12-31T23:59:59Z' : (prof.pass_expires_at || prof.trial_ends_at),
             accessToken,
+            refreshToken,
           };
           localStorage.setItem('ps_profile', JSON.stringify(state.profile));
         }
@@ -835,6 +876,9 @@ function runGenerator(rotate = false) {
       })
       .join('');
     const scTicketLegs = chosenList.map((chosen) => ({
+      fixtureId: chosen.match.fixtureId,
+      ruleCodes: chosen.legs.map((l) => l.ruleCode).filter(Boolean),
+      matchDate: state.data?.targetDate || null,
       meta: `${chosen.match.country} • ${chosen.match.leagueName} • ${getDayTimeLabel(chosen.match.timeHHMM)}`,
       match: `${chosen.match.homeName} vs ${chosen.match.awayName}`,
       pick: chosen.legs.map((l) => l.label).join(' + '),
@@ -929,6 +973,10 @@ function runGenerator(rotate = false) {
   document.getElementById('sumWin').textContent = `${(10 * totOdd).toFixed(2)} €`;
   grid.innerHTML = chosen.map(renderCard).join('');
   const multiTicketLegs = chosen.map((c) => ({
+    fixtureId: c.fixtureId,
+    ruleCode: c.ruleCode,
+    ruleCodes: c.ruleCode ? [c.ruleCode] : [],
+    matchDate: state.data?.targetDate || null,
     meta: `${c.country} • ${c.leagueName} • ${getDayTimeLabel(c.timeHHMM)}`,
     match: `${c.homeName} vs ${c.awayName}`,
     pick: c.predictionText || c.label,
@@ -1242,6 +1290,10 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
   if (!chosen) return { legs: [], odd: targetQ, avgProb: 0, note: 'Nessuna combinazione trovata.' };
 
   const legs = chosen.items.map((c) => ({
+    fixtureId: c.match.fixtureId,
+    ruleCode: c.opt.ruleCode,
+    ruleCodes: c.opt.ruleCode ? [c.opt.ruleCode] : [],
+    matchDate: state.data?.targetDate || null,
     meta: `${c.match.country} • ${c.match.leagueName} • ${getDayTimeLabel(c.match.timeHHMM)}`,
     match: `${c.match.homeName} vs ${c.match.awayName}`,
     pick: c.opt.label,
@@ -1285,12 +1337,15 @@ function createAutoMasaPlan() {
   const initialPick = buildAutoTicketForConfig(autoConfig, 0);
   const initOdd = initialPick.legs.length ? Math.max(1.05, initialPick.odd) : targetQ;
 
-  state.activeMasa = {
-    id: `masa_${Date.now()}`,
+  state.activeMasa = ensurePlanUuid({
+    id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `masa_${Date.now()}`,
     planType: 'masaniello',
     autoConfig,
+    autoSettle: true,
     _autoOffset: 0,
+    lastAutoFeedDate: state.data?.targetDate || null,
     createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     name,
     initialBank: bank,
     bank,
@@ -1303,7 +1358,7 @@ function createAutoMasaPlan() {
     logs: [],
     pendingTicket: initialPick.legs.length ? initialPick.legs : null,
     pendingOdd: initOdd,
-  };
+  });
   document.getElementById('activeStepOdd').value = initOdd.toFixed(2);
   renderActiveMasa();
   persistPlan(state.activeMasa);
@@ -1407,10 +1462,12 @@ function createMasaPlan(save = true, initialTicket = null) {
     ? Math.max(1.05, Number(initialTicket.reduce((a, b) => a * Number(b.odd || 1), 1).toFixed(2)))
     : q;
 
-  state.activeMasa = {
-    id: `masa_${Date.now()}`,
+  state.activeMasa = ensurePlanUuid({
+    id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `masa_${Date.now()}`,
     planType: 'masaniello',
+    autoSettle: true,
     createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     name,
     initialBank: bank,
     bank,
@@ -1423,7 +1480,7 @@ function createMasaPlan(save = true, initialTicket = null) {
     logs: [],
     pendingTicket: Array.isArray(initialTicket) && initialTicket.length ? initialTicket.map((l) => ({ ...l })) : null,
     pendingOdd: initOdd,
-  };
+  });
   document.getElementById('activeStepOdd').value = initOdd.toFixed(2);
   renderActiveMasa();
   if (save) {
@@ -1437,10 +1494,12 @@ function createDalPlan(save = true, initialTicket = null) {
   const initialBank = Math.max(10, Number(document.getElementById('dalBank')?.value) || 200);
   const unit = Math.max(1, Number(document.getElementById('dalUnit')?.value) || 10);
   const odd = Math.max(1.10, Number(document.getElementById('dalOdd')?.value) || 2.0);
-  state.dal = {
-    id: `dal_${Date.now()}`,
+  state.dal = ensurePlanUuid({
+    id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `dal_${Date.now()}`,
     planType: 'dalembert',
+    autoSettle: true,
     createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     name,
     initialBank,
     unit,
@@ -1449,7 +1508,7 @@ function createDalPlan(save = true, initialTicket = null) {
     profit: 0,
     logs: [],
     pendingTicket: Array.isArray(initialTicket) && initialTicket.length ? initialTicket.map((l) => ({ ...l })) : null,
-  };
+  });
   const stepOddEl = document.getElementById('dalStepOdd');
   if (stepOddEl) stepOddEl.value = odd.toFixed(2);
   renderDalembert();
@@ -1587,6 +1646,7 @@ function renderActiveMasa() {
   setText('masaLiveRemN', String(stats.remN));
   setText('masaLiveRemK', String(stats.remK));
   document.getElementById('btnReplayVictory')?.classList.toggle('hidden', !stats.wonCycle);
+  renderAutoSettleToggle('btnToggleMasaAutoSettle', m.autoSettle !== false);
 
   const autoBar = document.getElementById('autoMasaWorkspaceBar');
   if (autoBar) {
@@ -2001,6 +2061,7 @@ function renderDalembert() {
   setText('dalInfoName', d.name || "D'Alembert PronoSmart");
   setText('dalInfoCreated', formatDateTimeIT(d.createdAt));
   setText('dalInfoDone', `${doneCount} fatte • ${winsDone} vinte`);
+  renderAutoSettleToggle('btnToggleDalAutoSettle', d.autoSettle !== false);
   setText('dalCtrlBank', `${initBank.toFixed(2)} €`);
   setVal('editDalCurBank', curBank.toFixed(2));
   setVal('editDalUnit', String(d.unit));
@@ -2153,12 +2214,275 @@ function resetActiveDal() {
   persistPlan(state.dal);
 }
 
+function renderAutoSettleToggle(btnId, isOn) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  btn.textContent = isOn ? 'Refertazione Auto: ON ✓' : 'Refertazione Auto: OFF';
+  btn.classList.toggle('t-green', isOn);
+  btn.classList.toggle('t-slate', !isOn);
+}
+
+async function syncSinglePlanToCloud(plan) {
+  if (!hasSupabase() || !state.profile?.id) return;
+  const token = await ensureValidAccessToken();
+  if (!token) return;
+  ensurePlanUuid(plan);
+  const isActive = plan.planType === 'dalembert' || (plan.remK > 0 && plan.remK <= plan.remN);
+  try {
+    await sbFetch('/rest/v1/pronosmart_money_plans', {
+      method: 'POST',
+      token,
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({
+        id: plan.id,
+        user_id: state.profile.id,
+        plan_type: plan.planType === 'dalembert' ? 'dalembert' : 'masaniello',
+        name: plan.name || 'Piano PronoSmart',
+        payload: plan,
+        is_active: isActive,
+        updated_at: new Date().toISOString(),
+      }),
+    });
+  } catch {
+    // Offline fallback stays in localStorage
+  }
+}
+
+async function deletePlanFromCloud(planId) {
+  if (!hasSupabase() || !state.profile?.id || !planId) return;
+  const token = await ensureValidAccessToken();
+  if (!token) return;
+  try {
+    await sbFetch(`/rest/v1/pronosmart_money_plans?id=eq.${encodeURIComponent(planId)}&user_id=eq.${encodeURIComponent(state.profile.id)}`, {
+      method: 'DELETE',
+      token,
+    });
+  } catch {
+    // Ignore
+  }
+}
+
+async function loadAndMergeCloudPlans() {
+  state.plans = (state.plans || []).map((p) => ensurePlanUuid(p));
+  if (!hasSupabase() || !state.profile?.id) return;
+  const token = await ensureValidAccessToken();
+  if (!token) return;
+  try {
+    const cloudRows = await sbFetch(
+      `/rest/v1/pronosmart_money_plans?user_id=eq.${encodeURIComponent(state.profile.id)}&order=updated_at.desc&select=id,plan_type,name,payload,updated_at`,
+      { token }
+    );
+    if (!Array.isArray(cloudRows)) return;
+
+    const byId = new Map();
+    for (const row of cloudRows) {
+      const p = ensurePlanUuid({ ...(row.payload || {}), id: row.id, planType: row.plan_type, name: row.name, updatedAt: row.updated_at });
+      byId.set(p.id, p);
+    }
+    const toPushUp = [];
+    for (const localP of state.plans) {
+      const cloudP = byId.get(localP.id);
+      if (!cloudP) {
+        byId.set(localP.id, localP);
+        toPushUp.push(localP);
+      } else {
+        const lTime = new Date(localP.updatedAt || localP.createdAt || 0).getTime();
+        const cTime = new Date(cloudP.updatedAt || cloudP.createdAt || 0).getTime();
+        const lLogs = (localP.logs || []).length;
+        const cLogs = (cloudP.logs || []).length;
+        if (lLogs > cLogs || (lLogs === cLogs && lTime > cTime)) {
+          byId.set(localP.id, localP);
+          toPushUp.push(localP);
+        }
+      }
+    }
+    state.plans = Array.from(byId.values()).sort(
+      (a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()
+    );
+    localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans.slice(0, 20)));
+    renderSavedPlans();
+    for (const p of toPushUp) syncSinglePlanToCloud(p);
+  } catch {
+    // Keep local plans seamlessly
+  }
+}
+
+function evaluateRuleAgainstOutcome(ruleCode, o) {
+  if (!o) return 'PENDING';
+  if (o.voided) return 'VOID';
+  if (!o.finished || o.gh === null || o.gh === undefined || o.ga === null || o.ga === undefined) return 'PENDING';
+  const gh = Number(o.gh);
+  const ga = Number(o.ga);
+  const rc = String(ruleCode || '');
+  if (rc === '1') return gh > ga ? 'WIN' : 'LOSS';
+  if (rc === '2') return ga > gh ? 'WIN' : 'LOSS';
+  if (rc === '1X') return gh >= ga ? 'WIN' : 'LOSS';
+  if (rc === 'X2') return ga >= gh ? 'WIN' : 'LOSS';
+  if (rc === '1X_OVER_1.5') return gh >= ga && gh + ga >= 2 ? 'WIN' : 'LOSS';
+  if (rc === 'X2_OVER_1.5') return ga >= gh && gh + ga >= 2 ? 'WIN' : 'LOSS';
+  if (rc === 'OVER_1.5') return gh + ga >= 2 ? 'WIN' : 'LOSS';
+  if (rc === 'OVER_2.5') return gh + ga >= 3 ? 'WIN' : 'LOSS';
+  if (rc === 'GG' || rc === 'GOAL_GG') return gh >= 1 && ga >= 1 ? 'WIN' : 'LOSS';
+  if (rc === 'NG') return gh === 0 || ga === 0 ? 'WIN' : 'LOSS';
+  const mgCasa = /^MG_CASA_(\d+)_(\d+)$/.exec(rc);
+  if (mgCasa) return gh >= Number(mgCasa[1]) && gh <= Number(mgCasa[2]) ? 'WIN' : 'LOSS';
+  const mgAway = /^MG_AWAY_(\d+)_(\d+)$/.exec(rc);
+  if (mgAway) return ga >= Number(mgAway[1]) && ga <= Number(mgAway[2]) ? 'WIN' : 'LOSS';
+  const mgMatch = /^MG_MATCH_(\d+)_(\d+)$/.exec(rc);
+  if (mgMatch) return gh + ga >= Number(mgMatch[1]) && gh + ga <= Number(mgMatch[2]) ? 'WIN' : 'LOSS';
+  const combo = /^COMBO_(1X|X2)_MG_(\d+)_(\d+)$/.exec(rc);
+  if (combo) {
+    const dcOk = combo[1] === '1X' ? gh >= ga : ga >= gh;
+    const tot = gh + ga;
+    return dcOk && tot >= Number(combo[2]) && tot <= Number(combo[3]) ? 'WIN' : 'LOSS';
+  }
+  const mHome = /^CORNER_HOME_(\d+(?:\.\d+)?)$/.exec(rc);
+  if (mHome) return o.homeCorners != null ? (Number(o.homeCorners) > Number(mHome[1]) ? 'WIN' : 'LOSS') : 'PENDING';
+  const mAway = /^CORNER_AWAY_(\d+(?:\.\d+)?)$/.exec(rc);
+  if (mAway) return o.awayCorners != null ? (Number(o.awayCorners) > Number(mAway[1]) ? 'WIN' : 'LOSS') : 'PENDING';
+  const mMatch = /^CORNER_MATCH_(\d+(?:\.\d+)?)$/.exec(rc);
+  if (mMatch) return o.totalCorners != null ? (Number(o.totalCorners) > Number(mMatch[1]) ? 'WIN' : 'LOSS') : 'PENDING';
+  const mCards = /^CARDS_(\d+(?:\.\d+)?)$/.exec(rc);
+  if (mCards) return o.totalCards != null ? (Number(o.totalCards) > Number(mCards[1]) ? 'WIN' : 'LOSS') : 'PENDING';
+  return 'PENDING';
+}
+
+function evaluateTicketOutcome(legs, outcomesMap) {
+  if (!Array.isArray(legs) || !legs.length || !outcomesMap) return 'PENDING';
+  let hasVoid = false;
+  let allResolved = true;
+  for (const leg of legs) {
+    if (!leg?.fixtureId) return 'PENDING';
+    const codes = Array.isArray(leg.ruleCodes) && leg.ruleCodes.length ? leg.ruleCodes : (leg.ruleCode ? [leg.ruleCode] : []);
+    if (!codes.length) return 'PENDING';
+    const out = outcomesMap[String(leg.fixtureId)];
+    for (const code of codes) {
+      const st = evaluateRuleAgainstOutcome(code, out);
+      if (st === 'LOSS') return 'LOSS';
+      if (st === 'PENDING') allResolved = false;
+      if (st === 'VOID') hasVoid = true;
+    }
+  }
+  if (!allResolved) return 'PENDING';
+  if (hasVoid && legs.length === 1) return 'PENDING';
+  return 'WIN';
+}
+
+function runClientAutoSettlement() {
+  const outcomes = state.data?.settledOutcomes;
+  if (!outcomes || !Object.keys(outcomes).length) return;
+  let settledCount = 0;
+  let lastBannerText = '';
+  let lastPlan = null;
+  let wonMasa = null;
+
+  for (const p of state.plans) {
+    if (p.autoSettle === false) continue;
+    if (!Array.isArray(p.pendingTicket) || !p.pendingTicket.length) continue;
+    const verdict = evaluateTicketOutcome(p.pendingTicket, outcomes);
+    if (verdict !== 'WIN' && verdict !== 'LOSS') continue;
+    const win = verdict === 'WIN';
+
+    if (p.planType === 'masaniello' && p.remK > 0 && p.remK <= p.remN) {
+      const stepOdd = Math.max(1.05, Number(p.pendingOdd || p.q || 1.85));
+      const stake = computeMasaStake(p.bank, p.remN, p.remK, p.q, stepOdd);
+      const prevBank = p.bank;
+      const prevRemN = p.remN;
+      const prevRemK = p.remK;
+      p.bank = win ? p.bank + stake * (stepOdd - 1) : Math.max(0, p.bank - stake);
+      if (win) p.remK -= 1;
+      p.remN -= 1;
+      p.logs = Array.isArray(p.logs) ? p.logs : [];
+      p.logs.push({
+        step: p.step,
+        stake: stake.toFixed(2),
+        odd: stepOdd.toFixed(2),
+        win,
+        autoSettled: true,
+        bankAfter: p.bank,
+        prevBank,
+        prevRemN,
+        prevRemK,
+        ticketLegs: p.pendingTicket,
+      });
+      p.pendingTicket = null;
+      p.pendingOdd = p.q;
+      p.step += 1;
+      p.updatedAt = new Date().toISOString();
+      if (p.autoConfig && p.remK > 0 && p.remK <= p.remN && state.data?.matches?.length) {
+        const nextAuto = buildAutoTicketFromFeed(p.autoConfig, state.data);
+        if (nextAuto.legs.length) {
+          p.pendingTicket = nextAuto.legs;
+          p.pendingOdd = nextAuto.odd;
+          p.lastAutoFeedDate = state.data?.targetDate || null;
+        }
+      }
+      persistPlan(p);
+      settledCount += 1;
+      lastPlan = p;
+      lastBannerText = `${win ? '✅ Vinta' : '❌ Persa'} automatica su "${p.name}" — Cassa ${Number(p.bank).toFixed(2)} €`;
+      if (win && p.remK <= 0) wonMasa = p;
+    } else if (p.planType === 'dalembert') {
+      const stepOdd = Math.max(1.10, Number(p.pendingTicket.reduce((a, l) => a * Number(l.odd || 1), 1) || p.odd || 2.0));
+      const stake = (p.level || 1) * (p.unit || 10);
+      const prevProfit = p.profit || 0;
+      const prevLevel = p.level || 1;
+      p.profit = prevProfit + (win ? stake * (stepOdd - 1) : -stake);
+      const bankAfter = Math.max(10, Number(p.initialBank || 200)) + p.profit;
+      p.logs = Array.isArray(p.logs) ? p.logs : [];
+      p.logs.push({
+        level: prevLevel,
+        stake: stake.toFixed(2),
+        odd: stepOdd.toFixed(2),
+        win,
+        autoSettled: true,
+        prevProfit,
+        prevLevel,
+        bankAfter,
+        ticketLegs: p.pendingTicket,
+      });
+      p.pendingTicket = null;
+      p.level = win ? Math.max(1, prevLevel - 1) : prevLevel + 1;
+      p.updatedAt = new Date().toISOString();
+      persistPlan(p);
+      settledCount += 1;
+      lastPlan = p;
+      lastBannerText = `${win ? '✅ Vinta' : '❌ Persa'} automatica su "${p.name}" — Cassa ${bankAfter.toFixed(2)} €`;
+    }
+  }
+
+  if (settledCount > 0 && lastPlan) {
+    if (state.activeMasa?.id === lastPlan.id) {
+      document.getElementById('activeStepOdd').value = Number(lastPlan.pendingOdd || lastPlan.q || 1.85).toFixed(2);
+      renderActiveMasa();
+    }
+    showInAppNotificationBanner(lastBannerText, lastPlan);
+    if (wonMasa) {
+      state.activeMasa = wonMasa;
+      launchMasaVictoryCelebration(wonMasa);
+    }
+  }
+}
+
+function buildAutoTicketFromFeed(autoCfg, feed) {
+  const prevData = state.data;
+  state.data = feed;
+  try {
+    return buildAutoTicketForConfig(autoCfg, 0);
+  } finally {
+    state.data = prevData;
+  }
+}
+
 function persistPlan(plan) {
+  ensurePlanUuid(plan);
+  plan.updatedAt = new Date().toISOString();
   const idx = state.plans.findIndex((p) => p.id === plan.id);
   if (idx >= 0) state.plans[idx] = plan;
   else state.plans.unshift(plan);
   localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans.slice(0, 20)));
   renderSavedPlans();
+  syncSinglePlanToCloud(plan);
 }
 
 function formatSavedDateInfo(iso) {
@@ -2290,8 +2614,7 @@ function renderSavedPlans() {
           renderDalembert();
         }
       }
-      localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans));
-      renderSavedPlans();
+      persistPlan(p);
     });
   });
 
@@ -2321,11 +2644,246 @@ function renderSavedPlans() {
   box.querySelectorAll('[data-del-plan]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.delPlan);
+      const removed = state.plans[idx];
       state.plans.splice(idx, 1);
       localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans));
       renderSavedPlans();
+      if (removed?.id) deletePlanFromCloud(removed.id);
     });
   });
+}
+
+// ==================== PWA & WEB PUSH NOTIFICATIONS ====================
+let swRegistration = null;
+let deferredInstallPrompt = null;
+let bannerTargetPlan = null;
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; i++) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+
+function showInAppNotificationBanner(text, targetPlan = null) {
+  const banner = document.getElementById('inAppNotifBanner');
+  const txtEl = document.getElementById('inAppNotifText');
+  if (!banner || !txtEl) return;
+  bannerTargetPlan = targetPlan;
+  txtEl.textContent = text;
+  document.getElementById('btnInAppNotifOpen')?.classList.toggle('hidden', !targetPlan);
+  banner.classList.remove('hidden');
+}
+
+async function initPwaAndPush() {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    document.getElementById('btnInstallPwa')?.classList.remove('hidden');
+  });
+
+  if ('serviceWorker' in navigator) {
+    try {
+      swRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+    } catch {
+      // Ignore outside HTTPS/localhost
+    }
+  }
+  await refreshPushUiState();
+  await loadUserNotifications();
+}
+
+async function refreshPushUiState() {
+  const statusEl = document.getElementById('pushStatusText');
+  const guideEl = document.getElementById('pushPlatformGuide');
+  const btnEnable = document.getElementById('btnEnablePush');
+  const btnTest = document.getElementById('btnTestPush');
+  if (!statusEl || !guideEl) return;
+
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
+
+  if (isIos && !isStandalone) {
+    guideEl.innerHTML = '📱 <strong>Su iPhone / iPad:</strong> prima tocca <strong>Condividi (quadrato con freccia ↑)</strong> in basso su Safari e scegli <strong>«Aggiungi alla schermata Home»</strong>. Poi apri l\'app PronoSmart dalla Home e tocca «Attiva Notifiche Push».';
+  } else {
+    guideEl.innerHTML = '📱 <strong>Come funziona:</strong> premi «Attiva Notifiche Push» e poi «Consenti» nel browser. Riceverai gli avvisi sul telefono anche a sito chiuso appena una giocata viene refertata o è pronta la nuova schedina.';
+  }
+
+  if (!('Notification' in window) || !('PushManager' in window)) {
+    statusEl.textContent = isIos && !isStandalone
+      ? 'Aggiungi prima l\'app alla schermata Home su iOS per sbloccare le notifiche'
+      : 'Notifiche Push non supportate su questo browser';
+    statusEl.style.color = '#fbbf24';
+    return;
+  }
+
+  const sub = swRegistration ? await swRegistration.pushManager.getSubscription().catch(() => null) : null;
+  if (Notification.permission === 'granted' && sub) {
+    statusEl.textContent = '✓ Notifiche Push attive su questo dispositivo';
+    statusEl.style.color = '#4ade80';
+    if (btnEnable) btnEnable.textContent = 'Disattiva Notifiche Push';
+    btnTest?.classList.remove('hidden');
+  } else if (Notification.permission === 'denied') {
+    statusEl.textContent = 'Notifiche bloccate nelle impostazioni del browser';
+    statusEl.style.color = '#fb7185';
+    btnTest?.classList.add('hidden');
+  } else {
+    statusEl.textContent = 'Non ancora attive — tocca «Attiva Notifiche Push»';
+    statusEl.style.color = '#cbd5e1';
+    if (btnEnable) btnEnable.textContent = '🔔 Attiva Notifiche Push';
+    btnTest?.classList.add('hidden');
+  }
+}
+
+async function subscribeOrUnsubscribePush() {
+  const fb = document.getElementById('pushFeedbackMsg');
+  if (!state.profile?.id) {
+    if (fb) {
+      fb.style.color = '#fbbf24';
+      fb.textContent = 'Accedi prima con il tuo account (Pass 14 Giorni / Profilo) per associare il telefono.';
+    }
+    return;
+  }
+  const token = await ensureValidAccessToken();
+  if (!token || !PRONOSMART_CONFIG.WORKER_URL) return;
+  if (!swRegistration) {
+    swRegistration = await navigator.serviceWorker?.register('./sw.js', { scope: './' }).catch(() => null);
+  }
+  if (!swRegistration?.pushManager) {
+    if (fb) {
+      fb.style.color = '#fbbf24';
+      fb.textContent = 'Aggiungi prima PronoSmart alla schermata Home (iPhone) o usa Chrome/Edge.';
+    }
+    return;
+  }
+
+  try {
+    const existing = await swRegistration.pushManager.getSubscription();
+    if (existing) {
+      await fetch(`${PRONOSMART_CONFIG.WORKER_URL}?action=unsubscribe-push`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ endpoint: existing.endpoint }),
+      });
+      await existing.unsubscribe();
+      if (fb) { fb.style.color = '#94a3b8'; fb.textContent = 'Notifiche disattivate su questo dispositivo.'; }
+      await refreshPushUiState();
+      return;
+    }
+
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      if (fb) { fb.style.color = '#fb7185'; fb.textContent = 'Permesso notifiche non concesso dal browser.'; }
+      await refreshPushUiState();
+      return;
+    }
+
+    let publicKey = PRONOSMART_CONFIG.VAPID_PUBLIC_KEY;
+    if (!publicKey) {
+      const kRes = await fetch(`${PRONOSMART_CONFIG.WORKER_URL}?action=vapid-public`);
+      const kJson = await kRes.json();
+      publicKey = kJson.publicKey;
+    }
+    const sub = await swRegistration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey),
+    });
+
+    const saveRes = await fetch(`${PRONOSMART_CONFIG.WORKER_URL}?action=subscribe-push`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ subscription: sub.toJSON() }),
+    });
+    if (!saveRes.ok) throw new Error('Salvataggio push non riuscito');
+    if (fb) { fb.style.color = '#4ade80'; fb.textContent = '✓ Dispositivo registrato! Prova subito «Invia Notifica di Prova».'; }
+    await refreshPushUiState();
+  } catch (err) {
+    if (fb) { fb.style.color = '#fb7185'; fb.textContent = err?.message || 'Errore attivazione notifiche.'; }
+  }
+}
+
+async function sendTestPush() {
+  const fb = document.getElementById('pushFeedbackMsg');
+  const token = await ensureValidAccessToken();
+  if (!token || !PRONOSMART_CONFIG.WORKER_URL) return;
+  try {
+    if (fb) { fb.style.color = '#38bdf8'; fb.textContent = 'Invio notifica push di prova...'; }
+    const res = await fetch(`${PRONOSMART_CONFIG.WORKER_URL}?action=test-push`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({}),
+    });
+    const data = await res.json();
+    if (res.ok && data.sent > 0) {
+      if (fb) { fb.style.color = '#4ade80'; fb.textContent = `✓ Notifica inviata a ${data.sent} dispositivo!`; }
+      await loadUserNotifications();
+    } else {
+      if (fb) { fb.style.color = '#fbbf24'; fb.textContent = 'Nessun dispositivo attivo registrato: premi prima Attiva Notifiche.'; }
+    }
+  } catch {
+    if (fb) { fb.style.color = '#fb7185'; fb.textContent = 'Errore invio notifica di prova.'; }
+  }
+}
+
+async function loadUserNotifications() {
+  const inbox = document.getElementById('pushNotificationsInbox');
+  const badge = document.getElementById('notifBadge');
+  if (!hasSupabase() || !state.profile?.id) {
+    if (inbox) inbox.innerHTML = '<div class="subline">Accedi con il tuo account per vedere gli avvisi dal server.</div>';
+    badge?.classList.add('hidden');
+    return;
+  }
+  const token = await ensureValidAccessToken();
+  if (!token) return;
+  try {
+    const rows = await sbFetch(
+      `/rest/v1/pronosmart_notifications?user_id=eq.${encodeURIComponent(state.profile.id)}&order=created_at.desc&limit=15&select=*`,
+      { token }
+    );
+    const list = Array.isArray(rows) ? rows : [];
+    const unread = list.filter((n) => !n.read_at);
+    if (badge) {
+      badge.textContent = String(unread.length);
+      badge.classList.toggle('hidden', unread.length === 0);
+    }
+    if (unread.length && document.getElementById('inAppNotifBanner')?.classList.contains('hidden')) {
+      const top = unread[0];
+      const matchPlan = state.plans.find((p) => p.id === top.plan_id) || null;
+      showInAppNotificationBanner(`${top.title} — ${top.body}`, matchPlan);
+    }
+    if (inbox) {
+      inbox.innerHTML = list.length
+        ? list.map((n) => `
+          <div class="sub-box" style="border-color:${n.read_at ? 'rgba(148,163,184,0.2)' : 'rgba(56,189,248,0.55)'};">
+            <div style="display:flex; justify-content:space-between; gap:8px;">
+              <strong style="font-size:12px; color:${n.read_at ? '#cbd5e1' : '#38bdf8'};">${esc(n.title)}</strong>
+              <span style="font-size:10.5px; color:#94a3b8;">${esc(formatDateTimeIT(n.created_at))}</span>
+            </div>
+            <div style="font-size:11.5px; color:#e2e8f0; margin-top:3px;">${esc(n.body)}</div>
+          </div>
+        `).join('')
+        : '<div class="subline">Nessun avviso recente.</div>';
+    }
+  } catch {
+    // Ignore
+  }
+}
+
+async function markAllNotificationsRead() {
+  if (!hasSupabase() || !state.profile?.id) return;
+  const token = await ensureValidAccessToken();
+  if (!token) return;
+  try {
+    await sbFetch(
+      `/rest/v1/pronosmart_notifications?user_id=eq.${encodeURIComponent(state.profile.id)}&read_at=is.null`,
+      { method: 'PATCH', token, body: JSON.stringify({ read_at: new Date().toISOString() }) }
+    );
+    await loadUserNotifications();
+  } catch {
+    // Ignore
+  }
 }
 
 // ==================== SESSIONS & HISTORY ====================
@@ -2658,13 +3216,17 @@ async function bootstrap() {
         role: prof?.role || 'user',
         expiresAt: prof?.role === 'admin' ? '2099-12-31T23:59:59Z' : (prof?.pass_expires_at || prof?.trial_ends_at),
         accessToken,
+        refreshToken: authData?.refresh_token || null,
       };
       localStorage.setItem('ps_profile', JSON.stringify(state.profile));
       fb.style.color = '#4ade80';
       fb.textContent = 'Accesso riuscito!';
-      setTimeout(() => {
+      setTimeout(async () => {
         document.getElementById('authModal').classList.add('hidden');
         renderAccessStatus();
+        await loadAndMergeCloudPlans();
+        runClientAutoSettlement();
+        await loadUserNotifications();
       }, 300);
     } catch (err) {
       fb.style.color = '#fb7185';
@@ -2731,15 +3293,68 @@ async function bootstrap() {
     state.data = { sessions: [], matches: [], statsHistory: { days: {} } };
   }
 
+  document.getElementById('btnToggleMasaAutoSettle')?.addEventListener('click', () => {
+    if (!state.activeMasa) return;
+    state.activeMasa.autoSettle = state.activeMasa.autoSettle === false;
+    renderActiveMasa();
+    persistPlan(state.activeMasa);
+  });
+  document.getElementById('btnToggleDalAutoSettle')?.addEventListener('click', () => {
+    if (!state.dal) return;
+    state.dal.autoSettle = state.dal.autoSettle === false;
+    renderDalembert();
+    persistPlan(state.dal);
+  });
+  document.getElementById('btnPushAlerts')?.addEventListener('click', () => {
+    refreshPushUiState();
+    loadUserNotifications();
+    document.getElementById('pushAlertsModal')?.classList.remove('hidden');
+  });
+  document.getElementById('closePushModalBtn')?.addEventListener('click', () => {
+    document.getElementById('pushAlertsModal')?.classList.add('hidden');
+  });
+  document.getElementById('btnEnablePush')?.addEventListener('click', subscribeOrUnsubscribePush);
+  document.getElementById('btnTestPush')?.addEventListener('click', sendTestPush);
+  document.getElementById('btnMarkAllRead')?.addEventListener('click', markAllNotificationsRead);
+  document.getElementById('btnInstallPwa')?.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    document.getElementById('btnInstallPwa')?.classList.add('hidden');
+  });
+  document.getElementById('btnInAppNotifClose')?.addEventListener('click', () => {
+    document.getElementById('inAppNotifBanner')?.classList.add('hidden');
+  });
+  document.getElementById('btnInAppNotifOpen')?.addEventListener('click', () => {
+    document.getElementById('inAppNotifBanner')?.classList.add('hidden');
+    if (!bannerTargetPlan) return;
+    switchMainTab('masaniello');
+    if (bannerTargetPlan.planType === 'masaniello') {
+      state.activeMasa = bannerTargetPlan;
+      document.getElementById('activeStepOdd').value = Math.max(1.05, Number(bannerTargetPlan.pendingOdd || bannerTargetPlan.q || 1.85)).toFixed(2);
+      renderActiveMasa();
+      openMasaWorkspace();
+    } else {
+      state.dal = bannerTargetPlan;
+      document.getElementById('dalStepOdd').value = Number(bannerTargetPlan.odd || 2.0).toFixed(2);
+      renderDalembert();
+      openDalWorkspace();
+    }
+  });
+
   renderFilterChips();
   runGenerator(false);
   updateMasaPreview();
   updateAutoMasaPreview();
   createMasaPlan(false);
   renderDalembert();
+  await loadAndMergeCloudPlans();
+  runClientAutoSettlement();
   renderSavedPlans();
   renderSessionsTab();
   renderHistoryAndPassTab();
+  await initPwaAndPush();
 }
 
 bootstrap();

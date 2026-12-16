@@ -3,8 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PronoSmart" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261216_0935" />
+  <link rel="stylesheet" href="./styles.css?v=20261216_1020" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -22,10 +29,19 @@
 
       <div class="header-actions">
         <span id="accessPill" class="status-pill">Verifica accesso...</span>
+        <button id="btnPushAlerts" type="button" class="glow-btn t-sky" style="font-size:12px;">🔔 Avvisi Telefono <span id="notifBadge" class="hidden" style="background:#ef4444; color:#fff; border-radius:999px; padding:1px 6px; font-size:10px; font-weight:900;">0</span></button>
         <button id="openAuthBtn" class="glow-btn t-green" style="font-size:12px;">Pass 14 Giorni / Profilo</button>
         <button id="openInfoBtn" class="glow-btn t-amber" style="font-size:12px;">ⓘ Informazioni</button>
       </div>
     </header>
+
+    <div id="inAppNotifBanner" class="hidden lunar-card t-sky" style="padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+      <div id="inAppNotifText" style="font-size:12.5px; font-weight:700; color:#e0f2fe;">-</div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="btnInAppNotifOpen" type="button" class="glow-btn t-sky" style="padding:5px 10px; font-size:11.5px;">Apri Piano →</button>
+        <button id="btnInAppNotifClose" type="button" class="glow-btn t-slate" style="padding:4px 9px; font-size:11px;">✕</button>
+      </div>
+    </div>
 
     <!-- NAVIGATION CARDS -->
     <nav id="mainNavGrid" class="nav-grid">
@@ -391,6 +407,7 @@
               <h3 id="activeMasaTitle">-</h3>
             </div>
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button id="btnToggleMasaAutoSettle" type="button" class="glow-btn t-green" style="font-size:11.5px; padding:6px 11px;">Refertazione Auto: ON ✓</button>
               <button id="btnReplayVictory" type="button" class="glow-btn t-amber hidden" style="font-size:12px; padding:7px 12px;">🏆 Celebrazione Vittoria</button>
               <button id="btnBackFromMasa" type="button" class="glow-btn t-slate" style="font-size:12px; padding:7px 12px;">← Torna ai Piani</button>
             </div>
@@ -461,7 +478,7 @@
                 <input id="activeStepOdd" type="text" inputmode="decimal" value="1.85" title="Inserisci la quota reale trovata (es. 2.15 o 1.95) e premi Invio o clicca fuori" style="width:78px; padding:5px 8px; border-radius:8px; background:#070a11; border:1px solid rgba(56,189,248,0.55); color:#38bdf8; font-weight:800; text-align:center;" />
               </label>
             </div>
-            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; margin-left:auto;">
+            <div class="masa-action-bar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; margin-left:auto;">
               <button id="btnMasaWin" class="glow-btn t-green">Vinta ✓</button>
               <button id="btnMasaLoss" class="glow-btn t-coral">Persa ✕</button>
               <div class="cashout-card">
@@ -483,7 +500,8 @@
               <div class="section-label" style="margin:0; color:#2dd4bf;">Area Lavoro D'Alembert</div>
               <h3 id="activeDalTitle" style="color:#2dd4bf;">-</h3>
             </div>
-            <div style="display:flex; align-items:center; gap:10px;">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button id="btnToggleDalAutoSettle" type="button" class="glow-btn t-green" style="font-size:11.5px; padding:6px 11px;">Refertazione Auto: ON ✓</button>
               <button id="btnBackFromDal" type="button" class="glow-btn t-slate" style="font-size:12px; padding:7px 12px;">← Torna ai Piani</button>
             </div>
           </div>
@@ -734,6 +752,35 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261216_0935"></script>
+  <!-- MODAL: PWA & AVVISI PUSH SUL TELEFONO -->
+  <div id="pushAlertsModal" class="modal-backdrop hidden">
+    <div class="lunar-card t-sky modal-box">
+      <div class="panel-head" style="padding-bottom:10px;">
+        <h3 style="color:#38bdf8;">🔔 App su Telefono (PWA) &amp; Avvisi Push</h3>
+        <button id="closePushModalBtn" type="button" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px; margin-top:12px;">
+        <div class="sub-box">
+          <div class="lbl">Stato Notifiche Dispositivo</div>
+          <div id="pushStatusText" style="font-size:13px; font-weight:800; color:#e2e8f0; margin-top:4px;">Verifica stato...</div>
+        </div>
+        <div id="pushPlatformGuide" class="sub-box" style="font-size:12px; color:#cbd5e1; line-height:1.5;"></div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button id="btnEnablePush" type="button" class="glow-btn t-sky">🔔 Attiva Notifiche Push</button>
+          <button id="btnTestPush" type="button" class="glow-btn t-green hidden">📲 Invia Notifica di Prova</button>
+          <button id="btnInstallPwa" type="button" class="glow-btn t-violet hidden">📱 Installa App su Schermata</button>
+        </div>
+        <div id="pushFeedbackMsg" class="subline" style="font-size:12px; color:#fbbf24; min-height:16px;"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+          <span style="font-size:11.5px; font-weight:800; color:#94a3b8; text-transform:uppercase;">Avvisi Recenti dal Server</span>
+          <button id="btnMarkAllRead" type="button" class="glow-btn t-slate" style="padding:4px 9px; font-size:11px;">Segna letti</button>
+        </div>
+        <div id="pushNotificationsInbox" style="max-height:190px; overflow-y:auto; display:flex; flex-direction:column; gap:7px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=20261216_1020"></script>
 </body>
 </html>

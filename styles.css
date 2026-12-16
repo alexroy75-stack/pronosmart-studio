@@ -1173,16 +1173,32 @@ body {
   background: #0b1120;
 }
 
-/* Luminous Cashout Pill Card */
+/* Luminous Cashout Pill Card & Balanced Action Bar Glow */
+.masa-action-bar .glow-btn.t-green {
+  border-color: rgba(74, 222, 128, 0.56);
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.16), rgba(11, 16, 26, 0.94));
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.20);
+  color: #dcfce7;
+}
+.masa-action-bar .glow-btn.t-coral {
+  border-color: rgba(251, 113, 133, 0.56);
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.16), rgba(11, 16, 26, 0.94));
+  box-shadow: 0 0 12px rgba(251, 113, 133, 0.20);
+  color: #ffe4e6;
+}
+.masa-action-bar .glow-btn.t-slate {
+  border-color: rgba(148, 163, 184, 0.46);
+  box-shadow: 0 0 10px rgba(148, 163, 184, 0.14);
+}
 .cashout-card {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   padding: 4px 7px;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(15, 23, 42, 0.94));
-  border: 1px solid rgba(251, 191, 36, 0.68);
-  box-shadow: 0 0 14px rgba(245, 158, 11, 0.24);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(11, 16, 26, 0.94));
+  border: 1px solid rgba(251, 191, 36, 0.56);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.20);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .cashout-card:hover,
