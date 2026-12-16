@@ -1087,6 +1087,13 @@ function recalcTicket() {
 }
 
 // ==================== MASANIELLO PRO & D'ALEMBERT ====================
+function parseOddInput(raw, fallback, minVal = 1.05) {
+  const normalized = String(raw ?? '').trim().replace(',', '.');
+  const num = Number(normalized);
+  const fb = Math.max(minVal, Number(fallback) || minVal);
+  return Number.isFinite(num) && num >= minVal ? num : fb;
+}
+
 function buildMasaMatrix(n, k, q) {
   const m = Array.from({ length: n + 1 }, () => Array(k + 1).fill(0));
   for (let i = 0; i <= n; i++) m[i][0] = 1;
@@ -1103,13 +1110,15 @@ function buildMasaMatrix(n, k, q) {
   return m;
 }
 
-function computeMasaStake(bank, remN, remK, q) {
+function computeMasaStake(bank, remN, remK, qRef, stepOdd = qRef) {
   if (remK <= 0 || remK > remN) return 0;
   if (remN === remK) return bank;
-  const mat = buildMasaMatrix(remN, remK, q);
+  const refQ = Math.max(1.05, Number(qRef) || 1.85);
+  const effQ = Math.max(1.05, Number(stepOdd) || refQ);
+  const mat = buildMasaMatrix(remN, remK, refQ);
   const w = mat[remN - 1][remK - 1];
   const l = mat[remN - 1][remK];
-  return Math.max(0, bank * ((l - w) / (l + (q - 1) * w)));
+  return Math.max(0, bank * ((l - w) / (l + (effQ - 1) * w)));
 }
 
 function updateMasaPreview() {
@@ -1200,7 +1209,8 @@ function openAttachPlanModal() {
       switchMainTab('masaniello');
       if (p.planType === 'masaniello') {
         state.activeMasa = p;
-        document.getElementById('activeStepOdd').value = Math.max(1.05, prod).toFixed(2);
+        p.pendingOdd = Math.max(1.05, Number(prod.toFixed(2)));
+        document.getElementById('activeStepOdd').value = p.pendingOdd.toFixed(2);
         renderActiveMasa();
         persistPlan(p);
         openMasaWorkspace();
@@ -1223,6 +1233,9 @@ function createMasaPlan(save = true, initialTicket = null) {
   const n = Math.max(2, Math.min(200, Math.round(Number(document.getElementById('masaN').value) || 8)));
   const k = Math.max(1, Math.min(n, Math.round(Number(document.getElementById('masaK').value) || 5)));
   const q = Math.max(1.05, Number(document.getElementById('masaQ').value) || 1.85);
+  const initOdd = Array.isArray(initialTicket) && initialTicket.length
+    ? Math.max(1.05, Number(initialTicket.reduce((a, b) => a * Number(b.odd || 1), 1).toFixed(2)))
+    : q;
 
   state.activeMasa = {
     id: `masa_${Date.now()}`,
@@ -1239,8 +1252,9 @@ function createMasaPlan(save = true, initialTicket = null) {
     step: 1,
     logs: [],
     pendingTicket: Array.isArray(initialTicket) && initialTicket.length ? initialTicket.map((l) => ({ ...l })) : null,
+    pendingOdd: initOdd,
   };
-  document.getElementById('activeStepOdd').value = q.toFixed(2);
+  document.getElementById('activeStepOdd').value = initOdd.toFixed(2);
   renderActiveMasa();
   if (save) {
     persistPlan(state.activeMasa);
@@ -1286,10 +1300,11 @@ function formatDateTimeIT(isoStr) {
   return `${dd}-${mm}-${yyyy} ${hh}:${min}`;
 }
 
-function computeMasaLiveStats(m, refOdd) {
+function computeMasaLiveStats(m, stepOdd) {
   const initBank = Math.max(1, Number(m.initialBank || m.bank || 100));
   const curBank = Number(m.bank || 0);
-  const q = Math.max(1.05, Number(refOdd || m.q || 1.85));
+  const refQ = Math.max(1.05, Number(m.q || 1.85));
+  const effQ = Math.max(1.05, Number(stepOdd || refQ));
   const remN = Math.max(0, Number(m.remN ?? m.n ?? 0));
   const remK = Math.max(0, Number(m.remK ?? m.k ?? 0));
   const wonCycle = remK <= 0;
@@ -1300,7 +1315,14 @@ function computeMasaLiveStats(m, refOdd) {
 
   let expectedFinalBank = curBank;
   if (!wonCycle && !lostCycle && remN > 0 && remK > 0) {
-    expectedFinalBank = curBank * buildMasaMatrix(remN, remK, q)[remN][remK];
+    if (remN === remK) {
+      expectedFinalBank = curBank * effQ * Math.pow(refQ, remK - 1);
+    } else {
+      const mat = buildMasaMatrix(remN, remK, refQ);
+      const w = mat[remN - 1][remK - 1];
+      const l = mat[remN - 1][remK];
+      expectedFinalBank = curBank * ((effQ * w * l) / (l + (effQ - 1) * w));
+    }
   }
   const targetProfit = expectedFinalBank - initBank;
   const targetYieldPct = (targetProfit / initBank) * 100;
@@ -1309,7 +1331,8 @@ function computeMasaLiveStats(m, refOdd) {
   return {
     initBank,
     curBank,
-    q,
+    q: refQ,
+    effQ,
     remN,
     remK,
     wonCycle,
@@ -1323,12 +1346,41 @@ function computeMasaLiveStats(m, refOdd) {
   };
 }
 
+function refreshMasaDifferentialPreview(source = 'top', commitFormat = false) {
+  const m = state.activeMasa;
+  if (!m) return;
+  const topEl = document.getElementById('activeStepOdd');
+  const tblEl = document.getElementById('activeTableStepOdd');
+  const raw = source === 'table' && tblEl ? tblEl.value : (topEl ? topEl.value : m.pendingOdd || m.q);
+  const stepOdd = parseOddInput(raw, m.q, 1.05);
+
+  m.pendingOdd = stepOdd;
+  if (source !== 'top' && topEl) topEl.value = stepOdd.toFixed(2);
+  if (source !== 'table' && tblEl) tblEl.value = stepOdd.toFixed(2);
+  if (commitFormat) {
+    if (topEl) topEl.value = stepOdd.toFixed(2);
+    if (tblEl) tblEl.value = stepOdd.toFixed(2);
+  }
+
+  const stats = computeMasaLiveStats(m, stepOdd);
+  const stake = stats.wonCycle || stats.lostCycle ? 0 : computeMasaStake(m.bank, m.remN, m.remK, m.q, stepOdd);
+  const stakeEl = document.getElementById('activeMasaStake');
+  if (stakeEl) stakeEl.textContent = `${stake.toFixed(2)} €`;
+  const cellEl = document.getElementById('masaActiveStakeCell');
+  if (cellEl) cellEl.textContent = `${stake.toFixed(2)} €`;
+  const tpEl = document.getElementById('masaLiveTargetProfit');
+  if (tpEl) tpEl.textContent = `${stats.targetProfit >= 0 ? '+' : ''}${stats.targetProfit.toFixed(2)} €`;
+  const tyEl = document.getElementById('masaLiveTargetYield');
+  if (tyEl) tyEl.textContent = `${stats.targetYieldPct >= 0 ? '+' : ''}${stats.targetYieldPct.toFixed(2)}%`;
+}
+
 function renderActiveMasa() {
   const m = state.activeMasa;
   if (!m) return;
-  const stepOdd = Math.max(1.05, Number(document.getElementById('activeStepOdd').value) || m.q);
+  const stepOdd = parseOddInput(document.getElementById('activeStepOdd')?.value, m.pendingOdd || m.q, 1.05);
+  m.pendingOdd = stepOdd;
   const stats = computeMasaLiveStats(m, stepOdd);
-  const stake = stats.wonCycle || stats.lostCycle ? 0 : computeMasaStake(m.bank, m.remN, m.remK, stepOdd);
+  const stake = stats.wonCycle || stats.lostCycle ? 0 : computeMasaStake(m.bank, m.remN, m.remK, m.q, stepOdd);
 
   document.getElementById('activeMasaTitle').textContent = stats.wonCycle
     ? `${m.name} — OBIETTIVO CENTRATO`
@@ -1400,8 +1452,8 @@ function renderActiveMasa() {
           : '<span style="color:#64748b; font-size:11px;">Manuale</span>';
         rowsHtml += `<tr style="background:rgba(168,85,247,0.16); border-bottom:1px solid rgba(192,132,252,0.35);">
           <td style="padding:7px 10px; font-weight:800; color:#c084fc;">#${s} (ATTIVA)</td>
-          <td style="padding:7px 10px; color:#38bdf8; font-weight:800;">${stepOdd.toFixed(2)}</td>
-          <td style="padding:7px 10px; color:#fbbf24; font-weight:800;">${stake.toFixed(2)} €</td>
+          <td style="padding:5px 10px;"><input id="activeTableStepOdd" class="masa-table-odd-input" type="text" inputmode="decimal" value="${stepOdd.toFixed(2)}" title="Clicca e inserisci la quota reale di questa giocata (es. 2.15 o 1.95)" /></td>
+          <td id="masaActiveStakeCell" style="padding:7px 10px; color:#fbbf24; font-weight:800;">${stake.toFixed(2)} €</td>
           <td style="padding:7px 10px; color:#cbd5e1;">In attesa</td>
           <td style="padding:7px 10px;">${activeChoicesBtn}</td>
           <td style="padding:7px 10px; text-align:right;">${m.bank.toFixed(2)} €</td>
@@ -1435,14 +1487,30 @@ function renderActiveMasa() {
         }
       });
     });
+    const tblOddEl = document.getElementById('activeTableStepOdd');
+    if (tblOddEl) {
+      tblOddEl.addEventListener('input', () => refreshMasaDifferentialPreview('table', false));
+      const commitTblOdd = () => {
+        refreshMasaDifferentialPreview('table', true);
+        if (state.activeMasa) persistPlan(state.activeMasa);
+      };
+      tblOddEl.addEventListener('change', commitTblOdd);
+      tblOddEl.addEventListener('blur', commitTblOdd);
+      tblOddEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          tblOddEl.blur();
+        }
+      });
+    }
   }
 }
 
 function recordMasaOutcome(win) {
   const m = state.activeMasa;
   if (!m || m.remK <= 0 || m.remK > m.remN) return;
-  const stepOdd = Math.max(1.05, Number(document.getElementById('activeStepOdd').value) || m.q);
-  const stake = computeMasaStake(m.bank, m.remN, m.remK, stepOdd);
+  const stepOdd = parseOddInput(document.getElementById('activeStepOdd').value, m.pendingOdd || m.q, 1.05);
+  const stake = computeMasaStake(m.bank, m.remN, m.remK, m.q, stepOdd);
   const prevBank = m.bank;
   const prevRemN = m.remN;
   const prevRemK = m.remK;
@@ -1461,7 +1529,9 @@ function recordMasaOutcome(win) {
     ticketLegs: Array.isArray(m.pendingTicket) ? m.pendingTicket.map((l) => ({ ...l })) : null,
   });
   m.pendingTicket = null;
+  m.pendingOdd = m.q;
   m.step += 1;
+  document.getElementById('activeStepOdd').value = Number(m.q || 1.85).toFixed(2);
   renderActiveMasa();
   persistPlan(m);
 }
@@ -1472,8 +1542,8 @@ function recordMasaCashout() {
   const raw = document.getElementById('activeCashoutAmt').value;
   if (raw === '' || Number(raw) < 0) return;
   const cashoutAmt = Number(raw);
-  const stepOdd = Math.max(1.05, Number(document.getElementById('activeStepOdd').value) || m.q);
-  const stake = computeMasaStake(m.bank, m.remN, m.remK, stepOdd);
+  const stepOdd = parseOddInput(document.getElementById('activeStepOdd').value, m.pendingOdd || m.q, 1.05);
+  const stake = computeMasaStake(m.bank, m.remN, m.remK, m.q, stepOdd);
   const prevBank = m.bank;
   const prevRemN = m.remN;
   const prevRemK = m.remK;
@@ -1492,8 +1562,10 @@ function recordMasaCashout() {
     ticketLegs: Array.isArray(m.pendingTicket) ? m.pendingTicket.map((l) => ({ ...l })) : null,
   });
   m.pendingTicket = null;
+  m.pendingOdd = m.q;
   m.step += 1;
   document.getElementById('activeCashoutAmt').value = '';
+  document.getElementById('activeStepOdd').value = Number(m.q || 1.85).toFixed(2);
   renderActiveMasa();
   persistPlan(m);
 }
@@ -1506,6 +1578,7 @@ function resetMasaPlanObj(m) {
   m.step = 1;
   m.logs = [];
   m.pendingTicket = null;
+  m.pendingOdd = m.q;
 }
 
 function resetActiveMasa() {
@@ -1554,6 +1627,7 @@ function applyMasaMidCycleEdit() {
   m.remN = newTotalN - doneCount;
   m.remK = newTotalK - winsDone;
   m.q = newQ;
+  m.pendingOdd = newQ;
   document.getElementById('activeStepOdd').value = newQ.toFixed(2);
   renderActiveMasa();
   persistPlan(m);
@@ -1572,6 +1646,8 @@ function undoMasaStep() {
   m.remK = last.prevRemK;
   m.step = last.step;
   m.pendingTicket = last.ticketLegs || null;
+  m.pendingOdd = parseOddInput(last.odd, m.q, 1.05);
+  document.getElementById('activeStepOdd').value = m.pendingOdd.toFixed(2);
   renderActiveMasa();
   persistPlan(m);
 }
@@ -1583,7 +1659,7 @@ function renderDalembert() {
   const curBank = initBank + Number(d.profit || 0);
   const pl = Number(d.profit || 0);
   const yieldPct = (pl / initBank) * 100;
-  const stepOdd = Math.max(1.10, Number(document.getElementById('dalStepOdd')?.value) || Number(d.odd || 2.0));
+  const stepOdd = parseOddInput(document.getElementById('dalStepOdd')?.value, d.odd || 2.0, 1.10);
   const stake = d.level * d.unit;
   const expectedStepWin = stake * (stepOdd - 1);
   const doneCount = (d.logs || []).length;
@@ -1672,7 +1748,7 @@ function renderDalembert() {
 function stepDalembert(win) {
   const d = state.dal;
   if (!d) return;
-  const stepOdd = Math.max(1.10, Number(document.getElementById('dalStepOdd')?.value) || Number(d.odd || 2.0));
+  const stepOdd = parseOddInput(document.getElementById('dalStepOdd')?.value, d.odd || 2.0, 1.10);
   const stake = d.level * d.unit;
   const prevProfit = d.profit;
   const prevLevel = d.level;
@@ -1893,7 +1969,8 @@ function renderSavedPlans() {
       if (!p) return;
       if (p.planType === 'masaniello') {
         state.activeMasa = p;
-        document.getElementById('activeStepOdd').value = Number(p.q || 1.85).toFixed(2);
+        const initOdd = Math.max(1.05, Number(p.pendingOdd || p.q || 1.85));
+        document.getElementById('activeStepOdd').value = initOdd.toFixed(2);
         renderActiveMasa();
         openMasaWorkspace();
       } else {
@@ -2110,7 +2187,20 @@ async function bootstrap() {
   ['masaBank', 'masaN', 'masaK', 'masaQ'].forEach((id) => {
     document.getElementById(id).addEventListener('input', updateMasaPreview);
   });
-  document.getElementById('activeStepOdd').addEventListener('input', renderActiveMasa);
+  const stepOddEl = document.getElementById('activeStepOdd');
+  stepOddEl.addEventListener('input', () => refreshMasaDifferentialPreview('top', false));
+  const commitTopOdd = () => {
+    refreshMasaDifferentialPreview('top', true);
+    if (state.activeMasa) persistPlan(state.activeMasa);
+  };
+  stepOddEl.addEventListener('change', commitTopOdd);
+  stepOddEl.addEventListener('blur', commitTopOdd);
+  stepOddEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      stepOddEl.blur();
+    }
+  });
   document.getElementById('btnCreateMasa').addEventListener('click', () => createMasaPlan(true));
   document.getElementById('btnMasaWin').addEventListener('click', () => recordMasaOutcome(true));
   document.getElementById('btnMasaLoss').addEventListener('click', () => recordMasaOutcome(false));

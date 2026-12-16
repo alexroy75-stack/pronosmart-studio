@@ -1148,3 +1148,27 @@ body {
   border-color: #38bdf8;
   box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
 }
+
+.masa-table-odd-input {
+  width: 74px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: rgba(7, 10, 17, 0.95);
+  border: 1px solid rgba(56, 189, 248, 0.65);
+  color: #38bdf8;
+  font-weight: 800;
+  font-size: 12.5px;
+  text-align: center;
+  outline: none;
+  cursor: text;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.masa-table-odd-input:hover {
+  border-color: #7dd3fc;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+}
+.masa-table-odd-input:focus {
+  border-color: #7dd3fc;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+  background: #0b1120;
+}
