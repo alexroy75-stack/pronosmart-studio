@@ -1,6 +1,6 @@
 {
   "targetDate": "2026-12-16",
-  "generatedAt": "2026-12-16T12:00:22.091Z",
+  "generatedAt": "2026-12-16T12:20:33.085Z",
   "isTestSample": false,
   "statsSummary": {
     "totalRaw": 141,
@@ -8,8 +8,8 @@
     "removedDuplicates": 0,
     "standingsLeagues": 13,
     "qualifiedMatches": 32,
-    "sessionsCount": 13,
-    "totalSelected": 41
+    "sessionsCount": 12,
+    "totalSelected": 40
   },
   "sessions": [
     {
@@ -233,13 +233,13 @@
           "market": "1X",
           "ruleCode": "1X",
           "compatGroup": "outcome_home",
-          "numericOdd": 1.48,
+          "numericOdd": 1.91,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
           "isValueBet": true,
           "tagLabel": "VALUE BET",
-          "probPct": 98,
+          "probPct": 99,
           "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "2.10",
           "goalHomeAvg": 2.1,
@@ -265,8 +265,8 @@
             }
           ],
           "cornerMeta": null,
-          "predictionText": "1X • Quota 1.48",
-          "line": "15:00 | Taça de Portugal - Portugal | Vianense vs Mafra -> 1X • Quota 1.48"
+          "predictionText": "1X • Quota 1.91",
+          "line": "15:00 | Taça de Portugal - Portugal | Vianense vs Mafra -> 1X • Quota 1.91"
         },
         {
           "fixtureId": 1612306,
@@ -396,81 +396,8 @@
       ]
     },
     {
-      "id": "over_15",
-      "title": "SESSIONE 5 — OVER 1.5",
-      "name": "OVER 1.5",
-      "theme": "sky",
-      "picks": [
-        {
-          "fixtureId": 1603109,
-          "homeId": 2944,
-          "awayId": 2939,
-          "timestamp": 1797436800,
-          "timeHHMM": "17:00",
-          "leagueName": "Pro League",
-          "country": "Saudi-Arabia",
-          "homeName": "Al-Fayha",
-          "awayName": "Al-Nassr",
-          "sessionId": "over_15",
-          "sessionTitle": "SESSIONE 5 — OVER 1.5",
-          "sessionName": "OVER 1.5",
-          "sessionTheme": "sky",
-          "market": "Over 1.5",
-          "ruleCode": "OVER_1.5",
-          "compatGroup": "goals_total",
-          "numericOdd": null,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "TOP PICK",
-          "probPct": 96,
-          "goalRoleLabel": "MEDIA GOL TRASF.",
-          "goalRoleAvg": "2.45",
-          "goalHomeAvg": 2.14,
-          "goalHomeConcededAvg": 1.86,
-          "goalAwayAvg": 2.45,
-          "goalAwayConcededAvg": 1.55,
-          "cardsMeta": {
-            "matchYellowAvg": "4.00",
-            "matchRedAvg": "0.00",
-            "homeYellowAvg": "2.00",
-            "awayYellowAvg": "1.60",
-            "homeRedAvg": "0.00",
-            "awayRedAvg": "0.00"
-          },
-          "cornerSummary": {
-            "homeFor": "3.4",
-            "homeAgainst": "4.6",
-            "awayFor": "5.6",
-            "awayAgainst": "5.8",
-            "matchAvg": "9.7"
-          },
-          "uoAdvice": "Over 2.5",
-          "multigolAdvice": "2-6 / 2-5",
-          "exactScores": [
-            {
-              "score": "1-2",
-              "pct": "8%"
-            },
-            {
-              "score": "2-2",
-              "pct": "7%"
-            },
-            {
-              "score": "1-1",
-              "pct": "7%"
-            }
-          ],
-          "cornerMeta": null,
-          "predictionText": "Over 1.5",
-          "line": "17:00 | Pro League - Saudi-Arabia | Al-Fayha vs Al-Nassr -> Over 1.5"
-        }
-      ]
-    },
-    {
       "id": "over_25",
-      "title": "SESSIONE 6 — OVER 2.5",
+      "title": "SESSIONE 5 — OVER 2.5",
       "name": "OVER 2.5",
       "theme": "sky",
       "picks": [
@@ -485,18 +412,18 @@
           "homeName": "Al-Fayha",
           "awayName": "Al-Nassr",
           "sessionId": "over_25",
-          "sessionTitle": "SESSIONE 6 — OVER 2.5",
+          "sessionTitle": "SESSIONE 5 — OVER 2.5",
           "sessionName": "OVER 2.5",
           "sessionTheme": "sky",
           "market": "Over 2.5",
           "ruleCode": "OVER_2.5",
           "compatGroup": "goals_total",
-          "numericOdd": null,
+          "numericOdd": 1.4,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "TOP PICK",
+          "isValueBet": true,
+          "tagLabel": "VALUE BET",
           "probPct": 84,
           "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "2.45",
@@ -536,14 +463,14 @@
             }
           ],
           "cornerMeta": null,
-          "predictionText": "Over 2.5",
-          "line": "17:00 | Pro League - Saudi-Arabia | Al-Fayha vs Al-Nassr -> Over 2.5"
+          "predictionText": "Over 2.5 • Quota 1.40",
+          "line": "17:00 | Pro League - Saudi-Arabia | Al-Fayha vs Al-Nassr -> Over 2.5 • Quota 1.40"
         }
       ]
     },
     {
       "id": "mg_casa_13",
-      "title": "SESSIONE 7 — MULTIGOL CASA 1-3",
+      "title": "SESSIONE 6 — MULTIGOL CASA 1-3",
       "name": "MULTIGOL CASA 1-3",
       "theme": "amber",
       "picks": [
@@ -558,7 +485,7 @@
           "homeName": "El Mokawloon",
           "awayName": "Future FC",
           "sessionId": "mg_casa_13",
-          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 1-3",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
           "sessionName": "MULTIGOL CASA 1-3",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -623,7 +550,7 @@
           "homeName": "Reddis",
           "awayName": "Real Sociedad",
           "sessionId": "mg_casa_13",
-          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 1-3",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
           "sessionName": "MULTIGOL CASA 1-3",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -688,7 +615,7 @@
           "homeName": "Vianense",
           "awayName": "Mafra",
           "sessionId": "mg_casa_13",
-          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 1-3",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
           "sessionName": "MULTIGOL CASA 1-3",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -740,7 +667,7 @@
           "homeName": "Hungry Lions",
           "awayName": "Lerumo Lions",
           "sessionId": "mg_casa_13",
-          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 1-3",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
           "sessionName": "MULTIGOL CASA 1-3",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -792,7 +719,7 @@
           "homeName": "Sporting CP",
           "awayName": "Atlético CP",
           "sessionId": "mg_casa_13",
-          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 1-3",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
           "sessionName": "MULTIGOL CASA 1-3",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -850,7 +777,7 @@
           "homeName": "Napoli",
           "awayName": "Fiorentina",
           "sessionId": "mg_casa_13",
-          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 1-3",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
           "sessionName": "MULTIGOL CASA 1-3",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -915,7 +842,7 @@
           "homeName": "Midlands Wanderers",
           "awayName": "Highbury",
           "sessionId": "mg_casa_13",
-          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 1-3",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
           "sessionName": "MULTIGOL CASA 1-3",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -967,7 +894,7 @@
           "homeName": "The Bees",
           "awayName": "Orbit College",
           "sessionId": "mg_casa_13",
-          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 1-3",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
           "sessionName": "MULTIGOL CASA 1-3",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -1019,7 +946,7 @@
           "homeName": "Shturmi",
           "awayName": "Gagra",
           "sessionId": "mg_casa_13",
-          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 1-3",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
           "sessionName": "MULTIGOL CASA 1-3",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -1084,7 +1011,7 @@
           "homeName": "Loznica",
           "awayName": "Metalac GM",
           "sessionId": "mg_casa_13",
-          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 1-3",
+          "sessionTitle": "SESSIONE 6 — MULTIGOL CASA 1-3",
           "sessionName": "MULTIGOL CASA 1-3",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -1129,7 +1056,7 @@
     },
     {
       "id": "mg_casa_25",
-      "title": "SESSIONE 8 — MULTIGOL CASA 2-5",
+      "title": "SESSIONE 7 — MULTIGOL CASA 2-5",
       "name": "MULTIGOL CASA 2-5",
       "theme": "amber",
       "picks": [
@@ -1144,7 +1071,7 @@
           "homeName": "GVVV Veenendaal",
           "awayName": "Feyenoord",
           "sessionId": "mg_casa_25",
-          "sessionTitle": "SESSIONE 8 — MULTIGOL CASA 2-5",
+          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 2-5",
           "sessionName": "MULTIGOL CASA 2-5",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -1209,7 +1136,7 @@
           "homeName": "Beerschot VA",
           "awayName": "Club Brugge II",
           "sessionId": "mg_casa_25",
-          "sessionTitle": "SESSIONE 8 — MULTIGOL CASA 2-5",
+          "sessionTitle": "SESSIONE 7 — MULTIGOL CASA 2-5",
           "sessionName": "MULTIGOL CASA 2-5",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -1267,7 +1194,7 @@
     },
     {
       "id": "mg_trasf_13",
-      "title": "SESSIONE 9 — MULTIGOL TRASFERTA 1-3",
+      "title": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
       "name": "MULTIGOL TRASFERTA 1-3",
       "theme": "coral",
       "picks": [
@@ -1282,7 +1209,7 @@
           "homeName": "Al Anwar",
           "awayName": "Al Jabalain",
           "sessionId": "mg_trasf_13",
-          "sessionTitle": "SESSIONE 9 — MULTIGOL TRASFERTA 1-3",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
           "sessionName": "MULTIGOL TRASFERTA 1-3",
           "sessionTheme": "coral",
           "market": "Multigol Trasferta",
@@ -1334,7 +1261,7 @@
           "homeName": "Liverpool",
           "awayName": "Bournemouth",
           "sessionId": "mg_trasf_13",
-          "sessionTitle": "SESSIONE 9 — MULTIGOL TRASFERTA 1-3",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
           "sessionName": "MULTIGOL TRASFERTA 1-3",
           "sessionTheme": "coral",
           "market": "Multigol Trasferta",
@@ -1399,7 +1326,7 @@
           "homeName": "Al Wehda Club",
           "awayName": "Al Ula",
           "sessionId": "mg_trasf_13",
-          "sessionTitle": "SESSIONE 9 — MULTIGOL TRASFERTA 1-3",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
           "sessionName": "MULTIGOL TRASFERTA 1-3",
           "sessionTheme": "coral",
           "market": "Multigol Trasferta",
@@ -1451,7 +1378,7 @@
           "homeName": "Arosa",
           "awayName": "Atletico Madrid",
           "sessionId": "mg_trasf_13",
-          "sessionTitle": "SESSIONE 9 — MULTIGOL TRASFERTA 1-3",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
           "sessionName": "MULTIGOL TRASFERTA 1-3",
           "sessionTheme": "coral",
           "market": "Multigol Trasferta",
@@ -1516,7 +1443,7 @@
           "homeName": "Reddis",
           "awayName": "Real Sociedad",
           "sessionId": "mg_trasf_13",
-          "sessionTitle": "SESSIONE 9 — MULTIGOL TRASFERTA 1-3",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
           "sessionName": "MULTIGOL TRASFERTA 1-3",
           "sessionTheme": "coral",
           "market": "Multigol Trasferta",
@@ -1581,7 +1508,7 @@
           "homeName": "Maritimo",
           "awayName": "Lusitânia Lourosa",
           "sessionId": "mg_trasf_13",
-          "sessionTitle": "SESSIONE 9 — MULTIGOL TRASFERTA 1-3",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
           "sessionName": "MULTIGOL TRASFERTA 1-3",
           "sessionTheme": "coral",
           "market": "Multigol Trasferta",
@@ -1646,7 +1573,7 @@
           "homeName": "Jagiellonia",
           "awayName": "Pogon Szczecin",
           "sessionId": "mg_trasf_13",
-          "sessionTitle": "SESSIONE 9 — MULTIGOL TRASFERTA 1-3",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
           "sessionName": "MULTIGOL TRASFERTA 1-3",
           "sessionTheme": "coral",
           "market": "Multigol Trasferta",
@@ -1711,7 +1638,7 @@
           "homeName": "Crystal Palace",
           "awayName": "Sunderland",
           "sessionId": "mg_trasf_13",
-          "sessionTitle": "SESSIONE 9 — MULTIGOL TRASFERTA 1-3",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
           "sessionName": "MULTIGOL TRASFERTA 1-3",
           "sessionTheme": "coral",
           "market": "Multigol Trasferta",
@@ -1776,7 +1703,7 @@
           "homeName": "Sant Andreu",
           "awayName": "Valencia",
           "sessionId": "mg_trasf_13",
-          "sessionTitle": "SESSIONE 9 — MULTIGOL TRASFERTA 1-3",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
           "sessionName": "MULTIGOL TRASFERTA 1-3",
           "sessionTheme": "coral",
           "market": "Multigol Trasferta",
@@ -1841,7 +1768,7 @@
           "homeName": "Mirandes",
           "awayName": "Deportivo La Coruna",
           "sessionId": "mg_trasf_13",
-          "sessionTitle": "SESSIONE 9 — MULTIGOL TRASFERTA 1-3",
+          "sessionTitle": "SESSIONE 8 — MULTIGOL TRASFERTA 1-3",
           "sessionName": "MULTIGOL TRASFERTA 1-3",
           "sessionTheme": "coral",
           "market": "Multigol Trasferta",
@@ -1899,7 +1826,7 @@
     },
     {
       "id": "combo_1x_14",
-      "title": "SESSIONE 10 — DOPPIA CHANCE 1X + MULTIGOL 1-4",
+      "title": "SESSIONE 9 — DOPPIA CHANCE 1X + MULTIGOL 1-4",
       "name": "DOPPIA CHANCE 1X + MULTIGOL 1-4",
       "theme": "teal",
       "picks": [
@@ -1914,7 +1841,7 @@
           "homeName": "Castellón",
           "awayName": "Albacete",
           "sessionId": "combo_1x_14",
-          "sessionTitle": "SESSIONE 10 — DOPPIA CHANCE 1X + MULTIGOL 1-4",
+          "sessionTitle": "SESSIONE 9 — DOPPIA CHANCE 1X + MULTIGOL 1-4",
           "sessionName": "DOPPIA CHANCE 1X + MULTIGOL 1-4",
           "sessionTheme": "teal",
           "market": "Combo",
@@ -1979,7 +1906,7 @@
           "homeName": "El Mokawloon",
           "awayName": "Future FC",
           "sessionId": "combo_1x_14",
-          "sessionTitle": "SESSIONE 10 — DOPPIA CHANCE 1X + MULTIGOL 1-4",
+          "sessionTitle": "SESSIONE 9 — DOPPIA CHANCE 1X + MULTIGOL 1-4",
           "sessionName": "DOPPIA CHANCE 1X + MULTIGOL 1-4",
           "sessionTheme": "teal",
           "market": "Combo",
@@ -2037,7 +1964,7 @@
     },
     {
       "id": "combo_1x_26",
-      "title": "SESSIONE 11 — DOPPIA CHANCE 1X + MULTIGOL 2-6",
+      "title": "SESSIONE 10 — DOPPIA CHANCE 1X + MULTIGOL 2-6",
       "name": "DOPPIA CHANCE 1X + MULTIGOL 2-6",
       "theme": "teal",
       "picks": [
@@ -2052,7 +1979,7 @@
           "homeName": "Beerschot VA",
           "awayName": "Club Brugge II",
           "sessionId": "combo_1x_26",
-          "sessionTitle": "SESSIONE 11 — DOPPIA CHANCE 1X + MULTIGOL 2-6",
+          "sessionTitle": "SESSIONE 10 — DOPPIA CHANCE 1X + MULTIGOL 2-6",
           "sessionName": "DOPPIA CHANCE 1X + MULTIGOL 2-6",
           "sessionTheme": "teal",
           "market": "Combo",
@@ -2117,7 +2044,7 @@
           "homeName": "Vianense",
           "awayName": "Mafra",
           "sessionId": "combo_1x_26",
-          "sessionTitle": "SESSIONE 11 — DOPPIA CHANCE 1X + MULTIGOL 2-6",
+          "sessionTitle": "SESSIONE 10 — DOPPIA CHANCE 1X + MULTIGOL 2-6",
           "sessionName": "DOPPIA CHANCE 1X + MULTIGOL 2-6",
           "sessionTheme": "teal",
           "market": "Combo",
@@ -2162,7 +2089,7 @@
     },
     {
       "id": "corner_team",
-      "title": "SESSIONE 12 — CORNER SINGOLA SQUADRA",
+      "title": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
       "name": "CORNER SINGOLA SQUADRA",
       "theme": "violet",
       "picks": [
@@ -2177,13 +2104,13 @@
           "homeName": "Liverpool",
           "awayName": "Bournemouth",
           "sessionId": "corner_team",
-          "sessionTitle": "SESSIONE 12 — CORNER SINGOLA SQUADRA",
+          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
           "sessionName": "CORNER SINGOLA SQUADRA",
           "sessionTheme": "violet",
           "market": "Corner",
           "ruleCode": "CORNER_HOME_4.5",
           "compatGroup": "corner_team",
-          "numericOdd": 1.34,
+          "numericOdd": 1.32,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -2232,8 +2159,8 @@
             "teamAvg": "9.8",
             "matchAvg": "11.5"
           },
-          "predictionText": "Corner Casa Over 4.5 • Quota 1.34",
-          "line": "21:00 | League Cup - England | Liverpool vs Bournemouth -> Corner Casa Over 4.5 • Quota 1.34"
+          "predictionText": "Corner Casa Over 4.5 • Quota 1.32",
+          "line": "21:00 | League Cup - England | Liverpool vs Bournemouth -> Corner Casa Over 4.5 • Quota 1.32"
         },
         {
           "fixtureId": 1603109,
@@ -2246,7 +2173,7 @@
           "homeName": "Al-Fayha",
           "awayName": "Al-Nassr",
           "sessionId": "corner_team",
-          "sessionTitle": "SESSIONE 12 — CORNER SINGOLA SQUADRA",
+          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
           "sessionName": "CORNER SINGOLA SQUADRA",
           "sessionTheme": "violet",
           "market": "Corner",
@@ -2315,7 +2242,7 @@
           "homeName": "GVVV Veenendaal",
           "awayName": "Feyenoord",
           "sessionId": "corner_team",
-          "sessionTitle": "SESSIONE 12 — CORNER SINGOLA SQUADRA",
+          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
           "sessionName": "CORNER SINGOLA SQUADRA",
           "sessionTheme": "violet",
           "market": "Corner",
@@ -2384,7 +2311,7 @@
           "homeName": "Reddis",
           "awayName": "Real Sociedad",
           "sessionId": "corner_team",
-          "sessionTitle": "SESSIONE 12 — CORNER SINGOLA SQUADRA",
+          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
           "sessionName": "CORNER SINGOLA SQUADRA",
           "sessionTheme": "violet",
           "market": "Corner",
@@ -2446,7 +2373,7 @@
     },
     {
       "id": "corner_match",
-      "title": "SESSIONE 13 — CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
+      "title": "SESSIONE 12 — CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
       "name": "CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
       "theme": "violet",
       "picks": [
@@ -2461,7 +2388,7 @@
           "homeName": "Gamba Osaka",
           "awayName": "Kashiwa Reysol",
           "sessionId": "corner_match",
-          "sessionTitle": "SESSIONE 13 — CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
+          "sessionTitle": "SESSIONE 12 — CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
           "sessionName": "CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
           "sessionTheme": "violet",
           "market": "Corner",
@@ -2530,13 +2457,13 @@
           "homeName": "Liverpool",
           "awayName": "Bournemouth",
           "sessionId": "corner_match",
-          "sessionTitle": "SESSIONE 13 — CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
+          "sessionTitle": "SESSIONE 12 — CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
           "sessionName": "CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
           "sessionTheme": "violet",
           "market": "Corner",
           "ruleCode": "CORNER_MATCH_8.5",
           "compatGroup": "corner_match",
-          "numericOdd": 1.31,
+          "numericOdd": 1.29,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -2585,8 +2512,8 @@
             "teamAvg": "9.8",
             "matchAvg": "11.5"
           },
-          "predictionText": "Corner Partita Over 8.5 • Quota 1.31",
-          "line": "21:00 | League Cup - England | Liverpool vs Bournemouth -> Corner Partita Over 8.5 • Quota 1.31"
+          "predictionText": "Corner Partita Over 8.5 • Quota 1.29",
+          "line": "21:00 | League Cup - England | Liverpool vs Bournemouth -> Corner Partita Over 8.5 • Quota 1.29"
         },
         {
           "fixtureId": 1654366,
@@ -2599,7 +2526,7 @@
           "homeName": "Castellón",
           "awayName": "Albacete",
           "sessionId": "corner_match",
-          "sessionTitle": "SESSIONE 13 — CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
+          "sessionTitle": "SESSIONE 12 — CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
           "sessionName": "CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
           "sessionTheme": "violet",
           "market": "Corner",
@@ -3386,9 +3313,9 @@
           "market": "1X",
           "ruleCode": "1X",
           "compatGroup": "outcome_home",
-          "label": "1X • Quota 1.48",
-          "numericOdd": 1.48,
-          "probPct": 98,
+          "label": "1X • Quota 1.91",
+          "numericOdd": 1.91,
+          "probPct": 99,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -3605,6 +3532,62 @@
       ]
     },
     {
+      "fixtureId": 1604097,
+      "timestamp": 1797431400,
+      "timeHHMM": "15:30",
+      "leagueName": "Division 1",
+      "country": "Saudi-Arabia",
+      "region": "world",
+      "homeName": "Al-Adalah",
+      "awayName": "Hajer",
+      "homeRank": 11,
+      "awayRank": 14,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1.38,
+      "goalHomeConcededAvg": 1.75,
+      "goalAwayAvg": 1,
+      "goalAwayConcededAvg": 1.17,
+      "cardsMeta": null,
+      "cornerSummary": null,
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "12%"
+        },
+        {
+          "score": "0-1",
+          "pct": "10%"
+        },
+        {
+          "score": "1-0",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 69,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
       "fixtureId": 1603108,
       "timestamp": 1797431400,
       "timeHHMM": "15:30",
@@ -3685,62 +3668,6 @@
           "rankTag": null,
           "isValueBet": false,
           "tagLabel": "TOP PICK",
-          "roleSide": "home",
-          "cornerMeta": null
-        }
-      ]
-    },
-    {
-      "fixtureId": 1604097,
-      "timestamp": 1797431400,
-      "timeHHMM": "15:30",
-      "leagueName": "Division 1",
-      "country": "Saudi-Arabia",
-      "region": "world",
-      "homeName": "Al-Adalah",
-      "awayName": "Hajer",
-      "homeRank": 11,
-      "awayRank": 14,
-      "isLeaderMatch": false,
-      "isTop4TestaCoda": false,
-      "hasValueBet": false,
-      "goalHomeAvg": 1.38,
-      "goalHomeConcededAvg": 1.75,
-      "goalAwayAvg": 1,
-      "goalAwayConcededAvg": 1.17,
-      "cardsMeta": null,
-      "cornerSummary": null,
-      "uoAdvice": "Under 3.5",
-      "multigolAdvice": "1-4 / 2-5",
-      "exactScores": [
-        {
-          "score": "1-1",
-          "pct": "12%"
-        },
-        {
-          "score": "0-1",
-          "pct": "10%"
-        },
-        {
-          "score": "1-0",
-          "pct": "9%"
-        }
-      ],
-      "options": [
-        {
-          "sessionId": "mg_casa_13",
-          "sessionTheme": "amber",
-          "market": "Multigol Casa",
-          "ruleCode": "MG_CASA_1_3",
-          "compatGroup": "goals_home",
-          "label": "Multigol Casa 1-3",
-          "numericOdd": null,
-          "probPct": 69,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "INDICE PRO",
           "roleSide": "home",
           "cornerMeta": null
         }
@@ -4213,7 +4140,7 @@
       "awayRank": 3,
       "isLeaderMatch": false,
       "isTop4TestaCoda": false,
-      "hasValueBet": false,
+      "hasValueBet": true,
       "goalHomeAvg": 2.14,
       "goalHomeConcededAvg": 1.86,
       "goalAwayAvg": 2.45,
@@ -4256,31 +4183,14 @@
           "market": "Over 2.5",
           "ruleCode": "OVER_2.5",
           "compatGroup": "goals_total",
-          "label": "Over 2.5",
-          "numericOdd": null,
+          "label": "Over 2.5 • Quota 1.40",
+          "numericOdd": 1.4,
           "probPct": 84,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "TOP PICK",
-          "roleSide": "away",
-          "cornerMeta": null
-        },
-        {
-          "sessionId": "over_15",
-          "sessionTheme": "sky",
-          "market": "Over 1.5",
-          "ruleCode": "OVER_1.5",
-          "compatGroup": "goals_total",
-          "label": "Over 1.5",
-          "numericOdd": null,
-          "probPct": 96,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "TOP PICK",
+          "isValueBet": true,
+          "tagLabel": "VALUE BET",
           "roleSide": "away",
           "cornerMeta": null
         },
@@ -4575,6 +4485,126 @@
           "label": "Multigol 2-6",
           "numericOdd": null,
           "probPct": 71,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        }
+      ]
+    },
+    {
+      "fixtureId": 1651283,
+      "timestamp": 1797444000,
+      "timeHHMM": "19:00",
+      "leagueName": "Taça de Portugal",
+      "country": "Portugal",
+      "region": "europa",
+      "homeName": "Maritimo",
+      "awayName": "Lusitânia Lourosa",
+      "homeRank": null,
+      "awayRank": null,
+      "isLeaderMatch": false,
+      "isTop4TestaCoda": false,
+      "hasValueBet": false,
+      "goalHomeAvg": 1,
+      "goalHomeConcededAvg": 1.58,
+      "goalAwayAvg": 1.55,
+      "goalAwayConcededAvg": 1.09,
+      "cardsMeta": {
+        "matchYellowAvg": "5.86",
+        "matchRedAvg": "1.00",
+        "homeYellowAvg": "3.20",
+        "awayYellowAvg": "2.00",
+        "homeRedAvg": "1.00",
+        "awayRedAvg": "1.00"
+      },
+      "cornerSummary": {
+        "homeFor": "5.8",
+        "homeAgainst": "3.2",
+        "awayFor": null,
+        "awayAgainst": null,
+        "matchAvg": null
+      },
+      "uoAdvice": "Under 3.5",
+      "multigolAdvice": "1-4 / 2-5",
+      "exactScores": [
+        {
+          "score": "1-1",
+          "pct": "12%"
+        },
+        {
+          "score": "0-1",
+          "pct": "12%"
+        },
+        {
+          "score": "1-2",
+          "pct": "9%"
+        }
+      ],
+      "options": [
+        {
+          "sessionId": "mg_casa_13",
+          "sessionTheme": "amber",
+          "market": "Multigol Casa",
+          "ruleCode": "MG_CASA_1_3",
+          "compatGroup": "goals_home",
+          "label": "Multigol Casa 1-3",
+          "numericOdd": null,
+          "probPct": 70,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_trasf_13",
+          "sessionTheme": "coral",
+          "market": "Multigol Trasferta",
+          "ruleCode": "MG_AWAY_1_3",
+          "compatGroup": "goals_away",
+          "label": "Multigol Trasferta 1-3",
+          "numericOdd": null,
+          "probPct": 77,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 82,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "cards_35",
+          "sessionTheme": "coral",
+          "market": "Cartellini",
+          "ruleCode": "CARDS_3.5",
+          "compatGroup": "cards",
+          "label": "Over 3.5 Cartellini",
+          "numericOdd": null,
+          "probPct": 86,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -4960,126 +4990,6 @@
           "label": "Multigol 2-6",
           "numericOdd": null,
           "probPct": 77,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "TOP PICK",
-          "roleSide": "home",
-          "cornerMeta": null
-        }
-      ]
-    },
-    {
-      "fixtureId": 1651283,
-      "timestamp": 1797444000,
-      "timeHHMM": "19:00",
-      "leagueName": "Taça de Portugal",
-      "country": "Portugal",
-      "region": "europa",
-      "homeName": "Maritimo",
-      "awayName": "Lusitânia Lourosa",
-      "homeRank": null,
-      "awayRank": null,
-      "isLeaderMatch": false,
-      "isTop4TestaCoda": false,
-      "hasValueBet": false,
-      "goalHomeAvg": 1,
-      "goalHomeConcededAvg": 1.58,
-      "goalAwayAvg": 1.55,
-      "goalAwayConcededAvg": 1.09,
-      "cardsMeta": {
-        "matchYellowAvg": "5.86",
-        "matchRedAvg": "1.00",
-        "homeYellowAvg": "3.20",
-        "awayYellowAvg": "2.00",
-        "homeRedAvg": "1.00",
-        "awayRedAvg": "1.00"
-      },
-      "cornerSummary": {
-        "homeFor": "5.8",
-        "homeAgainst": "3.2",
-        "awayFor": null,
-        "awayAgainst": null,
-        "matchAvg": null
-      },
-      "uoAdvice": "Under 3.5",
-      "multigolAdvice": "1-4 / 2-5",
-      "exactScores": [
-        {
-          "score": "1-1",
-          "pct": "12%"
-        },
-        {
-          "score": "0-1",
-          "pct": "12%"
-        },
-        {
-          "score": "1-2",
-          "pct": "9%"
-        }
-      ],
-      "options": [
-        {
-          "sessionId": "mg_casa_13",
-          "sessionTheme": "amber",
-          "market": "Multigol Casa",
-          "ruleCode": "MG_CASA_1_3",
-          "compatGroup": "goals_home",
-          "label": "Multigol Casa 1-3",
-          "numericOdd": null,
-          "probPct": 70,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "INDICE PRO",
-          "roleSide": "home",
-          "cornerMeta": null
-        },
-        {
-          "sessionId": "mg_trasf_13",
-          "sessionTheme": "coral",
-          "market": "Multigol Trasferta",
-          "ruleCode": "MG_AWAY_1_3",
-          "compatGroup": "goals_away",
-          "label": "Multigol Trasferta 1-3",
-          "numericOdd": null,
-          "probPct": 77,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "INDICE PRO",
-          "roleSide": "away",
-          "cornerMeta": null
-        },
-        {
-          "sessionId": "mg_match",
-          "sessionTheme": "teal",
-          "market": "Multigol Partita",
-          "ruleCode": "MG_MATCH_1_4",
-          "compatGroup": "goals_total",
-          "label": "Multigol 1-4",
-          "numericOdd": null,
-          "probPct": 82,
-          "isLeader": false,
-          "isTop4TestaCoda": false,
-          "rankTag": null,
-          "isValueBet": false,
-          "tagLabel": "TOP PICK",
-          "roleSide": "home",
-          "cornerMeta": null
-        },
-        {
-          "sessionId": "cards_35",
-          "sessionTheme": "coral",
-          "market": "Cartellini",
-          "ruleCode": "CARDS_3.5",
-          "compatGroup": "cards",
-          "label": "Over 3.5 Cartellini",
-          "numericOdd": null,
-          "probPct": 86,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -5609,8 +5519,8 @@
           "market": "Corner",
           "ruleCode": "CORNER_HOME_4.5",
           "compatGroup": "corner_team",
-          "label": "Corner Casa Over 4.5 • Quota 1.34",
-          "numericOdd": 1.34,
+          "label": "Corner Casa Over 4.5 • Quota 1.32",
+          "numericOdd": 1.32,
           "probPct": 92,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -5630,8 +5540,8 @@
           "market": "Corner",
           "ruleCode": "CORNER_MATCH_8.5",
           "compatGroup": "corner_match",
-          "label": "Corner Partita Over 8.5 • Quota 1.31",
-          "numericOdd": 1.31,
+          "label": "Corner Partita Over 8.5 • Quota 1.29",
+          "numericOdd": 1.29,
           "probPct": 87,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -5994,8 +5904,8 @@
           "market": "Esito Finale",
           "ruleCode": "2",
           "compatGroup": "outcome_away",
-          "label": "2 FISSO • Quota 1.84",
-          "numericOdd": 1.84,
+          "label": "2 FISSO • Quota 1.81",
+          "numericOdd": 1.81,
           "probPct": 56,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -6293,7 +6203,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1556159": {
       "fixtureId": 1556159,
@@ -6307,7 +6217,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1569480": {
       "fixtureId": 1569480,
@@ -6321,7 +6231,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1622880": {
       "fixtureId": 1622880,
@@ -6335,7 +6245,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1629173": {
       "fixtureId": 1629173,
@@ -6349,7 +6259,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1629196": {
       "fixtureId": 1629196,
@@ -6363,7 +6273,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1629197": {
       "fixtureId": 1629197,
@@ -6377,7 +6287,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1629198": {
       "fixtureId": 1629198,
@@ -6391,7 +6301,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1629199": {
       "fixtureId": 1629199,
@@ -6405,7 +6315,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1629200": {
       "fixtureId": 1629200,
@@ -6419,7 +6329,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1629201": {
       "fixtureId": 1629201,
@@ -6433,7 +6343,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1629202": {
       "fixtureId": 1629202,
@@ -6447,7 +6357,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1629203": {
       "fixtureId": 1629203,
@@ -6461,7 +6371,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1630483": {
       "fixtureId": 1630483,
@@ -6475,7 +6385,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1630594": {
       "fixtureId": 1630594,
@@ -6489,7 +6399,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1641841": {
       "fixtureId": 1641841,
@@ -6503,7 +6413,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1646236": {
       "fixtureId": 1646236,
@@ -6517,7 +6427,21 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
+    },
+    "1650664": {
+      "fixtureId": 1650664,
+      "matchDate": "2026-12-16",
+      "statusShort": "FT",
+      "finished": true,
+      "voided": false,
+      "gh": 0,
+      "ga": 2,
+      "homeCorners": null,
+      "awayCorners": null,
+      "totalCorners": null,
+      "totalCards": null,
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1650754": {
       "fixtureId": 1650754,
@@ -6531,7 +6455,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1650755": {
       "fixtureId": 1650755,
@@ -6545,7 +6469,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1650756": {
       "fixtureId": 1650756,
@@ -6559,7 +6483,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1654458": {
       "fixtureId": 1654458,
@@ -6573,7 +6497,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     },
     "1656655": {
       "fixtureId": 1656655,
@@ -6587,7 +6511,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-16T12:00:21.864Z"
+      "updatedAt": "2026-12-16T12:20:32.936Z"
     }
   }
 }
