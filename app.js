@@ -7,6 +7,8 @@ const DISPOSABLE_DOMAINS = new Set([
 ]);
 
 const BASE_FILTERS = [
+  { key: 'geo_world', label: 'World (Tutto il Mondo)', theme: 't-sky', on: true, geo: true },
+  { key: 'geo_europa', label: 'Europa', theme: 't-sky', on: false, geo: true },
   { key: 'capolista', label: 'Solo Capoliste (1ª)', theme: 't-amber', on: false },
   { key: 'top4', label: 'Top 4 • Testa-Coda', theme: 't-amber', on: false },
   { key: 'valuebet', label: 'Solo Value Bet', theme: 't-green', on: false },
@@ -34,6 +36,7 @@ const THEME_CLASS_MAP = {
 const state = {
   data: null,
   mode: 'multi',
+  scLevel: 'high',
   count: 2,
   variantOffset: 0,
   lastOddsProduct: 1.85,
@@ -305,19 +308,39 @@ function getThemeForCard(item) {
   return THEME_CLASS_MAP[item.sessionTheme] || 't-sky';
 }
 
+function getDayTimeLabel(timeHHMM) {
+  const target = String(state.data?.targetDate || '');
+  const nowRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+  const tomRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(Date.now() + 86400000));
+  let dayLbl = 'OGGI';
+  if (target && target !== nowRome) {
+    if (target === tomRome) dayLbl = 'DOMANI';
+    else {
+      const p = target.split('-');
+      dayLbl = p.length === 3 ? `${p[2]}/${p[1]}` : 'OGGI';
+    }
+  }
+  return `${dayLbl} • ${timeHHMM}`;
+}
+
 function renderCard(item) {
   const themeCls = getThemeForCard(item);
   const tagTxt = item.isValueBet ? 'VALUE BET' : (item.tagLabel || 'TOP PICK');
-  const box1Lbl = item.cornerMeta ? item.cornerMeta.teamLabel : (item.goalRoleLabel || 'GOL ATTESI');
+  const box1Lbl = item.cornerMeta ? item.cornerMeta.teamLabel : (item.goalRoleLabel || 'MEDIA GOL');
   const box1Val = item.cornerMeta ? `${item.cornerMeta.teamAvg} / match` : (item.goalRoleAvg ?? '-');
   const box2Lbl = item.cornerMeta ? 'CORNER GLOBALI' : 'TENDENZA U/O';
   const box2Val = item.cornerMeta ? `${item.cornerMeta.matchAvg} / match` : (item.uoAdvice || '-');
   const scores = Array.isArray(item.exactScores) ? item.exactScores.slice(0, 3) : [];
+  let pickDisplay = item.predictionText || item.label || '';
+  if (!item.numericOdd && item.showEstOdd) {
+    const est = estimateLegOdd(item);
+    pickDisplay = `${pickDisplay} • ~${est.odd.toFixed(2)} (stima)`;
+  }
 
   return `
     <article class="lunar-card interactive ${themeCls} match-card">
       <div class="card-top">
-        <span class="time-pill">${esc(item.timeHHMM)}</span>
+        <span class="time-pill">${esc(getDayTimeLabel(item.timeHHMM))}</span>
         <div class="badge-group">
           ${item.isLeader ? '<span class="tag-pill leader">1ª IN CLASSIFICA</span>' : ''}
           ${item.isValueBet ? '<span class="tag-pill vb">VALUE BET</span>' : (!item.isLeader ? `<span class="tag-pill">${esc(tagTxt)}</span>` : '')}
@@ -329,7 +352,7 @@ function renderCard(item) {
         <div class="teams-title">${esc(item.homeName)} vs ${esc(item.awayName)}</div>
       </div>
 
-      <div class="pick-pill">${esc(item.predictionText || item.label)}</div>
+      <div class="pick-pill">${esc(pickDisplay)}</div>
 
       <div class="two-boxes">
         <div class="sub-box">
@@ -382,7 +405,14 @@ function renderFilterChips() {
   document.querySelectorAll('[data-base-idx]').forEach((el) => {
     el.addEventListener('click', () => {
       const idx = Number(el.dataset.baseIdx);
-      BASE_FILTERS[idx].on = !BASE_FILTERS[idx].on;
+      const clicked = BASE_FILTERS[idx];
+      if (clicked.geo) {
+        BASE_FILTERS.forEach((f, i) => {
+          if (f.geo) f.on = i === idx;
+        });
+      } else {
+        clicked.on = !clicked.on;
+      }
       renderFilterChips();
       runGenerator(false);
     });
@@ -398,9 +428,55 @@ function renderFilterChips() {
   });
 }
 
+function getSuperComboPillar(compatGroup) {
+  if (compatGroup === 'outcome_home' || compatGroup === 'outcome_away') return 'outcome';
+  if (compatGroup === 'corner_team' || compatGroup === 'corner_match') return 'corner';
+  if (compatGroup === 'cards') return 'cards';
+  return 'goals';
+}
+
+function softenLegForHigherProb(opt) {
+  const copy = { ...opt };
+  if (copy.ruleCode === 'CORNER_MATCH_10.5') {
+    copy.label = 'Corner Partita Over 8.5';
+    copy.probPct = Math.min(97, copy.probPct + 7);
+    copy.numericOdd = null;
+  } else if (copy.ruleCode === 'CORNER_MATCH_9.5') {
+    copy.label = 'Corner Partita Over 7.5';
+    copy.probPct = Math.min(97, copy.probPct + 7);
+    copy.numericOdd = null;
+  } else if (copy.ruleCode === 'CORNER_HOME_4.5') {
+    copy.label = 'Corner Casa Over 3.5';
+    copy.probPct = Math.min(97, copy.probPct + 7);
+    copy.numericOdd = null;
+  } else if (copy.ruleCode === 'CORNER_AWAY_4.5') {
+    copy.label = 'Corner Trasf. Over 3.5';
+    copy.probPct = Math.min(97, copy.probPct + 7);
+    copy.numericOdd = null;
+  } else if (copy.ruleCode === 'OVER_2.5') {
+    copy.label = 'Over 1.5';
+    copy.probPct = Math.min(96, copy.probPct + 9);
+    copy.numericOdd = null;
+  } else if (copy.ruleCode === 'CARDS_4.5') {
+    copy.label = 'Over 3.5 Cartellini';
+    copy.probPct = Math.min(95, copy.probPct + 6);
+    copy.numericOdd = null;
+  } else if (copy.ruleCode === '1') {
+    copy.label = '1X';
+    copy.probPct = Math.min(96, copy.probPct + 11);
+    copy.numericOdd = null;
+  } else if (copy.ruleCode === '2') {
+    copy.label = 'X2';
+    copy.probPct = Math.min(95, copy.probPct + 11);
+    copy.numericOdd = null;
+  }
+  return copy;
+}
+
 function areOptionsCompatible(selectedList, candidate) {
+  const candPillar = getSuperComboPillar(candidate.compatGroup);
   for (const prev of selectedList) {
-    if (prev.compatGroup === candidate.compatGroup) return false;
+    if (getSuperComboPillar(prev.compatGroup) === candPillar) return false;
     if (
       (prev.compatGroup === 'outcome_home' && candidate.compatGroup === 'outcome_away') ||
       (prev.compatGroup === 'outcome_away' && candidate.compatGroup === 'outcome_home')
@@ -416,7 +492,7 @@ function areOptionsCompatible(selectedList, candidate) {
 function estimateLegOdd(opt) {
   if (opt.numericOdd && opt.numericOdd > 1.01) return { odd: opt.numericOdd, estimated: false };
   // Conservative statistical fallback when bookmaker odd isn't provided by API
-  const est = Math.max(1.18, Math.min(2.10, Number((0.96 / Math.max(0.48, opt.probPct / 100)).toFixed(2))));
+  const est = Math.max(1.16, Math.min(2.15, Number((0.96 / Math.max(0.46, opt.probPct / 100)).toFixed(2))));
   return { odd: est, estimated: true };
 }
 
@@ -432,10 +508,12 @@ function runGenerator(rotate = false) {
     return;
   }
 
-  const activeBases = BASE_FILTERS.filter((f) => f.on).map((f) => f.key);
+  const geoEuropaOnly = BASE_FILTERS.find((f) => f.key === 'geo_europa')?.on;
+  const activeBases = BASE_FILTERS.filter((f) => f.on && !f.geo).map((f) => f.key);
   const activeMarkets = MARKET_FILTERS.filter((f) => f.on).map((f) => f.key);
 
   const passesBase = (m) => {
+    if (geoEuropaOnly && m.region === 'world') return false;
     if (!activeBases.length) return true;
     return activeBases.some((b) => {
       if (b === 'capolista') return m.isLeaderMatch;
@@ -451,21 +529,31 @@ function runGenerator(rotate = false) {
       if (!passesBase(m)) continue;
       let opts = m.options.filter((o) => {
         if (activeBases.includes('valuebet') && activeBases.length === 1 && !o.isValueBet) return false;
+        // Include pure 1/2 signs, Goal GG, Cards, plus active markets
+        if (o.sessionId === 'segno_1' || o.sessionId === 'segno_2' || o.sessionId === 'goal_gg' || o.sessionId.startsWith('cards_')) {
+          return true;
+        }
+        if (o.isLeader || o.isTop4TestaCoda) return true;
         if (!activeMarkets.length) return true;
-        return matchBelongsToMarket(o.sessionId, 'dc') && (o.isLeader || o.isTop4TestaCoda)
-          ? true
-          : activeMarkets.some((mk) => matchBelongsToMarket(o.sessionId, mk));
+        return activeMarkets.some((mk) => matchBelongsToMarket(o.sessionId, mk));
       });
-      opts.sort((a, b) => (b.probPct + (b.isValueBet ? 4 : 0)) - (a.probPct + (a.isValueBet ? 4 : 0)));
+
+      // Rank pillars cleanly: Outcome (1/2 prioritized in Quota Alta) + Goals + Corner + Cards
+      opts.sort((a, b) => {
+        const aBoost = (a.ruleCode === '1' || a.ruleCode === '2' ? 6 : 0) + (a.isValueBet ? 4 : 0);
+        const bBoost = (b.ruleCode === '1' || b.ruleCode === '2' ? 6 : 0) + (b.isValueBet ? 4 : 0);
+        return (b.probPct + bBoost) - (a.probPct + aBoost);
+      });
 
       const comboLegs = [];
       for (const o of opts) {
         if (areOptionsCompatible(comboLegs, o)) {
-          comboLegs.push(o);
-          if (comboLegs.length >= 3) break;
+          const finalLeg = state.scLevel === 'safe' ? softenLegForHigherProb(o) : o;
+          comboLegs.push(finalLeg);
+          if (comboLegs.length >= 4) break;
         }
       }
-      if (comboLegs.length >= 2) {
+      if (comboLegs.length >= 3 || (comboLegs.length >= 2 && scCandidates.length < 3)) {
         const avgProb = Math.round(comboLegs.reduce((s, x) => s + x.probPct, 0) / comboLegs.length);
         scCandidates.push({ match: m, legs: comboLegs, avgProb });
       }
@@ -473,7 +561,7 @@ function runGenerator(rotate = false) {
 
     scCandidates.sort((a, b) => b.legs.length - a.legs.length || b.avgProb - a.avgProb);
     if (!scCandidates.length) {
-      msgEl.textContent = 'Nessuna SuperCombo multi-mercato trovata con i filtri correnti: spunta più mercati.';
+      msgEl.textContent = 'Nessuna SuperCombo trovata con questi filtri: prova World o spunta più mercati.';
       grid.innerHTML = '';
       state.lastOddsProduct = 1.85;
       document.getElementById('sumEvents').textContent = '0 partite';
@@ -482,50 +570,74 @@ function runGenerator(rotate = false) {
       document.getElementById('sumWin').textContent = '-';
       return;
     }
-    const chosen = scCandidates[state.variantOffset % scCandidates.length];
-    let totOdd = 1;
-    let hasEst = false;
-    chosen.legs.forEach((l) => {
-      const e = estimateLegOdd(l);
-      totOdd *= e.odd;
-      if (e.estimated) hasEst = true;
-    });
-    state.lastOddsProduct = Number(totOdd.toFixed(2));
-    document.getElementById('sumEvents').textContent = `1 partita (${chosen.legs.length} mercati)`;
-    document.getElementById('sumOdds').textContent = `${totOdd.toFixed(2)}${hasEst ? ' (stima)' : ''}`;
-    document.getElementById('sumProb').textContent = `${chosen.avgProb}%`;
-    document.getElementById('sumWin').textContent = `${(10 * totOdd).toFixed(2)} €`;
-    msgEl.textContent = `SuperCombo compatibile pronta su ${chosen.match.homeName} vs ${chosen.match.awayName}.`;
 
-    const themeCls = chosen.legs.some((l) => l.isValueBet) ? 't-green' : 't-violet';
-    grid.innerHTML = `
-      <article class="lunar-card interactive ${themeCls} match-card" style="grid-column: 1 / -1;">
-        <div class="card-top">
-          <span class="time-pill">${esc(chosen.match.timeHHMM)}</span>
-          <div class="badge-group">
-            ${chosen.match.isLeaderMatch ? '<span class="tag-pill leader">1ª IN CLASSIFICA</span>' : ''}
-            ${chosen.match.isTop4TestaCoda ? '<span class="tag-pill leader">TOP 4 • TESTA-CODA</span>' : ''}
-            <span class="tag-pill">SUPERCOMBO • STESSA PARTITA</span>
-          </div>
-        </div>
-        <div>
-          <div class="league-line">${esc(chosen.match.country)} • ${esc(chosen.match.leagueName)}</div>
-          <div class="teams-title">${esc(chosen.match.homeName)} vs ${esc(chosen.match.awayName)}</div>
-        </div>
-        <div class="two-boxes" style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));">
-          ${chosen.legs.map((l) => `
-            <div class="sub-box">
-              <div class="lbl">${esc(l.market)} • Forza ${l.probPct}%</div>
-              <div class="val">${esc(l.label)}</div>
+    let orderedSc = [...scCandidates];
+    if (rotate && orderedSc.length > state.count) {
+      const shift = state.variantOffset % orderedSc.length;
+      orderedSc = [...orderedSc.slice(shift), ...orderedSc.slice(0, shift)];
+    }
+
+    const chosenList = orderedSc.slice(0, state.count);
+    let slipOdd = 1;
+    let hasEst = false;
+    let probSum = 0;
+
+    chosenList.forEach((sc) => {
+      let matchOdd = 1;
+      sc.legs.forEach((l) => {
+        const e = estimateLegOdd(l);
+        matchOdd *= e.odd;
+        if (e.estimated) hasEst = true;
+      });
+      sc.matchOdd = matchOdd;
+      slipOdd *= matchOdd;
+      probSum += sc.avgProb;
+    });
+
+    const avgAllProb = Math.round(probSum / chosenList.length);
+    state.lastOddsProduct = Number(slipOdd.toFixed(2));
+    document.getElementById('sumEvents').textContent = `${chosenList.length} ${chosenList.length === 1 ? 'SuperCombo' : 'SuperCombo'}`;
+    document.getElementById('sumOdds').textContent = `${slipOdd.toFixed(2)}${hasEst ? ' (stima)' : ''}`;
+    document.getElementById('sumProb').textContent = `${avgAllProb}%`;
+    document.getElementById('sumWin').textContent = `${(10 * slipOdd).toFixed(2)} €`;
+    msgEl.textContent = `Pronte ${chosenList.length} SuperCombo (${state.scLevel === 'safe' ? 'Più Probabilità' : 'Quota Alta'}) con esiti diversi e compatibili.`;
+
+    grid.innerHTML = chosenList
+      .map((chosen) => {
+        const themeCls = chosen.legs.some((l) => l.isValueBet) ? 't-green' : 't-violet';
+        return `
+          <article class="lunar-card interactive ${themeCls} match-card">
+            <div class="card-top">
+              <span class="time-pill">${esc(getDayTimeLabel(chosen.match.timeHHMM))}</span>
+              <div class="badge-group">
+                ${chosen.match.isLeaderMatch ? '<span class="tag-pill leader">1ª IN CLASSIFICA</span>' : ''}
+                ${chosen.match.isTop4TestaCoda ? '<span class="tag-pill leader">TOP 4 • TESTA-CODA</span>' : ''}
+                <span class="tag-pill">SUPERCOMBO • Q. ~${chosen.matchOdd.toFixed(2)}</span>
+              </div>
             </div>
-          `).join('')}
-        </div>
-        <div class="mg-row">
-          <span style="color:var(--text-muted); font-weight:700;">MULTIGOL &amp; TENDENZA</span>
-          <strong>${esc(chosen.match.multigolAdvice)} • ${esc(chosen.match.uoAdvice)}</strong>
-        </div>
-      </article>
-    `;
+            <div>
+              <div class="league-line">${esc(chosen.match.country)} • ${esc(chosen.match.leagueName)}</div>
+              <div class="teams-title">${esc(chosen.match.homeName)} vs ${esc(chosen.match.awayName)}</div>
+            </div>
+            <div class="two-boxes" style="grid-template-columns:1fr;">
+              ${chosen.legs.map((l) => `
+                <div class="sub-box" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <div>
+                    <div class="lbl">${esc(l.market)}</div>
+                    <div class="val">${esc(l.label)}</div>
+                  </div>
+                  <strong style="color:var(--accent); font-size:13px;">${l.probPct}%</strong>
+                </div>
+              `).join('')}
+            </div>
+            <div class="mg-row">
+              <span style="color:var(--text-muted); font-weight:700;">FORZA MEDIA COMBO</span>
+              <strong style="color:var(--accent);">${chosen.avgProb}%</strong>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
     return;
   }
 
@@ -550,8 +662,9 @@ function runGenerator(rotate = false) {
         uoAdvice: m.uoAdvice,
         multigolAdvice: m.multigolAdvice,
         exactScores: m.exactScores,
-        goalRoleLabel: o.roleSide === 'away' ? 'GOL TRASF.' : 'GOL CASA',
+        goalRoleLabel: o.roleSide === 'away' ? 'MEDIA GOL TRASF.' : 'MEDIA GOL CASA',
         goalRoleAvg: (o.roleSide === 'away' ? m.goalAwayAvg : m.goalHomeAvg).toFixed(2),
+        showEstOdd: true,
         ...o,
         predictionText: o.label,
       });
@@ -635,7 +748,7 @@ function computeMasaStake(bank, remN, remK, q) {
 
 function updateMasaPreview() {
   const bank = Math.max(1, Number(document.getElementById('masaBank').value) || 100);
-  const n = Math.max(2, Math.min(100, Math.round(Number(document.getElementById('masaN').value) || 8)));
+  const n = Math.max(2, Math.min(200, Math.round(Number(document.getElementById('masaN').value) || 8)));
   const k = Math.max(1, Math.min(n, Math.round(Number(document.getElementById('masaK').value) || 5)));
   const q = Math.max(1.05, Number(document.getElementById('masaQ').value) || 1.85);
   const mult = buildMasaMatrix(n, k, q)[n][k];
@@ -655,13 +768,14 @@ function updateMasaPreview() {
 function createMasaPlan(save = true) {
   const name = document.getElementById('masaName').value.trim() || 'Piano Masaniello';
   const bank = Math.max(1, Number(document.getElementById('masaBank').value) || 100);
-  const n = Math.max(2, Math.min(100, Math.round(Number(document.getElementById('masaN').value) || 8)));
+  const n = Math.max(2, Math.min(200, Math.round(Number(document.getElementById('masaN').value) || 8)));
   const k = Math.max(1, Math.min(n, Math.round(Number(document.getElementById('masaK').value) || 5)));
   const q = Math.max(1.05, Number(document.getElementById('masaQ').value) || 1.85);
 
   state.activeMasa = {
     id: `masa_${Date.now()}`,
     planType: 'masaniello',
+    createdAt: new Date().toISOString(),
     name,
     initialBank: bank,
     bank,
@@ -826,6 +940,16 @@ function persistPlan(plan) {
   renderSavedPlans();
 }
 
+function formatSavedDateInfo(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  const days = Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000));
+  const dur = days === 0 ? 'oggi' : (days === 1 ? '1 giorno fa' : `${days} giorni fa`);
+  return `Iniziato: ${dd}-${mm}-${yyyy} (${dur})`;
+}
+
 function renderSavedPlans() {
   const box = document.getElementById('savedPlansGrid');
   document.getElementById('plansStorageInfo').textContent = hasSupabase()
@@ -840,7 +964,7 @@ function renderSavedPlans() {
   box.innerHTML = state.plans
     .map((p, i) => `
       <div class="lunar-card interactive ${p.planType === 'masaniello' ? 't-violet' : 't-teal'} match-card" style="padding:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
           <div>
             <div style="font-weight:800; color:#fff;">${esc(p.name)}</div>
             <div class="subline">
@@ -848,8 +972,12 @@ function renderSavedPlans() {
                 ? `Masaniello • Cassa ${Number(p.bank).toFixed(2)}€ • Mancano ${Math.max(0, p.remK)} su ${p.remN}`
                 : `D'Alembert • Livello ${p.level} • Bilancio ${Number(p.profit).toFixed(2)}€`}
             </div>
+            <div class="subline" style="font-size:11px; color:#94a3b8; margin-top:2px;">${esc(formatSavedDateInfo(p.createdAt))}</div>
           </div>
-          <button class="glow-btn ${p.planType === 'masaniello' ? 't-violet' : 't-teal'}" data-open-plan="${i}">Apri Piano</button>
+          <div style="display:flex; gap:6px;">
+            <button class="glow-btn ${p.planType === 'masaniello' ? 't-violet' : 't-teal'}" data-open-plan="${i}">Apri Piano</button>
+            <button class="glow-btn t-coral" data-del-plan="${i}" style="padding:8px 10px;">✕</button>
+          </div>
         </div>
       </div>
     `)
@@ -870,6 +998,15 @@ function renderSavedPlans() {
         setMoneyMode('dal');
         renderDalembert();
       }
+    });
+  });
+
+  box.querySelectorAll('[data-del-plan]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.delPlan);
+      state.plans.splice(idx, 1);
+      localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans));
+      renderSavedPlans();
     });
   });
 }
@@ -893,7 +1030,7 @@ function renderSessionsTab() {
         <div class="session-block ${themeCls}">
           <div class="session-header">
             <h3>${esc(s.title)}</h3>
-            <span class="subline">${picks.length} partite</span>
+            <span class="subline">${picks.length} ${picks.length === 1 ? 'partita' : 'partite'}</span>
           </div>
           <div class="cards-grid-2">
             ${picks.map(renderCard).join('')}
@@ -980,7 +1117,15 @@ async function bootstrap() {
     btn.addEventListener('click', () => {
       state.mode = btn.dataset.mode;
       document.querySelectorAll('#modeSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
-      document.getElementById('countSwitch').classList.toggle('hidden', state.mode === 'supercombo');
+      document.getElementById('scLevelSwitch').classList.toggle('hidden', state.mode !== 'supercombo');
+      runGenerator(false);
+    });
+  });
+
+  document.querySelectorAll('#scLevelSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.scLevel = btn.dataset.sclvl;
+      document.querySelectorAll('#scLevelSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
       runGenerator(false);
     });
   });
@@ -1039,6 +1184,7 @@ async function bootstrap() {
     persistPlan({
       id: `dal_${Date.now()}`,
       planType: 'dalembert',
+      createdAt: new Date().toISOString(),
       name: `D'Alembert @${state.dal.odd.toFixed(2)}`,
       ...state.dal,
     });

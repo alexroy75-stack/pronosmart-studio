@@ -74,12 +74,16 @@
           <div class="panel-head">
             <div>
               <h2>Generatore Multiple &amp; SuperCombo</h2>
-              <p class="subline">Scegli se filtrare dalle Capoliste/Top 4 o da tutte le migliori partite, seleziona i mercati e crea la tua giocata.</p>
+              <p class="subline">Scegli World o Europa, attiva eventuali filtri e genera la tua multipla o SuperCombo pronta da giocare.</p>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
               <div class="seg-group" id="modeSwitch">
                 <button class="seg-btn active" data-mode="multi">Multipla</button>
                 <button class="seg-btn" data-mode="supercombo">SuperCombo (Stessa Partita)</button>
+              </div>
+              <div class="seg-group hidden" id="scLevelSwitch">
+                <button class="seg-btn active" data-sclvl="high">Quota Alta</button>
+                <button class="seg-btn" data-sclvl="safe">Più Probabilità</button>
               </div>
               <div class="seg-group" id="countSwitch">
                 <button class="seg-btn active" data-cnt="2">x2</button>
@@ -89,7 +93,7 @@
             </div>
           </div>
 
-          <div class="section-label">1. Base Squadre (facoltativa — se vuota pesca tra tutte le migliori)</div>
+          <div class="section-label">1. Area Geografica &amp; Selezione Squadre</div>
           <div id="baseFilters" class="chips-grid"></div>
 
           <div class="section-label">2. Bottoni Mercati</div>
@@ -168,11 +172,11 @@
                 </div>
                 <div class="field">
                   <label>Giocate Totali</label>
-                  <input id="masaN" type="number" min="2" max="100" value="8" />
+                  <input id="masaN" type="number" min="2" max="200" value="8" />
                 </div>
                 <div class="field">
                   <label>Vittorie Attese</label>
-                  <input id="masaK" type="number" min="1" max="100" value="5" />
+                  <input id="masaK" type="number" min="1" max="200" value="5" />
                 </div>
               </div>
               <div class="controls-row">
@@ -231,7 +235,7 @@
                 <button id="btnMasaWin" class="glow-btn t-green">Vinta ✓</button>
                 <button id="btnMasaLoss" class="glow-btn t-coral">Persa ✕</button>
                 <div style="display:flex; align-items:center; gap:5px; padding:4px 6px; border-radius:10px; background:rgba(7,10,17,0.85); border:1px solid rgba(251,191,36,0.35);">
-                  <input id="activeCashoutAmt" type="number" step="0.5" min="0" placeholder="€ incassati" style="width:92px; padding:4px 6px; border-radius:7px; background:#0b101b; border:1px solid rgba(148,163,184,0.3); color:#fbbf24; font-weight:800; font-size:12px;" />
+                  <input id="activeCashoutAmt" type="number" step="0.5" min="0" placeholder="€ incassati" style="width:116px; padding:4px 8px; border-radius:7px; background:#0b101b; border:1px solid rgba(148,163,184,0.3); color:#fbbf24; font-weight:800; font-size:12px;" />
                   <button id="btnMasaCashout" class="glow-btn t-amber" style="padding:5px 10px; font-size:12px;">Cashout</button>
                 </div>
                 <button id="btnMasaUndo" class="glow-btn t-slate" style="padding:7px 10px; font-size:12px;">Annulla</button>
