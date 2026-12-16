@@ -1648,12 +1648,12 @@ function renderActiveMasa() {
         </tr>`;
       } else {
         rowsHtml += `<tr class="masa-future-row">
-          <td style="padding:7px 10px; font-weight:700; color:#f3e8ff;">#${s}</td>
-          <td style="padding:7px 10px; color:#e9d5ff; font-weight:700;">${m.q.toFixed(2)}</td>
-          <td style="padding:7px 10px; color:#d8b4fe; font-weight:700;">Dinamica</td>
-          <td style="padding:7px 10px; color:#e9d5ff;">Da giocare</td>
-          <td style="padding:7px 10px; color:#d8b4fe;">-</td>
-          <td style="padding:7px 10px; text-align:right; color:#d8b4fe;">-</td>
+          <td style="padding:7px 10px; font-weight:800; color:#0f0624;">#${s}</td>
+          <td style="padding:7px 10px; color:#1e093d; font-weight:800;">${m.q.toFixed(2)}</td>
+          <td style="padding:7px 10px; color:#2e1065; font-weight:800;">Dinamica</td>
+          <td style="padding:7px 10px; color:#14082b; font-weight:700;">Da giocare</td>
+          <td style="padding:7px 10px; color:#4c1d95; font-weight:700;">-</td>
+          <td style="padding:7px 10px; text-align:right; color:#4c1d95; font-weight:700;">-</td>
         </tr>`;
       }
     }
