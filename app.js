@@ -2699,6 +2699,7 @@ async function refreshPushUiState() {
   const statusEl = document.getElementById('pushStatusText');
   const guideEl = document.getElementById('pushPlatformGuide');
   const btnEnable = document.getElementById('btnEnablePush');
+  const btnDisable = document.getElementById('btnDisablePush');
   const btnTest = document.getElementById('btnTestPush');
   if (!statusEl || !guideEl) return;
 
@@ -2719,30 +2720,37 @@ async function refreshPushUiState() {
     return;
   }
 
+  if (!swRegistration && 'serviceWorker' in navigator) {
+    swRegistration = await navigator.serviceWorker.getRegistration('./').catch(() => null);
+  }
   const sub = swRegistration ? await swRegistration.pushManager.getSubscription().catch(() => null) : null;
   if (Notification.permission === 'granted' && sub) {
     statusEl.textContent = '✓ Notifiche Push attive su questo dispositivo';
     statusEl.style.color = '#4ade80';
-    if (btnEnable) btnEnable.textContent = 'Disattiva Notifiche Push';
+    if (btnEnable) btnEnable.textContent = '🔄 Aggiorna Collegamento Push';
+    btnDisable?.classList.remove('hidden');
     btnTest?.classList.remove('hidden');
   } else if (Notification.permission === 'denied') {
-    statusEl.textContent = 'Notifiche bloccate nelle impostazioni del browser';
+    statusEl.textContent = 'Notifiche bloccate nel browser: clicca l\'icona a sinistra dell\'URL → Notifiche → Consenti → F5';
     statusEl.style.color = '#fb7185';
+    if (btnEnable) btnEnable.textContent = '🔔 Attiva Notifiche Push';
+    btnDisable?.classList.add('hidden');
     btnTest?.classList.add('hidden');
   } else {
     statusEl.textContent = 'Non ancora attive — tocca «Attiva Notifiche Push»';
     statusEl.style.color = '#cbd5e1';
     if (btnEnable) btnEnable.textContent = '🔔 Attiva Notifiche Push';
+    btnDisable?.classList.add('hidden');
     btnTest?.classList.add('hidden');
   }
 }
 
-async function subscribeOrUnsubscribePush() {
+async function subscribePushDevice() {
   const fb = document.getElementById('pushFeedbackMsg');
   if (!state.profile?.id) {
     if (fb) {
       fb.style.color = '#fbbf24';
-      fb.textContent = 'Accedi prima con il tuo account (Pass 14 Giorni / Profilo) per associare il telefono.';
+      fb.textContent = 'Accedi prima con il tuo account (Pass 14 Giorni / Profilo → Già iscritto? Accedi).';
     }
     return;
   }
@@ -2760,22 +2768,12 @@ async function subscribeOrUnsubscribePush() {
   }
 
   try {
-    const existing = await swRegistration.pushManager.getSubscription();
-    if (existing) {
-      await fetch(`${PRONOSMART_CONFIG.WORKER_URL}?action=unsubscribe-push`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ endpoint: existing.endpoint }),
-      });
-      await existing.unsubscribe();
-      if (fb) { fb.style.color = '#94a3b8'; fb.textContent = 'Notifiche disattivate su questo dispositivo.'; }
-      await refreshPushUiState();
-      return;
-    }
-
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') {
-      if (fb) { fb.style.color = '#fb7185'; fb.textContent = 'Permesso notifiche non concesso dal browser.'; }
+      if (fb) {
+        fb.style.color = '#fb7185';
+        fb.textContent = 'Permesso non attivo nel browser: ricarica con F5 dopo aver messo Consenti.';
+      }
       await refreshPushUiState();
       return;
     }
@@ -2786,21 +2784,60 @@ async function subscribeOrUnsubscribePush() {
       const kJson = await kRes.json();
       publicKey = kJson.publicKey;
     }
-    const sub = await swRegistration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(publicKey),
-    });
+    const targetAppKey = urlBase64ToUint8Array(publicKey);
+
+    let sub = await swRegistration.pushManager.getSubscription();
+    if (sub) {
+      const existingKey = sub.options?.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+      const sameKey = existingKey && existingKey.length === targetAppKey.length && existingKey.every((v, idx) => v === targetAppKey[idx]);
+      if (!sameKey) {
+        await sub.unsubscribe().catch(() => {});
+        sub = null;
+      }
+    }
+    if (!sub) {
+      sub = await swRegistration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: targetAppKey,
+      });
+    }
 
     const saveRes = await fetch(`${PRONOSMART_CONFIG.WORKER_URL}?action=subscribe-push`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ subscription: sub.toJSON() }),
     });
+    if (saveRes.status === 401) {
+      throw new Error('Sessione scaduta: premi Pass 14 Giorni / Profilo → Già iscritto? Accedi per rinnovarla.');
+    }
     if (!saveRes.ok) throw new Error('Salvataggio push non riuscito');
-    if (fb) { fb.style.color = '#4ade80'; fb.textContent = '✓ Dispositivo registrato! Prova subito «Invia Notifica di Prova».'; }
+    if (fb) { fb.style.color = '#4ade80'; fb.textContent = '✓ Dispositivo registrato! Premi ora «Invia Notifica di Prova».'; }
     await refreshPushUiState();
   } catch (err) {
     if (fb) { fb.style.color = '#fb7185'; fb.textContent = err?.message || 'Errore attivazione notifiche.'; }
+  }
+}
+
+async function unsubscribePushDevice() {
+  const fb = document.getElementById('pushFeedbackMsg');
+  const token = await ensureValidAccessToken();
+  if (!swRegistration?.pushManager) return;
+  try {
+    const existing = await swRegistration.pushManager.getSubscription();
+    if (existing) {
+      if (token && PRONOSMART_CONFIG.WORKER_URL) {
+        await fetch(`${PRONOSMART_CONFIG.WORKER_URL}?action=unsubscribe-push`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ endpoint: existing.endpoint }),
+        }).catch(() => {});
+      }
+      await existing.unsubscribe();
+    }
+    if (fb) { fb.style.color = '#94a3b8'; fb.textContent = 'Notifiche disattivate su questo dispositivo.'; }
+    await refreshPushUiState();
+  } catch {
+    if (fb) { fb.style.color = '#fb7185'; fb.textContent = 'Errore disattivazione notifiche.'; }
   }
 }
 
@@ -3313,7 +3350,8 @@ async function bootstrap() {
   document.getElementById('closePushModalBtn')?.addEventListener('click', () => {
     document.getElementById('pushAlertsModal')?.classList.add('hidden');
   });
-  document.getElementById('btnEnablePush')?.addEventListener('click', subscribeOrUnsubscribePush);
+  document.getElementById('btnEnablePush')?.addEventListener('click', subscribePushDevice);
+  document.getElementById('btnDisablePush')?.addEventListener('click', unsubscribePushDevice);
   document.getElementById('btnTestPush')?.addEventListener('click', sendTestPush);
   document.getElementById('btnMarkAllRead')?.addEventListener('click', markAllNotificationsRead);
   document.getElementById('btnInstallPwa')?.addEventListener('click', async () => {
