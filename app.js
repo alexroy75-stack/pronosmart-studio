@@ -60,6 +60,24 @@ const state = {
   },
 };
 
+const COUNTRY_FLAGS = {
+  italy: '🇮🇹', england: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', scotland: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', wales: '🏴󠁧󠁢󠁷󠁬󠁳󠁿', spain: '🇪🇸',
+  germany: '🇩🇪', france: '🇫🇷', portugal: '🇵🇹', netherlands: '🇳🇱', belgium: '🇧🇪',
+  switzerland: '🇨🇭', austria: '🇦🇹', poland: '🇵🇱', greece: '🇬🇷', turkey: '🇹🇷',
+  romania: '🇷🇴', croatia: '🇭🇷', serbia: '🇷🇸', 'czech-republic': '🇨🇿', denmark: '🇩🇰',
+  norway: '🇳🇴', sweden: '🇸🇪', finland: '🇫🇮', ireland: '🇮🇪', ukraine: '🇺🇦',
+  hungary: '🇭🇺', bulgaria: '🇧🇬', slovakia: '🇸🇰', slovenia: '🇸🇮', georgia: '🇬🇪',
+  armenia: '🇦🇲', azerbaijan: '🇦🇿', cyprus: '🇨🇾', israel: '🇮🇱', brazil: '🇧🇷',
+  argentina: '🇦🇷', colombia: '🇨🇴', chile: '🇨🇱', mexico: '🇲🇽', usa: '🇺🇸',
+  'saudi-arabia': '🇸🇦', egypt: '🇪🇬', morocco: '🇲🇦', 'south-africa': '🇿🇦',
+  japan: '🇯🇵', 'south-korea': '🇰🇷', australia: '🇦🇺', china: '🇨🇳', uae: '🇦🇪', qatar: '🇶🇦',
+};
+
+function getCountryFlag(countryRaw) {
+  const key = String(countryRaw || '').trim().toLowerCase();
+  return COUNTRY_FLAGS[key] || '🌍';
+}
+
 function esc(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -877,9 +895,12 @@ function runGenerator(rotate = false) {
       .join('');
     const scTicketLegs = chosenList.map((chosen) => ({
       fixtureId: chosen.match.fixtureId,
+      country: chosen.match.country,
+      leagueName: chosen.match.leagueName,
+      timeHHMM: chosen.match.timeHHMM,
       ruleCodes: chosen.legs.map((l) => l.ruleCode).filter(Boolean),
       matchDate: state.data?.targetDate || null,
-      meta: `${chosen.match.country} • ${chosen.match.leagueName} • ${getDayTimeLabel(chosen.match.timeHHMM)}`,
+      meta: `${getCountryFlag(chosen.match.country)} ${chosen.match.country} • ${chosen.match.leagueName} • ${getDayTimeLabel(chosen.match.timeHHMM)}`,
       match: `${chosen.match.homeName} vs ${chosen.match.awayName}`,
       pick: chosen.legs.map((l) => l.label).join(' + '),
       odd: Number(chosen.matchOdd.toFixed(2)),
@@ -974,10 +995,13 @@ function runGenerator(rotate = false) {
   grid.innerHTML = chosen.map(renderCard).join('');
   const multiTicketLegs = chosen.map((c) => ({
     fixtureId: c.fixtureId,
+    country: c.country,
+    leagueName: c.leagueName,
+    timeHHMM: c.timeHHMM,
     ruleCode: c.ruleCode,
     ruleCodes: c.ruleCode ? [c.ruleCode] : [],
     matchDate: state.data?.targetDate || null,
-    meta: `${c.country} • ${c.leagueName} • ${getDayTimeLabel(c.timeHHMM)}`,
+    meta: `${getCountryFlag(c.country)} ${c.country} • ${c.leagueName} • ${getDayTimeLabel(c.timeHHMM)}`,
     match: `${c.homeName} vs ${c.awayName}`,
     pick: c.predictionText || c.label,
     odd: estimateLegOdd(c).odd,
@@ -1291,10 +1315,13 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
 
   const legs = chosen.items.map((c) => ({
     fixtureId: c.match.fixtureId,
+    country: c.match.country,
+    leagueName: c.match.leagueName,
+    timeHHMM: c.match.timeHHMM,
     ruleCode: c.opt.ruleCode,
     ruleCodes: c.opt.ruleCode ? [c.opt.ruleCode] : [],
     matchDate: state.data?.targetDate || null,
-    meta: `${c.match.country} • ${c.match.leagueName} • ${getDayTimeLabel(c.match.timeHHMM)}`,
+    meta: `${getCountryFlag(c.match.country)} ${c.match.country} • ${c.match.leagueName} • ${getDayTimeLabel(c.match.timeHHMM)}`,
     match: `${c.match.homeName} vs ${c.match.awayName}`,
     pick: c.opt.label,
     odd: Number(c.odd.toFixed(2)),
@@ -2898,7 +2925,7 @@ async function loadUserNotifications() {
               <strong style="font-size:12px; color:${n.read_at ? '#cbd5e1' : '#38bdf8'};">${esc(n.title)}</strong>
               <span style="font-size:10.5px; color:#94a3b8;">${esc(formatDateTimeIT(n.created_at))}</span>
             </div>
-            <div style="font-size:11.5px; color:#e2e8f0; margin-top:3px;">${esc(n.body)}</div>
+            <div style="font-size:11.5px; color:#e2e8f0; margin-top:4px; white-space:pre-line; line-height:1.45;">${esc(n.body)}</div>
           </div>
         `).join('')
         : '<div class="subline">Nessun avviso recente.</div>';
@@ -3393,6 +3420,26 @@ async function bootstrap() {
   renderSessionsTab();
   renderHistoryAndPassTab();
   await initPwaAndPush();
+
+  const openPlanId = new URLSearchParams(window.location.search).get('openPlan');
+  if (openPlanId) {
+    const targetPlan = state.plans.find((p) => p.id === openPlanId);
+    if (targetPlan) {
+      switchMainTab('masaniello');
+      if (targetPlan.planType === 'masaniello') {
+        state.activeMasa = targetPlan;
+        document.getElementById('activeStepOdd').value = Math.max(1.05, Number(targetPlan.pendingOdd || targetPlan.q || 1.85)).toFixed(2);
+        renderActiveMasa();
+        openMasaWorkspace();
+      } else {
+        state.dal = targetPlan;
+        document.getElementById('dalStepOdd').value = Number(targetPlan.odd || 2.0).toFixed(2);
+        renderDalembert();
+        openDalWorkspace();
+      }
+    }
+    window.history.replaceState(null, '', window.location.pathname);
+  }
 }
 
 bootstrap();
