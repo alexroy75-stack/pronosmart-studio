@@ -1213,8 +1213,6 @@ function renderActiveMasa() {
     : stats.lostCycle
     ? `${m.name} — Ciclo terminato`
     : `${m.name} — Giocata ${m.step} di ${m.n}`;
-  document.getElementById('activeMasaBank').textContent = `${m.bank.toFixed(2)} €`;
-  document.getElementById('activeMasaNeedK').textContent = stats.remK;
   document.getElementById('activeMasaStake').textContent = `${stake.toFixed(2)} €`;
 
   const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
