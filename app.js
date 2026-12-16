@@ -326,19 +326,24 @@ function getDayTimeLabel(timeHHMM) {
 function renderCard(item) {
   const themeCls = getThemeForCard(item);
   const tagTxt = item.isValueBet ? 'VALUE BET' : (item.tagLabel || 'TOP PICK');
+  const fmt2 = (v) => (v !== undefined && v !== null ? Number(v).toFixed(2) : 'N/D');
   const hasGoalSplits = item.goalHomeAvg !== undefined && item.goalAwayAvg !== undefined;
-  const box1Lbl = item.cornerMeta
-    ? item.cornerMeta.teamLabel
-    : (hasGoalSplits ? 'MEDIA GOL CASA (FATTI / SUBITI)' : (item.goalRoleLabel || 'MEDIA GOL'));
-  const box1Val = item.cornerMeta
-    ? `${item.cornerMeta.teamAvg} / match`
-    : (hasGoalSplits ? `${Number(item.goalHomeAvg).toFixed(2)} • ${Number(item.goalHomeConcededAvg ?? 0).toFixed(2)}` : (item.goalRoleAvg ?? '-'));
-  const box2Lbl = item.cornerMeta
-    ? 'CORNER GLOBALI'
-    : (hasGoalSplits ? 'MEDIA GOL TRASF. (FATTI / SUBITI)' : 'TENDENZA U/O');
-  const box2Val = item.cornerMeta
-    ? `${item.cornerMeta.matchAvg} / match`
-    : (hasGoalSplits ? `${Number(item.goalAwayAvg).toFixed(2)} • ${Number(item.goalAwayConcededAvg ?? 0).toFixed(2)}` : (item.uoAdvice || '-'));
+  const homeGoalVal = hasGoalSplits ? `${fmt2(item.goalHomeAvg)} • ${fmt2(item.goalHomeConcededAvg)}` : (item.goalRoleAvg || 'N/D');
+  const awayGoalVal = hasGoalSplits ? `${fmt2(item.goalAwayAvg)} • ${fmt2(item.goalAwayConcededAvg)}` : (item.uoAdvice || 'N/D');
+
+  const cSum = item.cornerSummary;
+  const cMeta = item.cornerMeta;
+  const cornerSplitVal = cSum
+    ? `C: ${cSum.homeFor ?? 'N/D'}/${cSum.homeAgainst ?? 'N/D'} • T: ${cSum.awayFor ?? 'N/D'}/${cSum.awayAgainst ?? 'N/D'}`
+    : (cMeta ? `${cMeta.teamLabel.replace('CORNER ', '')}: ${cMeta.teamAvg}` : 'N/D');
+  const cornerGlobVal = cSum?.matchAvg
+    ? `${cSum.matchAvg} / match`
+    : (cMeta?.matchAvg ? `${cMeta.matchAvg} / match` : 'N/D');
+
+  const cardsVal = item.cardsMeta
+    ? `${item.cardsMeta.matchYellowAvg}G • ${item.cardsMeta.matchRedAvg}R (C: ${item.cardsMeta.homeYellowAvg} | T: ${item.cardsMeta.awayYellowAvg})`
+    : 'N/D';
+
   const scores = Array.isArray(item.exactScores) ? item.exactScores.slice(0, 3) : [];
   let pickDisplay = item.predictionText || item.label || '';
   if (!item.numericOdd && item.showEstOdd) {
@@ -365,24 +370,35 @@ function renderCard(item) {
 
       <div class="two-boxes">
         <div class="sub-box">
-          <div class="lbl">${esc(box1Lbl)}</div>
-          <div class="val">${esc(box1Val)}</div>
+          <div class="lbl">${hasGoalSplits ? 'MEDIA GOL CASA (FATTI / SUBITI)' : esc(item.goalRoleLabel || 'MEDIA GOL')}</div>
+          <div class="val">${esc(homeGoalVal)}</div>
         </div>
         <div class="sub-box">
-          <div class="lbl">${esc(box2Lbl)}</div>
-          <div class="val" style="color:var(--accent);">${esc(box2Val)}</div>
+          <div class="lbl">${hasGoalSplits ? 'MEDIA GOL TRASF. (FATTI / SUBITI)' : 'TENDENZA U/O'}</div>
+          <div class="val" style="color:var(--accent);">${esc(awayGoalVal)}</div>
         </div>
+      </div>
+
+      <div class="two-boxes">
+        <div class="sub-box">
+          <div class="lbl">CORNER (FATTI / SUBITI)</div>
+          <div class="val" style="font-size:13px;">${esc(cornerSplitVal)}</div>
+        </div>
+        <div class="sub-box">
+          <div class="lbl">CORNER GLOBALI</div>
+          <div class="val" style="color:var(--accent);">${esc(cornerGlobVal)}</div>
+        </div>
+      </div>
+
+      <div class="mg-row">
+        <span style="color:var(--text-muted); font-weight:700;">CARTELLINI (GIALLI / ROSSI)</span>
+        <strong style="font-size:12.5px;">${esc(cardsVal)}</strong>
       </div>
 
       <div class="mg-row">
         <span style="color:var(--text-muted); font-weight:700;">MULTIGOL CONSIGLIATO</span>
         <strong>${esc(item.multigolAdvice || '2-4 / 2-5')}</strong>
       </div>
-      ${item.cardsMeta ? `
-      <div class="mg-row">
-        <span style="color:var(--text-muted); font-weight:700;">CARTELLINI (GIALLI / ROSSI)</span>
-        <strong>${esc(item.cardsMeta.matchYellowAvg)}G • ${esc(item.cardsMeta.matchRedAvg)}R <span style="font-size:11px; color:var(--text-muted);">(C: ${esc(item.cardsMeta.homeYellowAvg)} | T: ${esc(item.cardsMeta.awayYellowAvg)})</span></strong>
-      </div>` : ''}
 
       <div>
         <div class="lbl" style="font-size:10px; font-weight:800; color:var(--text-muted); margin-bottom:5px;">RISULTATI ESATTI PIÙ PROBABILI</div>
@@ -819,6 +835,7 @@ function runGenerator(rotate = false) {
         goalAwayAvg: m.goalAwayAvg,
         goalAwayConcededAvg: m.goalAwayConcededAvg,
         cardsMeta: m.cardsMeta || null,
+        cornerSummary: m.cornerSummary || null,
         goalRoleLabel: o.roleSide === 'away' ? 'MEDIA GOL TRASF.' : 'MEDIA GOL CASA',
         goalRoleAvg: (o.roleSide === 'away' ? m.goalAwayAvg : m.goalHomeAvg).toFixed(2),
         showEstOdd: true,

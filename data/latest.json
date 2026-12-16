@@ -1,6 +1,6 @@
 {
   "targetDate": "2026-12-16",
-  "generatedAt": "2026-12-15T23:16:35.418Z",
+  "generatedAt": "2026-12-16T02:10:52.131Z",
   "isTestSample": false,
   "statsSummary": {
     "totalRaw": 138,
@@ -9,7 +9,7 @@
     "standingsLeagues": 13,
     "qualifiedMatches": 32,
     "sessionsCount": 12,
-    "totalSelected": 40
+    "totalSelected": 42
   },
   "sessions": [
     {
@@ -42,8 +42,27 @@
           "isValueBet": false,
           "tagLabel": "1ª IN CLASSIFICA",
           "probPct": 74,
-          "goalRoleLabel": "GOL CASA (1ª)",
+          "goalRoleLabel": "MEDIA GOL CASA (1ª)",
           "goalRoleAvg": "3.25",
+          "goalHomeAvg": 3.25,
+          "goalHomeConcededAvg": 1.25,
+          "goalAwayAvg": 1.13,
+          "goalAwayConcededAvg": 2,
+          "cardsMeta": {
+            "matchYellowAvg": "3.25",
+            "matchRedAvg": "0.67",
+            "homeYellowAvg": "1.33",
+            "awayYellowAvg": "2.00",
+            "homeRedAvg": "0.50",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "7.3",
+            "homeAgainst": "2.7",
+            "awayFor": "5.2",
+            "awayAgainst": "4.0",
+            "matchAvg": "9.6"
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -88,8 +107,14 @@
           "isValueBet": false,
           "tagLabel": "1ª IN CLASSIFICA",
           "probPct": 51,
-          "goalRoleLabel": "GOL TRASF. (1ª)",
+          "goalRoleLabel": "MEDIA GOL TRASF. (1ª)",
           "goalRoleAvg": "1.55",
+          "goalHomeAvg": 2.86,
+          "goalHomeConcededAvg": 1.29,
+          "goalAwayAvg": 1.55,
+          "goalAwayConcededAvg": 0.91,
+          "cardsMeta": null,
+          "cornerSummary": null,
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -142,8 +167,27 @@
           "isValueBet": false,
           "tagLabel": "TOP 4 • 2ª vs 16ª",
           "probPct": 81,
-          "goalRoleLabel": "GOL TRASF. (TOP 4)",
+          "goalRoleLabel": "MEDIA GOL TRASF. (TOP 4)",
           "goalRoleAvg": "1.57",
+          "goalHomeAvg": 1.55,
+          "goalHomeConcededAvg": 1,
+          "goalAwayAvg": 1.57,
+          "goalAwayConcededAvg": 0.86,
+          "cardsMeta": {
+            "matchYellowAvg": "3.11",
+            "matchRedAvg": "0.33",
+            "homeYellowAvg": "1.20",
+            "awayYellowAvg": "0.75",
+            "homeRedAvg": "0.50",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "5.4",
+            "homeAgainst": "4.2",
+            "awayFor": "6.0",
+            "awayAgainst": "4.5",
+            "matchAvg": "10.1"
+          },
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 2-5",
           "exactScores": [
@@ -196,8 +240,14 @@
           "isValueBet": true,
           "tagLabel": "VALUE BET",
           "probPct": 96,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "2.10",
+          "goalHomeAvg": 2.1,
+          "goalHomeConcededAvg": 0.9,
+          "goalAwayAvg": 1.38,
+          "goalAwayConcededAvg": 1.75,
+          "cardsMeta": null,
+          "cornerSummary": null,
           "uoAdvice": "Over 1.5",
           "multigolAdvice": "2-6 / 1-4",
           "exactScores": [
@@ -242,8 +292,27 @@
           "isValueBet": true,
           "tagLabel": "VALUE BET",
           "probPct": 89,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.50",
+          "goalHomeAvg": 1.5,
+          "goalHomeConcededAvg": 1,
+          "goalAwayAvg": 1,
+          "goalAwayConcededAvg": 1.57,
+          "cardsMeta": {
+            "matchYellowAvg": "3.83",
+            "matchRedAvg": "1.50",
+            "homeYellowAvg": "2.67",
+            "awayYellowAvg": "0.00",
+            "homeRedAvg": "1.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "4.3",
+            "homeAgainst": "7.0",
+            "awayFor": "5.3",
+            "awayAgainst": "4.7",
+            "matchAvg": "10.7"
+          },
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 2-5",
           "exactScores": [
@@ -296,8 +365,14 @@
           "isValueBet": true,
           "tagLabel": "VALUE BET",
           "probPct": 92,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "1.14",
+          "goalHomeAvg": 1.14,
+          "goalHomeConcededAvg": 1,
+          "goalAwayAvg": 1.14,
+          "goalAwayConcededAvg": 1.14,
+          "cardsMeta": null,
+          "cornerSummary": null,
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 1-3",
           "exactScores": [
@@ -350,8 +425,27 @@
           "isValueBet": true,
           "tagLabel": "VALUE BET",
           "probPct": 84,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "2.45",
+          "goalHomeAvg": 2.14,
+          "goalHomeConcededAvg": 1.86,
+          "goalAwayAvg": 2.45,
+          "goalAwayConcededAvg": 1.55,
+          "cardsMeta": {
+            "matchYellowAvg": "4.00",
+            "matchRedAvg": "0.00",
+            "homeYellowAvg": "2.00",
+            "awayYellowAvg": "1.60",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "3.4",
+            "homeAgainst": "4.6",
+            "awayFor": "5.6",
+            "awayAgainst": "5.8",
+            "matchAvg": "9.7"
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -404,8 +498,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 83,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.50",
+          "goalHomeAvg": 1.5,
+          "goalHomeConcededAvg": 1,
+          "goalAwayAvg": 1,
+          "goalAwayConcededAvg": 1.57,
+          "cardsMeta": {
+            "matchYellowAvg": "3.83",
+            "matchRedAvg": "1.50",
+            "homeYellowAvg": "2.67",
+            "awayYellowAvg": "0.00",
+            "homeRedAvg": "1.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "4.3",
+            "homeAgainst": "7.0",
+            "awayFor": "5.3",
+            "awayAgainst": "4.7",
+            "matchAvg": "10.7"
+          },
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 2-5",
           "exactScores": [
@@ -450,8 +563,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 83,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.20",
+          "goalHomeAvg": 1.2,
+          "goalHomeConcededAvg": 1.3,
+          "goalAwayAvg": 2.56,
+          "goalAwayConcededAvg": 1.89,
+          "cardsMeta": {
+            "matchYellowAvg": "4.00",
+            "matchRedAvg": "0.50",
+            "homeYellowAvg": "-",
+            "awayYellowAvg": "2.40",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.50"
+          },
+          "cornerSummary": {
+            "homeFor": null,
+            "homeAgainst": null,
+            "awayFor": "7.6",
+            "awayAgainst": "5.0",
+            "matchAvg": null
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -496,8 +628,14 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 82,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "2.10",
+          "goalHomeAvg": 2.1,
+          "goalHomeConcededAvg": 0.9,
+          "goalAwayAvg": 1.38,
+          "goalAwayConcededAvg": 1.75,
+          "cardsMeta": null,
+          "cornerSummary": null,
           "uoAdvice": "Over 1.5",
           "multigolAdvice": "2-6 / 1-4",
           "exactScores": [
@@ -542,8 +680,14 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 81,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.43",
+          "goalHomeAvg": 1.43,
+          "goalHomeConcededAvg": 0.71,
+          "goalAwayAvg": 1.89,
+          "goalAwayConcededAvg": 1,
+          "cardsMeta": null,
+          "cornerSummary": null,
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 2-5",
           "exactScores": [
@@ -588,8 +732,20 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 78,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "2.27",
+          "goalHomeAvg": 2.27,
+          "goalHomeConcededAvg": 1.27,
+          "goalAwayAvg": 1.5,
+          "goalAwayConcededAvg": 1,
+          "cardsMeta": null,
+          "cornerSummary": {
+            "homeFor": "5.7",
+            "homeAgainst": "3.7",
+            "awayFor": null,
+            "awayAgainst": null,
+            "matchAvg": null
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "1-4 / 2-6",
           "exactScores": [
@@ -634,8 +790,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 78,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.55",
+          "goalHomeAvg": 1.55,
+          "goalHomeConcededAvg": 1.18,
+          "goalAwayAvg": 1.3,
+          "goalAwayConcededAvg": 1.9,
+          "cardsMeta": {
+            "matchYellowAvg": "3.60",
+            "matchRedAvg": "0.00",
+            "homeYellowAvg": "1.80",
+            "awayYellowAvg": "2.20",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "6.6",
+            "homeAgainst": "5.0",
+            "awayFor": "3.6",
+            "awayAgainst": "4.2",
+            "matchAvg": "9.7"
+          },
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 2-6",
           "exactScores": [
@@ -680,8 +855,14 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 78,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.00",
+          "goalHomeAvg": 1,
+          "goalHomeConcededAvg": 1,
+          "goalAwayAvg": 1.25,
+          "goalAwayConcededAvg": 1.25,
+          "cardsMeta": null,
+          "cornerSummary": null,
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 1-3",
           "exactScores": [
@@ -726,8 +907,14 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 77,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.13",
+          "goalHomeAvg": 1.13,
+          "goalHomeConcededAvg": 0.5,
+          "goalAwayAvg": 0.33,
+          "goalAwayConcededAvg": 1.33,
+          "cardsMeta": null,
+          "cornerSummary": null,
           "uoAdvice": "Under 2.5",
           "multigolAdvice": "1-4 / 1-3",
           "exactScores": [
@@ -772,8 +959,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 76,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.78",
+          "goalHomeAvg": 1.78,
+          "goalHomeConcededAvg": 0.56,
+          "goalAwayAvg": 0.78,
+          "goalAwayConcededAvg": 2.22,
+          "cardsMeta": {
+            "matchYellowAvg": "4.20",
+            "matchRedAvg": "0.00",
+            "homeYellowAvg": "-",
+            "awayYellowAvg": "2.40",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": null,
+            "homeAgainst": null,
+            "awayFor": "4.0",
+            "awayAgainst": "5.6",
+            "matchAvg": null
+          },
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 1-3",
           "exactScores": [
@@ -818,8 +1024,14 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 76,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.20",
+          "goalHomeAvg": 1.2,
+          "goalHomeConcededAvg": 1.1,
+          "goalAwayAvg": 1.1,
+          "goalAwayConcededAvg": 1.2,
+          "cardsMeta": null,
+          "cornerSummary": null,
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 1-3",
           "exactScores": [
@@ -872,8 +1084,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 77,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "2.58",
+          "goalHomeAvg": 2.58,
+          "goalHomeConcededAvg": 1.25,
+          "goalAwayAvg": 2.82,
+          "goalAwayConcededAvg": 2.55,
+          "cardsMeta": {
+            "matchYellowAvg": "3.17",
+            "matchRedAvg": "0.00",
+            "homeYellowAvg": "0.00",
+            "awayYellowAvg": "2.00",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "5.0",
+            "homeAgainst": "4.0",
+            "awayFor": "5.2",
+            "awayAgainst": "3.6",
+            "matchAvg": null
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6",
           "exactScores": [
@@ -918,8 +1149,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 75,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "3.25",
+          "goalHomeAvg": 3.25,
+          "goalHomeConcededAvg": 1.25,
+          "goalAwayAvg": 1.13,
+          "goalAwayConcededAvg": 2,
+          "cardsMeta": {
+            "matchYellowAvg": "3.25",
+            "matchRedAvg": "0.67",
+            "homeYellowAvg": "1.33",
+            "awayYellowAvg": "2.00",
+            "homeRedAvg": "0.50",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "7.3",
+            "homeAgainst": "2.7",
+            "awayFor": "5.2",
+            "awayAgainst": "4.0",
+            "matchAvg": "9.6"
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -972,8 +1222,14 @@
           "isValueBet": false,
           "tagLabel": "TOP PICK",
           "probPct": 89,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "1.43",
+          "goalHomeAvg": 1.13,
+          "goalHomeConcededAvg": 1,
+          "goalAwayAvg": 1.43,
+          "goalAwayConcededAvg": 0.86,
+          "cardsMeta": null,
+          "cornerSummary": null,
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 1-3",
           "exactScores": [
@@ -1018,8 +1274,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 85,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "2.00",
+          "goalHomeAvg": 1.64,
+          "goalHomeConcededAvg": 1.09,
+          "goalAwayAvg": 2,
+          "goalAwayConcededAvg": 1.75,
+          "cardsMeta": {
+            "matchYellowAvg": "4.50",
+            "matchRedAvg": "0.80",
+            "homeYellowAvg": "2.20",
+            "awayYellowAvg": "2.60",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.67"
+          },
+          "cornerSummary": {
+            "homeFor": "9.8",
+            "homeAgainst": "3.4",
+            "awayFor": "6.0",
+            "awayAgainst": "3.8",
+            "matchAvg": "11.5"
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -1064,8 +1339,14 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 81,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "1.55",
+          "goalHomeAvg": 2.86,
+          "goalHomeConcededAvg": 1.29,
+          "goalAwayAvg": 1.55,
+          "goalAwayConcededAvg": 0.91,
+          "cardsMeta": null,
+          "cornerSummary": null,
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -1110,8 +1391,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 80,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "1.64",
+          "goalHomeAvg": 1.64,
+          "goalHomeConcededAvg": 1.64,
+          "goalAwayAvg": 1.64,
+          "goalAwayConcededAvg": 1.09,
+          "cardsMeta": {
+            "matchYellowAvg": "4.60",
+            "matchRedAvg": "0.50",
+            "homeYellowAvg": "3.00",
+            "awayYellowAvg": "2.00",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "1.0",
+            "homeAgainst": "9.0",
+            "awayFor": "4.4",
+            "awayAgainst": "4.0",
+            "matchAvg": null
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "1-4 / 2-6",
           "exactScores": [
@@ -1156,8 +1456,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 77,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "2.56",
+          "goalHomeAvg": 1.2,
+          "goalHomeConcededAvg": 1.3,
+          "goalAwayAvg": 2.56,
+          "goalAwayConcededAvg": 1.89,
+          "cardsMeta": {
+            "matchYellowAvg": "4.00",
+            "matchRedAvg": "0.50",
+            "homeYellowAvg": "-",
+            "awayYellowAvg": "2.40",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.50"
+          },
+          "cornerSummary": {
+            "homeFor": null,
+            "homeAgainst": null,
+            "awayFor": "7.6",
+            "awayAgainst": "5.0",
+            "matchAvg": null
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -1202,8 +1521,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 77,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "1.55",
+          "goalHomeAvg": 1,
+          "goalHomeConcededAvg": 1.58,
+          "goalAwayAvg": 1.55,
+          "goalAwayConcededAvg": 1.09,
+          "cardsMeta": {
+            "matchYellowAvg": "5.86",
+            "matchRedAvg": "1.00",
+            "homeYellowAvg": "3.20",
+            "awayYellowAvg": "2.00",
+            "homeRedAvg": "1.00",
+            "awayRedAvg": "1.00"
+          },
+          "cornerSummary": {
+            "homeFor": "5.8",
+            "homeAgainst": "3.2",
+            "awayFor": null,
+            "awayAgainst": null,
+            "matchAvg": null
+          },
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 2-5",
           "exactScores": [
@@ -1248,8 +1586,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 76,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "1.22",
+          "goalHomeAvg": 1.7,
+          "goalHomeConcededAvg": 1.5,
+          "goalAwayAvg": 1.22,
+          "goalAwayConcededAvg": 1.11,
+          "cardsMeta": {
+            "matchYellowAvg": "2.89",
+            "matchRedAvg": "0.67",
+            "homeYellowAvg": "1.25",
+            "awayYellowAvg": "1.80",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "1.00"
+          },
+          "cornerSummary": {
+            "homeFor": "6.2",
+            "homeAgainst": "3.8",
+            "awayFor": "4.0",
+            "awayAgainst": "5.0",
+            "matchAvg": "9.5"
+          },
           "uoAdvice": "Over 1.5",
           "multigolAdvice": "1-4 / 2-5",
           "exactScores": [
@@ -1294,8 +1651,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 76,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "1.00",
+          "goalHomeAvg": 1.7,
+          "goalHomeConcededAvg": 1.7,
+          "goalAwayAvg": 1,
+          "goalAwayConcededAvg": 1.89,
+          "cardsMeta": {
+            "matchYellowAvg": "4.50",
+            "matchRedAvg": "0.80",
+            "homeYellowAvg": "2.60",
+            "awayYellowAvg": "1.80",
+            "homeRedAvg": "0.50",
+            "awayRedAvg": "0.33"
+          },
+          "cornerSummary": {
+            "homeFor": "3.2",
+            "homeAgainst": "6.8",
+            "awayFor": "2.4",
+            "awayAgainst": "7.8",
+            "matchAvg": "10.1"
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -1340,8 +1716,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 76,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "1.90",
+          "goalHomeAvg": 2,
+          "goalHomeConcededAvg": 1.5,
+          "goalAwayAvg": 1.9,
+          "goalAwayConcededAvg": 0.8,
+          "cardsMeta": {
+            "matchYellowAvg": "3.00",
+            "matchRedAvg": "0.50",
+            "homeYellowAvg": "1.00",
+            "awayYellowAvg": "1.00",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.33"
+          },
+          "cornerSummary": {
+            "homeFor": null,
+            "homeAgainst": null,
+            "awayFor": "2.8",
+            "awayAgainst": "5.8",
+            "matchAvg": null
+          },
           "uoAdvice": "Over 1.5",
           "multigolAdvice": "1-4 / 2-6",
           "exactScores": [
@@ -1386,8 +1781,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 75,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "1.64",
+          "goalHomeAvg": 0.88,
+          "goalHomeConcededAvg": 0.75,
+          "goalAwayAvg": 1.64,
+          "goalAwayConcededAvg": 1.45,
+          "cardsMeta": {
+            "matchYellowAvg": "5.25",
+            "matchRedAvg": "0.00",
+            "homeYellowAvg": "-",
+            "awayYellowAvg": "2.75",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": null,
+            "homeAgainst": null,
+            "awayFor": "5.0",
+            "awayAgainst": "8.0",
+            "matchAvg": null
+          },
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 1-3",
           "exactScores": [
@@ -1440,8 +1854,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 86,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "2.25",
+          "goalHomeAvg": 2.25,
+          "goalHomeConcededAvg": 0.13,
+          "goalAwayAvg": 1.09,
+          "goalAwayConcededAvg": 1.73,
+          "cardsMeta": {
+            "matchYellowAvg": "5.56",
+            "matchRedAvg": "0.25",
+            "homeYellowAvg": "2.75",
+            "awayYellowAvg": "2.60",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "4.8",
+            "homeAgainst": "3.8",
+            "awayFor": "5.5",
+            "awayAgainst": "5.3",
+            "matchAvg": "9.6"
+          },
           "uoAdvice": "Over 1.5",
           "multigolAdvice": "1-4 / 2-5",
           "exactScores": [
@@ -1486,8 +1919,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 81,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.50",
+          "goalHomeAvg": 1.5,
+          "goalHomeConcededAvg": 1,
+          "goalAwayAvg": 1,
+          "goalAwayConcededAvg": 1.57,
+          "cardsMeta": {
+            "matchYellowAvg": "3.83",
+            "matchRedAvg": "1.50",
+            "homeYellowAvg": "2.67",
+            "awayYellowAvg": "0.00",
+            "homeRedAvg": "1.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "4.3",
+            "homeAgainst": "7.0",
+            "awayFor": "5.3",
+            "awayAgainst": "4.7",
+            "matchAvg": "10.7"
+          },
           "uoAdvice": "Under 3.5",
           "multigolAdvice": "1-4 / 2-5",
           "exactScores": [
@@ -1540,8 +1992,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 88,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "3.25",
+          "goalHomeAvg": 3.25,
+          "goalHomeConcededAvg": 1.25,
+          "goalAwayAvg": 1.13,
+          "goalAwayConcededAvg": 2,
+          "cardsMeta": {
+            "matchYellowAvg": "3.25",
+            "matchRedAvg": "0.67",
+            "homeYellowAvg": "1.33",
+            "awayYellowAvg": "2.00",
+            "homeRedAvg": "0.50",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "7.3",
+            "homeAgainst": "2.7",
+            "awayFor": "5.2",
+            "awayAgainst": "4.0",
+            "matchAvg": "9.6"
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -1586,8 +2057,14 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 84,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "2.10",
+          "goalHomeAvg": 2.1,
+          "goalHomeConcededAvg": 0.9,
+          "goalAwayAvg": 1.38,
+          "goalAwayConcededAvg": 1.75,
+          "cardsMeta": null,
+          "cornerSummary": null,
           "uoAdvice": "Over 1.5",
           "multigolAdvice": "2-6 / 1-4",
           "exactScores": [
@@ -1631,7 +2108,7 @@
           "sessionName": "CORNER SINGOLA SQUADRA",
           "sessionTheme": "violet",
           "market": "Corner",
-          "ruleCode": "CORNER_HOME_4.5",
+          "ruleCode": "CORNER_HOME_6.5",
           "compatGroup": "corner_team",
           "numericOdd": null,
           "isLeader": false,
@@ -1640,8 +2117,27 @@
           "isValueBet": false,
           "tagLabel": "TOP PICK",
           "probPct": 99,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.64",
+          "goalHomeAvg": 1.64,
+          "goalHomeConcededAvg": 1.09,
+          "goalAwayAvg": 2,
+          "goalAwayConcededAvg": 1.75,
+          "cardsMeta": {
+            "matchYellowAvg": "4.50",
+            "matchRedAvg": "0.80",
+            "homeYellowAvg": "2.20",
+            "awayYellowAvg": "2.60",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.67"
+          },
+          "cornerSummary": {
+            "homeFor": "9.8",
+            "homeAgainst": "3.4",
+            "awayFor": "6.0",
+            "awayAgainst": "3.8",
+            "matchAvg": "11.5"
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -1663,8 +2159,8 @@
             "teamAvg": "9.8",
             "matchAvg": "11.5"
           },
-          "predictionText": "Corner Casa Over 4.5",
-          "line": "21:00 | League Cup - England | Liverpool vs Bournemouth -> Corner Casa Over 4.5"
+          "predictionText": "Corner Casa Over 6.5",
+          "line": "21:00 | League Cup - England | Liverpool vs Bournemouth -> Corner Casa Over 6.5"
         },
         {
           "fixtureId": 1603108,
@@ -1690,8 +2186,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 80,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "0.71",
+          "goalHomeAvg": 0.71,
+          "goalHomeConcededAvg": 1.86,
+          "goalAwayAvg": 1.67,
+          "goalAwayConcededAvg": 1.75,
+          "cardsMeta": {
+            "matchYellowAvg": "4.10",
+            "matchRedAvg": "1.00",
+            "homeYellowAvg": "3.20",
+            "awayYellowAvg": "1.60",
+            "homeRedAvg": "1.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "6.2",
+            "homeAgainst": "6.0",
+            "awayFor": "4.8",
+            "awayAgainst": "4.0",
+            "matchAvg": "10.5"
+          },
           "uoAdvice": "Over 1.5",
           "multigolAdvice": "2-6 / 1-4",
           "exactScores": [
@@ -1740,8 +2255,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 80,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "2.45",
+          "goalHomeAvg": 2.14,
+          "goalHomeConcededAvg": 1.86,
+          "goalAwayAvg": 2.45,
+          "goalAwayConcededAvg": 1.55,
+          "cardsMeta": {
+            "matchYellowAvg": "4.00",
+            "matchRedAvg": "0.00",
+            "homeYellowAvg": "2.00",
+            "awayYellowAvg": "1.60",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "3.4",
+            "homeAgainst": "4.6",
+            "awayFor": "5.6",
+            "awayAgainst": "5.8",
+            "matchAvg": "9.7"
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -1790,8 +2324,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 80,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "2.82",
+          "goalHomeAvg": 2.58,
+          "goalHomeConcededAvg": 1.25,
+          "goalAwayAvg": 2.82,
+          "goalAwayConcededAvg": 2.55,
+          "cardsMeta": {
+            "matchYellowAvg": "3.17",
+            "matchRedAvg": "0.00",
+            "homeYellowAvg": "0.00",
+            "awayYellowAvg": "2.00",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "5.0",
+            "homeAgainst": "4.0",
+            "awayFor": "5.2",
+            "awayAgainst": "3.6",
+            "matchAvg": null
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6",
           "exactScores": [
@@ -1831,7 +2384,7 @@
           "sessionName": "CORNER SINGOLA SQUADRA",
           "sessionTheme": "violet",
           "market": "Corner",
-          "ruleCode": "CORNER_AWAY_4.5",
+          "ruleCode": "CORNER_AWAY_5.5",
           "compatGroup": "corner_team",
           "numericOdd": null,
           "isLeader": false,
@@ -1840,8 +2393,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 80,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "2.56",
+          "goalHomeAvg": 1.2,
+          "goalHomeConcededAvg": 1.3,
+          "goalAwayAvg": 2.56,
+          "goalAwayConcededAvg": 1.89,
+          "cardsMeta": {
+            "matchYellowAvg": "4.00",
+            "matchRedAvg": "0.50",
+            "homeYellowAvg": "-",
+            "awayYellowAvg": "2.40",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.50"
+          },
+          "cornerSummary": {
+            "homeFor": null,
+            "homeAgainst": null,
+            "awayFor": "7.6",
+            "awayAgainst": "5.0",
+            "matchAvg": null
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -1863,8 +2435,8 @@
             "teamAvg": "7.6",
             "matchAvg": "-"
           },
-          "predictionText": "Corner Trasf. Over 4.5",
-          "line": "19:00 | Copa del Rey - Spain | Reddis vs Real Sociedad -> Corner Trasf. Over 4.5"
+          "predictionText": "Corner Trasf. Over 5.5",
+          "line": "19:00 | Copa del Rey - Spain | Reddis vs Real Sociedad -> Corner Trasf. Over 5.5"
         },
         {
           "fixtureId": 1559212,
@@ -1890,8 +2462,27 @@
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
           "probPct": 80,
-          "goalRoleLabel": "GOL TRASF.",
+          "goalRoleLabel": "MEDIA GOL TRASF.",
           "goalRoleAvg": "1.13",
+          "goalHomeAvg": 3.25,
+          "goalHomeConcededAvg": 1.25,
+          "goalAwayAvg": 1.13,
+          "goalAwayConcededAvg": 2,
+          "cardsMeta": {
+            "matchYellowAvg": "3.25",
+            "matchRedAvg": "0.67",
+            "homeYellowAvg": "1.33",
+            "awayYellowAvg": "2.00",
+            "homeRedAvg": "0.50",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "7.3",
+            "homeAgainst": "2.7",
+            "awayFor": "5.2",
+            "awayAgainst": "4.0",
+            "matchAvg": "9.6"
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -1915,6 +2506,144 @@
           },
           "predictionText": "Corner Trasf. Over 4.5",
           "line": "20:00 | Challenger Pro League - Belgium | Beerschot VA vs Club Brugge II -> Corner Trasf. Over 4.5"
+        },
+        {
+          "fixtureId": 1556158,
+          "homeId": 293,
+          "awayId": 281,
+          "timestamp": 1797415200,
+          "timeHHMM": "11:00",
+          "leagueName": "J1 League",
+          "country": "Japan",
+          "homeName": "Gamba Osaka",
+          "awayName": "Kashiwa Reysol",
+          "sessionId": "corner_team",
+          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
+          "sessionName": "CORNER SINGOLA SQUADRA",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_AWAY_4.5",
+          "compatGroup": "corner_team",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 75,
+          "goalRoleLabel": "MEDIA GOL TRASF.",
+          "goalRoleAvg": "1.57",
+          "goalHomeAvg": 1.55,
+          "goalHomeConcededAvg": 1,
+          "goalAwayAvg": 1.57,
+          "goalAwayConcededAvg": 0.86,
+          "cardsMeta": {
+            "matchYellowAvg": "3.11",
+            "matchRedAvg": "0.33",
+            "homeYellowAvg": "1.20",
+            "awayYellowAvg": "0.75",
+            "homeRedAvg": "0.50",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "5.4",
+            "homeAgainst": "4.2",
+            "awayFor": "6.0",
+            "awayAgainst": "4.5",
+            "matchAvg": "10.1"
+          },
+          "uoAdvice": "Under 3.5",
+          "multigolAdvice": "1-4 / 2-5",
+          "exactScores": [
+            {
+              "score": "1-1",
+              "pct": "13%"
+            },
+            {
+              "score": "0-1",
+              "pct": "10%"
+            },
+            {
+              "score": "1-0",
+              "pct": "10%"
+            }
+          ],
+          "cornerMeta": {
+            "teamLabel": "CORNER TRASF.",
+            "teamAvg": "6.0",
+            "matchAvg": "10.1"
+          },
+          "predictionText": "Corner Trasf. Over 4.5",
+          "line": "11:00 | J1 League - Japan | Gamba Osaka vs Kashiwa Reysol -> Corner Trasf. Over 4.5"
+        },
+        {
+          "fixtureId": 1654366,
+          "homeId": 5254,
+          "awayId": 722,
+          "timestamp": 1797444000,
+          "timeHHMM": "19:00",
+          "leagueName": "Copa del Rey",
+          "country": "Spain",
+          "homeName": "Castellón",
+          "awayName": "Albacete",
+          "sessionId": "corner_team",
+          "sessionTitle": "SESSIONE 11 — CORNER SINGOLA SQUADRA",
+          "sessionName": "CORNER SINGOLA SQUADRA",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_AWAY_4.5",
+          "compatGroup": "corner_team",
+          "numericOdd": null,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "probPct": 75,
+          "goalRoleLabel": "MEDIA GOL TRASF.",
+          "goalRoleAvg": "1.09",
+          "goalHomeAvg": 2.25,
+          "goalHomeConcededAvg": 0.13,
+          "goalAwayAvg": 1.09,
+          "goalAwayConcededAvg": 1.73,
+          "cardsMeta": {
+            "matchYellowAvg": "5.56",
+            "matchRedAvg": "0.25",
+            "homeYellowAvg": "2.75",
+            "awayYellowAvg": "2.60",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.00"
+          },
+          "cornerSummary": {
+            "homeFor": "4.8",
+            "homeAgainst": "3.8",
+            "awayFor": "5.5",
+            "awayAgainst": "5.3",
+            "matchAvg": "9.6"
+          },
+          "uoAdvice": "Over 1.5",
+          "multigolAdvice": "1-4 / 2-5",
+          "exactScores": [
+            {
+              "score": "2-0",
+              "pct": "14%"
+            },
+            {
+              "score": "1-0",
+              "pct": "14%"
+            },
+            {
+              "score": "3-0",
+              "pct": "9%"
+            }
+          ],
+          "cornerMeta": {
+            "teamLabel": "CORNER TRASF.",
+            "teamAvg": "5.5",
+            "matchAvg": "9.6"
+          },
+          "predictionText": "Corner Trasf. Over 4.5",
+          "line": "19:00 | Copa del Rey - Spain | Castellón vs Albacete -> Corner Trasf. Over 4.5"
         }
       ]
     },
@@ -1948,8 +2677,27 @@
           "isValueBet": false,
           "tagLabel": "TOP PICK",
           "probPct": 88,
-          "goalRoleLabel": "GOL CASA",
+          "goalRoleLabel": "MEDIA GOL CASA",
           "goalRoleAvg": "1.64",
+          "goalHomeAvg": 1.64,
+          "goalHomeConcededAvg": 1.09,
+          "goalAwayAvg": 2,
+          "goalAwayConcededAvg": 1.75,
+          "cardsMeta": {
+            "matchYellowAvg": "4.50",
+            "matchRedAvg": "0.80",
+            "homeYellowAvg": "2.20",
+            "awayYellowAvg": "2.60",
+            "homeRedAvg": "0.00",
+            "awayRedAvg": "0.67"
+          },
+          "cornerSummary": {
+            "homeFor": "9.8",
+            "homeAgainst": "3.4",
+            "awayFor": "6.0",
+            "awayAgainst": "3.8",
+            "matchAvg": "11.5"
+          },
           "uoAdvice": "Over 2.5",
           "multigolAdvice": "2-6 / 2-5",
           "exactScores": [
@@ -1984,6 +2732,7 @@
       "timeHHMM": "11:00",
       "leagueName": "J1 League",
       "country": "Japan",
+      "region": "world",
       "homeName": "Gamba Osaka",
       "awayName": "Kashiwa Reysol",
       "homeRank": 16,
@@ -1992,7 +2741,24 @@
       "isTop4TestaCoda": true,
       "hasValueBet": false,
       "goalHomeAvg": 1.55,
+      "goalHomeConcededAvg": 1,
       "goalAwayAvg": 1.57,
+      "goalAwayConcededAvg": 0.86,
+      "cardsMeta": {
+        "matchYellowAvg": "3.11",
+        "matchRedAvg": "0.33",
+        "homeYellowAvg": "1.20",
+        "awayYellowAvg": "0.75",
+        "homeRedAvg": "0.50",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": "5.4",
+        "homeAgainst": "4.2",
+        "awayFor": "6.0",
+        "awayAgainst": "4.5",
+        "matchAvg": "10.1"
+      },
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 2-5",
       "exactScores": [
@@ -2026,6 +2792,27 @@
           "tagLabel": "TOP 4 • 2ª vs 16ª",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "corner_team",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_AWAY_4.5",
+          "compatGroup": "corner_team",
+          "label": "Corner Trasf. Over 4.5",
+          "numericOdd": null,
+          "probPct": 75,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": {
+            "teamLabel": "CORNER TRASF.",
+            "teamAvg": "6.0",
+            "matchAvg": "10.1"
+          }
         }
       ]
     },
@@ -2035,6 +2822,7 @@
       "timeHHMM": "11:00",
       "leagueName": "J1 League",
       "country": "Japan",
+      "region": "world",
       "homeName": "Kashima",
       "awayName": "Machida Zelvia",
       "homeRank": 9,
@@ -2043,7 +2831,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 2.36,
+      "goalHomeConcededAvg": 0.82,
       "goalAwayAvg": 1.38,
+      "goalAwayConcededAvg": 0.38,
+      "cardsMeta": {
+        "matchYellowAvg": "2.17",
+        "matchRedAvg": "0.00",
+        "homeYellowAvg": "0.67",
+        "awayYellowAvg": "1.00",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": "8.0",
+        "homeAgainst": "3.3",
+        "awayFor": "4.5",
+        "awayAgainst": "4.3",
+        "matchAvg": "10.0"
+      },
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 2-5",
       "exactScores": [
@@ -2077,6 +2882,23 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "home",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 77,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -2086,6 +2908,7 @@
       "timeHHMM": "13:10",
       "leagueName": "Division 1",
       "country": "Saudi-Arabia",
+      "region": "world",
       "homeName": "Al Anwar",
       "awayName": "Al Jabalain",
       "homeRank": 6,
@@ -2094,7 +2917,11 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.13,
+      "goalHomeConcededAvg": 1,
       "goalAwayAvg": 1.43,
+      "goalAwayConcededAvg": 0.86,
+      "cardsMeta": null,
+      "cornerSummary": null,
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 1-3",
       "exactScores": [
@@ -2145,6 +2972,23 @@
           "tagLabel": "TOP PICK",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 88,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -2154,6 +2998,7 @@
       "timeHHMM": "13:25",
       "leagueName": "Division 1",
       "country": "Saudi-Arabia",
+      "region": "world",
       "homeName": "Al Jandal",
       "awayName": "Al Orubah",
       "homeRank": 18,
@@ -2162,7 +3007,11 @@
       "isTop4TestaCoda": false,
       "hasValueBet": true,
       "goalHomeAvg": 1.14,
+      "goalHomeConcededAvg": 1,
       "goalAwayAvg": 1.14,
+      "goalAwayConcededAvg": 1.14,
+      "cardsMeta": null,
+      "cornerSummary": null,
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 1-3",
       "exactScores": [
@@ -2213,6 +3062,40 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "dc_x2",
+          "sessionTheme": "emerald",
+          "market": "Doppia Chance",
+          "ruleCode": "X2",
+          "compatGroup": "outcome_away",
+          "label": "X2",
+          "numericOdd": null,
+          "probPct": 87,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "away",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 68,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -2222,6 +3105,7 @@
       "timeHHMM": "13:40",
       "leagueName": "Division 1",
       "country": "Saudi-Arabia",
+      "region": "world",
       "homeName": "Al Okhdood",
       "awayName": "Al Jeel",
       "homeRank": 12,
@@ -2230,7 +3114,11 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.5,
+      "goalHomeConcededAvg": 2.17,
       "goalAwayAvg": 0.57,
+      "goalAwayConcededAvg": 2.29,
+      "cardsMeta": null,
+      "cornerSummary": null,
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "2-6 / 1-4",
       "exactScores": [
@@ -2264,6 +3152,23 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "home",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_2_6",
+          "compatGroup": "goals_total",
+          "label": "Multigol 2-6",
+          "numericOdd": null,
+          "probPct": 74,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -2273,6 +3178,7 @@
       "timeHHMM": "14:30",
       "leagueName": "1st Division",
       "country": "South-Africa",
+      "region": "world",
       "homeName": "Midlands Wanderers",
       "awayName": "Highbury",
       "homeRank": 13,
@@ -2281,7 +3187,11 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1,
+      "goalHomeConcededAvg": 1,
       "goalAwayAvg": 1.25,
+      "goalAwayConcededAvg": 1.25,
+      "cardsMeta": null,
+      "cornerSummary": null,
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 1-3",
       "exactScores": [
@@ -2332,6 +3242,23 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 88,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -2341,6 +3268,7 @@
       "timeHHMM": "14:30",
       "leagueName": "1st Division",
       "country": "South-Africa",
+      "region": "world",
       "homeName": "The Bees",
       "awayName": "Orbit College",
       "homeRank": 11,
@@ -2349,7 +3277,11 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.13,
+      "goalHomeConcededAvg": 0.5,
       "goalAwayAvg": 0.33,
+      "goalAwayConcededAvg": 1.33,
+      "cardsMeta": null,
+      "cornerSummary": null,
       "uoAdvice": "Under 2.5",
       "multigolAdvice": "1-4 / 1-3",
       "exactScores": [
@@ -2383,6 +3315,23 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "home",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 85,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -2392,6 +3341,7 @@
       "timeHHMM": "14:30",
       "leagueName": "1st Division",
       "country": "South-Africa",
+      "region": "world",
       "homeName": "Hungry Lions",
       "awayName": "Lerumo Lions",
       "homeRank": 8,
@@ -2400,7 +3350,11 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.43,
+      "goalHomeConcededAvg": 0.71,
       "goalAwayAvg": 1.89,
+      "goalAwayConcededAvg": 1,
+      "cardsMeta": null,
+      "cornerSummary": null,
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 2-5",
       "exactScores": [
@@ -2434,6 +3388,23 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "home",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 81,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -2443,6 +3414,7 @@
       "timeHHMM": "15:00",
       "leagueName": "Taça de Portugal",
       "country": "Portugal",
+      "region": "europa",
       "homeName": "Vianense",
       "awayName": "Mafra",
       "homeRank": null,
@@ -2451,7 +3423,11 @@
       "isTop4TestaCoda": false,
       "hasValueBet": true,
       "goalHomeAvg": 2.1,
+      "goalHomeConcededAvg": 0.9,
       "goalAwayAvg": 1.38,
+      "goalAwayConcededAvg": 1.75,
+      "cardsMeta": null,
+      "cornerSummary": null,
       "uoAdvice": "Over 1.5",
       "multigolAdvice": "2-6 / 1-4",
       "exactScores": [
@@ -2536,6 +3512,57 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "home",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "dc_1x",
+          "sessionTheme": "emerald",
+          "market": "Doppia Chance",
+          "ruleCode": "1X",
+          "compatGroup": "outcome_home",
+          "label": "1X",
+          "numericOdd": null,
+          "probPct": 89,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "goal_gg",
+          "sessionTheme": "sky",
+          "market": "Goal / NoGoal",
+          "ruleCode": "GOAL_GG",
+          "compatGroup": "goals_btts",
+          "label": "Goal (GG)",
+          "numericOdd": null,
+          "probPct": 63,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_2_6",
+          "compatGroup": "goals_total",
+          "label": "Multigol 2-6",
+          "numericOdd": null,
+          "probPct": 76,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -2545,6 +3572,7 @@
       "timeHHMM": "15:00",
       "leagueName": "Erovnuli Liga",
       "country": "Georgia",
+      "region": "europa",
       "homeName": "Shturmi",
       "awayName": "Gagra",
       "homeRank": null,
@@ -2553,7 +3581,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.78,
+      "goalHomeConcededAvg": 0.56,
       "goalAwayAvg": 0.78,
+      "goalAwayConcededAvg": 2.22,
+      "cardsMeta": {
+        "matchYellowAvg": "4.20",
+        "matchRedAvg": "0.00",
+        "homeYellowAvg": "-",
+        "awayYellowAvg": "2.40",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": null,
+        "homeAgainst": null,
+        "awayFor": "4.0",
+        "awayAgainst": "5.6",
+        "matchAvg": null
+      },
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 1-3",
       "exactScores": [
@@ -2587,6 +3632,40 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "home",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 79,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "cards_35",
+          "sessionTheme": "coral",
+          "market": "Cartellini",
+          "ruleCode": "CARDS_3.5",
+          "compatGroup": "cards",
+          "label": "Over 3.5 Cartellini",
+          "numericOdd": null,
+          "probPct": 80,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -2596,6 +3675,7 @@
       "timeHHMM": "15:30",
       "leagueName": "Pro League",
       "country": "Saudi-Arabia",
+      "region": "world",
       "homeName": "Al-Fateh",
       "awayName": "Al Kholood",
       "homeRank": 17,
@@ -2604,7 +3684,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 0.71,
+      "goalHomeConcededAvg": 1.86,
       "goalAwayAvg": 1.67,
+      "goalAwayConcededAvg": 1.75,
+      "cardsMeta": {
+        "matchYellowAvg": "4.10",
+        "matchRedAvg": "1.00",
+        "homeYellowAvg": "3.20",
+        "awayYellowAvg": "1.60",
+        "homeRedAvg": "1.00",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": "6.2",
+        "homeAgainst": "6.0",
+        "awayFor": "4.8",
+        "awayAgainst": "4.0",
+        "matchAvg": "10.5"
+      },
       "uoAdvice": "Over 1.5",
       "multigolAdvice": "2-6 / 1-4",
       "exactScores": [
@@ -2659,6 +3756,23 @@
             "teamAvg": "6.2",
             "matchAvg": "10.5"
           }
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_2_6",
+          "compatGroup": "goals_total",
+          "label": "Multigol 2-6",
+          "numericOdd": null,
+          "probPct": 75,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -2668,6 +3782,7 @@
       "timeHHMM": "15:30",
       "leagueName": "Division 1",
       "country": "Saudi-Arabia",
+      "region": "world",
       "homeName": "Al-Adalah",
       "awayName": "Hajer",
       "homeRank": 11,
@@ -2676,7 +3791,11 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.38,
+      "goalHomeConcededAvg": 1.75,
       "goalAwayAvg": 1,
+      "goalAwayConcededAvg": 1.17,
+      "cardsMeta": null,
+      "cornerSummary": null,
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 2-5",
       "exactScores": [
@@ -2719,6 +3838,7 @@
       "timeHHMM": "15:45",
       "leagueName": "Pro League",
       "country": "Saudi-Arabia",
+      "region": "world",
       "homeName": "Al Shabab",
       "awayName": "NEOM",
       "homeRank": 8,
@@ -2727,7 +3847,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 2.09,
+      "goalHomeConcededAvg": 1.09,
       "goalAwayAvg": 1.27,
+      "goalAwayConcededAvg": 1.09,
+      "cardsMeta": {
+        "matchYellowAvg": "3.57",
+        "matchRedAvg": "0.67",
+        "homeYellowAvg": "2.00",
+        "awayYellowAvg": "0.50",
+        "homeRedAvg": "0.33",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": "5.4",
+        "homeAgainst": "3.0",
+        "awayFor": "4.5",
+        "awayAgainst": "4.0",
+        "matchAvg": null
+      },
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 2-6",
       "exactScores": [
@@ -2778,6 +3915,40 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "goal_gg",
+          "sessionTheme": "sky",
+          "market": "Goal / NoGoal",
+          "ruleCode": "GOAL_GG",
+          "compatGroup": "goals_btts",
+          "label": "Goal (GG)",
+          "numericOdd": null,
+          "probPct": 61,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 80,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -2787,6 +3958,7 @@
       "timeHHMM": "16:00",
       "leagueName": "Premier League",
       "country": "Egypt",
+      "region": "world",
       "homeName": "El Mokawloon",
       "awayName": "Future FC",
       "homeRank": 7,
@@ -2795,7 +3967,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": true,
       "goalHomeAvg": 1.5,
+      "goalHomeConcededAvg": 1,
       "goalAwayAvg": 1,
+      "goalAwayConcededAvg": 1.57,
+      "cardsMeta": {
+        "matchYellowAvg": "3.83",
+        "matchRedAvg": "1.50",
+        "homeYellowAvg": "2.67",
+        "awayYellowAvg": "0.00",
+        "homeRedAvg": "1.00",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": "4.3",
+        "homeAgainst": "7.0",
+        "awayFor": "5.3",
+        "awayAgainst": "4.7",
+        "matchAvg": "10.7"
+      },
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 2-5",
       "exactScores": [
@@ -2863,6 +4052,40 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "home",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "dc_1x",
+          "sessionTheme": "emerald",
+          "market": "Doppia Chance",
+          "ruleCode": "1X",
+          "compatGroup": "outcome_home",
+          "label": "1X",
+          "numericOdd": null,
+          "probPct": 86,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 75,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -2872,6 +4095,7 @@
       "timeHHMM": "16:15",
       "leagueName": "Division 1",
       "country": "Saudi-Arabia",
+      "region": "world",
       "homeName": "Al Wehda Club",
       "awayName": "Al Ula",
       "homeRank": 4,
@@ -2880,7 +4104,11 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 2.86,
+      "goalHomeConcededAvg": 1.29,
       "goalAwayAvg": 1.55,
+      "goalAwayConcededAvg": 0.91,
+      "cardsMeta": null,
+      "cornerSummary": null,
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "2-6 / 2-5",
       "exactScores": [
@@ -2931,6 +4159,40 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "goal_gg",
+          "sessionTheme": "sky",
+          "market": "Goal / NoGoal",
+          "ruleCode": "GOAL_GG",
+          "compatGroup": "goals_btts",
+          "label": "Goal (GG)",
+          "numericOdd": null,
+          "probPct": 68,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_2_6",
+          "compatGroup": "goals_total",
+          "label": "Multigol 2-6",
+          "numericOdd": null,
+          "probPct": 74,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -2940,6 +4202,7 @@
       "timeHHMM": "17:00",
       "leagueName": "Pro League",
       "country": "Saudi-Arabia",
+      "region": "world",
       "homeName": "Al-Fayha",
       "awayName": "Al-Nassr",
       "homeRank": 12,
@@ -2948,7 +4211,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": true,
       "goalHomeAvg": 2.14,
+      "goalHomeConcededAvg": 1.86,
       "goalAwayAvg": 2.45,
+      "goalAwayConcededAvg": 1.55,
+      "cardsMeta": {
+        "matchYellowAvg": "4.00",
+        "matchRedAvg": "0.00",
+        "homeYellowAvg": "2.00",
+        "awayYellowAvg": "1.60",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": "3.4",
+        "homeAgainst": "4.6",
+        "awayFor": "5.6",
+        "awayAgainst": "5.8",
+        "matchAvg": "9.7"
+      },
       "uoAdvice": "Over 2.5",
       "multigolAdvice": "2-6 / 2-5",
       "exactScores": [
@@ -3020,6 +4300,40 @@
             "teamAvg": "5.6",
             "matchAvg": "9.7"
           }
+        },
+        {
+          "sessionId": "goal_gg",
+          "sessionTheme": "sky",
+          "market": "Goal / NoGoal",
+          "ruleCode": "GOAL_GG",
+          "compatGroup": "goals_btts",
+          "label": "Goal (GG)",
+          "numericOdd": null,
+          "probPct": 74,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_2_6",
+          "compatGroup": "goals_total",
+          "label": "Multigol 2-6",
+          "numericOdd": null,
+          "probPct": 86,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3029,6 +4343,7 @@
       "timeHHMM": "17:00",
       "leagueName": "Prva Liga",
       "country": "Serbia",
+      "region": "europa",
       "homeName": "Loznica",
       "awayName": "Metalac GM",
       "homeRank": 13,
@@ -3037,7 +4352,11 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.2,
+      "goalHomeConcededAvg": 1.1,
       "goalAwayAvg": 1.1,
+      "goalAwayConcededAvg": 1.2,
+      "cardsMeta": null,
+      "cornerSummary": null,
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 1-3",
       "exactScores": [
@@ -3088,6 +4407,23 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 75,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3097,6 +4433,7 @@
       "timeHHMM": "18:00",
       "leagueName": "Super League 1",
       "country": "Greece",
+      "region": "europa",
       "homeName": "Atromitos",
       "awayName": "AEK Athens FC",
       "homeRank": 13,
@@ -3105,7 +4442,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.6,
+      "goalHomeConcededAvg": 1.3,
       "goalAwayAvg": 1,
+      "goalAwayConcededAvg": 1.78,
+      "cardsMeta": {
+        "matchYellowAvg": "4.13",
+        "matchRedAvg": "0.75",
+        "homeYellowAvg": "2.00",
+        "awayYellowAvg": "2.00",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": "2.8",
+        "homeAgainst": "4.8",
+        "awayFor": "4.5",
+        "awayAgainst": "4.5",
+        "matchAvg": "8.3"
+      },
       "uoAdvice": "Over 1.5",
       "multigolAdvice": "1-4 / 2-6",
       "exactScores": [
@@ -3156,6 +4510,23 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 85,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3165,6 +4536,7 @@
       "timeHHMM": "18:45",
       "leagueName": "KNVB Beker",
       "country": "Netherlands",
+      "region": "europa",
       "homeName": "GVVV Veenendaal",
       "awayName": "Feyenoord",
       "homeRank": null,
@@ -3173,7 +4545,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 2.58,
+      "goalHomeConcededAvg": 1.25,
       "goalAwayAvg": 2.82,
+      "goalAwayConcededAvg": 2.55,
+      "cardsMeta": {
+        "matchYellowAvg": "3.17",
+        "matchRedAvg": "0.00",
+        "homeYellowAvg": "0.00",
+        "awayYellowAvg": "2.00",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": "5.0",
+        "homeAgainst": "4.0",
+        "awayFor": "5.2",
+        "awayAgainst": "3.6",
+        "matchAvg": null
+      },
       "uoAdvice": "Over 2.5",
       "multigolAdvice": "2-6",
       "exactScores": [
@@ -3228,6 +4617,40 @@
             "teamAvg": "5.2",
             "matchAvg": "-"
           }
+        },
+        {
+          "sessionId": "goal_gg",
+          "sessionTheme": "sky",
+          "market": "Goal / NoGoal",
+          "ruleCode": "GOAL_GG",
+          "compatGroup": "goals_btts",
+          "label": "Goal (GG)",
+          "numericOdd": null,
+          "probPct": 78,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_2_6",
+          "compatGroup": "goals_total",
+          "label": "Multigol 2-6",
+          "numericOdd": null,
+          "probPct": 71,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3237,6 +4660,7 @@
       "timeHHMM": "19:00",
       "leagueName": "Copa del Rey",
       "country": "Spain",
+      "region": "europa",
       "homeName": "Castellón",
       "awayName": "Albacete",
       "homeRank": null,
@@ -3245,7 +4669,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 2.25,
+      "goalHomeConcededAvg": 0.13,
       "goalAwayAvg": 1.09,
+      "goalAwayConcededAvg": 1.73,
+      "cardsMeta": {
+        "matchYellowAvg": "5.56",
+        "matchRedAvg": "0.25",
+        "homeYellowAvg": "2.75",
+        "awayYellowAvg": "2.60",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": "4.8",
+        "homeAgainst": "3.8",
+        "awayFor": "5.5",
+        "awayAgainst": "5.3",
+        "matchAvg": "9.6"
+      },
       "uoAdvice": "Over 1.5",
       "multigolAdvice": "1-4 / 2-5",
       "exactScores": [
@@ -3279,6 +4720,61 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "home",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "corner_team",
+          "sessionTheme": "violet",
+          "market": "Corner",
+          "ruleCode": "CORNER_AWAY_4.5",
+          "compatGroup": "corner_team",
+          "label": "Corner Trasf. Over 4.5",
+          "numericOdd": null,
+          "probPct": 75,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "INDICE PRO",
+          "roleSide": "away",
+          "cornerMeta": {
+            "teamLabel": "CORNER TRASF.",
+            "teamAvg": "5.5",
+            "matchAvg": "9.6"
+          }
+        },
+        {
+          "sessionId": "dc_1x",
+          "sessionTheme": "emerald",
+          "market": "Doppia Chance",
+          "ruleCode": "1X",
+          "compatGroup": "outcome_home",
+          "label": "1X",
+          "numericOdd": null,
+          "probPct": 92,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 77,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3288,6 +4784,7 @@
       "timeHHMM": "19:00",
       "leagueName": "Copa del Rey",
       "country": "Spain",
+      "region": "europa",
       "homeName": "Girona",
       "awayName": "Alaves",
       "homeRank": null,
@@ -3296,7 +4793,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 2,
+      "goalHomeConcededAvg": 0.8,
       "goalAwayAvg": 1.64,
+      "goalAwayConcededAvg": 1.45,
+      "cardsMeta": {
+        "matchYellowAvg": "5.33",
+        "matchRedAvg": "1.00",
+        "homeYellowAvg": "3.00",
+        "awayYellowAvg": "2.00",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "0.50"
+      },
+      "cornerSummary": {
+        "homeFor": "5.2",
+        "homeAgainst": "4.2",
+        "awayFor": "3.0",
+        "awayAgainst": "5.5",
+        "matchAvg": "8.9"
+      },
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "2-6 / 1-4",
       "exactScores": [
@@ -3330,6 +4844,57 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "goal_gg",
+          "sessionTheme": "sky",
+          "market": "Goal / NoGoal",
+          "ruleCode": "GOAL_GG",
+          "compatGroup": "goals_btts",
+          "label": "Goal (GG)",
+          "numericOdd": null,
+          "probPct": 64,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_2_6",
+          "compatGroup": "goals_total",
+          "label": "Multigol 2-6",
+          "numericOdd": null,
+          "probPct": 69,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "cards_35",
+          "sessionTheme": "coral",
+          "market": "Cartellini",
+          "ruleCode": "CARDS_3.5",
+          "compatGroup": "cards",
+          "label": "Over 3.5 Cartellini",
+          "numericOdd": null,
+          "probPct": 89,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3339,6 +4904,7 @@
       "timeHHMM": "19:00",
       "leagueName": "Copa del Rey",
       "country": "Spain",
+      "region": "europa",
       "homeName": "Reddis",
       "awayName": "Real Sociedad",
       "homeRank": null,
@@ -3347,7 +4913,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.2,
+      "goalHomeConcededAvg": 1.3,
       "goalAwayAvg": 2.56,
+      "goalAwayConcededAvg": 1.89,
+      "cardsMeta": {
+        "matchYellowAvg": "4.00",
+        "matchRedAvg": "0.50",
+        "homeYellowAvg": "-",
+        "awayYellowAvg": "2.40",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "0.50"
+      },
+      "cornerSummary": {
+        "homeFor": null,
+        "homeAgainst": null,
+        "awayFor": "7.6",
+        "awayAgainst": "5.0",
+        "matchAvg": null
+      },
       "uoAdvice": "Over 2.5",
       "multigolAdvice": "2-6 / 2-5",
       "exactScores": [
@@ -3403,9 +4986,9 @@
           "sessionId": "corner_team",
           "sessionTheme": "violet",
           "market": "Corner",
-          "ruleCode": "CORNER_AWAY_4.5",
+          "ruleCode": "CORNER_AWAY_5.5",
           "compatGroup": "corner_team",
-          "label": "Corner Trasf. Over 4.5",
+          "label": "Corner Trasf. Over 5.5",
           "numericOdd": null,
           "probPct": 80,
           "isLeader": false,
@@ -3419,6 +5002,40 @@
             "teamAvg": "7.6",
             "matchAvg": "-"
           }
+        },
+        {
+          "sessionId": "goal_gg",
+          "sessionTheme": "sky",
+          "market": "Goal / NoGoal",
+          "ruleCode": "GOAL_GG",
+          "compatGroup": "goals_btts",
+          "label": "Goal (GG)",
+          "numericOdd": null,
+          "probPct": 69,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_2_6",
+          "compatGroup": "goals_total",
+          "label": "Multigol 2-6",
+          "numericOdd": null,
+          "probPct": 77,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3428,6 +5045,7 @@
       "timeHHMM": "19:00",
       "leagueName": "Taça de Portugal",
       "country": "Portugal",
+      "region": "europa",
       "homeName": "Maritimo",
       "awayName": "Lusitânia Lourosa",
       "homeRank": null,
@@ -3436,7 +5054,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1,
+      "goalHomeConcededAvg": 1.58,
       "goalAwayAvg": 1.55,
+      "goalAwayConcededAvg": 1.09,
+      "cardsMeta": {
+        "matchYellowAvg": "5.86",
+        "matchRedAvg": "1.00",
+        "homeYellowAvg": "3.20",
+        "awayYellowAvg": "2.00",
+        "homeRedAvg": "1.00",
+        "awayRedAvg": "1.00"
+      },
+      "cornerSummary": {
+        "homeFor": "5.8",
+        "homeAgainst": "3.2",
+        "awayFor": null,
+        "awayAgainst": null,
+        "matchAvg": null
+      },
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 2-5",
       "exactScores": [
@@ -3487,6 +5122,40 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 82,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "cards_45",
+          "sessionTheme": "coral",
+          "market": "Cartellini",
+          "ruleCode": "CARDS_4.5",
+          "compatGroup": "cards",
+          "label": "Over 4.5 Cartellini",
+          "numericOdd": null,
+          "probPct": 71,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3496,6 +5165,7 @@
       "timeHHMM": "20:00",
       "leagueName": "Ekstraklasa",
       "country": "Poland",
+      "region": "europa",
       "homeName": "Jagiellonia",
       "awayName": "Pogon Szczecin",
       "homeRank": 8,
@@ -3504,7 +5174,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.7,
+      "goalHomeConcededAvg": 1.5,
       "goalAwayAvg": 1.22,
+      "goalAwayConcededAvg": 1.11,
+      "cardsMeta": {
+        "matchYellowAvg": "2.89",
+        "matchRedAvg": "0.67",
+        "homeYellowAvg": "1.25",
+        "awayYellowAvg": "1.80",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "1.00"
+      },
+      "cornerSummary": {
+        "homeFor": "6.2",
+        "homeAgainst": "3.8",
+        "awayFor": "4.0",
+        "awayAgainst": "5.0",
+        "matchAvg": "9.5"
+      },
       "uoAdvice": "Over 1.5",
       "multigolAdvice": "1-4 / 2-5",
       "exactScores": [
@@ -3555,6 +5242,40 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "goal_gg",
+          "sessionTheme": "sky",
+          "market": "Goal / NoGoal",
+          "ruleCode": "GOAL_GG",
+          "compatGroup": "goals_btts",
+          "label": "Goal (GG)",
+          "numericOdd": null,
+          "probPct": 62,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 85,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3564,6 +5285,7 @@
       "timeHHMM": "20:00",
       "leagueName": "Challenger Pro League",
       "country": "Belgium",
+      "region": "europa",
       "homeName": "Beerschot VA",
       "awayName": "Club Brugge II",
       "homeRank": 1,
@@ -3572,7 +5294,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 3.25,
+      "goalHomeConcededAvg": 1.25,
       "goalAwayAvg": 1.13,
+      "goalAwayConcededAvg": 2,
+      "cardsMeta": {
+        "matchYellowAvg": "3.25",
+        "matchRedAvg": "0.67",
+        "homeYellowAvg": "1.33",
+        "awayYellowAvg": "2.00",
+        "homeRedAvg": "0.50",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": "7.3",
+        "homeAgainst": "2.7",
+        "awayFor": "5.2",
+        "awayAgainst": "4.0",
+        "matchAvg": "9.6"
+      },
       "uoAdvice": "Over 2.5",
       "multigolAdvice": "2-6 / 2-5",
       "exactScores": [
@@ -3661,6 +5400,23 @@
             "teamAvg": "5.2",
             "matchAvg": "9.6"
           }
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_2_6",
+          "compatGroup": "goals_total",
+          "label": "Multigol 2-6",
+          "numericOdd": null,
+          "probPct": 81,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3670,6 +5426,7 @@
       "timeHHMM": "20:30",
       "leagueName": "League Cup",
       "country": "England",
+      "region": "europa",
       "homeName": "Crystal Palace",
       "awayName": "Sunderland",
       "homeRank": null,
@@ -3678,7 +5435,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.7,
+      "goalHomeConcededAvg": 1.7,
       "goalAwayAvg": 1,
+      "goalAwayConcededAvg": 1.89,
+      "cardsMeta": {
+        "matchYellowAvg": "4.50",
+        "matchRedAvg": "0.80",
+        "homeYellowAvg": "2.60",
+        "awayYellowAvg": "1.80",
+        "homeRedAvg": "0.50",
+        "awayRedAvg": "0.33"
+      },
+      "cornerSummary": {
+        "homeFor": "3.2",
+        "homeAgainst": "6.8",
+        "awayFor": "2.4",
+        "awayAgainst": "7.8",
+        "matchAvg": "10.1"
+      },
       "uoAdvice": "Over 2.5",
       "multigolAdvice": "2-6 / 2-5",
       "exactScores": [
@@ -3729,6 +5503,23 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_2_6",
+          "compatGroup": "goals_total",
+          "label": "Multigol 2-6",
+          "numericOdd": null,
+          "probPct": 81,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3738,6 +5529,7 @@
       "timeHHMM": "21:00",
       "leagueName": "Coppa Italia",
       "country": "Italy",
+      "region": "europa",
       "homeName": "Napoli",
       "awayName": "Fiorentina",
       "homeRank": null,
@@ -3746,7 +5538,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.55,
+      "goalHomeConcededAvg": 1.18,
       "goalAwayAvg": 1.3,
+      "goalAwayConcededAvg": 1.9,
+      "cardsMeta": {
+        "matchYellowAvg": "3.60",
+        "matchRedAvg": "0.00",
+        "homeYellowAvg": "1.80",
+        "awayYellowAvg": "2.20",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": "6.6",
+        "homeAgainst": "5.0",
+        "awayFor": "3.6",
+        "awayAgainst": "4.2",
+        "matchAvg": "9.7"
+      },
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 2-6",
       "exactScores": [
@@ -3780,6 +5589,40 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "home",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "goal_gg",
+          "sessionTheme": "sky",
+          "market": "Goal / NoGoal",
+          "ruleCode": "GOAL_GG",
+          "compatGroup": "goals_btts",
+          "label": "Goal (GG)",
+          "numericOdd": null,
+          "probPct": 63,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 79,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3789,6 +5632,7 @@
       "timeHHMM": "21:00",
       "leagueName": "League Cup",
       "country": "England",
+      "region": "europa",
       "homeName": "Liverpool",
       "awayName": "Bournemouth",
       "homeRank": null,
@@ -3797,7 +5641,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.64,
+      "goalHomeConcededAvg": 1.09,
       "goalAwayAvg": 2,
+      "goalAwayConcededAvg": 1.75,
+      "cardsMeta": {
+        "matchYellowAvg": "4.50",
+        "matchRedAvg": "0.80",
+        "homeYellowAvg": "2.20",
+        "awayYellowAvg": "2.60",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "0.67"
+      },
+      "cornerSummary": {
+        "homeFor": "9.8",
+        "homeAgainst": "3.4",
+        "awayFor": "6.0",
+        "awayAgainst": "3.8",
+        "matchAvg": "11.5"
+      },
       "uoAdvice": "Over 2.5",
       "multigolAdvice": "2-6 / 2-5",
       "exactScores": [
@@ -3836,9 +5697,9 @@
           "sessionId": "corner_team",
           "sessionTheme": "violet",
           "market": "Corner",
-          "ruleCode": "CORNER_HOME_4.5",
+          "ruleCode": "CORNER_HOME_6.5",
           "compatGroup": "corner_team",
-          "label": "Corner Casa Over 4.5",
+          "label": "Corner Casa Over 6.5",
           "numericOdd": null,
           "probPct": 99,
           "isLeader": false,
@@ -3873,6 +5734,40 @@
             "teamAvg": "9.8",
             "matchAvg": "11.5"
           }
+        },
+        {
+          "sessionId": "goal_gg",
+          "sessionTheme": "sky",
+          "market": "Goal / NoGoal",
+          "ruleCode": "GOAL_GG",
+          "compatGroup": "goals_btts",
+          "label": "Goal (GG)",
+          "numericOdd": null,
+          "probPct": 67,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_2_6",
+          "compatGroup": "goals_total",
+          "label": "Multigol 2-6",
+          "numericOdd": null,
+          "probPct": 81,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3882,6 +5777,7 @@
       "timeHHMM": "21:00",
       "leagueName": "Copa del Rey",
       "country": "Spain",
+      "region": "europa",
       "homeName": "Arosa",
       "awayName": "Atletico Madrid",
       "homeRank": null,
@@ -3890,7 +5786,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 1.64,
+      "goalHomeConcededAvg": 1.64,
       "goalAwayAvg": 1.64,
+      "goalAwayConcededAvg": 1.09,
+      "cardsMeta": {
+        "matchYellowAvg": "4.60",
+        "matchRedAvg": "0.50",
+        "homeYellowAvg": "3.00",
+        "awayYellowAvg": "2.00",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": "1.0",
+        "homeAgainst": "9.0",
+        "awayFor": "4.4",
+        "awayAgainst": "4.0",
+        "matchAvg": null
+      },
       "uoAdvice": "Over 2.5",
       "multigolAdvice": "1-4 / 2-6",
       "exactScores": [
@@ -3941,6 +5854,57 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "goal_gg",
+          "sessionTheme": "sky",
+          "market": "Goal / NoGoal",
+          "ruleCode": "GOAL_GG",
+          "compatGroup": "goals_btts",
+          "label": "Goal (GG)",
+          "numericOdd": null,
+          "probPct": 64,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 82,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "cards_35",
+          "sessionTheme": "coral",
+          "market": "Cartellini",
+          "ruleCode": "CARDS_3.5",
+          "compatGroup": "cards",
+          "label": "Over 3.5 Cartellini",
+          "numericOdd": null,
+          "probPct": 92,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -3950,6 +5914,7 @@
       "timeHHMM": "21:00",
       "leagueName": "Copa del Rey",
       "country": "Spain",
+      "region": "europa",
       "homeName": "Mirandes",
       "awayName": "Deportivo La Coruna",
       "homeRank": null,
@@ -3958,7 +5923,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 0.88,
+      "goalHomeConcededAvg": 0.75,
       "goalAwayAvg": 1.64,
+      "goalAwayConcededAvg": 1.45,
+      "cardsMeta": {
+        "matchYellowAvg": "5.25",
+        "matchRedAvg": "0.00",
+        "homeYellowAvg": "-",
+        "awayYellowAvg": "2.75",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "0.00"
+      },
+      "cornerSummary": {
+        "homeFor": null,
+        "homeAgainst": null,
+        "awayFor": "5.0",
+        "awayAgainst": "8.0",
+        "matchAvg": null
+      },
       "uoAdvice": "Under 3.5",
       "multigolAdvice": "1-4 / 1-3",
       "exactScores": [
@@ -3992,6 +5974,23 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 82,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -4001,6 +6000,7 @@
       "timeHHMM": "21:00",
       "leagueName": "Copa del Rey",
       "country": "Spain",
+      "region": "europa",
       "homeName": "Sant Andreu",
       "awayName": "Valencia",
       "homeRank": null,
@@ -4009,7 +6009,24 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 2,
+      "goalHomeConcededAvg": 1.5,
       "goalAwayAvg": 1.9,
+      "goalAwayConcededAvg": 0.8,
+      "cardsMeta": {
+        "matchYellowAvg": "3.00",
+        "matchRedAvg": "0.50",
+        "homeYellowAvg": "1.00",
+        "awayYellowAvg": "1.00",
+        "homeRedAvg": "0.00",
+        "awayRedAvg": "0.33"
+      },
+      "cornerSummary": {
+        "homeFor": null,
+        "homeAgainst": null,
+        "awayFor": "2.8",
+        "awayAgainst": "5.8",
+        "matchAvg": null
+      },
       "uoAdvice": "Over 1.5",
       "multigolAdvice": "1-4 / 2-6",
       "exactScores": [
@@ -4060,6 +6077,57 @@
           "tagLabel": "INDICE PRO",
           "roleSide": "away",
           "cornerMeta": null
+        },
+        {
+          "sessionId": "segno_2",
+          "sessionTheme": "amber",
+          "market": "Esito Finale",
+          "ruleCode": "2",
+          "compatGroup": "outcome_away",
+          "label": "2 FISSO • Quota 1.90",
+          "numericOdd": 1.9,
+          "probPct": 56,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "away",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "goal_gg",
+          "sessionTheme": "sky",
+          "market": "Goal / NoGoal",
+          "ruleCode": "GOAL_GG",
+          "compatGroup": "goals_btts",
+          "label": "Goal (GG)",
+          "numericOdd": null,
+          "probPct": 66,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 80,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
         }
       ]
     },
@@ -4069,6 +6137,7 @@
       "timeHHMM": "21:45",
       "leagueName": "Taça de Portugal",
       "country": "Portugal",
+      "region": "europa",
       "homeName": "Sporting CP",
       "awayName": "Atlético CP",
       "homeRank": null,
@@ -4077,7 +6146,17 @@
       "isTop4TestaCoda": false,
       "hasValueBet": false,
       "goalHomeAvg": 2.27,
+      "goalHomeConcededAvg": 1.27,
       "goalAwayAvg": 1.5,
+      "goalAwayConcededAvg": 1,
+      "cardsMeta": null,
+      "cornerSummary": {
+        "homeFor": "5.7",
+        "homeAgainst": "3.7",
+        "awayFor": null,
+        "awayAgainst": null,
+        "matchAvg": null
+      },
       "uoAdvice": "Over 2.5",
       "multigolAdvice": "1-4 / 2-6",
       "exactScores": [
@@ -4109,6 +6188,40 @@
           "rankTag": null,
           "isValueBet": false,
           "tagLabel": "INDICE PRO",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "goal_gg",
+          "sessionTheme": "sky",
+          "market": "Goal / NoGoal",
+          "ruleCode": "GOAL_GG",
+          "compatGroup": "goals_btts",
+          "label": "Goal (GG)",
+          "numericOdd": null,
+          "probPct": 65,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
+          "roleSide": "home",
+          "cornerMeta": null
+        },
+        {
+          "sessionId": "mg_match",
+          "sessionTheme": "teal",
+          "market": "Multigol Partita",
+          "ruleCode": "MG_MATCH_1_4",
+          "compatGroup": "goals_total",
+          "label": "Multigol 1-4",
+          "numericOdd": null,
+          "probPct": 84,
+          "isLeader": false,
+          "isTop4TestaCoda": false,
+          "rankTag": null,
+          "isValueBet": false,
+          "tagLabel": "TOP PICK",
           "roleSide": "home",
           "cornerMeta": null
         }
