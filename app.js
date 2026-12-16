@@ -1897,18 +1897,20 @@ function renderActiveMasa() {
     for (let s = 1; s <= m.n; s++) {
       const done = m.logs[s - 1];
       if (done) {
+        const isLost = !done.cashout && !done.win;
+        const rowClass = isLost ? 'masa-lost-row' : 'masa-win-row';
         const badge = done.cashout
-          ? `<span style="color:#fbbf24; font-weight:800;">CASHOUT (${done.cashoutAmt}€)</span>`
+          ? `<span class="masa-outcome-badge co">CASHOUT (${done.cashoutAmt}€)</span>`
           : done.win
-          ? '<span style="color:#4ade80; font-weight:800;">VINTA ✓</span>'
-          : '<span style="color:#fb7185; font-weight:800;">PERSA ✕</span>';
+          ? '<span class="masa-outcome-badge win">VINTA ✓</span>'
+          : '<span class="masa-outcome-badge loss">PERSA <span style="color:#fda4af;">✕</span></span>';
         const choicesBtn = Array.isArray(done.ticketLegs) && done.ticketLegs.length
           ? `<button type="button" class="step-choices-btn" data-masa-choices="log:${s - 1}">📋 Vedi Scelte (${done.ticketLegs.length})</button>`
-          : '<span style="color:#64748b;">-</span>';
-        rowsHtml += `<tr style="border-bottom:1px solid rgba(148,163,184,0.12);">
-          <td data-lbl="PASSO" style="padding:7px 10px;">#${s}</td>
-          <td data-lbl="QUOTA" style="padding:7px 10px;">${done.odd}</td>
-          <td data-lbl="PUNTATA" style="padding:7px 10px; font-weight:700;">${done.stake} €</td>
+          : '<span style="opacity:0.72; font-weight:700;">-</span>';
+        rowsHtml += `<tr class="${rowClass}">
+          <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800;">#${s}</td>
+          <td data-lbl="QUOTA" style="padding:7px 10px; font-weight:700;">${done.odd}</td>
+          <td data-lbl="PUNTATA" style="padding:7px 10px; font-weight:800;">${done.stake} €</td>
           <td data-lbl="ESITO" style="padding:7px 10px;">${badge}</td>
           <td data-lbl="SCELTE" style="padding:7px 10px;">${choicesBtn}</td>
           <td data-lbl="CASSA" style="padding:7px 10px; text-align:right; font-weight:800;">${Number(done.bankAfter ?? m.bank).toFixed(2)} €</td>
@@ -2308,17 +2310,18 @@ function renderDalembert() {
       ? `<button type="button" class="step-choices-btn" data-dal-choices="pending">📋 Vedi Scelte (${d.pendingTicket.length})</button>`
       : '<span style="color:#64748b; font-size:11px;">Manuale</span>';
     const rows = (d.logs || []).map((x, idx) => {
+      const rowClass = x.win ? 'masa-win-row' : 'masa-lost-row';
       const badge = x.win
-        ? '<span style="color:#4ade80; font-weight:800;">VINTA (−1 u) ✓</span>'
-        : '<span style="color:#fb7185; font-weight:800;">PERSA (+1 u) ✕</span>';
+        ? '<span class="masa-outcome-badge win">VINTA (−1 u) ✓</span>'
+        : '<span class="masa-outcome-badge loss">PERSA (+1 u) <span style="color:#fda4af;">✕</span></span>';
       const choicesBtn = Array.isArray(x.ticketLegs) && x.ticketLegs.length
         ? `<button type="button" class="step-choices-btn" data-dal-choices="log:${idx}">📋 Vedi Scelte (${x.ticketLegs.length})</button>`
-        : '<span style="color:#64748b;">-</span>';
-      return `<tr style="border-bottom:1px solid rgba(148,163,184,0.12);">
-        <td data-lbl="PASSO" style="padding:7px 10px;">#${idx + 1}</td>
-        <td data-lbl="LIV." style="padding:7px 10px; color:#2dd4bf;">L${x.level || 1}</td>
-        <td data-lbl="QUOTA" style="padding:7px 10px;">${x.odd}</td>
-        <td data-lbl="PUNTATA" style="padding:7px 10px; font-weight:700;">${x.stake} €</td>
+        : '<span style="opacity:0.72; font-weight:700;">-</span>';
+      return `<tr class="${rowClass}">
+        <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800;">#${idx + 1}</td>
+        <td data-lbl="LIV." style="padding:7px 10px; font-weight:800;">L${x.level || 1}</td>
+        <td data-lbl="QUOTA" style="padding:7px 10px; font-weight:700;">${x.odd}</td>
+        <td data-lbl="PUNTATA" style="padding:7px 10px; font-weight:800;">${x.stake} €</td>
         <td data-lbl="ESITO" style="padding:7px 10px;">${badge}</td>
         <td data-lbl="SCELTE" style="padding:7px 10px;">${choicesBtn}</td>
         <td data-lbl="CASSA" style="padding:7px 10px; text-align:right; font-weight:800;">${Number(x.bankAfter ?? curBank).toFixed(2)} €</td>

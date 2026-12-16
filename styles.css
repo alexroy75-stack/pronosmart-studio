@@ -1238,6 +1238,60 @@ tr.masa-active-row {
   border-top: 1px solid #e9d5ff;
   border-bottom: 1px solid #e9d5ff;
 }
+tr.masa-win-row {
+  background: linear-gradient(90deg, #e2c6ff, #f3e8ff);
+  border-bottom: 1px solid rgba(46, 16, 101, 0.24);
+  color: #14082b;
+}
+tr.masa-win-row td {
+  color: #14082b;
+}
+tr.masa-win-row .step-choices-btn {
+  background: rgba(15, 23, 42, 0.92);
+  border-color: #0284c7;
+  color: #e0f2fe;
+}
+tr.masa-lost-row {
+  background: linear-gradient(90deg, #991b1b, #dc2626, #b91c1c);
+  border-bottom: 1px solid rgba(254, 202, 202, 0.45);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+tr.masa-lost-row td {
+  color: #ffffff !important;
+}
+tr.masa-lost-row .step-choices-btn {
+  background: rgba(17, 4, 8, 0.9);
+  border-color: rgba(254, 202, 202, 0.8);
+  color: #ffffff;
+}
+.masa-outcome-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-shadow: none;
+}
+.masa-outcome-badge.win {
+  background: rgba(6, 78, 59, 0.94);
+  color: #6ee7b7;
+  border: 1px solid #34d399;
+}
+.masa-outcome-badge.loss {
+  background: rgba(17, 4, 8, 0.9);
+  color: #ffffff;
+  border: 1px solid rgba(254, 202, 202, 0.85);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.masa-outcome-badge.co {
+  background: rgba(69, 26, 3, 0.94);
+  color: #fde047;
+  border: 1px solid #fbbf24;
+}
 tr.masa-future-row {
   background: linear-gradient(90deg, #d8b4fe, #ebd4ff);
   border-bottom: 1px solid rgba(46, 16, 101, 0.22);
@@ -1408,9 +1462,14 @@ tr.masa-future-row:hover {
     opacity: 0.68;
     text-transform: uppercase;
   }
-  .masa-table-shell tbody tr.masa-future-row td::before {
+  .masa-table-shell tbody tr.masa-future-row td::before,
+  .masa-table-shell tbody tr.masa-win-row td::before {
     color: #4c1d95;
-    opacity: 0.85;
+    opacity: 0.88;
+  }
+  .masa-table-shell tbody tr.masa-lost-row td::before {
+    color: #ffe4e6;
+    opacity: 0.92;
   }
   .masa-table-odd-input {
     width: 100%;
