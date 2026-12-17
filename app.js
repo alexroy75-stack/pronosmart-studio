@@ -4632,13 +4632,20 @@ function initRankingsTabEvents() {
 }
 
 // ==================== NAVIGATION & BOOTSTRAP ====================
-function switchMainTab(tab) {
+function switchMainTab(tab, activeNavId = null) {
   document.getElementById('mainNavGrid')?.classList.remove('hidden');
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
   ['generator', 'masaniello', 'rankings', 'sessions', 'history'].forEach((t) => {
     document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
-    document.getElementById(`nav-${t}`)?.classList.toggle('active', t === tab);
+    const navEl = document.getElementById(`nav-${t}`);
+    if (navEl) {
+      navEl.classList.toggle('active', activeNavId ? navEl.id === activeNavId : t === tab);
+    }
   });
+  const autoNav = document.getElementById('nav-auto-masa');
+  if (autoNav) {
+    autoNav.classList.toggle('active', activeNavId === 'nav-auto-masa');
+  }
   if (tab === 'rankings') {
     renderRankingsTab();
   }
@@ -4720,7 +4727,19 @@ async function bootstrap() {
 
   // Wire nav tabs
   document.querySelectorAll('.nav-card').forEach((btn) => {
-    btn.addEventListener('click', () => switchMainTab(btn.dataset.tab));
+    btn.addEventListener('click', () => {
+      switchMainTab(btn.dataset.tab, btn.id);
+      if (btn.dataset.openMm) {
+        setMoneyMode(btn.dataset.openMm);
+      } else if (btn.id === 'nav-masaniello') {
+        setMoneyMode('masa');
+      }
+    });
+  });
+
+  document.getElementById('btnBackFromHistory')?.addEventListener('click', () => {
+    switchMainTab('generator');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   // Mode & count switches
