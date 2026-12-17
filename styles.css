@@ -1228,16 +1228,38 @@ body {
   background: linear-gradient(135deg, rgba(34, 197, 94, 0.16), rgba(11, 16, 26, 0.94));
   box-shadow: 0 0 12px rgba(74, 222, 128, 0.20);
   color: #dcfce7;
+  transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+.masa-action-bar .glow-btn.t-green:hover {
+  border-color: #00FF7F;
+  background: linear-gradient(135deg, rgba(0, 255, 127, 0.26), rgba(11, 16, 26, 0.96));
+  box-shadow: 0 0 18px rgba(0, 255, 127, 0.55);
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 .masa-action-bar .glow-btn.t-coral {
   border-color: rgba(251, 113, 133, 0.56);
   background: linear-gradient(135deg, rgba(244, 63, 94, 0.16), rgba(11, 16, 26, 0.94));
   box-shadow: 0 0 12px rgba(251, 113, 133, 0.20);
   color: #ffe4e6;
+  transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+.masa-action-bar .glow-btn.t-coral:hover {
+  border-color: #FF073A;
+  background: linear-gradient(135deg, rgba(255, 7, 58, 0.28), rgba(11, 16, 26, 0.96));
+  box-shadow: 0 0 18px rgba(255, 7, 58, 0.58);
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 .masa-action-bar .glow-btn.t-slate {
   border-color: rgba(148, 163, 184, 0.46);
   box-shadow: 0 0 10px rgba(148, 163, 184, 0.14);
+  transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.masa-action-bar .glow-btn.t-slate:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 0 14px rgba(148, 163, 184, 0.35);
+  transform: translateY(-1px);
 }
 .cashout-card {
   display: inline-flex;
