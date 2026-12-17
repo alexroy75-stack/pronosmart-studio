@@ -1007,6 +1007,9 @@ function renderAutoMarketChips() {
 
   box.querySelectorAll('[data-amkt-idx]').forEach((el) => {
     el.addEventListener('click', () => {
+      document.querySelectorAll('#autoMasaMarketSwitch .seg-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.amkt === 'pick');
+      });
       const idx = Number(el.dataset.amktIdx);
       AUTO_MARKET_FILTERS[idx].on = !AUTO_MARKET_FILTERS[idx].on;
       renderAutoMarketChips();
@@ -2003,7 +2006,7 @@ function formatAutoMarketLabels(autoCfg) {
   return list.slice(0, 3).map((k) => (AUTO_MARKET_LABELS[k] || k).split(' (')[0]).join(' + ') + (list.length > 3 ? ` (+${list.length - 3})` : '');
 }
 
-function matchOptionBelongsToAutoMarkets(opt, marketsList) {
+function matchOptionBelongsToAutoMarkets(match, opt, marketsList) {
   if (!Array.isArray(marketsList) || !marketsList.length) return true;
   return marketsList.some((mkt) => optionMatchesMarketForMatch(match, opt, mkt));
 }
@@ -2023,7 +2026,7 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
     const sourceOpts = enrichMatchBookmakerOptions(m);
 
     const opts = sourceOpts
-      .filter((o) => matchOptionBelongsToAutoMarkets(o, marketsList))
+      .filter((o) => matchOptionBelongsToAutoMarkets(m, o, marketsList))
       .map((o) => {
         const est = estimateLegOdd(o);
         const odd = Number(est.odd || 1.35);
@@ -2148,23 +2151,31 @@ function applyAutoTicketToActiveMasa(rotate = false, withAnim = false) {
   return true;
 }
 
+function computeAutoNKFromQuota(qVal) {
+  const q = Math.max(1.15, Number(qVal || 1.75));
+  const n = 25;
+  const k = Math.max(4, Math.min(n - 2, Math.round(n * Math.min(0.82, Math.max(0.28, 1.15 / q)))));
+  return { n, k };
+}
+
 function createAutoMasaPlan() {
   const msgEl = document.getElementById('autoMasaCreateMsg');
   const qRaw = String(document.getElementById('autoMasaQ')?.value ?? '').trim().replace(',', '.');
   const bankRaw = String(document.getElementById('autoMasaBank')?.value ?? '').trim();
   const nRaw = String(document.getElementById('autoMasaN')?.value ?? '').trim();
   const kRaw = String(document.getElementById('autoMasaK')?.value ?? '').trim();
-  const targetQ = Number(qRaw);
-  const bank = Number(bankRaw);
-  const n = Math.round(Number(nRaw));
-  const k = Math.round(Number(kRaw));
+  const targetQ = Number(qRaw || '1.75');
+  const bank = bankRaw ? Number(bankRaw) : 100;
+  const autoNK = computeAutoNKFromQuota(targetQ);
+  const n = nRaw ? Math.round(Number(nRaw)) : autoNK.n;
+  const k = kRaw ? Math.round(Number(kRaw)) : autoNK.k;
 
-  if (!bankRaw || !nRaw || !kRaw || !qRaw || !Number.isFinite(bank) || bank < 1 || !Number.isFinite(n) || n < 2 || n > 200 || !Number.isFinite(k) || k < 1 || k > n || !Number.isFinite(targetQ) || targetQ < 1.15) {
+  if (!Number.isFinite(bank) || bank < 1 || !Number.isFinite(n) || n < 2 || n > 200 || !Number.isFinite(k) || k < 1 || k > n || !Number.isFinite(targetQ) || targetQ < 1.15) {
     if (msgEl) {
       msgEl.style.color = '#fbbf24';
       msgEl.textContent = k > n
         ? 'Le vittorie attese devono essere minori o uguali alle giocate totali.'
-        : 'Compila Cassa, Giocate Totali, Attese e Quota Desiderata per creare il piano.';
+        : 'Inserisci una Quota Desiderata valida (es. 1.75) e una Cassa almeno di 1 €.';
     }
     return;
   }
@@ -2557,16 +2568,20 @@ function clearMasaForm() {
 }
 
 function clearAutoMasaForm() {
-  ['autoMasaName', 'autoMasaBank', 'autoMasaN', 'autoMasaK', 'autoMasaQ'].forEach((id) => {
+  const setVal = (id, v) => {
     const el = document.getElementById(id);
-    if (el) el.value = '';
-  });
+    if (el) el.value = v;
+  };
+  setVal('autoMasaName', '');
+  setVal('autoMasaBank', '100');
+  setVal('autoMasaQ', '1.75');
+  setVal('autoMasaN', '25');
+  setVal('autoMasaK', '16');
   document.querySelectorAll('#autoMasaMarketSwitch .seg-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.amkt === 'all');
   });
   AUTO_MARKET_FILTERS.forEach((f) => { f.on = Boolean(f.core); });
   renderAutoMarketChips();
-  document.getElementById('autoMasaMarketPicker')?.classList.add('hidden');
   updateAutoMarketSummaryHint();
   const msg = document.getElementById('autoMasaCreateMsg');
   if (msg) msg.textContent = '';
@@ -4878,6 +4893,23 @@ async function bootstrap() {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#autoMasaStyleSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
     });
+  });
+  document.getElementById('autoMasaQ')?.addEventListener('input', (e) => {
+    const qVal = Number(String(e.target.value || '').trim().replace(',', '.'));
+    if (Number.isFinite(qVal) && qVal >= 1.15) {
+      const { n, k } = computeAutoNKFromQuota(qVal);
+      const nEl = document.getElementById('autoMasaN');
+      const kEl = document.getElementById('autoMasaK');
+      if (nEl && !nEl.dataset.userEdited) nEl.value = String(n);
+      if (kEl && !kEl.dataset.userEdited) kEl.value = String(k);
+    }
+    updateAutoMasaPreview();
+  });
+  document.getElementById('autoMasaN')?.addEventListener('input', (e) => {
+    e.target.dataset.userEdited = '1';
+  });
+  document.getElementById('autoMasaK')?.addEventListener('input', (e) => {
+    e.target.dataset.userEdited = '1';
   });
   document.getElementById('btnCreateAutoMasa').addEventListener('click', createAutoMasaPlan);
   document.getElementById('btnAutoMasaRegen').addEventListener('click', () => applyAutoTicketToActiveMasa(true, true));

@@ -341,27 +341,27 @@
               <div class="form-grid">
                 <div class="field">
                   <label>Nome Piano Automatico</label>
-                  <input id="autoMasaName" type="text" value="" placeholder="es. Multigol 2-5" />
+                  <input id="autoMasaName" type="text" value="" placeholder="es. Multigol 2-5 (opzionale)" />
                 </div>
                 <div class="field">
                   <label>Cassa Iniziale (€)</label>
-                  <input id="autoMasaBank" type="number" min="1" step="any" value="" placeholder="es. 100" />
+                  <input id="autoMasaBank" type="number" min="1" step="any" value="100" placeholder="100" />
                 </div>
                 <div class="field">
-                  <label>Giocate Totali</label>
-                  <input id="autoMasaN" type="number" min="2" max="200" value="" placeholder="es. 50" />
+                  <label>Giocate Totali (auto)</label>
+                  <input id="autoMasaN" type="number" min="2" max="200" value="25" placeholder="25" />
                 </div>
                 <div class="field">
-                  <label>Vittorie Attese</label>
-                  <input id="autoMasaK" type="number" min="1" max="200" value="" placeholder="es. 35" />
+                  <label>Vittorie Attese (auto)</label>
+                  <input id="autoMasaK" type="number" min="1" max="200" value="16" placeholder="16" />
                 </div>
               </div>
 
               <div class="auto-masa-cards-grid">
                 <div class="auto-masa-opt-card">
                   <span class="opt-lbl">Quota Desiderata</span>
-                  <input id="autoMasaQ" type="text" inputmode="decimal" value="" placeholder="es. 1.75 o 2.20" title="Scrivi la quota desiderata giornaliera (es. 1.75, 2.00 o 2.50)" class="auto-quota-input" />
-                  <span class="opt-hint">Il software punta alla quota indicata privilegiando la massima affidabilità.</span>
+                  <input id="autoMasaQ" type="text" inputmode="decimal" value="1.75" placeholder="es. 1.75 o 2.20" title="Scrivi la quota desiderata giornaliera (es. 1.75, 2.00 o 2.50)" class="auto-quota-input" />
+                  <span class="opt-hint">Imposta Quota e Cassa: Giocate e Attese si calibrano da sole.</span>
                 </div>
 
                 <div class="auto-masa-opt-card">
@@ -382,7 +382,7 @@
                     </div>
                   </div>
                   <span id="autoMasaMarketSummary" class="opt-hint">Automatico sui mercati con percentuale di successo più alta (Esiti, Multigol, Over, Combo).</span>
-                  <div id="autoMasaMarketPicker" class="hidden" style="display:flex; flex-direction:column; gap:8px; padding-top:6px; border-top:1px solid rgba(148,163,184,0.18);">
+                  <div id="autoMasaMarketPicker" style="display:flex; flex-direction:column; gap:8px; padding-top:6px; border-top:1px solid rgba(148,163,184,0.18);">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                       <span style="font-size:11px; color:#94a3b8;">Clicca 1 mercato (es. solo Pareggi o Multigol 2-5) oppure 2+ per un misto automatico:</span>
                       <span style="display:inline-flex; gap:6px;">
