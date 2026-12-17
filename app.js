@@ -1789,17 +1789,28 @@ function renderSchedina(legs) {
     state.lastOddsProduct = Number(prod.toFixed(2));
     clearMasaForm();
     state.stagedTicketForMasa = currentTicketLegs.map((l) => ({ ...l }));
-    const qEl = document.getElementById('masaQ');
-    if (qEl) qEl.value = state.lastOddsProduct.toFixed(2);
+    const legCnt = state.stagedTicketForMasa.length;
+    const prefix = state.mode === 'supercombo' ? 'SuperCombo' : 'Generatore Multiple';
+    const autoNK = computeAutoNKFromQuota(state.lastOddsProduct);
+    const setVal = (id, v) => {
+      const el = document.getElementById(id);
+      if (el) el.value = v;
+    };
+    setVal('masaName', `${prefix} x${legCnt} • @${state.lastOddsProduct.toFixed(2)}`);
+    setVal('masaBank', '100');
+    setVal('masaN', String(autoNK.n));
+    setVal('masaK', String(autoNK.k));
+    setVal('masaQ', state.lastOddsProduct.toFixed(2));
     updateMasaPreview();
+    renderStagedMasaTicketPreview();
     switchMainTab('masaniello');
     setMoneyMode('masa');
     const msg = document.getElementById('masaCreateMsg');
     if (msg) {
-      msg.style.color = '#38bdf8';
-      msg.textContent = `Schedina (@${state.lastOddsProduct.toFixed(2)}) pronta! Compila il nuovo Masaniello e premi Crea per agganciarla al Passo #1.`;
+      msg.style.color = '#00FF7F';
+      msg.textContent = `Schedina x${legCnt} (@${state.lastOddsProduct.toFixed(2)}) caricata qui sotto! Verifica Cassa/Titolo e premi «+ Crea ed Entra nel Piano →».`;
     }
-    document.getElementById('masaName')?.focus();
+    document.getElementById('masaBank')?.focus();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
@@ -1808,16 +1819,24 @@ function renderSchedina(legs) {
     state.lastOddsProduct = Number(prod.toFixed(2));
     clearDalForm();
     state.stagedTicketForDal = currentTicketLegs.map((l) => ({ ...l }));
-    const dOddEl = document.getElementById('dalOdd');
-    if (dOddEl) dOddEl.value = state.lastOddsProduct.toFixed(2);
+    const legCnt = state.stagedTicketForDal.length;
+    const prefix = state.mode === 'supercombo' ? 'SuperCombo' : 'Generatore Multiple';
+    const setVal = (id, v) => {
+      const el = document.getElementById(id);
+      if (el) el.value = v;
+    };
+    setVal('dalName', `${prefix} x${legCnt} • @${state.lastOddsProduct.toFixed(2)}`);
+    setVal('dalBank', '100');
+    setVal('dalUnit', '5');
+    setVal('dalOdd', state.lastOddsProduct.toFixed(2));
     switchMainTab('masaniello');
     setMoneyMode('dal');
     const msg = document.getElementById('dalCreateMsg');
     if (msg) {
       msg.style.color = '#2dd4bf';
-      msg.textContent = `Schedina (@${state.lastOddsProduct.toFixed(2)}) pronta! Compila il nuovo D'Alembert e premi Crea per agganciarla al Passo #1.`;
+      msg.textContent = `Schedina x${legCnt} (@${state.lastOddsProduct.toFixed(2)}) pronta! Premi Crea per agganciarla al Passo #1.`;
     }
-    document.getElementById('dalName')?.focus();
+    document.getElementById('dalBank')?.focus();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
@@ -2436,6 +2455,33 @@ function openAttachPlanModal() {
   modal.classList.remove('hidden');
 }
 
+function renderStagedMasaTicketPreview() {
+  const box = document.getElementById('stagedMasaTicketPreview');
+  if (!box) return;
+  const legs = Array.isArray(state.stagedTicketForMasa) ? state.stagedTicketForMasa : [];
+  if (!legs.length) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  const prod = legs.reduce((a, b) => a * Number(b.odd || 1), 1);
+  box.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+      <span style="font-size:11px; font-weight:900; color:#00FF7F; letter-spacing:0.04em;">✓ SCHEDINA PRONTA PER IL PASSO #1</span>
+      <span style="font-size:12px; font-weight:900; color:#38bdf8;">Quota @${prod.toFixed(2)}</span>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:4px;">
+      ${legs.map((l, i) => `
+        <div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px; color:#e2e8f0; border-top:1px solid rgba(148,163,184,0.14); padding-top:4px;">
+          <span><strong>${i + 1}.</strong> ${esc(l.match)} — <span style="color:#7dd3fc;">${esc(l.pick)}</span></span>
+          <strong style="color:#00FF7F;">@${Number(l.odd || 1).toFixed(2)}</strong>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  box.classList.remove('hidden');
+}
+
 function createMasaPlan(save = true, initialTicket = null) {
   const msgEl = document.getElementById('masaCreateMsg');
   const ticketLegs = initialTicket || state.stagedTicketForMasa;
@@ -2546,6 +2592,7 @@ function clearMasaForm() {
     if (el) el.value = '';
   });
   state.stagedTicketForMasa = null;
+  renderStagedMasaTicketPreview();
   const msg = document.getElementById('masaCreateMsg');
   if (msg) msg.textContent = '';
   updateMasaPreview();
