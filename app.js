@@ -2675,8 +2675,11 @@ function clearDalForm() {
 
 function deleteActiveMasaPlan() {
   const m = state.activeMasa;
+  if (!m) return;
+  if (!window.confirm(`Sei sicuro di voler eliminare definitivamente il piano "${m.name || 'Masaniello'}"?`)) return;
   const wasAuto = Boolean(m?.autoConfig);
   if (m?.id) {
+    markPlanDeletedLocally(m.id);
     const idx = state.plans.findIndex((p) => p.id === m.id);
     if (idx >= 0) state.plans.splice(idx, 1);
     localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans));
@@ -2691,7 +2694,10 @@ function deleteActiveMasaPlan() {
 
 function deleteActiveDalPlan() {
   const d = state.dal;
+  if (!d) return;
+  if (!window.confirm(`Sei sicuro di voler eliminare definitivamente il piano "${d.name || "D'Alembert"}"?`)) return;
   if (d?.id) {
+    markPlanDeletedLocally(d.id);
     const idx = state.plans.findIndex((p) => p.id === d.id);
     if (idx >= 0) state.plans.splice(idx, 1);
     localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans));
@@ -2704,6 +2710,8 @@ function deleteActiveDalPlan() {
 }
 
 function deleteAllSavedPlans() {
+  if (!state.plans.length) return;
+  if (!window.confirm('Sei sicuro di voler eliminare definitivamente TUTTI i piani salvati?')) return;
   const toDelete = [...state.plans];
   state.plans = [];
   state.activeMasa = null;
@@ -2714,7 +2722,10 @@ function deleteAllSavedPlans() {
   clearDalForm();
   renderSavedPlans();
   for (const p of toDelete) {
-    if (p?.id) deletePlanFromCloud(p.id);
+    if (p?.id) {
+      markPlanDeletedLocally(p.id);
+      deletePlanFromCloud(p.id);
+    }
   }
 }
 
@@ -3513,6 +3524,22 @@ async function syncSinglePlanToCloud(plan) {
   }
 }
 
+function getDeletedPlanIdsSet() {
+  try {
+    const arr = JSON.parse(localStorage.getItem('ps_deleted_plan_ids') || '[]');
+    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function markPlanDeletedLocally(planId) {
+  if (!planId) return;
+  const set = getDeletedPlanIdsSet();
+  set.add(String(planId));
+  localStorage.setItem('ps_deleted_plan_ids', JSON.stringify(Array.from(set).slice(-50)));
+}
+
 async function deletePlanFromCloud(planId) {
   if (!hasSupabase() || !state.profile?.id || !planId) return;
   const token = await ensureValidAccessToken();
@@ -3522,13 +3549,20 @@ async function deletePlanFromCloud(planId) {
       method: 'DELETE',
       token,
     });
+    await sbFetch(`/rest/v1/pronosmart_notifications?plan_id=eq.${encodeURIComponent(planId)}&user_id=eq.${encodeURIComponent(state.profile.id)}`, {
+      method: 'DELETE',
+      token,
+    });
   } catch {
     // Ignore
   }
 }
 
 async function loadAndMergeCloudPlans() {
-  state.plans = (state.plans || []).map((p) => ensurePlanUuid(p));
+  const deletedSet = getDeletedPlanIdsSet();
+  state.plans = (state.plans || [])
+    .map((p) => ensurePlanUuid(p))
+    .filter((p) => !deletedSet.has(String(p.id)));
   if (!hasSupabase() || !state.profile?.id) return;
   const token = await ensureValidAccessToken();
   if (!token) return;
@@ -3542,6 +3576,10 @@ async function loadAndMergeCloudPlans() {
     const byId = new Map();
     for (const row of cloudRows) {
       const p = ensurePlanUuid({ ...(row.payload || {}), id: row.id, planType: row.plan_type, name: row.name, updatedAt: row.updated_at });
+      if (deletedSet.has(String(p.id))) {
+        deletePlanFromCloud(p.id);
+        continue;
+      }
       byId.set(p.id, p);
     }
     const toPushUp = [];
@@ -3952,6 +3990,13 @@ function renderSavedPlans() {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.delPlan);
       const removed = state.plans[idx];
+      if (!removed) return;
+      if (!window.confirm(`Sei sicuro di voler eliminare definitivamente il piano "${removed.name || 'selezionato'}"?`)) {
+        return;
+      }
+      if (removed.id) markPlanDeletedLocally(removed.id);
+      if (state.activeMasa?.id === removed.id) state.activeMasa = null;
+      if (state.dal?.id === removed.id) state.dal = null;
       state.plans.splice(idx, 1);
       localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans));
       renderSavedPlans();
@@ -4186,7 +4231,8 @@ async function loadUserNotifications() {
       `/rest/v1/pronosmart_notifications?user_id=eq.${encodeURIComponent(state.profile.id)}&order=created_at.desc&limit=15&select=*`,
       { token }
     );
-    const list = Array.isArray(rows) ? rows : [];
+    const deletedSet = getDeletedPlanIdsSet();
+    const list = (Array.isArray(rows) ? rows : []).filter((n) => !n.plan_id || !deletedSet.has(String(n.plan_id)));
     const unread = list.filter((n) => !n.read_at);
     if (badge) {
       badge.textContent = String(unread.length);
@@ -5073,6 +5119,13 @@ async function bootstrap() {
       e.preventDefault();
       triggerGeneratorWithBrain(false);
     }
+  });
+
+  document.getElementById('btnToPlans')?.addEventListener('click', () => {
+    switchMainTab('masaniello');
+    setMoneyMode('plans');
+    refreshFeedAndAutoSettle(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   document.getElementById('btnToMasaniello').addEventListener('click', () => {
