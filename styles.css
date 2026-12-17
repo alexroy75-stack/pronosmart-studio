@@ -504,7 +504,13 @@ body {
   background: rgba(9, 13, 21, 0.85);
 }
 
-.log-pill.win { border-color: rgba(74, 222, 128, 0.6); color: #4ade80; }
+.log-pill.win {
+  border-color: #00FF7F;
+  color: #00FF7F;
+  background: rgba(0, 255, 127, 0.12);
+  text-shadow: 0 0 8px rgba(0, 255, 127, 0.8), 0 0 18px rgba(0, 255, 127, 0.4);
+  box-shadow: 0 0 12px rgba(0, 255, 127, 0.55);
+}
 .log-pill.loss {
   border-color: rgba(255, 7, 58, 0.8);
   color: #FF073A;
@@ -1090,9 +1096,11 @@ body {
   font-size: 12.5px;
 }
 .pl-pill.pos {
-  color: #4ade80;
-  background: rgba(34, 197, 94, 0.14);
-  border: 1px solid rgba(74, 222, 128, 0.55);
+  color: #00FF7F;
+  background: rgba(0, 255, 127, 0.12);
+  border: 1px solid #00FF7F;
+  text-shadow: 0 0 8px rgba(0, 255, 127, 0.8), 0 0 18px rgba(0, 255, 127, 0.4);
+  box-shadow: 0 0 12px rgba(0, 255, 127, 0.55);
 }
 .pl-pill.neg {
   color: #FF073A;
@@ -1263,8 +1271,9 @@ tr.masa-win-row td[data-lbl="PUNTATA"] {
   font-weight: 800;
 }
 tr.masa-win-row td[data-lbl="CASSA"] {
-  color: #86efac;
+  color: #00FF7F;
   font-weight: 800;
+  text-shadow: 0 0 8px rgba(0, 255, 127, 0.8), 0 0 18px rgba(0, 255, 127, 0.4);
 }
 tr.masa-win-row .step-choices-btn {
   background: rgba(15, 23, 42, 0.85);
@@ -1310,9 +1319,11 @@ tr.masa-lost-row .step-choices-btn {
   text-shadow: none;
 }
 .masa-outcome-badge.win {
-  background: rgba(6, 78, 59, 0.94);
-  color: #6ee7b7;
-  border: 1px solid #34d399;
+  background: linear-gradient(rgba(0, 255, 127, 0.12), rgba(0, 255, 127, 0.12)), rgba(7, 13, 18, 0.92);
+  color: #00FF7F;
+  border: 1px solid #00FF7F;
+  text-shadow: 0 0 8px rgba(0, 255, 127, 0.8), 0 0 18px rgba(0, 255, 127, 0.4);
+  box-shadow: 0 0 12px rgba(0, 255, 127, 0.55);
 }
 .masa-outcome-badge.loss {
   background: rgba(14, 2, 7, 0.94);
@@ -1452,7 +1463,13 @@ tr.masa-future-row:hover {
   font-size: 10.5px;
   font-weight: 800;
 }
-.leg-status-pill.win { background: rgba(34, 197, 94, 0.22); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.5); }
+.leg-status-pill.win {
+  background: rgba(0, 255, 127, 0.12);
+  color: #00FF7F;
+  border: 1px solid #00FF7F;
+  text-shadow: 0 0 8px rgba(0, 255, 127, 0.8), 0 0 18px rgba(0, 255, 127, 0.4);
+  box-shadow: 0 0 12px rgba(0, 255, 127, 0.55);
+}
 .leg-status-pill.loss {
   background: rgba(255, 7, 58, 0.16);
   color: #FF073A;
