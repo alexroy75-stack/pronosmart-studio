@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261217_0220" />
+  <link rel="stylesheet" href="./styles.css?v=20261217_0248" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -120,7 +120,13 @@
           <div class="section-label">1. Area Geografica &amp; Selezione Squadre</div>
           <div id="baseFilters" class="chips-grid"></div>
 
-          <div class="section-label">2. Bottoni Mercati</div>
+          <div class="section-label" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span>2. Bottoni Mercati (Scegli 1, 2 o più mercati)</span>
+            <span style="display:inline-flex; gap:6px;">
+              <button id="btnMarketsAllOn" type="button" class="mini-filter-btn">✓ Tutti ON</button>
+              <button id="btnMarketsClear" type="button" class="mini-filter-btn">✕ Svuota</button>
+            </span>
+          </div>
           <div id="marketFilters" class="chips-grid"></div>
 
           <div class="controls-row">
@@ -329,26 +335,24 @@
                   <span class="opt-hint">World include tutto il mondo (Europa compresa).</span>
                 </div>
 
-                <div class="auto-masa-opt-card">
-                  <span class="opt-lbl">Mercato Giocata</span>
-                  <div style="display:flex; flex-direction:column; gap:7px;">
+                <div class="auto-masa-opt-card" style="grid-column: 1 / -1;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span class="opt-lbl">Mercati Giocata (1 o più mercati a scelta)</span>
                     <div class="seg-group" id="autoMasaMarketSwitch">
-                      <button type="button" class="seg-btn active" data-amkt="all">Tutte (Auto)</button>
-                      <button type="button" class="seg-btn" data-amkt="pick">Scegli Mercato ▼</button>
+                      <button type="button" class="seg-btn active" data-amkt="all">Tutte (Alta Resa)</button>
+                      <button type="button" class="seg-btn" data-amkt="pick">Scegli Mercati ▼</button>
                     </div>
-                    <select id="autoMasaMarketSelect" class="hidden auto-market-select" aria-label="Seleziona mercato Masaniello Automatico">
-                      <option value="dc">Doppia Chance (1X / X2)</option>
-                      <option value="segno">Fisse (1 / X / 2)</option>
-                      <option value="over">Over Gol (1.5 / 2.5)</option>
-                      <option value="under">Under Gol (2.5 / 3.5)</option>
-                      <option value="mg_match">Multigol Partita (es. 2-5)</option>
-                      <option value="mg_casa">Multigol Casa</option>
-                      <option value="mg_trasf">Multigol Trasferta</option>
-                      <option value="combo">Combo (1X / X2 + Multigol / Over)</option>
-                      <option value="corner">Corner (Squadra &amp; Totali)</option>
-                      <option value="cards">Cartellini (Gialli / Match)</option>
-                      <option value="goal_gg">Goal (Entrambe Segnano)</option>
-                    </select>
+                  </div>
+                  <span id="autoMasaMarketSummary" class="opt-hint">Automatico sui mercati con percentuale di successo più alta (Esiti, Multigol, Over, Combo).</span>
+                  <div id="autoMasaMarketPicker" class="hidden" style="display:flex; flex-direction:column; gap:8px; padding-top:6px; border-top:1px solid rgba(148,163,184,0.18);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <span style="font-size:11px; color:#94a3b8;">Clicca 1 mercato (es. solo Pareggi o Multigol 2-5) oppure 2+ per un misto automatico:</span>
+                      <span style="display:inline-flex; gap:6px;">
+                        <button id="btnAutoMarketsAllOn" type="button" class="mini-filter-btn">✓ Tutti ON</button>
+                        <button id="btnAutoMarketsClear" type="button" class="mini-filter-btn">✕ Svuota</button>
+                      </span>
+                    </div>
+                    <div id="autoMarketChips" class="chips-grid"></div>
                   </div>
                 </div>
 
@@ -852,6 +856,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261217_0220"></script>
+  <script type="module" src="./app.js?v=20261217_0248"></script>
 </body>
 </html>
