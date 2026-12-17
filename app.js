@@ -4909,10 +4909,6 @@ function switchMainTab(tab, activeNavId = null) {
   if (autoNav) {
     autoNav.classList.toggle('active', activeNavId === 'nav-auto-masa');
   }
-  const plansNav = document.getElementById('nav-plans');
-  if (plansNav) {
-    plansNav.classList.toggle('active', activeNavId === 'nav-plans');
-  }
   if (tab === 'rankings') {
     renderRankingsTab();
   }
@@ -5013,6 +5009,10 @@ async function bootstrap() {
   document.getElementById('btnBackFromHistory')?.addEventListener('click', () => {
     switchMainTab('generator');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  document.getElementById('btnOpenSavedPlans')?.addEventListener('click', () => {
+    setMoneyMode('plans');
+    refreshFeedAndAutoSettle(false);
   });
   document.getElementById('btnBackFromPlansToGen')?.addEventListener('click', () => {
     switchMainTab('generator');

@@ -102,12 +102,6 @@
         <div class="desc">Imposti la quota e ricevi la giocata ogni giorno</div>
       </button>
 
-      <button id="nav-plans" class="lunar-card interactive t-green nav-card" data-tab="masaniello" data-open-mm="plans">
-        <div class="kicker">Gestione Rapida</div>
-        <div class="title">📋 I Miei Piani</div>
-        <div class="desc">Vai direttamente ai piani salvati e agli esiti</div>
-      </button>
-
       <button id="nav-rankings" class="lunar-card interactive t-teal nav-card" data-tab="rankings">
         <div class="kicker">Super Ricerche</div>
         <div class="title">Classifica Multigol &amp; Over</div>
@@ -273,11 +267,12 @@
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <div class="seg-group" id="moneyModeSwitch">
-                <button class="seg-btn active" data-mm="masa">Masaniello Pro</button>
-                <button class="seg-btn" data-mm="auto">⚡ Masaniello Automatico</button>
-                <button class="seg-btn" data-mm="dal">Progressione D'Alembert</button>
+                <button type="button" class="seg-btn active" data-mm="masa">Masaniello Pro</button>
+                <button type="button" class="seg-btn" data-mm="auto">⚡ Masaniello Automatico</button>
+                <button type="button" class="seg-btn" data-mm="dal">Progressione D'Alembert</button>
               </div>
-              <button id="btnBackFromPlansToGen" type="button" class="glow-btn t-slate" style="font-size:12px; padding:7px 12px;">← Torna alla Dashboard</button>
+              <button id="btnOpenSavedPlans" type="button" class="glow-btn t-green" style="font-size:12px; padding:8px 14px;">📋 I Miei Piani</button>
+              <button id="btnBackFromPlansToGen" type="button" class="glow-btn t-slate" style="font-size:12px; padding:8px 12px;">← Torna alla Dashboard</button>
             </div>
           </div>
         </div>
