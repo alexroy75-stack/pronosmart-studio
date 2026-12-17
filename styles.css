@@ -2381,3 +2381,42 @@ tr.masa-future-row:hover {
   box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
   transform: rotate(-30deg);
 }
+
+/* ==================== AREA + SINGLE LEAGUE FILTER DROPDOWN ==================== */
+.area-league-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.league-filter-select {
+  min-width: 230px;
+  max-width: 340px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: rgba(12, 16, 25, 0.92);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.league-filter-select:hover,
+.league-filter-select:focus {
+  border-color: #38bdf8;
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.98);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.42);
+}
+
+@media (max-width: 640px) {
+  .league-filter-select {
+    width: 100%;
+    max-width: none;
+  }
+}

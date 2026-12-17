@@ -58,6 +58,16 @@ const THEME_CLASS_MAP = {
   green: 't-green',
 };
 
+const LEAGUE_FILTER_I18N = {
+  it: { allLeagues: 'Tutti i campionati' },
+  en: { allLeagues: 'All leagues' },
+};
+
+function getAllLeaguesLabel() {
+  const lang = String(document.documentElement?.lang || navigator.language || 'it').toLowerCase();
+  return lang.startsWith('en') ? LEAGUE_FILTER_I18N.en.allLeagues : LEAGUE_FILTER_I18N.it.allLeagues;
+}
+
 const state = {
   data: null,
   mode: 'multi',
@@ -66,6 +76,7 @@ const state = {
   variantOffset: 0,
   lastOddsProduct: 1.85,
   sessionQuickFilter: 'all',
+  selectedLeagueKey: '',
   profile: null,
   deviceHash: null,
   telegramId: null,
@@ -1040,6 +1051,34 @@ function updateAutoMarketSummaryHint() {
   }
 }
 
+function populateLeagueFilterOptions() {
+  const sel = document.getElementById('leagueFilterSelect');
+  if (!sel) return;
+  const geoEuropaOnly = BASE_FILTERS.find((f) => f.key === 'geo_europa')?.on;
+  const matches = (state.data?.matches || []).filter(isMatchUpcomingForBetting);
+  const leagueMap = new Map();
+  for (const m of matches) {
+    if (geoEuropaOnly && m.region === 'world') continue;
+    const country = String(m.country || '').trim();
+    const leagueName = String(m.leagueName || '').trim();
+    if (!leagueName) continue;
+    const key = `${country} • ${leagueName}`;
+    if (!leagueMap.has(key)) {
+      leagueMap.set(key, { key, label: country ? `${country} • ${leagueName}` : leagueName });
+    }
+  }
+  const leagues = Array.from(leagueMap.values()).sort((a, b) => a.label.localeCompare(b.label, 'it'));
+  const stillValid = Boolean(state.selectedLeagueKey && leagueMap.has(state.selectedLeagueKey));
+  if (!stillValid) state.selectedLeagueKey = '';
+
+  const allLabel = getAllLeaguesLabel();
+  sel.innerHTML = [
+    `<option value="">${esc(allLabel)}</option>`,
+    ...leagues.map((l) => `<option value="${esc(l.key)}">${esc(l.label)}</option>`),
+  ].join('');
+  sel.value = state.selectedLeagueKey;
+}
+
 function renderFilterChips() {
   document.getElementById('baseFilters').innerHTML = BASE_FILTERS.map((f, i) => `
     <span class="filter-chip ${f.theme} ${f.on ? 'on' : ''}" data-base-idx="${i}">
@@ -1071,6 +1110,7 @@ function renderFilterChips() {
         clicked.on = !clicked.on;
       }
       renderFilterChips();
+      populateLeagueFilterOptions();
       setGeneratorReadyPrompt();
     });
   });
@@ -1080,6 +1120,7 @@ function renderFilterChips() {
       const idx = Number(el.dataset.mktIdx);
       MARKET_FILTERS[idx].on = !MARKET_FILTERS[idx].on;
       renderFilterChips();
+      populateLeagueFilterOptions();
       setGeneratorReadyPrompt();
     });
   });
@@ -1338,6 +1379,9 @@ function runGenerator(rotate = false) {
 
   const passesBase = (m) => {
     if (geoEuropaOnly && m.region === 'world') return false;
+    if (state.selectedLeagueKey && `${String(m.country || '').trim()} • ${String(m.leagueName || '').trim()}` !== state.selectedLeagueKey) {
+      return false;
+    }
     if (!activeBases.length) return true;
     return activeBases.some((b) => {
       if (b === 'capolista') return m.isLeaderMatch;
@@ -1682,6 +1726,9 @@ function swapSingleTicketLeg(idx) {
     const fid = String(m.fixtureId || '');
     if (!fid || usedFixtures.has(fid) || swappedOutFixtureIds.has(fid)) continue;
     if (geoEuropaOnly && m.region === 'world') continue;
+    if (state.selectedLeagueKey && `${String(m.country || '').trim()} • ${String(m.leagueName || '').trim()}` !== state.selectedLeagueKey) {
+      continue;
+    }
     if (activeBases.length) {
       const baseOk = activeBases.some((b) => {
         if (b === 'capolista') return m.isLeaderMatch;
@@ -5058,6 +5105,7 @@ async function refreshFeedAndAutoSettle(force = false) {
         .filter((s) => s.picks.length > 0);
     }
     state.data = fresh;
+    populateLeagueFilterOptions();
     runClientAutoSettlement();
     renderSavedPlans();
     if (state.activeMasa) renderActiveMasa();
@@ -5165,6 +5213,11 @@ async function bootstrap() {
   await loadLocalProfile();
   state.plans = JSON.parse(localStorage.getItem('ps_saved_plans') || '[]');
   renderAccessStatus();
+
+  document.getElementById('leagueFilterSelect')?.addEventListener('change', (e) => {
+    state.selectedLeagueKey = String(e.target?.value || '');
+    setGeneratorReadyPrompt();
+  });
 
   // Wire nav tabs
   document.querySelectorAll('.nav-card').forEach((btn) => {
@@ -5555,6 +5608,7 @@ async function bootstrap() {
     }
     document.getElementById('dataSubtitle').textContent =
       `Dati del ${itDate} • ${state.data.matches?.length || 0} partite qualificate • Quote agg. h ${updTime} (auto ogni 20 min)`;
+    populateLeagueFilterOptions();
   } catch {
     document.getElementById('dataSubtitle').textContent = 'Esegui il bot per generare web/data/latest.json';
     state.data = { sessions: [], matches: [], statsHistory: { days: {} } };
