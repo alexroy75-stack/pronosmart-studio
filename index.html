@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261217_0110" />
+  <link rel="stylesheet" href="./styles.css?v=20261217_0125" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -106,9 +106,13 @@
                 <button class="seg-btn" data-cnt="3">x3</button>
                 <button class="seg-btn" data-cnt="4">x4</button>
               </div>
-              <div class="quota-target-chip" title="Lascia vuoto per scelta automatica più probabile, oppure scrivi la quota totale che desideri">
-                <span class="lbl">Quota Desiderata</span>
-                <input id="genTargetOdd" type="text" inputmode="decimal" value="" placeholder="Auto (Più prob.)" />
+              <div class="seg-group" id="genQuotaModeSwitch">
+                <button type="button" class="seg-btn active" data-gqm="auto">Più Probabile</button>
+                <button type="button" class="seg-btn" data-gqm="custom">Quota Desiderata</button>
+              </div>
+              <div id="genTargetOddWrap" class="hidden quota-target-chip">
+                <span class="lbl">Quota</span>
+                <input id="genTargetOdd" type="text" inputmode="decimal" value="" placeholder="es. 2.20" title="Scrivi la quota totale desiderata (es. 2.00 o 3.20)" />
               </div>
             </div>
           </div>
@@ -742,9 +746,23 @@
         <button id="closeInfoBtn" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
       </div>
       <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px; font-size:13px; color:#e2e8f0;">
-        <div id="infoSecGenerator" class="sub-box">
-          <strong style="color:#38bdf8;">Generatore Multiple &amp; SuperCombo</strong>
-          <p style="margin:6px 0 0; color:#cbd5e1; line-height:1.5;">In modalità <strong>Multipla</strong> combini 2, 3 o 4 gare diverse selezionando i mercati desiderati (e, se vuoi, la <strong>Quota Desiderata</strong>). In modalità <strong>SuperCombo</strong> costruisci sullo stesso incontro 3 o 4 mercati compatibili (Esito/Testa-Coda + Multigol Partita + Corner/Cartellini).</p>
+        <div id="infoSecGenerator" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="sub-box">
+            <strong style="color:#38bdf8;">1. Generatore Multiple &amp; SuperCombo (Pagina Iniziale)</strong>
+            <p style="margin:5px 0 0; color:#cbd5e1; line-height:1.5;">• <strong>Multipla (x2 / x3 / x4)</strong>: seleziona 2, 3 o 4 partite diverse scegliendo la giocata statisticamente più solida per ogni gara.<br />• <strong>SuperCombo (Stessa Partita)</strong>: costruisce sulla stessa gara 3 o 4 mercati compatibili tra loro (Esito 1/X/2 + Multigol Partita + Corner + Cartellini), scegliendo tra <strong>Quota Alta</strong> e <strong>Più Probabilità</strong>.</p>
+          </div>
+          <div class="sub-box">
+            <strong style="color:#7dd3fc;">2. Scelta Quota: Più Probabile vs Quota Desiderata</strong>
+            <p style="margin:5px 0 0; color:#cbd5e1; line-height:1.5;">Puoi lasciare attivo <strong>Più Probabile</strong> per ottenere le selezioni con la percentuale statistica più alta del giorno, oppure cliccare <strong>Quota Desiderata</strong> e scrivere l'obiettivo di quota (es. 2.20 o 3.50) per far combinare le gare più vicine a quella quota.</p>
+          </div>
+          <div class="sub-box">
+            <strong style="color:#fbbf24;">3. Campionati, Filtri Squadra &amp; Mercati</strong>
+            <p style="margin:5px 0 0; color:#cbd5e1; line-height:1.5;">• <strong>World (Tutto il Mondo)</strong> include tutti i campionati mondiali compresa l'Europa; <strong>Europa</strong> mostra solo i tornei europei.<br />• Puoi filtrare per <strong>Solo Capoliste (1ª)</strong>, <strong>Top 4 • Testa-Coda</strong>, <strong>Solo Value Bet</strong> e attivare o escludere i singoli mercati (Doppia Chance, Over, Multigol Casa/Trasferta, Combo, Corner).</p>
+          </div>
+          <div class="sub-box">
+            <strong style="color:#4ade80;">4. Schede Partite, Schedina Riepilogo &amp; Sezioni in Alto</strong>
+            <p style="margin:5px 0 0; color:#cbd5e1; line-height:1.5;">Ogni card indica giorno e ora (<strong>OGGI / DOMANI</strong>), medie gol fatti e subiti Casa/Trasferta, corner, cartellini gialli/rossi, risultati esatti e <strong>Forza Segnale</strong>. In fondo trovi la <strong>Schedina Riepilogo</strong> con simulazione puntata, copia veloce e collegamento diretto a Masaniello o D'Alembert. Dal menu in alto accedi inoltre a <strong>Sessioni &amp; Top 4</strong> (liste complete per mercato) e <strong>Storico &amp; Pass PRO</strong> (rese reali verificate).</p>
+          </div>
         </div>
         <div id="infoSecMasa" class="sub-box hidden">
           <strong style="color:#c084fc;">Masaniello Pro &amp; Automatico</strong>
@@ -834,6 +852,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261217_0110"></script>
+  <script type="module" src="./app.js?v=20261217_0125"></script>
 </body>
 </html>

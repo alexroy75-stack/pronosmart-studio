@@ -748,7 +748,10 @@ function runGenerator(rotate = false) {
   const activeBases = BASE_FILTERS.filter((f) => f.on && !f.geo).map((f) => f.key);
   const activeMarkets = MARKET_FILTERS.filter((f) => f.on).map((f) => f.key);
 
-  const genTargetRaw = String(document.getElementById('genTargetOdd')?.value ?? '').trim().replace(',', '.');
+  const genQuotaMode = document.querySelector('#genQuotaModeSwitch .seg-btn.active')?.dataset.gqm || 'auto';
+  const genTargetRaw = genQuotaMode === 'custom'
+    ? String(document.getElementById('genTargetOdd')?.value ?? '').trim().replace(',', '.')
+    : '';
   const genTargetParsed = Number(genTargetRaw);
   const genTargetQ = genTargetRaw && Number.isFinite(genTargetParsed) && genTargetParsed >= 1.15 ? genTargetParsed : null;
 
@@ -3608,6 +3611,21 @@ async function bootstrap() {
 
   document.getElementById('btnGenerate').addEventListener('click', () => triggerGeneratorWithBrain(false));
   document.getElementById('btnVariant').addEventListener('click', () => triggerGeneratorWithBrain(true));
+  document.querySelectorAll('#genQuotaModeSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#genQuotaModeSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+      const isCustom = btn.dataset.gqm === 'custom';
+      const wrap = document.getElementById('genTargetOddWrap');
+      const inp = document.getElementById('genTargetOdd');
+      wrap?.classList.toggle('hidden', !isCustom);
+      if (isCustom) {
+        inp?.focus();
+      } else if (inp) {
+        inp.value = '';
+      }
+      setGeneratorReadyPrompt();
+    });
+  });
   document.getElementById('genTargetOdd')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
