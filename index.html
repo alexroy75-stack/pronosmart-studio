@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261217_0435" />
+  <link rel="stylesheet" href="./styles.css?v=20261217_0625" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -42,6 +42,37 @@
         <button id="btnInAppNotifClose" type="button" class="glow-btn t-slate" style="padding:4px 9px; font-size:11px;">✕</button>
       </div>
     </div>
+
+    <!-- ORIGINAL PRONOSMART ILLUSTRATED HERO BANNER -->
+    <section class="lunar-card t-green ps-hero-banner" aria-label="PronoSmart Studio Overview">
+      <div class="ps-hero-copy">
+        <div class="ps-hero-eyebrow">ANALISI STAGIONALE PURA • ZERO COPPE • SCUDO ANTI-ESUBERO</div>
+        <h2>Radar Statistico PronoSmart Studio</h2>
+        <p>Solo campionati professionistici con storico reale della stagione in corso. Clicca su qualsiasi scudetto per aprire la <strong>Scheda Squadra</strong> completa.</p>
+      </div>
+      <div class="ps-hero-art" aria-hidden="true">
+        <svg viewBox="0 0 260 110" width="260" height="110" fill="none">
+          <defs>
+            <linearGradient id="psPitchGrad" x1="0" y1="0" x2="260" y2="110" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0f172a" stop-opacity="0.9"/>
+              <stop offset="100%" stop-color="#052e16" stop-opacity="0.85"/>
+            </linearGradient>
+          </defs>
+          <rect x="4" y="6" width="252" height="98" rx="14" fill="url(#psPitchGrad)" stroke="#00FF7F" stroke-opacity="0.45" stroke-width="1.5"/>
+          <line x1="130" y1="10" x2="130" y2="100" stroke="#00FF7F" stroke-opacity="0.22" stroke-width="1.2"/>
+          <circle cx="130" cy="55" r="22" stroke="#00FF7F" stroke-opacity="0.28" stroke-width="1.2"/>
+          <circle cx="130" cy="55" r="3" fill="#00FF7F"/>
+          <rect x="6" y="31" width="26" height="48" rx="4" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.2"/>
+          <rect x="228" y="31" width="26" height="48" rx="4" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.2"/>
+          <path d="M28 84 L74 62 L114 70 L158 38 L202 44 L236 22" stroke="#00FF7F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="74" cy="62" r="3.5" fill="#38bdf8"/>
+          <circle cx="158" cy="38" r="3.5" fill="#00FF7F"/>
+          <circle cx="236" cy="22" r="4.5" fill="#00FF7F" stroke="#052e16" stroke-width="1.5"/>
+          <rect x="34" y="16" width="54" height="16" rx="8" fill="#052e16" stroke="#00FF7F" stroke-opacity="0.6"/>
+          <text x="61" y="27" text-anchor="middle" fill="#00FF7F" font-family="system-ui,sans-serif" font-size="8.5" font-weight="900">PRO INDEX</text>
+        </svg>
+      </div>
+    </section>
 
     <!-- NAVIGATION CARDS -->
     <nav id="mainNavGrid" class="nav-grid">
@@ -959,6 +990,17 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261217_0435"></script>
+  <!-- MODAL: SCHEDA SQUADRA (SCUDETTO GENERICO + STATISTICHE STAGIONALI) -->
+  <div id="teamSheetModal" class="modal-backdrop hidden">
+    <div class="lunar-card t-sky modal-box team-sheet-box">
+      <div class="panel-head" style="padding-bottom:10px;">
+        <div id="teamSheetHeader" style="display:flex; align-items:center; gap:12px;"></div>
+        <button id="closeTeamSheetModalBtn" type="button" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
+      </div>
+      <div id="teamSheetBody" style="display:flex; flex-direction:column; gap:12px; margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=20261217_0625"></script>
 </body>
 </html>

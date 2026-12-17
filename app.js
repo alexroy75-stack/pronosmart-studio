@@ -382,6 +382,26 @@ async function handleTrialSubmit(e) {
 }
 
 // ==================== CARD & DATA RENDERING ====================
+const NO_CORNER_CARDS_MSG = 'Statistiche non fornite per questo campionato';
+
+function hasMatchCornerStats(m) {
+  return Boolean(
+    m?.cornerSummary ||
+    m?.cornerMeta ||
+    (Array.isArray(m?.options) && m.options.some((o) => o?.cornerMeta))
+  );
+}
+
+function hasMatchCardsStats(m) {
+  return Boolean(m?.cardsMeta);
+}
+
+function optionMatchesMarketForMatch(m, opt, marketKey) {
+  if (marketKey === 'corner' && !hasMatchCornerStats(m)) return false;
+  if (marketKey === 'cards' && !hasMatchCardsStats(m)) return false;
+  return matchBelongsToMarket(opt?.sessionId, marketKey, opt?.ruleCode);
+}
+
 function matchBelongsToMarket(sessionId, marketKey, ruleCode = '') {
   const sid = String(sessionId || '');
   const rc = String(ruleCode || '');
@@ -426,8 +446,12 @@ function enrichMatchBookmakerOptions(m) {
   const hasRule = (rc) => existing.some((o) => o.ruleCode === rc);
   const hasSid = (sid) => existing.some((o) => o.sessionId === sid);
 
-  const lh = Math.max(0.35, Number(m?.goalHomeAvg || 1.35) * 0.55 + Number(m?.goalAwayConcededAvg || 1.25) * 0.45);
-  const la = Math.max(0.30, Number(m?.goalAwayAvg || 1.15) * 0.55 + Number(m?.goalHomeConcededAvg || 1.25) * 0.45);
+  const lh = m?.isCupMatch && m?.cupXgHome != null
+    ? Math.max(0.20, Number(m.cupXgHome))
+    : Math.max(0.35, Number(m?.goalHomeAvg || 1.35) * 0.55 + Number(m?.goalAwayConcededAvg || 1.25) * 0.45);
+  const la = m?.isCupMatch && m?.cupXgAway != null
+    ? Math.max(0.20, Number(m.cupXgAway))
+    : Math.max(0.30, Number(m?.goalAwayAvg || 1.15) * 0.55 + Number(m?.goalHomeConcededAvg || 1.25) * 0.45);
   const lt = lh + la;
 
   let drawP = 0;
@@ -681,6 +705,163 @@ function getStatisticalOptionScore(opt, selectedMarketKeys = []) {
   return baseProb + provenBonus;
 }
 
+const CREST_PALETTES = [
+  ['#0f172a', '#38bdf8', '#e0f2fe'],
+  ['#052e16', '#00FF7F', '#dcfce7'],
+  ['#3b0764', '#a855f7', '#f3e8ff'],
+  ['#450a0a', '#FF073A', '#ffe4e6'],
+  ['#172554', '#f59e0b', '#fef3c7'],
+  ['#134e4a', '#2dd4bf', '#ccfbf1'],
+  ['#312e81', '#818cf8', '#e0e7ff'],
+  ['#1e293b', '#fb923c', '#ffedd5'],
+];
+
+function getTeamInitials(teamName) {
+  const words = String(teamName || 'FC')
+    .replace(/[^a-zA-Z0-9\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w.length > 0 && !['fc', 'cf', 'ac', 'as', 'sc', 'cd', 'ca', 'fk', 'sk', 'nk'].includes(w.toLowerCase()));
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  const base = words[0] || String(teamName || 'PS').replace(/[^a-zA-Z0-9]/g, '');
+  return base.slice(0, 3).toUpperCase() || 'PS';
+}
+
+function getTeamPalette(teamName) {
+  const s = String(teamName || '');
+  let hash = 0;
+  for (let i = 0; i < s.length; i += 1) {
+    hash = ((hash << 5) - hash + s.charCodeAt(i)) | 0;
+  }
+  return CREST_PALETTES[Math.abs(hash) % CREST_PALETTES.length];
+}
+
+function buildTeamCrestSvg(teamName, size = 28) {
+  const [bg, accent, txt] = getTeamPalette(teamName);
+  const initials = getTeamInitials(teamName);
+  const fs = initials.length >= 3 ? 10.5 : 12.5;
+  return `
+    <svg class="team-crest-svg" width="${size}" height="${size}" viewBox="0 0 36 40" aria-hidden="true">
+      <path d="M18 2 L33 7 V19 C33 28.5 26.2 35.2 18 38 C9.8 35.2 3 28.5 3 19 V7 Z" fill="${bg}" stroke="${accent}" stroke-width="2.2"/>
+      <path d="M8 31 L28 9" stroke="${accent}" stroke-width="2.6" stroke-opacity="0.32"/>
+      <path d="M18 5.2 L29.5 9.2 V19 C29.5 26.5 24.1 31.8 18 34.2 C11.9 31.8 6.5 26.5 6.5 19 V9.2 Z" fill="none" stroke="${txt}" stroke-opacity="0.22" stroke-width="1"/>
+      <text x="18" y="23.5" text-anchor="middle" fill="${txt}" font-family="system-ui,-apple-system,sans-serif" font-weight="900" font-size="${fs}" letter-spacing="0.4">${esc(initials)}</text>
+    </svg>
+  `.trim();
+}
+
+function buildTeamTitleBtn(teamName) {
+  return `<button type="button" class="team-crest-btn" data-team-name="${esc(teamName)}" title="Apri Scheda Squadra: ${esc(teamName)}">${buildTeamCrestSvg(teamName, 24)}<span>${esc(teamName)}</span></button>`;
+}
+
+function buildTeamsPairHtml(homeName, awayName) {
+  return `<div class="teams-title teams-title-crests">${buildTeamTitleBtn(homeName)}<span class="vs-sep">vs</span>${buildTeamTitleBtn(awayName)}</div>`;
+}
+
+function openTeamSheetModal(teamName) {
+  const modal = document.getElementById('teamSheetModal');
+  const headerEl = document.getElementById('teamSheetHeader');
+  const bodyEl = document.getElementById('teamSheetBody');
+  if (!modal || !headerEl || !bodyEl || !teamName) return;
+
+  const target = String(teamName).trim().toLowerCase();
+  const matches = (state.data?.matches || []).filter(
+    (m) => String(m.homeName || '').trim().toLowerCase() === target || String(m.awayName || '').trim().toLowerCase() === target
+  );
+  const rankRows = (state.data?.teamSeasonRankings || []).filter(
+    (r) => String(r.teamName || '').trim().toLowerCase() === target
+  );
+  const primaryMatch = matches[0] || null;
+  const primaryRank = rankRows[0] || null;
+  const isHome = primaryMatch && String(primaryMatch.homeName || '').trim().toLowerCase() === target;
+
+  const leagueLbl = primaryMatch
+    ? `${primaryMatch.country} • ${primaryMatch.leagueName}`
+    : (primaryRank ? `${primaryRank.country} • ${primaryRank.leagueName}` : 'Campionato Stagionale');
+  const rankNum = primaryMatch
+    ? (isHome ? primaryMatch.homeRank : primaryMatch.awayRank)
+    : primaryRank?.rank;
+
+  headerEl.innerHTML = `
+    ${buildTeamCrestSvg(teamName, 42)}
+    <div>
+      <h3 style="margin:0; font-size:17px;">${esc(teamName)}</h3>
+      <div class="subline" style="margin-top:2px;">${esc(leagueLbl)}${rankNum ? ` • ${rankNum}ª in classifica` : ''}</div>
+    </div>
+  `;
+
+  const blocks = [];
+  if (primaryRank) {
+    const pct = (v) => (v !== undefined && v !== null ? `${Math.round(Number(v) * 100)}%` : '—');
+    blocks.push(`
+      <div class="sub-box">
+        <div class="lbl">PROFILO STAGIONALE (${esc(primaryRank.side === 'home' ? 'CASA' : 'TRASFERTA')})</div>
+        <div class="team-sheet-kpis">
+          <div class="ts-kpi"><span>Gol Fatti/Subiti</span><strong>${Number(primaryRank.teamGoalsAvg || 0).toFixed(2)} • ${Number(primaryRank.oppGoalsAvg || 0).toFixed(2)}</strong></div>
+          <div class="ts-kpi"><span>Over 1.5</span><strong>${pct(primaryRank.over15Freq)}</strong></div>
+          <div class="ts-kpi"><span>Over 2.5</span><strong>${pct(primaryRank.over25Freq)}</strong></div>
+          <div class="ts-kpi"><span>Multigol 2-5</span><strong>${pct(primaryRank.mg25Freq)}</strong></div>
+          <div class="ts-kpi"><span>Multigol 2-6</span><strong>${pct(primaryRank.mg26Freq)}</strong></div>
+          <div class="ts-kpi"><span>Vittorie</span><strong>${pct(primaryRank.winFreq)}</strong></div>
+        </div>
+      </div>
+    `);
+  }
+
+  if (primaryMatch) {
+    const gf = isHome ? primaryMatch.goalHomeAvg : primaryMatch.goalAwayAvg;
+    const gs = isHome ? primaryMatch.goalHomeConcededAvg : primaryMatch.goalAwayConcededAvg;
+    const cVal = primaryMatch.cornerSummary
+      ? (isHome ? `${primaryMatch.cornerSummary.homeFor ?? '—'} fatti / ${primaryMatch.cornerSummary.homeAgainst ?? '—'} subiti` : `${primaryMatch.cornerSummary.awayFor ?? '—'} fatti / ${primaryMatch.cornerSummary.awayAgainst ?? '—'} subiti`)
+      : NO_CORNER_CARDS_MSG;
+    const cardVal = primaryMatch.cardsMeta
+      ? (isHome ? `${primaryMatch.cardsMeta.homeYellowAvg} Gialli • ${primaryMatch.cardsMeta.homeRedAvg ?? '0.00'} Rossi` : `${primaryMatch.cardsMeta.awayYellowAvg} Gialli • ${primaryMatch.cardsMeta.awayRedAvg ?? '0.00'} Rossi`)
+      : NO_CORNER_CARDS_MSG;
+
+    blocks.push(`
+      <div class="two-boxes">
+        <div class="sub-box">
+          <div class="lbl">MEDIA GOL (${isHome ? 'CASA' : 'TRASF.'})</div>
+          <div class="val">${gf != null ? `${Number(gf).toFixed(2)} Fatti • ${Number(gs || 0).toFixed(2)} Subiti` : 'Da quote'}</div>
+        </div>
+        <div class="sub-box">
+          <div class="lbl">TENDENZA MULTIGOL &amp; U/O</div>
+          <div class="val" style="color:var(--accent);">${esc(primaryMatch.multigolAdvice || '—')} • ${esc(primaryMatch.uoAdvice || '—')}</div>
+        </div>
+      </div>
+      <div class="two-boxes">
+        <div class="sub-box">
+          <div class="lbl">CORNER SQUADRA</div>
+          <div class="val" style="font-size:12px;">${esc(cVal)}</div>
+        </div>
+        <div class="sub-box">
+          <div class="lbl">CARTELLINI SQUADRA</div>
+          <div class="val" style="font-size:12px;">${esc(cardVal)}</div>
+        </div>
+      </div>
+    `);
+
+    const topOpts = (primaryMatch.options || []).slice(0, 6);
+    if (topOpts.length) {
+      blocks.push(`
+        <div class="sub-box">
+          <div class="lbl">GARA DI OGGI: ${esc(primaryMatch.homeName)} vs ${esc(primaryMatch.awayName)} (${esc(getDayTimeLabel(primaryMatch.timeHHMM))})</div>
+          <div class="team-sheet-picks">
+            ${topOpts.map((o) => `<span class="ts-pick-pill">${esc(o.label)} <em>${o.probPct}%</em></span>`).join('')}
+          </div>
+        </div>
+      `);
+    }
+  } else {
+    blocks.push(`<div class="sub-box"><div class="val" style="font-size:12.5px;">Nessun dettaglio gara disponibile nel feed corrente.</div></div>`);
+  }
+
+  bodyEl.innerHTML = blocks.join('');
+  modal.classList.remove('hidden');
+}
+
 function getThemeForCard(item) {
   if (item.isValueBet) return 't-green';
   return THEME_CLASS_MAP[item.sessionTheme] || 't-sky';
@@ -707,26 +888,31 @@ function renderCard(item) {
   const fmt2 = (v) => (v !== undefined && v !== null ? Number(v).toFixed(2) : 'N/D');
   const homeLbl = String(item.homeName || 'CASA').trim();
   const awayLbl = String(item.awayName || 'TRASF.').trim();
-  const hasGoalSplits = item.goalHomeAvg !== undefined && item.goalAwayAvg !== undefined;
-  const homeGoalVal = hasGoalSplits ? `${fmt2(item.goalHomeAvg)} • ${fmt2(item.goalHomeConcededAvg)}` : (item.goalRoleAvg || 'N/D');
-  const awayGoalVal = hasGoalSplits ? `${fmt2(item.goalAwayAvg)} • ${fmt2(item.goalAwayConcededAvg)}` : (item.uoAdvice || 'N/D');
+  const isCup = Boolean(item.isCupMatch);
+  const hasGoalSplits = !isCup && item.goalHomeAvg !== undefined && item.goalHomeAvg !== null && item.goalAwayAvg !== undefined && item.goalAwayAvg !== null;
+  const homeGoalVal = isCup
+    ? (item.cupXgHome != null ? `${fmt2(item.cupXgHome)} xG` : 'Da quote')
+    : hasGoalSplits ? `${fmt2(item.goalHomeAvg)} • ${fmt2(item.goalHomeConcededAvg)}` : (item.goalRoleAvg || 'N/D');
+  const awayGoalVal = isCup
+    ? (item.cupXgAway != null ? `${fmt2(item.cupXgAway)} xG` : 'Da quote')
+    : hasGoalSplits ? `${fmt2(item.goalAwayAvg)} • ${fmt2(item.goalAwayConcededAvg)}` : (item.uoAdvice || 'N/D');
 
   const cSum = item.cornerSummary;
   const cMeta = item.cornerMeta;
   const cornerTeamsVal = cSum
-    ? `${homeLbl} (Casa) ${cSum.homeFor ?? 'N/D'} • ${awayLbl} (Trasf.) ${cSum.awayFor ?? 'N/D'}`
-    : (cMeta ? `${cMeta.teamLabel.includes('TRASF') ? awayLbl + ' (Trasf.)' : homeLbl + ' (Casa)'}: ${cMeta.teamAvg}` : 'N/D');
+    ? `${homeLbl} (Casa) ${cSum.homeFor ?? '—'} • ${awayLbl} (Trasf.) ${cSum.awayFor ?? '—'}`
+    : (cMeta ? `${cMeta.teamLabel.includes('TRASF') ? awayLbl + ' (Trasf.)' : homeLbl + ' (Casa)'}: ${cMeta.teamAvg}` : NO_CORNER_CARDS_MSG);
   const cornerTotVal = cSum?.matchAvg
     ? `${cSum.matchAvg} / match`
-    : (cMeta?.matchAvg ? `${cMeta.matchAvg} / match` : 'N/D');
+    : (cMeta?.matchAvg ? `${cMeta.matchAvg} / match` : NO_CORNER_CARDS_MSG);
 
   const cm = item.cardsMeta;
   const cardsHomeHtml = cm
     ? `<span>${esc(cm.homeYellowAvg)}<span class="ref-card yellow" title="Gialli Casa"></span></span><span style="margin-left:12px;">${esc(cm.homeRedAvg ?? '0.00')}<span class="ref-card red" title="Rossi Casa"></span></span>`
-    : 'N/D';
+    : `<span class="no-stats-msg">${NO_CORNER_CARDS_MSG}</span>`;
   const cardsAwayHtml = cm
     ? `<span>${esc(cm.awayYellowAvg)}<span class="ref-card yellow" title="Gialli Trasferta"></span></span><span style="margin-left:12px;">${esc(cm.awayRedAvg ?? '0.00')}<span class="ref-card red" title="Rossi Trasferta"></span></span>`
-    : 'N/D';
+    : `<span class="no-stats-msg">${NO_CORNER_CARDS_MSG}</span>`;
 
   const scores = Array.isArray(item.exactScores) ? item.exactScores.slice(0, 3) : [];
   let pickDisplay = item.predictionText || item.label || '';
@@ -740,6 +926,7 @@ function renderCard(item) {
       <div class="card-top">
         <span class="time-pill">${esc(getDayTimeLabel(item.timeHHMM))}</span>
         <div class="badge-group">
+          ${isCup ? '<span class="tag-pill" title="Partita di Coppa: analisi basata esclusivamente sulle quote">COPPA • QUOTE</span>' : ''}
           ${item.isLeader ? '<span class="tag-pill leader">1ª IN CLASSIFICA</span>' : ''}
           ${item.isValueBet ? '<span class="tag-pill vb">VALUE BET</span>' : (!item.isLeader ? `<span class="tag-pill">${esc(tagTxt)}</span>` : '')}
         </div>
@@ -747,18 +934,18 @@ function renderCard(item) {
 
       <div>
         <div class="league-line">${esc(item.country)} • ${esc(item.leagueName)}</div>
-        <div class="teams-title">${esc(item.homeName)} vs ${esc(item.awayName)}</div>
+        ${buildTeamsPairHtml(item.homeName, item.awayName)}
       </div>
 
       <div class="pick-pill">${esc(pickDisplay)}</div>
 
       <div class="two-boxes">
         <div class="sub-box">
-          <div class="lbl">${hasGoalSplits ? `GOL CASA • ${esc(homeLbl.toUpperCase())} (F/S)` : esc(item.goalRoleLabel || 'MEDIA GOL')}</div>
+          <div class="lbl">${isCup ? `COPPA xG • ${esc(homeLbl.toUpperCase())} (QUOTE)` : (hasGoalSplits ? `GOL CASA • ${esc(homeLbl.toUpperCase())} (F/S)` : esc(item.goalRoleLabel || 'MEDIA GOL'))}</div>
           <div class="val">${esc(homeGoalVal)}</div>
         </div>
         <div class="sub-box">
-          <div class="lbl">${hasGoalSplits ? `GOL TRASF. • ${esc(awayLbl.toUpperCase())} (F/S)` : 'TENDENZA U/O'}</div>
+          <div class="lbl">${isCup ? `COPPA xG • ${esc(awayLbl.toUpperCase())} (QUOTE)` : (hasGoalSplits ? `GOL TRASF. • ${esc(awayLbl.toUpperCase())} (F/S)` : 'TENDENZA U/O')}</div>
           <div class="val" style="color:var(--accent);">${esc(awayGoalVal)}</div>
         </div>
       </div>
@@ -864,9 +1051,15 @@ function renderFilterChips() {
       const idx = Number(el.dataset.baseIdx);
       const clicked = BASE_FILTERS[idx];
       if (clicked.geo) {
-        BASE_FILTERS.forEach((f, i) => {
-          if (f.geo) f.on = i === idx;
-        });
+        const otherGeo = BASE_FILTERS.find((f) => f.geo && f.key !== clicked.key);
+        if (clicked.on && otherGeo) {
+          clicked.on = false;
+          otherGeo.on = true;
+        } else {
+          BASE_FILTERS.forEach((f, i) => {
+            if (f.geo) f.on = i === idx;
+          });
+        }
       } else {
         clicked.on = !clicked.on;
       }
@@ -1137,12 +1330,14 @@ function runGenerator(rotate = false) {
       let opts = sourceOptions.filter((o) => {
         if (o.sessionId.startsWith('mg_casa_') || o.sessionId.startsWith('mg_trasf_') || o.sessionId.startsWith('combo_')) return false;
         if (activeBases.includes('valuebet') && activeBases.length === 1 && !o.isValueBet) return false;
+        if (o.sessionId.startsWith('cards_') && !hasMatchCardsStats(m)) return false;
+        if (o.sessionId.startsWith('corner_') && !hasMatchCornerStats(m)) return false;
         if (o.sessionId === 'segno_1' || o.sessionId === 'segno_2' || o.sessionId === 'goal_gg' || o.sessionId === 'mg_match' || o.sessionId.startsWith('cards_') || o.sessionId.startsWith('corner_')) {
           return true;
         }
         if (o.isLeader || o.isTop4TestaCoda) return true;
         if (!activeMarkets.length) return true;
-        return activeMarkets.some((mk) => matchBelongsToMarket(o.sessionId, mk, o.ruleCode));
+        return activeMarkets.some((mk) => optionMatchesMarketForMatch(m, o, mk));
       });
 
       // Rank pillars cleanly: Outcome (1/2 prioritized in Quota Alta) + Goals + Corner + Cards
@@ -1237,7 +1432,7 @@ function runGenerator(rotate = false) {
             </div>
             <div>
               <div class="league-line">${esc(chosen.match.country)} • ${esc(chosen.match.leagueName)}</div>
-              <div class="teams-title">${esc(chosen.match.homeName)} vs ${esc(chosen.match.awayName)}</div>
+              ${buildTeamsPairHtml(chosen.match.homeName, chosen.match.awayName)}
             </div>
             <div class="two-boxes" style="grid-template-columns:1fr;">
               ${chosen.legs.map((l) => `
@@ -1295,7 +1490,7 @@ function runGenerator(rotate = false) {
       const basePickAllowed =
         (activeBases.includes('capolista') && o.sessionId === 'capolista') ||
         (activeBases.includes('top4') && o.sessionId === 'top4_testacoda');
-      const mktOk = basePickAllowed || activeMarkets.some((mk) => matchBelongsToMarket(o.sessionId, mk, o.ruleCode));
+      const mktOk = basePickAllowed || activeMarkets.some((mk) => optionMatchesMarketForMatch(m, o, mk));
       if (!mktOk) continue;
       pool.push({
         fixtureId: m.fixtureId,
@@ -1797,7 +1992,7 @@ function formatAutoMarketLabels(autoCfg) {
 
 function matchOptionBelongsToAutoMarkets(opt, marketsList) {
   if (!Array.isArray(marketsList) || !marketsList.length) return true;
-  return marketsList.some((mkt) => matchBelongsToMarket(opt.sessionId, mkt, opt.ruleCode));
+  return marketsList.some((mkt) => optionMatchesMarketForMatch(match, opt, mkt));
 }
 
 function buildAutoTicketForConfig(autoCfg, offset = 0) {
@@ -4811,11 +5006,38 @@ async function bootstrap() {
     renderAccessStatus();
   });
 
+  document.getElementById('closeTeamSheetModalBtn')?.addEventListener('click', () => {
+    document.getElementById('teamSheetModal')?.classList.add('hidden');
+  });
+  document.getElementById('teamSheetModal')?.addEventListener('click', (e) => {
+    if (e.target?.id === 'teamSheetModal') e.target.classList.add('hidden');
+  });
+  document.addEventListener('click', (e) => {
+    const btn = e.target?.closest?.('[data-team-name]');
+    if (btn) {
+      e.stopPropagation();
+      openTeamSheetModal(btn.dataset.teamName);
+    }
+  });
+
   // Load latest data JSON
   try {
     const res = await fetch(`${PRONOSMART_CONFIG.DATA_URL}?t=${Date.now()}`);
     if (!res.ok) throw new Error('Feed non ancora generato');
     state.data = await res.json();
+    const isExcludedCupLeague = (name) =>
+      /\b(cup|coppa|copa|coupe|pokal|ta[cç]a|beker|kupas[ıi]|pokalen|trophy|shield|champions\s+league|europa\s+league|conference\s+league|nations\s+league|libertadores|sudamericana|concacaf|world\s+cup|copa\s+am[eé]rica|afcon)\b/i.test(String(name || ''));
+    if (Array.isArray(state.data.matches)) {
+      state.data.matches = state.data.matches.filter((m) => !isExcludedCupLeague(m.leagueName));
+    }
+    if (Array.isArray(state.data.sessions)) {
+      state.data.sessions = state.data.sessions
+        .map((s) => ({
+          ...s,
+          picks: Array.isArray(s.picks) ? s.picks.filter((p) => !isExcludedCupLeague(p.leagueName)) : [],
+        }))
+        .filter((s) => s.picks.length > 0);
+    }
     const dParts = String(state.data.targetDate || '').split('-');
     const itDate = dParts.length === 3 ? `${dParts[2]}-${dParts[1]}-${dParts[0]}` : state.data.targetDate;
     let updTime = '23:00';
