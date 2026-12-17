@@ -1,6 +1,6 @@
 {
   "targetDate": "2026-12-17",
-  "generatedAt": "2026-12-17T13:40:17.862Z",
+  "generatedAt": "2026-12-17T14:00:24.247Z",
   "isTestSample": false,
   "statsSummary": {
     "totalRaw": 122,
@@ -10,7 +10,7 @@
     "qualifiedMatches": 15,
     "rankedSeasonTeams": 34,
     "sessionsCount": 16,
-    "totalSelected": 50
+    "totalSelected": 49
   },
   "sessions": [
     {
@@ -232,61 +232,6 @@
       "theme": "amber",
       "picks": [
         {
-          "fixtureId": 1594942,
-          "homeId": 25467,
-          "awayId": 1034,
-          "isCupMatch": false,
-          "cupXgHome": null,
-          "cupXgAway": null,
-          "timestamp": 1797510600,
-          "timeHHMM": "13:30",
-          "leagueName": "Second League",
-          "country": "Egypt",
-          "homeName": "Maleyet Kafr El Zayiat",
-          "awayName": "El Entag EL Harby",
-          "sessionId": "top4_testacoda",
-          "sessionTitle": "SESSIONE 2 — TOP 4 • TESTA-CODA",
-          "sessionName": "TOP 4 • TESTA-CODA",
-          "sessionTheme": "amber",
-          "market": "Top 4 Testa-Coda",
-          "ruleCode": "1X_OVER_1.5",
-          "compatGroup": "outcome_home",
-          "numericOdd": null,
-          "isLeader": false,
-          "isTop4TestaCoda": true,
-          "rankTag": "4ª vs 13ª (+11 pt)",
-          "isValueBet": false,
-          "tagLabel": "TOP 4 • 4ª vs 13ª",
-          "probPct": 85,
-          "goalRoleLabel": "MEDIA GOL CASA (TOP 4)",
-          "goalRoleAvg": "1.13",
-          "goalHomeAvg": 1.13,
-          "goalHomeConcededAvg": 0.25,
-          "goalAwayAvg": 1.5,
-          "goalAwayConcededAvg": 1.75,
-          "cardsMeta": null,
-          "cornerSummary": null,
-          "uoAdvice": "Under 3.5",
-          "multigolAdvice": "1-4 / 1-3",
-          "exactScores": [
-            {
-              "score": "1-0",
-              "pct": "14%"
-            },
-            {
-              "score": "1-1",
-              "pct": "13%"
-            },
-            {
-              "score": "0-0",
-              "pct": "10%"
-            }
-          ],
-          "cornerMeta": null,
-          "predictionText": "1X + Over 1.5",
-          "line": "13:30 | Second League - Egypt | Maleyet Kafr El Zayiat vs El Entag EL Harby -> 1X + Over 1.5"
-        },
-        {
           "fixtureId": 1601876,
           "homeId": 13976,
           "awayId": 5503,
@@ -490,7 +435,7 @@
           "market": "Top 4 Testa-Coda",
           "ruleCode": "1",
           "compatGroup": "outcome_home",
-          "numericOdd": 1.85,
+          "numericOdd": 1.83,
           "isLeader": false,
           "isTop4TestaCoda": true,
           "rankTag": "2ª vs 12ª (+11 pt)",
@@ -522,8 +467,8 @@
             }
           ],
           "cornerMeta": null,
-          "predictionText": "1 FISSO • Quota 1.85",
-          "line": "13:30 | Second League - Egypt | Pharco vs Tanta SC -> 1 FISSO • Quota 1.85"
+          "predictionText": "1 FISSO • Quota 1.83",
+          "line": "13:30 | Second League - Egypt | Pharco vs Tanta SC -> 1 FISSO • Quota 1.83"
         }
       ]
     },
@@ -1860,7 +1805,7 @@
           "market": "Combo",
           "ruleCode": "COMBO_1_MG_1_6",
           "compatGroup": "other",
-          "numericOdd": 1.12,
+          "numericOdd": 1.13,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -1905,8 +1850,8 @@
             }
           ],
           "cornerMeta": null,
-          "predictionText": "1 FISSO + Multigol 1-6 • Quota 1.12",
-          "line": "17:00 | Pro League - Saudi-Arabia | Al-Hilal Saudi FC vs Abha -> 1 FISSO + Multigol 1-6 • Quota 1.12"
+          "predictionText": "1 FISSO + Multigol 1-6 • Quota 1.13",
+          "line": "17:00 | Pro League - Saudi-Arabia | Al-Hilal Saudi FC vs Abha -> 1 FISSO + Multigol 1-6 • Quota 1.13"
         },
         {
           "fixtureId": 1601875,
@@ -1926,9 +1871,9 @@
           "sessionName": "FAVORITE 1X + MULTIGOL 1-6",
           "sessionTheme": "teal",
           "market": "Combo",
-          "ruleCode": "COMBO_1X_MG_1_6",
-          "compatGroup": "outcome_home",
-          "numericOdd": 1.2,
+          "ruleCode": "COMBO_1_MG_1_6",
+          "compatGroup": "other",
+          "numericOdd": 1.27,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -1960,8 +1905,8 @@
             }
           ],
           "cornerMeta": null,
-          "predictionText": "1X + Multigol 1-6 • Quota 1.20",
-          "line": "15:30 | Premyer Liqa - Azerbaijan | Qarabag vs Kapaz -> 1X + Multigol 1-6 • Quota 1.20"
+          "predictionText": "1 FISSO + Multigol 1-6 • Quota 1.27",
+          "line": "15:30 | Premyer Liqa - Azerbaijan | Qarabag vs Kapaz -> 1 FISSO + Multigol 1-6 • Quota 1.27"
         },
         {
           "fixtureId": 1594942,
@@ -1983,11 +1928,11 @@
           "market": "Combo",
           "ruleCode": "COMBO_1X_MG_1_6",
           "compatGroup": "outcome_home",
-          "numericOdd": 1.33,
+          "numericOdd": 1.29,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
-          "isValueBet": true,
+          "isValueBet": false,
           "tagLabel": "BIG FAVORITA + MG",
           "probPct": 93,
           "goalRoleLabel": "MEDIA GOL CASA",
@@ -2015,8 +1960,8 @@
             }
           ],
           "cornerMeta": null,
-          "predictionText": "1X + Multigol 1-6 • Quota 1.33",
-          "line": "13:30 | Second League - Egypt | Maleyet Kafr El Zayiat vs El Entag EL Harby -> 1X + Multigol 1-6 • Quota 1.33"
+          "predictionText": "1X + Multigol 1-6 • Quota 1.29",
+          "line": "13:30 | Second League - Egypt | Maleyet Kafr El Zayiat vs El Entag EL Harby -> 1X + Multigol 1-6 • Quota 1.29"
         },
         {
           "fixtureId": 1594943,
@@ -2038,7 +1983,7 @@
           "market": "Combo",
           "ruleCode": "COMBO_1X_MG_1_6",
           "compatGroup": "outcome_home",
-          "numericOdd": 1.23,
+          "numericOdd": 1.26,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -2070,8 +2015,8 @@
             }
           ],
           "cornerMeta": null,
-          "predictionText": "1X + Multigol 1-6 • Quota 1.23",
-          "line": "13:30 | Second League - Egypt | Pharco vs Tanta SC -> 1X + Multigol 1-6 • Quota 1.23"
+          "predictionText": "1X + Multigol 1-6 • Quota 1.26",
+          "line": "13:30 | Second League - Egypt | Pharco vs Tanta SC -> 1X + Multigol 1-6 • Quota 1.26"
         },
         {
           "fixtureId": 1601876,
@@ -2683,7 +2628,7 @@
           "market": "Multigol Casa",
           "ruleCode": "MG_CASA_1_3",
           "compatGroup": "goals_home",
-          "numericOdd": 1.37,
+          "numericOdd": 1.39,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
@@ -2728,8 +2673,8 @@
             }
           ],
           "cornerMeta": null,
-          "predictionText": "Multigol Casa 1-3 • Quota 1.37",
-          "line": "17:00 | Pro League - Saudi-Arabia | Al-Hilal Saudi FC vs Abha -> Multigol Casa 1-3 • Quota 1.37"
+          "predictionText": "Multigol Casa 1-3 • Quota 1.39",
+          "line": "17:00 | Pro League - Saudi-Arabia | Al-Hilal Saudi FC vs Abha -> Multigol Casa 1-3 • Quota 1.39"
         },
         {
           "fixtureId": 1622881,
@@ -4543,7 +4488,7 @@
       "homeRank": 4,
       "awayRank": 13,
       "isLeaderMatch": false,
-      "isTop4TestaCoda": true,
+      "isTop4TestaCoda": false,
       "hasValueBet": true,
       "isCupMatch": false,
       "cupXgHome": null,
@@ -4572,23 +4517,6 @@
       ],
       "options": [
         {
-          "sessionId": "top4_testacoda",
-          "sessionTheme": "amber",
-          "market": "Top 4 Testa-Coda",
-          "ruleCode": "1X_OVER_1.5",
-          "compatGroup": "outcome_home",
-          "label": "1X + Over 1.5",
-          "numericOdd": null,
-          "probPct": 85,
-          "isLeader": false,
-          "isTop4TestaCoda": true,
-          "rankTag": "4ª vs 13ª (+11 pt)",
-          "isValueBet": false,
-          "tagLabel": "TOP 4 • 4ª vs 13ª",
-          "roleSide": "home",
-          "cornerMeta": null
-        },
-        {
           "sessionId": "mg_casa_13",
           "sessionTheme": "amber",
           "market": "Multigol Casa",
@@ -4611,13 +4539,13 @@
           "market": "Combo",
           "ruleCode": "COMBO_1X_MG_1_6",
           "compatGroup": "outcome_home",
-          "label": "1X + Multigol 1-6 • Quota 1.33",
-          "numericOdd": 1.33,
+          "label": "1X + Multigol 1-6 • Quota 1.29",
+          "numericOdd": 1.29,
           "probPct": 93,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
-          "isValueBet": true,
+          "isValueBet": false,
           "tagLabel": "BIG FAVORITA + MG",
           "roleSide": "home",
           "cornerMeta": null
@@ -4628,8 +4556,8 @@
           "market": "Esito Finale",
           "ruleCode": "X",
           "compatGroup": "outcome_result",
-          "label": "Pareggio (X) • Quota 2.72",
-          "numericOdd": 2.72,
+          "label": "Pareggio (X) • Quota 2.79",
+          "numericOdd": 2.79,
           "probPct": 43,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -4645,8 +4573,8 @@
           "market": "Doppia Chance",
           "ruleCode": "1X",
           "compatGroup": "outcome_home",
-          "label": "1X • Quota 1.22",
-          "numericOdd": 1.22,
+          "label": "1X • Quota 1.18",
+          "numericOdd": 1.18,
           "probPct": 90,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -4662,8 +4590,8 @@
           "market": "Combo",
           "ruleCode": "COMBO_1X_MG_1_3",
           "compatGroup": "outcome_home",
-          "label": "1X + Multigol 1-3 • Quota 1.63",
-          "numericOdd": 1.63,
+          "label": "1X + Multigol 1-3 • Quota 1.58",
+          "numericOdd": 1.58,
           "probPct": 84,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -4679,8 +4607,8 @@
           "market": "Combo",
           "ruleCode": "COMBO_1X_MG_1_4",
           "compatGroup": "outcome_home",
-          "label": "1X + Multigol 1-4 • Quota 1.43",
-          "numericOdd": 1.43,
+          "label": "1X + Multigol 1-4 • Quota 1.38",
+          "numericOdd": 1.38,
           "probPct": 86,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -4696,8 +4624,8 @@
           "market": "Combo",
           "ruleCode": "COMBO_1X_MG_1_5",
           "compatGroup": "outcome_home",
-          "label": "1X + Multigol 1-5 • Quota 1.35",
-          "numericOdd": 1.35,
+          "label": "1X + Multigol 1-5 • Quota 1.31",
+          "numericOdd": 1.31,
           "probPct": 92,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -4747,8 +4675,8 @@
           "market": "Combo + U/O",
           "ruleCode": "1X_UNDER_3.5",
           "compatGroup": "outcome_home",
-          "label": "1X + Under 3.5 • Quota 1.32",
-          "numericOdd": 1.32,
+          "label": "1X + Under 3.5 • Quota 1.28",
+          "numericOdd": 1.28,
           "probPct": 89,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -4764,8 +4692,8 @@
           "market": "Goal / NoGoal",
           "ruleCode": "NG",
           "compatGroup": "goals_btts",
-          "label": "NoGoal (NG) • Quota 1.54",
-          "numericOdd": 1.54,
+          "label": "NoGoal (NG) • Quota 1.50",
+          "numericOdd": 1.5,
           "probPct": 56,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -4840,8 +4768,8 @@
           "market": "Top 4 Testa-Coda",
           "ruleCode": "1",
           "compatGroup": "outcome_home",
-          "label": "1 FISSO • Quota 1.85",
-          "numericOdd": 1.85,
+          "label": "1 FISSO • Quota 1.83",
+          "numericOdd": 1.83,
           "probPct": 67,
           "isLeader": false,
           "isTop4TestaCoda": true,
@@ -4891,8 +4819,8 @@
           "market": "Combo",
           "ruleCode": "COMBO_1X_MG_1_6",
           "compatGroup": "outcome_home",
-          "label": "1X + Multigol 1-6 • Quota 1.23",
-          "numericOdd": 1.23,
+          "label": "1X + Multigol 1-6 • Quota 1.26",
+          "numericOdd": 1.26,
           "probPct": 91,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -4908,8 +4836,8 @@
           "market": "Doppia Chance",
           "ruleCode": "1X",
           "compatGroup": "outcome_home",
-          "label": "1X • Quota 1.12",
-          "numericOdd": 1.12,
+          "label": "1X • Quota 1.15",
+          "numericOdd": 1.15,
           "probPct": 85,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -4942,8 +4870,8 @@
           "market": "Combo",
           "ruleCode": "COMBO_1X_MG_1_4",
           "compatGroup": "outcome_home",
-          "label": "1X + Multigol 1-4 • Quota 1.31",
-          "numericOdd": 1.31,
+          "label": "1X + Multigol 1-4 • Quota 1.34",
+          "numericOdd": 1.34,
           "probPct": 85,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -4959,8 +4887,8 @@
           "market": "Combo",
           "ruleCode": "COMBO_1X_MG_1_5",
           "compatGroup": "outcome_home",
-          "label": "1X + Multigol 1-5 • Quota 1.25",
-          "numericOdd": 1.25,
+          "label": "1X + Multigol 1-5 • Quota 1.28",
+          "numericOdd": 1.28,
           "probPct": 90,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -4993,8 +4921,8 @@
           "market": "Under / Over",
           "ruleCode": "UNDER_2.5",
           "compatGroup": "goals_total",
-          "label": "Under 2.5 • Quota 1.33",
-          "numericOdd": 1.33,
+          "label": "Under 2.5 • Quota 1.34",
+          "numericOdd": 1.34,
           "probPct": 57,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -5137,8 +5065,8 @@
           "market": "Doppia Chance",
           "ruleCode": "1X",
           "compatGroup": "outcome_home",
-          "label": "1X • Quota 1.06",
-          "numericOdd": 1.06,
+          "label": "1X • Quota 1.08",
+          "numericOdd": 1.08,
           "probPct": 89,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -5188,8 +5116,8 @@
           "market": "Combo",
           "ruleCode": "COMBO_1X_MG_1_4",
           "compatGroup": "outcome_home",
-          "label": "1X + Multigol 1-4 • Quota 1.25",
-          "numericOdd": 1.25,
+          "label": "1X + Multigol 1-4 • Quota 1.26",
+          "numericOdd": 1.26,
           "probPct": 89,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -5732,7 +5660,7 @@
       "awayRank": 7,
       "isLeaderMatch": false,
       "isTop4TestaCoda": false,
-      "hasValueBet": false,
+      "hasValueBet": true,
       "isCupMatch": false,
       "cupXgHome": null,
       "cupXgAway": null,
@@ -5780,10 +5708,10 @@
           "sessionId": "combo_1x_16",
           "sessionTheme": "teal",
           "market": "Combo",
-          "ruleCode": "COMBO_1X_MG_1_6",
-          "compatGroup": "outcome_home",
-          "label": "1X + Multigol 1-6 • Quota 1.20",
-          "numericOdd": 1.2,
+          "ruleCode": "COMBO_1_MG_1_6",
+          "compatGroup": "other",
+          "label": "1 FISSO + Multigol 1-6 • Quota 1.27",
+          "numericOdd": 1.27,
           "probPct": 93,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -5799,8 +5727,8 @@
           "market": "Esito Finale",
           "ruleCode": "X",
           "compatGroup": "outcome_result",
-          "label": "Pareggio (X) • Quota 5.15",
-          "numericOdd": 5.15,
+          "label": "Pareggio (X) • Quota 5.35",
+          "numericOdd": 5.35,
           "probPct": 38,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -5848,15 +5776,15 @@
           "sessionId": "combo_1x_15",
           "sessionTheme": "teal",
           "market": "Combo",
-          "ruleCode": "COMBO_1X_MG_1_5",
-          "compatGroup": "outcome_home",
-          "label": "1X + Multigol 1-5 • Quota 1.20",
-          "numericOdd": 1.2,
+          "ruleCode": "COMBO_1_MG_1_5",
+          "compatGroup": "other",
+          "label": "1 FISSO + Multigol 1-5 • Quota 1.34",
+          "numericOdd": 1.34,
           "probPct": 90,
           "isLeader": false,
           "isTop4TestaCoda": false,
           "rankTag": null,
-          "isValueBet": false,
+          "isValueBet": true,
           "tagLabel": "BIG FAVORITA + MG",
           "roleSide": "home",
           "cornerMeta": null
@@ -5939,8 +5867,8 @@
           "market": "Multigol Casa",
           "ruleCode": "MG_CASA_1_3",
           "compatGroup": "goals_home",
-          "label": "Multigol Casa 1-3 • Quota 1.37",
-          "numericOdd": 1.37,
+          "label": "Multigol Casa 1-3 • Quota 1.39",
+          "numericOdd": 1.39,
           "probPct": 79,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -5973,8 +5901,8 @@
           "market": "Combo",
           "ruleCode": "COMBO_1_MG_1_6",
           "compatGroup": "other",
-          "label": "1 FISSO + Multigol 1-6 • Quota 1.12",
-          "numericOdd": 1.12,
+          "label": "1 FISSO + Multigol 1-6 • Quota 1.13",
+          "numericOdd": 1.13,
           "probPct": 94,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -6062,8 +5990,8 @@
           "market": "Multigol Casa",
           "ruleCode": "MG_CASA_2_5",
           "compatGroup": "goals_home",
-          "label": "Multigol Casa 2-5 • Quota 1.35",
-          "numericOdd": 1.35,
+          "label": "Multigol Casa 2-5 • Quota 1.33",
+          "numericOdd": 1.33,
           "probPct": 70,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -6079,8 +6007,8 @@
           "market": "Multigol Casa",
           "ruleCode": "MG_CASA_2_6",
           "compatGroup": "goals_home",
-          "label": "Multigol Casa 2-6 • Quota 1.29",
-          "numericOdd": 1.29,
+          "label": "Multigol Casa 2-6 • Quota 1.27",
+          "numericOdd": 1.27,
           "probPct": 71,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -6096,8 +6024,8 @@
           "market": "Combo",
           "ruleCode": "COMBO_1_MG_1_4",
           "compatGroup": "other",
-          "label": "1 FISSO + Multigol 1-4 • Quota 1.48",
-          "numericOdd": 1.48,
+          "label": "1 FISSO + Multigol 1-4 • Quota 1.51",
+          "numericOdd": 1.51,
           "probPct": 85,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -6113,8 +6041,8 @@
           "market": "Combo",
           "ruleCode": "COMBO_1_MG_1_5",
           "compatGroup": "other",
-          "label": "1 FISSO + Multigol 1-5 • Quota 1.24",
-          "numericOdd": 1.24,
+          "label": "1 FISSO + Multigol 1-5 • Quota 1.25",
+          "numericOdd": 1.25,
           "probPct": 92,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -6130,8 +6058,8 @@
           "market": "Combo",
           "ruleCode": "COMBO_1_MG_2_5",
           "compatGroup": "other",
-          "label": "1 FISSO + Multigol 2-5 • Quota 1.38",
-          "numericOdd": 1.38,
+          "label": "1 FISSO + Multigol 2-5 • Quota 1.39",
+          "numericOdd": 1.39,
           "probPct": 85,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -6164,8 +6092,8 @@
           "market": "Under / Over",
           "ruleCode": "OVER_1.5",
           "compatGroup": "goals_total",
-          "label": "Over 1.5 • Quota 1.04",
-          "numericOdd": 1.04,
+          "label": "Over 1.5 • Quota 1.03",
+          "numericOdd": 1.03,
           "probPct": 83,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -6181,8 +6109,8 @@
           "market": "Under / Over",
           "ruleCode": "UNDER_3.5",
           "compatGroup": "goals_total",
-          "label": "Under 3.5 • Quota 2.04",
-          "numericOdd": 2.04,
+          "label": "Under 3.5 • Quota 2.20",
+          "numericOdd": 2.2,
           "probPct": 76,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -6198,8 +6126,8 @@
           "market": "Combo + U/O",
           "ruleCode": "1X_UNDER_3.5",
           "compatGroup": "outcome_home",
-          "label": "1X + Under 3.5 • Quota 2.09",
-          "numericOdd": 2.09,
+          "label": "1X + Under 3.5 • Quota 2.25",
+          "numericOdd": 2.25,
           "probPct": 81,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -6215,8 +6143,8 @@
           "market": "Multigol Partita",
           "ruleCode": "MG_MATCH_1_4",
           "compatGroup": "goals_total",
-          "label": "Multigol 1-4 • Quota 1.34",
-          "numericOdd": 1.34,
+          "label": "Multigol 1-4 • Quota 1.37",
+          "numericOdd": 1.37,
           "probPct": 75,
           "isLeader": false,
           "isTop4TestaCoda": false,
@@ -8288,9 +8216,9 @@
           "matchPct": 28,
           "last": 1,
           "lastSide": 0,
-          "odd": 2.91,
+          "odd": 2.93,
           "ruleCode": "MG_MATCH_1_2",
-          "label": "Multigol 1-2 • Quota 2.91"
+          "label": "Multigol 1-2 • Quota 2.93"
         },
         "mg_13": {
           "h": 13,
@@ -8305,9 +8233,9 @@
           "matchPct": 43,
           "last": 1,
           "lastSide": 0,
-          "odd": 1.71,
+          "odd": 1.72,
           "ruleCode": "MG_MATCH_1_3",
-          "label": "Multigol 1-3 • Quota 1.71"
+          "label": "Multigol 1-3 • Quota 1.72"
         },
         "mg_14": {
           "h": 16,
@@ -8322,9 +8250,9 @@
           "matchPct": 62,
           "last": 1,
           "lastSide": 0,
-          "odd": 1.27,
+          "odd": 1.28,
           "ruleCode": "MG_MATCH_1_4",
-          "label": "Multigol 1-4 • Quota 1.27"
+          "label": "Multigol 1-4 • Quota 1.28"
         },
         "mg_15": {
           "h": 22,
@@ -8373,9 +8301,9 @@
           "matchPct": 31,
           "last": 1,
           "lastSide": 0,
-          "odd": 2.23,
+          "odd": 2.25,
           "ruleCode": "MG_MATCH_2_3",
-          "label": "Multigol 2-3 • Quota 2.23"
+          "label": "Multigol 2-3 • Quota 2.25"
         },
         "mg_24": {
           "h": 14,
@@ -8390,9 +8318,9 @@
           "matchPct": 51,
           "last": 1,
           "lastSide": 0,
-          "odd": 1.54,
+          "odd": 1.55,
           "ruleCode": "MG_MATCH_2_4",
-          "label": "Multigol 2-4 • Quota 1.54"
+          "label": "Multigol 2-4 • Quota 1.55"
         },
         "mg_25": {
           "h": 20,
@@ -8458,9 +8386,9 @@
           "matchPct": 67,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.5,
+          "odd": 1.49,
           "ruleCode": "OVER_2.5",
-          "label": "Over 2.5 • Quota 1.50"
+          "label": "Over 2.5 • Quota 1.49"
         },
         "under_35": {
           "h": 14,
@@ -8475,9 +8403,9 @@
           "matchPct": 48,
           "last": 1,
           "lastSide": 0,
-          "odd": 1.57,
+          "odd": 1.62,
           "ruleCode": "UNDER_3.5",
-          "label": "Under 3.5 • Quota 1.57"
+          "label": "Under 3.5 • Quota 1.62"
         },
         "under_25": {
           "h": 9,
@@ -8492,9 +8420,9 @@
           "matchPct": 33,
           "last": 1,
           "lastSide": 0,
-          "odd": 2.41,
+          "odd": 2.48,
           "ruleCode": "UNDER_2.5",
-          "label": "Under 2.5 • Quota 2.41"
+          "label": "Under 2.5 • Quota 2.48"
         },
         "mg_team_25": {
           "h": 16,
@@ -8509,9 +8437,9 @@
           "matchPct": 60,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.53,
+          "odd": 1.52,
           "ruleCode": "MG_AWAY_2_5",
-          "label": "Multigol Trasferta 2-5 • Quota 1.53"
+          "label": "Multigol Trasferta 2-5 • Quota 1.52"
         }
       }
     },
@@ -9174,9 +9102,9 @@
           "matchPct": 46,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.99,
+          "odd": 2,
           "ruleCode": "MG_MATCH_2_3",
-          "label": "Multigol 2-3 • Quota 1.99"
+          "label": "Multigol 2-3 • Quota 2.00"
         },
         "mg_24": {
           "h": 11,
@@ -9208,9 +9136,9 @@
           "matchPct": 67,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.42,
+          "odd": 1.43,
           "ruleCode": "MG_MATCH_2_5",
-          "label": "Multigol 2-5 • Quota 1.42"
+          "label": "Multigol 2-5 • Quota 1.43"
         },
         "mg_26": {
           "h": 12,
@@ -9242,9 +9170,9 @@
           "matchPct": 72,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.4,
+          "odd": 1.41,
           "ruleCode": "OVER_1.5",
-          "label": "Over 1.5 • Quota 1.40"
+          "label": "Over 1.5 • Quota 1.41"
         },
         "over_25": {
           "h": 7,
@@ -9623,9 +9551,9 @@
           "matchPct": 37,
           "last": 0,
           "lastSide": 1,
-          "odd": 3.28,
+          "odd": 3.4,
           "ruleCode": "MG_MATCH_1_2",
-          "label": "Multigol 1-2 • Quota 3.28"
+          "label": "Multigol 1-2 • Quota 3.40"
         },
         "mg_13": {
           "h": 15,
@@ -9640,9 +9568,9 @@
           "matchPct": 65,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.86,
+          "odd": 1.92,
           "ruleCode": "MG_MATCH_1_3",
-          "label": "Multigol 1-3 • Quota 1.86"
+          "label": "Multigol 1-3 • Quota 1.92"
         },
         "mg_14": {
           "h": 19,
@@ -9657,9 +9585,9 @@
           "matchPct": 75,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.34,
+          "odd": 1.37,
           "ruleCode": "MG_MATCH_1_4",
-          "label": "Multigol 1-4 • Quota 1.34"
+          "label": "Multigol 1-4 • Quota 1.37"
         },
         "mg_15": {
           "h": 21,
@@ -9708,9 +9636,9 @@
           "matchPct": 54,
           "last": 0,
           "lastSide": 0,
-          "odd": 2.18,
+          "odd": 2.25,
           "ruleCode": "MG_MATCH_2_3",
-          "label": "Multigol 2-3 • Quota 2.18"
+          "label": "Multigol 2-3 • Quota 2.25"
         },
         "mg_24": {
           "h": 17,
@@ -9725,9 +9653,9 @@
           "matchPct": 63,
           "last": 1,
           "lastSide": 0,
-          "odd": 1.5,
+          "odd": 1.53,
           "ruleCode": "MG_MATCH_2_4",
-          "label": "Multigol 2-4 • Quota 1.50"
+          "label": "Multigol 2-4 • Quota 1.53"
         },
         "mg_25": {
           "h": 19,
@@ -9742,9 +9670,9 @@
           "matchPct": 72,
           "last": 1,
           "lastSide": 0,
-          "odd": 1.23,
+          "odd": 1.24,
           "ruleCode": "MG_MATCH_2_5",
-          "label": "Multigol 2-5 • Quota 1.23"
+          "label": "Multigol 2-5 • Quota 1.24"
         },
         "mg_26": {
           "h": 23,
@@ -9776,9 +9704,9 @@
           "matchPct": 79,
           "last": 1,
           "lastSide": 0,
-          "odd": 1.04,
+          "odd": 1.03,
           "ruleCode": "OVER_1.5",
-          "label": "Over 1.5 • Quota 1.04"
+          "label": "Over 1.5 • Quota 1.03"
         },
         "over_25": {
           "h": 16,
@@ -9793,9 +9721,9 @@
           "matchPct": 54,
           "last": 1,
           "lastSide": 0,
-          "odd": 1.24,
+          "odd": 1.21,
           "ruleCode": "OVER_2.5",
-          "label": "Over 2.5 • Quota 1.24"
+          "label": "Over 2.5 • Quota 1.21"
         },
         "under_35": {
           "h": 15,
@@ -9810,9 +9738,9 @@
           "matchPct": 75,
           "last": 0,
           "lastSide": 1,
-          "odd": 2.04,
+          "odd": 2.2,
           "ruleCode": "UNDER_3.5",
-          "label": "Under 3.5 • Quota 2.04"
+          "label": "Under 3.5 • Quota 2.20"
         },
         "under_25": {
           "h": 9,
@@ -9827,9 +9755,9 @@
           "matchPct": 46,
           "last": 0,
           "lastSide": 1,
-          "odd": 3.6,
+          "odd": 3.9,
           "ruleCode": "UNDER_2.5",
-          "label": "Under 2.5 • Quota 3.60"
+          "label": "Under 2.5 • Quota 3.90"
         },
         "mg_team_25": {
           "h": 19,
@@ -9844,9 +9772,9 @@
           "matchPct": 69,
           "last": 1,
           "lastSide": 0,
-          "odd": 1.35,
+          "odd": 1.33,
           "ruleCode": "MG_CASA_2_5",
-          "label": "Multigol Casa 2-5 • Quota 1.35"
+          "label": "Multigol Casa 2-5 • Quota 1.33"
         }
       }
     },
@@ -11577,9 +11505,9 @@
           "matchPct": 46,
           "last": 0,
           "lastSide": 0,
-          "odd": 1.99,
+          "odd": 2,
           "ruleCode": "MG_MATCH_2_3",
-          "label": "Multigol 2-3 • Quota 1.99"
+          "label": "Multigol 2-3 • Quota 2.00"
         },
         "mg_24": {
           "h": 9,
@@ -11611,9 +11539,9 @@
           "matchPct": 67,
           "last": 0,
           "lastSide": 0,
-          "odd": 1.42,
+          "odd": 1.43,
           "ruleCode": "MG_MATCH_2_5",
-          "label": "Multigol 2-5 • Quota 1.42"
+          "label": "Multigol 2-5 • Quota 1.43"
         },
         "mg_26": {
           "h": 10,
@@ -11645,9 +11573,9 @@
           "matchPct": 72,
           "last": 0,
           "lastSide": 0,
-          "odd": 1.4,
+          "odd": 1.41,
           "ruleCode": "OVER_1.5",
-          "label": "Over 1.5 • Quota 1.40"
+          "label": "Over 1.5 • Quota 1.41"
         },
         "over_25": {
           "h": 6,
@@ -12026,9 +11954,9 @@
           "matchPct": 37,
           "last": 0,
           "lastSide": 0,
-          "odd": 3.28,
+          "odd": 3.4,
           "ruleCode": "MG_MATCH_1_2",
-          "label": "Multigol 1-2 • Quota 3.28"
+          "label": "Multigol 1-2 • Quota 3.40"
         },
         "mg_13": {
           "h": 12,
@@ -12043,9 +11971,9 @@
           "matchPct": 65,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.86,
+          "odd": 1.92,
           "ruleCode": "MG_MATCH_1_3",
-          "label": "Multigol 1-3 • Quota 1.86"
+          "label": "Multigol 1-3 • Quota 1.92"
         },
         "mg_14": {
           "h": 13,
@@ -12060,9 +11988,9 @@
           "matchPct": 75,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.34,
+          "odd": 1.37,
           "ruleCode": "MG_MATCH_1_4",
-          "label": "Multigol 1-4 • Quota 1.34"
+          "label": "Multigol 1-4 • Quota 1.37"
         },
         "mg_15": {
           "h": 14,
@@ -12111,9 +12039,9 @@
           "matchPct": 54,
           "last": 0,
           "lastSide": 1,
-          "odd": 2.18,
+          "odd": 2.25,
           "ruleCode": "MG_MATCH_2_3",
-          "label": "Multigol 2-3 • Quota 2.18"
+          "label": "Multigol 2-3 • Quota 2.25"
         },
         "mg_24": {
           "h": 10,
@@ -12128,9 +12056,9 @@
           "matchPct": 63,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.5,
+          "odd": 1.53,
           "ruleCode": "MG_MATCH_2_4",
-          "label": "Multigol 2-4 • Quota 1.50"
+          "label": "Multigol 2-4 • Quota 1.53"
         },
         "mg_25": {
           "h": 11,
@@ -12145,9 +12073,9 @@
           "matchPct": 72,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.23,
+          "odd": 1.24,
           "ruleCode": "MG_MATCH_2_5",
-          "label": "Multigol 2-5 • Quota 1.23"
+          "label": "Multigol 2-5 • Quota 1.24"
         },
         "mg_26": {
           "h": 11,
@@ -12179,9 +12107,9 @@
           "matchPct": 79,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.04,
+          "odd": 1.03,
           "ruleCode": "OVER_1.5",
-          "label": "Over 1.5 • Quota 1.04"
+          "label": "Over 1.5 • Quota 1.03"
         },
         "over_25": {
           "h": 7,
@@ -12196,9 +12124,9 @@
           "matchPct": 54,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.24,
+          "odd": 1.21,
           "ruleCode": "OVER_2.5",
-          "label": "Over 2.5 • Quota 1.24"
+          "label": "Over 2.5 • Quota 1.21"
         },
         "under_35": {
           "h": 15,
@@ -12213,9 +12141,9 @@
           "matchPct": 75,
           "last": 1,
           "lastSide": 1,
-          "odd": 2.04,
+          "odd": 2.2,
           "ruleCode": "UNDER_3.5",
-          "label": "Under 3.5 • Quota 2.04"
+          "label": "Under 3.5 • Quota 2.20"
         },
         "under_25": {
           "h": 10,
@@ -12230,9 +12158,9 @@
           "matchPct": 46,
           "last": 1,
           "lastSide": 0,
-          "odd": 3.6,
+          "odd": 3.9,
           "ruleCode": "UNDER_2.5",
-          "label": "Under 2.5 • Quota 3.60"
+          "label": "Under 2.5 • Quota 3.90"
         },
         "mg_team_25": {
           "h": 1,
@@ -13361,9 +13289,9 @@
           "matchPct": 47,
           "last": 1,
           "lastSide": 1,
-          "odd": 2.37,
+          "odd": 2.48,
           "ruleCode": "MG_MATCH_1_2",
-          "label": "Multigol 1-2 • Quota 2.37"
+          "label": "Multigol 1-2 • Quota 2.48"
         },
         "mg_13": {
           "h": 13,
@@ -13378,9 +13306,9 @@
           "matchPct": 66,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.5,
+          "odd": 1.54,
           "ruleCode": "MG_MATCH_1_3",
-          "label": "Multigol 1-3 • Quota 1.50"
+          "label": "Multigol 1-3 • Quota 1.54"
         },
         "mg_14": {
           "h": 14,
@@ -13395,9 +13323,9 @@
           "matchPct": 74,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.18,
+          "odd": 1.2,
           "ruleCode": "MG_MATCH_1_4",
-          "label": "Multigol 1-4 • Quota 1.18"
+          "label": "Multigol 1-4 • Quota 1.20"
         },
         "mg_15": {
           "h": 15,
@@ -13446,9 +13374,9 @@
           "matchPct": 44,
           "last": 0,
           "lastSide": 0,
-          "odd": 1.95,
+          "odd": 1.96,
           "ruleCode": "MG_MATCH_2_3",
-          "label": "Multigol 2-3 • Quota 1.95"
+          "label": "Multigol 2-3 • Quota 1.96"
         },
         "mg_24": {
           "h": 9,
@@ -13463,9 +13391,9 @@
           "matchPct": 51,
           "last": 0,
           "lastSide": 0,
-          "odd": 1.45,
+          "odd": 1.44,
           "ruleCode": "MG_MATCH_2_4",
-          "label": "Multigol 2-4 • Quota 1.45"
+          "label": "Multigol 2-4 • Quota 1.44"
         },
         "mg_25": {
           "h": 10,
@@ -13480,9 +13408,9 @@
           "matchPct": 57,
           "last": 0,
           "lastSide": 0,
-          "odd": 1.26,
+          "odd": 1.24,
           "ruleCode": "MG_MATCH_2_5",
-          "label": "Multigol 2-5 • Quota 1.26"
+          "label": "Multigol 2-5 • Quota 1.24"
         },
         "mg_26": {
           "h": 10,
@@ -13497,9 +13425,9 @@
           "matchPct": 63,
           "last": 0,
           "lastSide": 0,
-          "odd": 1.19,
+          "odd": 1.17,
           "ruleCode": "MG_MATCH_2_6",
-          "label": "Multigol 2-6 • Quota 1.19"
+          "label": "Multigol 2-6 • Quota 1.17"
         },
         "over_15": {
           "h": 10,
@@ -13514,9 +13442,9 @@
           "matchPct": 66,
           "last": 0,
           "lastSide": 0,
-          "odd": 1.16,
+          "odd": 1.13,
           "ruleCode": "OVER_1.5",
-          "label": "Over 1.5 • Quota 1.16"
+          "label": "Over 1.5 • Quota 1.13"
         },
         "over_25": {
           "h": 5,
@@ -13531,9 +13459,9 @@
           "matchPct": 42,
           "last": 0,
           "lastSide": 0,
-          "odd": 1.56,
+          "odd": 1.49,
           "ruleCode": "OVER_2.5",
-          "label": "Over 2.5 • Quota 1.56"
+          "label": "Over 2.5 • Quota 1.49"
         },
         "under_35": {
           "h": 15,
@@ -13548,9 +13476,9 @@
           "matchPct": 78,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.47,
+          "odd": 1.54,
           "ruleCode": "UNDER_3.5",
-          "label": "Under 3.5 • Quota 1.47"
+          "label": "Under 3.5 • Quota 1.54"
         },
         "under_25": {
           "h": 12,
@@ -13565,9 +13493,9 @@
           "matchPct": 58,
           "last": 1,
           "lastSide": 1,
-          "odd": 2.15,
+          "odd": 2.3,
           "ruleCode": "UNDER_2.5",
-          "label": "Under 2.5 • Quota 2.15"
+          "label": "Under 2.5 • Quota 2.30"
         },
         "mg_team_25": {
           "h": 3,
@@ -13582,9 +13510,9 @@
           "matchPct": 24,
           "last": 0,
           "lastSide": 0,
-          "odd": 3.08,
+          "odd": 2.96,
           "ruleCode": "MG_AWAY_2_5",
-          "label": "Multigol Trasferta 2-5 • Quota 3.08"
+          "label": "Multigol Trasferta 2-5 • Quota 2.96"
         }
       }
     },
@@ -13980,9 +13908,9 @@
           "matchPct": 43,
           "last": 1,
           "lastSide": 1,
-          "odd": 2.12,
+          "odd": 2.11,
           "ruleCode": "MG_MATCH_2_3",
-          "label": "Multigol 2-3 • Quota 2.12"
+          "label": "Multigol 2-3 • Quota 2.11"
         },
         "mg_24": {
           "h": 8,
@@ -13997,9 +13925,9 @@
           "matchPct": 58,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.73,
+          "odd": 1.72,
           "ruleCode": "MG_MATCH_2_4",
-          "label": "Multigol 2-4 • Quota 1.73"
+          "label": "Multigol 2-4 • Quota 1.72"
         },
         "mg_25": {
           "h": 9,
@@ -14014,9 +13942,9 @@
           "matchPct": 63,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.61,
+          "odd": 1.6,
           "ruleCode": "MG_MATCH_2_5",
-          "label": "Multigol 2-5 • Quota 1.61"
+          "label": "Multigol 2-5 • Quota 1.60"
         },
         "mg_26": {
           "h": 10,
@@ -14031,9 +13959,9 @@
           "matchPct": 65,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.59,
+          "odd": 1.57,
           "ruleCode": "MG_MATCH_2_6",
-          "label": "Multigol 2-6 • Quota 1.59"
+          "label": "Multigol 2-6 • Quota 1.57"
         },
         "over_15": {
           "h": 10,
@@ -14048,9 +13976,9 @@
           "matchPct": 65,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.65,
+          "odd": 1.63,
           "ruleCode": "OVER_1.5",
-          "label": "Over 1.5 • Quota 1.65"
+          "label": "Over 1.5 • Quota 1.63"
         },
         "over_25": {
           "h": 7,
@@ -14065,9 +13993,9 @@
           "matchPct": 45,
           "last": 0,
           "lastSide": 0,
-          "odd": 2.92,
+          "odd": 2.88,
           "ruleCode": "OVER_2.5",
-          "label": "Over 2.5 • Quota 2.92"
+          "label": "Over 2.5 • Quota 2.88"
         },
         "under_35": {
           "h": 13,
@@ -14099,9 +14027,9 @@
           "matchPct": 55,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.33,
+          "odd": 1.34,
           "ruleCode": "UNDER_2.5",
-          "label": "Under 2.5 • Quota 1.33"
+          "label": "Under 2.5 • Quota 1.34"
         },
         "mg_team_25": {
           "h": 8,
@@ -14116,9 +14044,9 @@
           "matchPct": 66,
           "last": 0,
           "lastSide": 1,
-          "odd": 2.27,
+          "odd": 2.26,
           "ruleCode": "MG_CASA_2_5",
-          "label": "Multigol Casa 2-5 • Quota 2.27"
+          "label": "Multigol Casa 2-5 • Quota 2.26"
         }
       }
     },
@@ -14247,9 +14175,9 @@
           "matchPct": 43,
           "last": 0,
           "lastSide": 0,
-          "odd": 2.12,
+          "odd": 2.11,
           "ruleCode": "MG_MATCH_2_3",
-          "label": "Multigol 2-3 • Quota 2.12"
+          "label": "Multigol 2-3 • Quota 2.11"
         },
         "mg_24": {
           "h": 9,
@@ -14264,9 +14192,9 @@
           "matchPct": 58,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.73,
+          "odd": 1.72,
           "ruleCode": "MG_MATCH_2_4",
-          "label": "Multigol 2-4 • Quota 1.73"
+          "label": "Multigol 2-4 • Quota 1.72"
         },
         "mg_25": {
           "h": 9,
@@ -14281,9 +14209,9 @@
           "matchPct": 63,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.61,
+          "odd": 1.6,
           "ruleCode": "MG_MATCH_2_5",
-          "label": "Multigol 2-5 • Quota 1.61"
+          "label": "Multigol 2-5 • Quota 1.60"
         },
         "mg_26": {
           "h": 9,
@@ -14298,9 +14226,9 @@
           "matchPct": 65,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.59,
+          "odd": 1.57,
           "ruleCode": "MG_MATCH_2_6",
-          "label": "Multigol 2-6 • Quota 1.59"
+          "label": "Multigol 2-6 • Quota 1.57"
         },
         "over_15": {
           "h": 9,
@@ -14315,9 +14243,9 @@
           "matchPct": 65,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.65,
+          "odd": 1.63,
           "ruleCode": "OVER_1.5",
-          "label": "Over 1.5 • Quota 1.65"
+          "label": "Over 1.5 • Quota 1.63"
         },
         "over_25": {
           "h": 6,
@@ -14332,9 +14260,9 @@
           "matchPct": 45,
           "last": 0,
           "lastSide": 1,
-          "odd": 2.92,
+          "odd": 2.88,
           "ruleCode": "OVER_2.5",
-          "label": "Over 2.5 • Quota 2.92"
+          "label": "Over 2.5 • Quota 2.88"
         },
         "under_35": {
           "h": 13,
@@ -14366,9 +14294,9 @@
           "matchPct": 55,
           "last": 1,
           "lastSide": 0,
-          "odd": 1.33,
+          "odd": 1.34,
           "ruleCode": "UNDER_2.5",
-          "label": "Under 2.5 • Quota 1.33"
+          "label": "Under 2.5 • Quota 1.34"
         },
         "mg_team_25": {
           "h": 4,
@@ -14696,9 +14624,9 @@
           "matchPct": 47,
           "last": 1,
           "lastSide": 1,
-          "odd": 2.37,
+          "odd": 2.48,
           "ruleCode": "MG_MATCH_1_2",
-          "label": "Multigol 1-2 • Quota 2.37"
+          "label": "Multigol 1-2 • Quota 2.48"
         },
         "mg_13": {
           "h": 13,
@@ -14713,9 +14641,9 @@
           "matchPct": 66,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.5,
+          "odd": 1.54,
           "ruleCode": "MG_MATCH_1_3",
-          "label": "Multigol 1-3 • Quota 1.50"
+          "label": "Multigol 1-3 • Quota 1.54"
         },
         "mg_14": {
           "h": 15,
@@ -14730,9 +14658,9 @@
           "matchPct": 74,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.18,
+          "odd": 1.2,
           "ruleCode": "MG_MATCH_1_4",
-          "label": "Multigol 1-4 • Quota 1.18"
+          "label": "Multigol 1-4 • Quota 1.20"
         },
         "mg_15": {
           "h": 17,
@@ -14781,9 +14709,9 @@
           "matchPct": 44,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.95,
+          "odd": 1.96,
           "ruleCode": "MG_MATCH_2_3",
-          "label": "Multigol 2-3 • Quota 1.95"
+          "label": "Multigol 2-3 • Quota 1.96"
         },
         "mg_24": {
           "h": 9,
@@ -14798,9 +14726,9 @@
           "matchPct": 51,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.45,
+          "odd": 1.44,
           "ruleCode": "MG_MATCH_2_4",
-          "label": "Multigol 2-4 • Quota 1.45"
+          "label": "Multigol 2-4 • Quota 1.44"
         },
         "mg_25": {
           "h": 11,
@@ -14815,9 +14743,9 @@
           "matchPct": 57,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.26,
+          "odd": 1.24,
           "ruleCode": "MG_MATCH_2_5",
-          "label": "Multigol 2-5 • Quota 1.26"
+          "label": "Multigol 2-5 • Quota 1.24"
         },
         "mg_26": {
           "h": 13,
@@ -14832,9 +14760,9 @@
           "matchPct": 63,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.19,
+          "odd": 1.17,
           "ruleCode": "MG_MATCH_2_6",
-          "label": "Multigol 2-6 • Quota 1.19"
+          "label": "Multigol 2-6 • Quota 1.17"
         },
         "over_15": {
           "h": 14,
@@ -14849,9 +14777,9 @@
           "matchPct": 66,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.16,
+          "odd": 1.13,
           "ruleCode": "OVER_1.5",
-          "label": "Over 1.5 • Quota 1.16"
+          "label": "Over 1.5 • Quota 1.13"
         },
         "over_25": {
           "h": 10,
@@ -14866,9 +14794,9 @@
           "matchPct": 42,
           "last": 0,
           "lastSide": 0,
-          "odd": 1.56,
+          "odd": 1.49,
           "ruleCode": "OVER_2.5",
-          "label": "Over 2.5 • Quota 1.56"
+          "label": "Over 2.5 • Quota 1.49"
         },
         "under_35": {
           "h": 17,
@@ -14883,9 +14811,9 @@
           "matchPct": 78,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.47,
+          "odd": 1.54,
           "ruleCode": "UNDER_3.5",
-          "label": "Under 3.5 • Quota 1.47"
+          "label": "Under 3.5 • Quota 1.54"
         },
         "under_25": {
           "h": 14,
@@ -14900,9 +14828,9 @@
           "matchPct": 58,
           "last": 1,
           "lastSide": 1,
-          "odd": 2.15,
+          "odd": 2.3,
           "ruleCode": "UNDER_2.5",
-          "label": "Under 2.5 • Quota 2.15"
+          "label": "Under 2.5 • Quota 2.30"
         },
         "mg_team_25": {
           "h": 13,
@@ -14917,9 +14845,9 @@
           "matchPct": 60,
           "last": 1,
           "lastSide": 1,
-          "odd": 1.7,
+          "odd": 1.66,
           "ruleCode": "MG_CASA_2_5",
-          "label": "Multigol Casa 2-5 • Quota 1.70"
+          "label": "Multigol Casa 2-5 • Quota 1.66"
         }
       }
     },
@@ -14963,9 +14891,9 @@
           "matchPct": 28,
           "last": 0,
           "lastSide": 0,
-          "odd": 2.91,
+          "odd": 2.93,
           "ruleCode": "MG_MATCH_1_2",
-          "label": "Multigol 1-2 • Quota 2.91"
+          "label": "Multigol 1-2 • Quota 2.93"
         },
         "mg_13": {
           "h": 6,
@@ -14980,9 +14908,9 @@
           "matchPct": 43,
           "last": 0,
           "lastSide": 0,
-          "odd": 1.71,
+          "odd": 1.72,
           "ruleCode": "MG_MATCH_1_3",
-          "label": "Multigol 1-3 • Quota 1.71"
+          "label": "Multigol 1-3 • Quota 1.72"
         },
         "mg_14": {
           "h": 8,
@@ -14997,9 +14925,9 @@
           "matchPct": 62,
           "last": 0,
           "lastSide": 0,
-          "odd": 1.27,
+          "odd": 1.28,
           "ruleCode": "MG_MATCH_1_4",
-          "label": "Multigol 1-4 • Quota 1.27"
+          "label": "Multigol 1-4 • Quota 1.28"
         },
         "mg_15": {
           "h": 9,
@@ -15048,9 +14976,9 @@
           "matchPct": 31,
           "last": 0,
           "lastSide": 0,
-          "odd": 2.23,
+          "odd": 2.25,
           "ruleCode": "MG_MATCH_2_3",
-          "label": "Multigol 2-3 • Quota 2.23"
+          "label": "Multigol 2-3 • Quota 2.25"
         },
         "mg_24": {
           "h": 5,
@@ -15065,9 +14993,9 @@
           "matchPct": 51,
           "last": 0,
           "lastSide": 0,
-          "odd": 1.54,
+          "odd": 1.55,
           "ruleCode": "MG_MATCH_2_4",
-          "label": "Multigol 2-4 • Quota 1.54"
+          "label": "Multigol 2-4 • Quota 1.55"
         },
         "mg_25": {
           "h": 6,
@@ -15133,9 +15061,9 @@
           "matchPct": 67,
           "last": 0,
           "lastSide": 1,
-          "odd": 1.5,
+          "odd": 1.49,
           "ruleCode": "OVER_2.5",
-          "label": "Over 2.5 • Quota 1.50"
+          "label": "Over 2.5 • Quota 1.49"
         },
         "under_35": {
           "h": 8,
@@ -15150,9 +15078,9 @@
           "matchPct": 48,
           "last": 1,
           "lastSide": 0,
-          "odd": 1.57,
+          "odd": 1.62,
           "ruleCode": "UNDER_3.5",
-          "label": "Under 3.5 • Quota 1.57"
+          "label": "Under 3.5 • Quota 1.62"
         },
         "under_25": {
           "h": 7,
@@ -15167,9 +15095,9 @@
           "matchPct": 33,
           "last": 1,
           "lastSide": 0,
-          "odd": 2.41,
+          "odd": 2.48,
           "ruleCode": "UNDER_2.5",
-          "label": "Under 2.5 • Quota 2.41"
+          "label": "Under 2.5 • Quota 2.48"
         },
         "mg_team_25": {
           "h": 6,
@@ -15184,9 +15112,9 @@
           "matchPct": 49,
           "last": 0,
           "lastSide": 1,
-          "odd": 2.58,
+          "odd": 2.57,
           "ruleCode": "MG_CASA_2_5",
-          "label": "Multigol Casa 2-5 • Quota 2.58"
+          "label": "Multigol Casa 2-5 • Quota 2.57"
         }
       }
     },
@@ -15821,6 +15749,20 @@
       "totalCards": null,
       "updatedAt": "2026-12-16T22:38:54.229Z"
     },
+    "1551242": {
+      "fixtureId": 1551242,
+      "matchDate": "2026-12-17",
+      "statusShort": "FT",
+      "finished": true,
+      "voided": false,
+      "gh": 2,
+      "ga": 2,
+      "homeCorners": null,
+      "awayCorners": null,
+      "totalCorners": null,
+      "totalCards": null,
+      "updatedAt": "2026-12-17T14:00:24.053Z"
+    },
     "1553130": {
       "fixtureId": 1553130,
       "matchDate": "2026-12-16",
@@ -15931,7 +15873,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1569476": {
       "fixtureId": 1569476,
@@ -16001,7 +15943,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1573635": {
       "fixtureId": 1573635,
@@ -16113,7 +16055,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1603108": {
       "fixtureId": 1603108,
@@ -16323,7 +16265,21 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
+    },
+    "1622882": {
+      "fixtureId": 1622882,
+      "matchDate": "2026-12-17",
+      "statusShort": "FT",
+      "finished": true,
+      "voided": false,
+      "gh": 2,
+      "ga": 1,
+      "homeCorners": null,
+      "awayCorners": null,
+      "totalCorners": null,
+      "totalCards": null,
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1623299": {
       "fixtureId": 1623299,
@@ -16408,6 +16364,34 @@
       "totalCorners": null,
       "totalCards": null,
       "updatedAt": "2026-12-16T22:38:54.229Z"
+    },
+    "1629168": {
+      "fixtureId": 1629168,
+      "matchDate": "2026-12-17",
+      "statusShort": "FT",
+      "finished": true,
+      "voided": false,
+      "gh": 1,
+      "ga": 0,
+      "homeCorners": null,
+      "awayCorners": null,
+      "totalCorners": null,
+      "totalCards": null,
+      "updatedAt": "2026-12-17T14:00:24.053Z"
+    },
+    "1629170": {
+      "fixtureId": 1629170,
+      "matchDate": "2026-12-17",
+      "statusShort": "FT",
+      "finished": true,
+      "voided": false,
+      "gh": 1,
+      "ga": 0,
+      "homeCorners": null,
+      "awayCorners": null,
+      "totalCorners": null,
+      "totalCards": null,
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1629173": {
       "fixtureId": 1629173,
@@ -16603,7 +16587,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1630482": {
       "fixtureId": 1630482,
@@ -16645,7 +16629,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1630592": {
       "fixtureId": 1630592,
@@ -16729,7 +16713,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1633966": {
       "fixtureId": 1633966,
@@ -16743,7 +16727,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1635367": {
       "fixtureId": 1635367,
@@ -16911,7 +16895,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1639883": {
       "fixtureId": 1639883,
@@ -16967,7 +16951,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1641959": {
       "fixtureId": 1641959,
@@ -16981,7 +16965,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1641960": {
       "fixtureId": 1641960,
@@ -16995,7 +16979,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1641961": {
       "fixtureId": 1641961,
@@ -17009,7 +16993,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1641962": {
       "fixtureId": 1641962,
@@ -17023,7 +17007,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1642220": {
       "fixtureId": 1642220,
@@ -17065,7 +17049,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1642659": {
       "fixtureId": 1642659,
@@ -17107,7 +17091,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1645882": {
       "fixtureId": 1645882,
@@ -17135,7 +17119,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1645911": {
       "fixtureId": 1645911,
@@ -17261,7 +17245,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1648225": {
       "fixtureId": 1648225,
@@ -17275,7 +17259,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1648235": {
       "fixtureId": 1648235,
@@ -17289,7 +17273,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1649572": {
       "fixtureId": 1649572,
@@ -17317,7 +17301,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1649612": {
       "fixtureId": 1649612,
@@ -17443,7 +17427,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1650758": {
       "fixtureId": 1650758,
@@ -17457,7 +17441,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1650759": {
       "fixtureId": 1650759,
@@ -17471,7 +17455,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1650760": {
       "fixtureId": 1650760,
@@ -17485,7 +17469,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1650761": {
       "fixtureId": 1650761,
@@ -17499,7 +17483,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1650762": {
       "fixtureId": 1650762,
@@ -17513,7 +17497,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1650822": {
       "fixtureId": 1650822,
@@ -17527,7 +17511,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1651167": {
       "fixtureId": 1651167,
@@ -17891,7 +17875,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1654440": {
       "fixtureId": 1654440,
@@ -17905,7 +17889,35 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
+    },
+    "1654453": {
+      "fixtureId": 1654453,
+      "matchDate": "2026-12-17",
+      "statusShort": "FT",
+      "finished": true,
+      "voided": false,
+      "gh": 2,
+      "ga": 1,
+      "homeCorners": null,
+      "awayCorners": null,
+      "totalCorners": null,
+      "totalCards": null,
+      "updatedAt": "2026-12-17T14:00:24.053Z"
+    },
+    "1654458": {
+      "fixtureId": 1654458,
+      "matchDate": "2026-12-17",
+      "statusShort": "FT",
+      "finished": true,
+      "voided": false,
+      "gh": 5,
+      "ga": 0,
+      "homeCorners": null,
+      "awayCorners": null,
+      "totalCorners": null,
+      "totalCards": null,
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1654613": {
       "fixtureId": 1654613,
@@ -17947,7 +17959,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1656655": {
       "fixtureId": 1656655,
@@ -18003,7 +18015,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1657014": {
       "fixtureId": 1657014,
@@ -18031,7 +18043,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1657472": {
       "fixtureId": 1657472,
@@ -18045,7 +18057,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1657488": {
       "fixtureId": 1657488,
@@ -18059,7 +18071,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-17T13:40:17.703Z"
+      "updatedAt": "2026-12-17T14:00:24.053Z"
     },
     "1657601": {
       "fixtureId": 1657601,
