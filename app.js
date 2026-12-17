@@ -1016,19 +1016,19 @@ function runGenerator(rotate = false) {
   }
 
   if (!chosen.length) {
-    let orderedPool = pool;
-    if (rotate && pool.length > state.count) {
-      const shift = (state.variantOffset * 2) % pool.length;
-      orderedPool = [...pool.slice(shift), ...pool.slice(0, shift)];
+    const bestPerFixture = [];
+    const seenFix = new Set();
+    for (const p of pool) {
+      if (seenFix.has(p.fixtureId)) continue;
+      seenFix.add(p.fixtureId);
+      bestPerFixture.push(p);
     }
-
-    const usedFixtures = new Set();
-    for (const p of orderedPool) {
-      if (usedFixtures.has(p.fixtureId)) continue;
-      usedFixtures.add(p.fixtureId);
-      chosen.push(p);
-      if (chosen.length >= state.count) break;
+    let orderedFixtures = bestPerFixture;
+    if (rotate && bestPerFixture.length > state.count) {
+      const shift = (state.variantOffset * state.count) % bestPerFixture.length;
+      orderedFixtures = [...bestPerFixture.slice(shift), ...bestPerFixture.slice(0, shift)];
     }
+    chosen = orderedFixtures.slice(0, state.count);
   }
 
   if (!chosen.length) {
@@ -1143,6 +1143,7 @@ function renderSchedina(legs) {
           <button type="button" class="btn-ticket-action btn-masa-ticket" id="btnTicketToMasa">Portami al Masaniello →</button>
           <button type="button" class="btn-ticket-action btn-dal-ticket" id="btnTicketToDal">Portami a D'Alembert →</button>
           <button type="button" class="btn-ticket-action btn-attach-ticket hidden" id="btnTicketAttach">Aggancia a un Piano Aperto →</button>
+          <button type="button" class="btn-ticket-action btn-next-ticket" id="btnTicketNextVariant">🔄 Genera un'altra</button>
           <button type="button" class="btn-ticket-action btn-copy" id="btnCopyTicket">📋 Copia Schedina</button>
           <button type="button" class="btn-ticket-action btn-clear-ticket" id="btnClearTicket">🗑 Cancella Schedina</button>
         </div>
@@ -1183,6 +1184,10 @@ function renderSchedina(legs) {
       toast.textContent = 'Schedina copiata negli appunti!';
       setTimeout(() => { toast.textContent = ''; }, 2200);
     }
+  });
+
+  document.getElementById('btnTicketNextVariant')?.addEventListener('click', () => {
+    triggerGeneratorWithBrain(true);
   });
 
   document.getElementById('btnClearTicket')?.addEventListener('click', () => {
