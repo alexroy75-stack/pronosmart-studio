@@ -3609,9 +3609,10 @@ function evaluateRuleAgainstOutcome(ruleCode, o) {
   if (mgAway) return ga >= Number(mgAway[1]) && ga <= Number(mgAway[2]) ? 'WIN' : 'LOSS';
   const mgMatch = /^MG_MATCH_(\d+)_(\d+)$/.exec(rc);
   if (mgMatch) return gh + ga >= Number(mgMatch[1]) && gh + ga <= Number(mgMatch[2]) ? 'WIN' : 'LOSS';
-  const combo = /^COMBO_(1X|X2)_MG_(\d+)_(\d+)$/.exec(rc);
+  const combo = /^COMBO_(1X|X2|1|2)_MG_(\d+)_(\d+)$/.exec(rc);
   if (combo) {
-    const dcOk = combo[1] === '1X' ? gh >= ga : ga >= gh;
+    const side = combo[1];
+    const dcOk = side === '1X' ? gh >= ga : side === 'X2' ? ga >= gh : side === '1' ? gh > ga : ga > gh;
     const tot = gh + ga;
     return dcOk && tot >= Number(combo[2]) && tot <= Number(combo[3]) ? 'WIN' : 'LOSS';
   }
@@ -3829,20 +3830,36 @@ function renderSavedPlans() {
       }
       const st = computeMasaLiveStats(p, p.q);
       const plCls = st.pl >= 0 ? 'pos' : 'neg';
+      const planTypeLabel = p.autoConfig
+        ? `⚡ Masaniello Automatico • ${formatAutoMarketLabels(p.autoConfig)} (${p.autoConfig.area === 'world' ? 'World' : 'Europa'})`
+        : `Masaniello Pro • Ciclo ${p.n} giocate`;
+      const pendingLegs = Array.isArray(p.pendingTicket) ? p.pendingTicket : [];
+      const pendingSummaryHtml = pendingLegs.length
+        ? `<div class="sub-box" style="padding:8px 10px; border-color:rgba(56,189,248,0.28); background:rgba(15,23,42,0.72);">
+            <div class="lbl" style="color:#7dd3fc;">Passo #${p.step} in corso (${pendingLegs.length} ${pendingLegs.length === 1 ? 'partita' : 'partite'})</div>
+            <div style="font-size:11.5px; color:#e2e8f0; margin-top:3px; line-height:1.4;">
+              ${pendingLegs.map((l) => `${esc(l.match)} <span style="color:#00FF7F;">(${esc(l.pick)})</span>`).join(' • ')}
+            </div>
+          </div>`
+        : '';
       return `
         <div class="lunar-card interactive ${p.autoConfig ? 't-sky' : 't-violet'} match-card" style="padding:15px; gap:10px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
             <div>
               <div style="font-weight:800; font-size:15px; color:#fff;">${esc(p.name)}</div>
-              <div class="subline" style="font-size:11.5px; color:#94a3b8; margin-top:2px;">
+              <div style="font-size:11.5px; font-weight:700; color:${p.autoConfig ? '#38bdf8' : '#c084fc'}; margin-top:2px;">
+                ${esc(planTypeLabel)}
+              </div>
+              <div class="subline" style="font-size:11px; color:#94a3b8; margin-top:2px;">
                 Creato il: <strong>${esc(st.createdFormatted)}</strong> • ${esc(formatSavedDateInfo(p.createdAt))}
               </div>
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
-              ${p.autoConfig ? '<span class="tag-pill" style="border-color:#38bdf8; color:#38bdf8; background:rgba(56,189,248,0.14);">⚡ AUTO</span>' : ''}
+              ${p.autoConfig ? '<span class="tag-pill" style="border-color:#38bdf8; color:#38bdf8; background:rgba(56,189,248,0.14);">⚡ AUTO</span>' : '<span class="tag-pill" style="border-color:#c084fc; color:#e9d5ff; background:rgba(168,85,247,0.14);">PRO</span>'}
               <span class="tag-pill">${esc(st.statusTxt)}</span>
             </div>
           </div>
+          ${pendingSummaryHtml}
 
           <div class="two-boxes">
             <div class="sub-box">
@@ -4735,6 +4752,39 @@ function initRankingsTabEvents() {
 }
 
 // ==================== NAVIGATION & BOOTSTRAP ====================
+let lastFeedRefreshMs = 0;
+
+async function refreshFeedAndAutoSettle(force = false) {
+  const now = Date.now();
+  if (!force && now - lastFeedRefreshMs < 120000) return;
+  lastFeedRefreshMs = now;
+  try {
+    const res = await fetch(`${PRONOSMART_CONFIG.DATA_URL}?t=${now}`);
+    if (!res.ok) return;
+    const fresh = await res.json();
+    const isExcludedCupLeague = (name) =>
+      /\b(cup|coppa|copa|coupe|pokal|ta[cç]a|beker|kupas[ıi]|pokalen|trophy|shield|champions\s+league|europa\s+league|conference\s+league|nations\s+league|libertadores|sudamericana|concacaf|world\s+cup|copa\s+am[eé]rica|afcon)\b/i.test(String(name || ''));
+    if (Array.isArray(fresh.matches)) {
+      fresh.matches = fresh.matches.filter((m) => !isExcludedCupLeague(m.leagueName));
+    }
+    if (Array.isArray(fresh.sessions)) {
+      fresh.sessions = fresh.sessions
+        .map((s) => ({
+          ...s,
+          picks: Array.isArray(s.picks) ? s.picks.filter((p) => !isExcludedCupLeague(p.leagueName)) : [],
+        }))
+        .filter((s) => s.picks.length > 0);
+    }
+    state.data = fresh;
+    runClientAutoSettlement();
+    renderSavedPlans();
+    if (state.activeMasa) renderActiveMasa();
+    if (state.dal) renderDalembert();
+  } catch {
+    // Keep existing feed on transient error
+  }
+}
+
 function switchMainTab(tab, activeNavId = null) {
   document.getElementById('mainNavGrid')?.classList.remove('hidden');
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
@@ -4751,6 +4801,9 @@ function switchMainTab(tab, activeNavId = null) {
   }
   if (tab === 'rankings') {
     renderRankingsTab();
+  }
+  if (tab === 'masaniello') {
+    refreshFeedAndAutoSettle(false);
   }
 }
 
