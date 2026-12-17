@@ -2247,3 +2247,32 @@ tr.masa-future-row:hover {
     margin-left: 0;
   }
 }
+
+/* ==================== ALIGNED 4-COLUMN MARKET FILTER GRID ==================== */
+.chips-grid-markets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.chips-grid-markets .filter-chip {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 38px;
+  padding: 8px 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1024px) {
+  .chips-grid-markets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .chips-grid-markets {
+    grid-template-columns: 1fr;
+  }
+}
