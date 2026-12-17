@@ -1695,41 +1695,111 @@ function annotateLegsWithVerdicts(legs, outcomesMap = state.data?.settledOutcome
   });
 }
 
-function openTicketDetailsModal(stepLabel, legs) {
+function getTicketTypeLabel(legs) {
+  const n = Array.isArray(legs) ? legs.length : 0;
+  if (n === 1) return 'SINGOLA';
+  if (n === 2) return 'DOPPIA (Multipla x2)';
+  if (n === 3) return 'TRIPLA (Multipla x3)';
+  if (n >= 4) return `MULTIPLA x${n}`;
+  return 'GIOCATA MANUALE';
+}
+
+function openTicketDetailsModal(stepLabel, legs, logMeta = null, planRef = null) {
   const modal = document.getElementById('ticketDetailsModal');
   const titleEl = document.getElementById('ticketDetailsTitle');
   const bodyEl = document.getElementById('ticketDetailsBody');
-  if (!modal || !bodyEl || !Array.isArray(legs) || !legs.length) return;
-  if (titleEl) titleEl.textContent = `Scelte Investimento ${stepLabel}`;
-  const totOdd = legs.reduce((a, l) => a * Number(l.odd || 1), 1);
-  bodyEl.innerHTML = legs.map((l, idx) => {
-    const info = getLegOutcomeInfo(l);
-    const legCls = info.status === 'WIN' ? 'leg-won' : (info.status === 'LOSS' ? 'leg-lost' : '');
-    const scoreLbl = info.scoreText ? ` (${esc(info.scoreText)})` : '';
-    let pillHtml = '';
-    if (info.status === 'WIN') pillHtml = `<span class="leg-status-pill win">✓ VINTA${scoreLbl}</span>`;
-    else if (info.status === 'LOSS') pillHtml = `<span class="leg-status-pill loss">✕ PERSA${scoreLbl}</span>`;
-    else if (info.status === 'VOID') pillHtml = `<span class="leg-status-pill void">RINV.</span>`;
-    else if (info.status === 'PENDING') pillHtml = `<span class="leg-status-pill pending">In attesa</span>`;
+  const safeLegs = Array.isArray(legs) ? legs : [];
+  if (!modal || !bodyEl || (!safeLegs.length && !logMeta)) return;
 
-    return `
-      <div class="ticket-leg ${legCls}">
-        <div>
-          <div class="leg-meta">#${idx + 1} • ${esc(l.meta || '')}</div>
-          <div class="leg-teams">${esc(l.match)}${pillHtml}</div>
-          <span class="leg-pick">${esc(l.pick)}</span>
-        </div>
-        <div class="leg-right">
-          <span class="leg-odd">@ ${Number(l.odd || 1).toFixed(2)}</span>
-        </div>
+  const typeLabel = getTicketTypeLabel(safeLegs);
+  if (titleEl) titleEl.textContent = `Bolletta ${stepLabel} • ${typeLabel}`;
+
+  const rawPlayedAt = logMeta?.playedAt || (safeLegs[0]?.matchDate ? `${safeLegs[0].matchDate}T12:00:00` : null) || planRef?.createdAt || null;
+  const dateLabel = rawPlayedAt ? formatDateTimeIT(rawPlayedAt) : 'Oggi';
+  const legsOdd = safeLegs.length ? safeLegs.reduce((a, l) => a * Number(l.odd || 1), 1) : 0;
+  const totOdd = Number(logMeta?.odd || legsOdd || planRef?.q || 1);
+  const stakeVal = logMeta?.stake != null ? `${Number(logMeta.stake).toFixed(2)} €` : '-';
+
+  let outcomeBadge = '<span class="leg-status-pill pending">IN CORSO</span>';
+  if (logMeta && !logMeta.pending) {
+    if (logMeta.cashout) outcomeBadge = `<span class="masa-outcome-badge co">CASHOUT (${esc(String(logMeta.cashoutAmt || ''))} €)</span>`;
+    else if (logMeta.win) outcomeBadge = '<span class="masa-outcome-badge win">VINTA ✓</span>';
+    else outcomeBadge = '<span class="masa-outcome-badge loss">PERSA <span style="color:#fda4af;">✕</span></span>';
+  }
+
+  const headerCard = `
+    <div class="sub-box" style="display:flex; flex-direction:column; gap:6px; border-color:rgba(56,189,248,0.4);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span style="font-size:11px; font-weight:800; color:#38bdf8; letter-spacing:0.04em;">🧾 ${esc(typeLabel)}</span>
+        ${outcomeBadge}
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:#cbd5e1;">
+        <span>📅 Data giocata: <strong style="color:#f8fafc;">${esc(dateLabel)}</strong></span>
+        ${planRef?.name ? `<span>Piano: <strong style="color:#c084fc;">${esc(planRef.name)}</strong></span>` : ''}
+      </div>
+      ${logMeta ? `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; font-size:12px; color:#cbd5e1; padding-top:4px; border-top:1px solid rgba(148,163,184,0.16);">
+        <span>Puntata: <strong style="color:#fde047;">${esc(stakeVal)}</strong></span>
+        <span>Quota: <strong style="color:#38bdf8;">@${totOdd.toFixed(2)}</strong></span>
+        ${logMeta.bankAfter != null ? `<span>Cassa dopo: <strong style="color:#86efac;">${Number(logMeta.bankAfter).toFixed(2)} €</strong></span>` : ''}
+      </div>` : ''}
+    </div>
+  `;
+
+  const legsHtml = safeLegs.length
+    ? safeLegs.map((l, idx) => {
+        const info = getLegOutcomeInfo(l);
+        const legCls = info.status === 'WIN' ? 'leg-won' : (info.status === 'LOSS' ? 'leg-lost' : '');
+        const scoreLbl = info.scoreText ? ` (${esc(info.scoreText)})` : '';
+        let pillHtml = '';
+        if (info.status === 'WIN') pillHtml = `<span class="leg-status-pill win">✓ VINTA${scoreLbl}</span>`;
+        else if (info.status === 'LOSS') pillHtml = `<span class="leg-status-pill loss">✕ PERSA${scoreLbl}</span>`;
+        else if (info.status === 'VOID') pillHtml = `<span class="leg-status-pill void">RINV.</span>`;
+        else if (info.status === 'PENDING') pillHtml = `<span class="leg-status-pill pending">In attesa</span>`;
+
+        return `
+          <div class="ticket-leg ${legCls}">
+            <div>
+              <div class="leg-meta">#${idx + 1} • ${esc(l.meta || `${l.country || ''} • ${l.leagueName || ''}`.trim())}</div>
+              <div class="leg-teams">${esc(l.match)}${pillHtml}</div>
+              <span class="leg-pick">${esc(l.pick)}</span>
+            </div>
+            <div class="leg-right">
+              <span class="leg-odd">@ ${Number(l.odd || 1).toFixed(2)}</span>
+            </div>
+          </div>
+        `;
+      }).join('')
+    : `
+      <div class="sub-box" style="display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:12.5px; color:#cbd5e1;">Giocata registrata manualmente a quota <strong style="color:#38bdf8;">@${totOdd.toFixed(2)}</strong> (${esc(stakeVal)}).</div>
+        ${logMeta && !logMeta.pending ? `
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input id="manualSlipNoteInput" type="text" value="${esc(logMeta.manualNote || '')}" placeholder="Annota partite / mercato giocato (es. Inter 1 + Over 1.5)" style="flex:1; min-width:200px; padding:7px 10px; border-radius:8px; background:#070a11; border:1px solid rgba(148,163,184,0.35); color:#f8fafc; font-size:12px;" />
+          <button id="btnSaveManualSlipNote" type="button" class="glow-btn t-sky" style="font-size:11.5px; padding:6px 12px;">Salva Nota</button>
+        </div>` : ''}
       </div>
     `;
-  }).join('') + `
+
+  bodyEl.innerHTML = headerCard + legsHtml + `
     <div class="sub-box" style="display:flex; justify-content:space-between; align-items:center;">
       <span class="lbl">Quota Totale Giocata</span>
       <strong style="font-size:16px; color:#fbbf24;">${totOdd.toFixed(2)}</strong>
     </div>
   `;
+
+  const saveNoteBtn = document.getElementById('btnSaveManualSlipNote');
+  if (saveNoteBtn && logMeta && planRef) {
+    saveNoteBtn.addEventListener('click', () => {
+      const val = document.getElementById('manualSlipNoteInput')?.value.trim() || '';
+      logMeta.manualNote = val;
+      persistPlan(planRef);
+      if (planRef.planType === 'masaniello') renderActiveMasa();
+      else renderDalembert();
+      saveNoteBtn.textContent = 'Salvata ✓';
+      setTimeout(() => { saveNoteBtn.textContent = 'Salva Nota'; }, 1400);
+    });
+  }
   modal.classList.remove('hidden');
 }
 
@@ -2181,7 +2251,7 @@ function renderActiveMasa() {
           : '<span class="masa-outcome-badge loss">PERSA <span style="color:#fda4af;">✕</span></span>';
         const choicesBtn = Array.isArray(done.ticketLegs) && done.ticketLegs.length
           ? `<button type="button" class="step-choices-btn" data-masa-choices="log:${s - 1}">📋 Vedi Scelte (${done.ticketLegs.length})</button>`
-          : '<span style="opacity:0.72; font-weight:700;">-</span>';
+          : `<button type="button" class="step-choices-btn" data-masa-choices="log:${s - 1}">📄 ${done.manualNote ? 'Vedi Nota' : 'Vedi Bolletta'}</button>`;
         rowsHtml += `<tr class="${rowClass}">
           <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800;">#${s}</td>
           <td data-lbl="QUOTA" style="padding:7px 10px; font-weight:700;">${done.odd}</td>
@@ -2223,11 +2293,16 @@ function renderActiveMasa() {
       btn.addEventListener('click', () => {
         const tag = btn.dataset.masaChoices;
         if (tag === 'pending') {
-          openTicketDetailsModal(`#${m.step} (In Corso)`, m.pendingTicket || []);
+          openTicketDetailsModal(`#${m.step} (In Corso)`, m.pendingTicket || [], {
+            odd: stepOdd.toFixed(2),
+            stake: stake.toFixed(2),
+            playedAt: new Date().toISOString(),
+            pending: true,
+          }, m);
         } else if (tag.startsWith('log:')) {
           const lIdx = Number(tag.split(':')[1]);
           const logEntry = m.logs[lIdx];
-          if (logEntry?.ticketLegs) openTicketDetailsModal(`#${logEntry.step}`, logEntry.ticketLegs);
+          if (logEntry) openTicketDetailsModal(`#${logEntry.step}`, logEntry.ticketLegs || [], logEntry, m);
         }
       });
     });
@@ -2266,6 +2341,7 @@ function recordMasaOutcome(win) {
     stake: stake.toFixed(2),
     odd: stepOdd.toFixed(2),
     win,
+    playedAt: new Date().toISOString(),
     bankAfter: m.bank,
     prevBank,
     prevRemN,
@@ -2275,7 +2351,14 @@ function recordMasaOutcome(win) {
   m.pendingTicket = null;
   m.pendingOdd = m.q;
   m.step += 1;
-  document.getElementById('activeStepOdd').value = Number(m.q || 1.85).toFixed(2);
+  if (m.autoConfig && m.remK > 0 && m.remK <= m.remN) {
+    const nextAuto = buildAutoTicketForConfig(m.autoConfig, m.logs.length);
+    if (nextAuto.legs.length) {
+      m.pendingTicket = nextAuto.legs;
+      m.pendingOdd = Math.max(1.05, nextAuto.odd);
+    }
+  }
+  document.getElementById('activeStepOdd').value = Number(m.pendingOdd || m.q || 1.85).toFixed(2);
   renderActiveMasa();
   persistPlan(m);
   if (win && m.remK <= 0) {
@@ -2440,6 +2523,7 @@ function recordMasaCashout() {
     odd: stepOdd.toFixed(2),
     cashout: true,
     cashoutAmt: cashoutAmt.toFixed(2),
+    playedAt: new Date().toISOString(),
     bankAfter: m.bank,
     prevBank,
     prevRemN,
@@ -2449,8 +2533,15 @@ function recordMasaCashout() {
   m.pendingTicket = null;
   m.pendingOdd = m.q;
   m.step += 1;
+  if (m.autoConfig && m.remK > 0 && m.remK <= m.remN) {
+    const nextAuto = buildAutoTicketForConfig(m.autoConfig, m.logs.length);
+    if (nextAuto.legs.length) {
+      m.pendingTicket = nextAuto.legs;
+      m.pendingOdd = Math.max(1.05, nextAuto.odd);
+    }
+  }
   document.getElementById('activeCashoutAmt').value = '';
-  document.getElementById('activeStepOdd').value = Number(m.q || 1.85).toFixed(2);
+  document.getElementById('activeStepOdd').value = Number(m.pendingOdd || m.q || 1.85).toFixed(2);
   renderActiveMasa();
   persistPlan(m);
 }
@@ -2591,7 +2682,7 @@ function renderDalembert() {
         : '<span class="masa-outcome-badge loss">PERSA (+1 u) <span style="color:#fda4af;">✕</span></span>';
       const choicesBtn = Array.isArray(x.ticketLegs) && x.ticketLegs.length
         ? `<button type="button" class="step-choices-btn" data-dal-choices="log:${idx}">📋 Vedi Scelte (${x.ticketLegs.length})</button>`
-        : '<span style="opacity:0.72; font-weight:700;">-</span>';
+        : `<button type="button" class="step-choices-btn" data-dal-choices="log:${idx}">📄 ${x.manualNote ? 'Vedi Nota' : 'Vedi Bolletta'}</button>`;
       return `<tr class="${rowClass}">
         <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800;">#${idx + 1}</td>
         <td data-lbl="LIV." style="padding:7px 10px; font-weight:800;">L${x.level || 1}</td>
@@ -2621,11 +2712,16 @@ function renderDalembert() {
       btn.addEventListener('click', () => {
         const tag = btn.dataset.dalChoices;
         if (tag === 'pending') {
-          openTicketDetailsModal(`#${doneCount + 1} (In Corso)`, d.pendingTicket || []);
+          openTicketDetailsModal(`#${doneCount + 1} (In Corso)`, d.pendingTicket || [], {
+            odd: stepOdd.toFixed(2),
+            stake: stake.toFixed(2),
+            playedAt: new Date().toISOString(),
+            pending: true,
+          }, d);
         } else if (tag.startsWith('log:')) {
           const lIdx = Number(tag.split(':')[1]);
           const logEntry = d.logs[lIdx];
-          if (logEntry?.ticketLegs) openTicketDetailsModal(`#${lIdx + 1}`, logEntry.ticketLegs);
+          if (logEntry) openTicketDetailsModal(`#${lIdx + 1}`, logEntry.ticketLegs || [], logEntry, d);
         }
       });
     });
@@ -2646,6 +2742,7 @@ function stepDalembert(win) {
     stake: stake.toFixed(2),
     odd: stepOdd.toFixed(2),
     win,
+    playedAt: new Date().toISOString(),
     prevProfit,
     prevLevel,
     bankAfter,
@@ -2898,6 +2995,7 @@ function runClientAutoSettlement() {
         odd: stepOdd.toFixed(2),
         win,
         autoSettled: true,
+        playedAt: new Date().toISOString(),
         bankAfter: p.bank,
         prevBank,
         prevRemN,
@@ -2935,6 +3033,7 @@ function runClientAutoSettlement() {
         odd: stepOdd.toFixed(2),
         win,
         autoSettled: true,
+        playedAt: new Date().toISOString(),
         prevProfit,
         prevLevel,
         bankAfter,
