@@ -1012,10 +1012,16 @@ body {
 }
 .btn-ticket-action:hover { transform: translateY(-1px); }
 .btn-copy {
-  grid-column: 1 / -1;
   background: rgba(56, 189, 248, 0.16);
   border: 1px solid rgba(56, 189, 248, 0.55);
   color: #e0f2fe;
+}
+.btn-clear-ticket {
+  background: rgba(255, 7, 58, 0.14);
+  border: 1px solid rgba(255, 7, 58, 0.72);
+  color: #FF073A;
+  text-shadow: 0 0 8px rgba(255, 7, 58, 0.7);
+  box-shadow: 0 0 12px rgba(255, 7, 58, 0.35);
 }
 .btn-masa-ticket {
   background: rgba(167, 139, 250, 0.18);

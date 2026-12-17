@@ -539,6 +539,7 @@ function setGeneratorReadyPrompt() {
   if (brainStepTimer) { clearInterval(brainStepTimer); brainStepTimer = null; }
   const loader = document.getElementById('brainLoader');
   const grid = document.getElementById('generatedCardsGrid');
+  grid?.classList.remove('hidden');
   if (loader) loader.classList.add('hidden');
   if (grid) {
     grid.classList.remove('hidden', 'cards-reveal');
@@ -614,6 +615,7 @@ function playBrainStudioAnimation(hostId, titleText, steps, onComplete) {
 
 function triggerGeneratorWithBrain(rotate = false) {
   const grid = document.getElementById('generatedCardsGrid');
+  grid?.classList.remove('hidden');
   if (!document.getElementById('brainLoader') || !grid) {
     runGenerator(rotate);
     return;
@@ -737,6 +739,7 @@ function runGenerator(rotate = false) {
   const matches = state.data?.matches || [];
   const msgEl = document.getElementById('generatorMsg');
   const grid = document.getElementById('generatedCardsGrid');
+  grid?.classList.remove('hidden');
 
   if (!matches.length) {
     msgEl.textContent = 'Nessuna partita disponibile nel feed attuale.';
@@ -1140,7 +1143,8 @@ function renderSchedina(legs) {
           <button type="button" class="btn-ticket-action btn-masa-ticket" id="btnTicketToMasa">Portami al Masaniello →</button>
           <button type="button" class="btn-ticket-action btn-dal-ticket" id="btnTicketToDal">Portami a D'Alembert →</button>
           <button type="button" class="btn-ticket-action btn-attach-ticket hidden" id="btnTicketAttach">Aggancia a un Piano Aperto →</button>
-          <button type="button" class="btn-ticket-action btn-copy" id="btnCopyTicket">Copia Schedina</button>
+          <button type="button" class="btn-ticket-action btn-copy" id="btnCopyTicket">📋 Copia Schedina</button>
+          <button type="button" class="btn-ticket-action btn-clear-ticket" id="btnClearTicket">🗑 Cancella Schedina</button>
         </div>
         <div class="copy-toast" id="ticketCopyToast"></div>
       </div>
@@ -1179,6 +1183,26 @@ function renderSchedina(legs) {
       toast.textContent = 'Schedina copiata negli appunti!';
       setTimeout(() => { toast.textContent = ''; }, 2200);
     }
+  });
+
+  document.getElementById('btnClearTicket')?.addEventListener('click', () => {
+    currentTicketLegs = [];
+    renderSchedina([]);
+    const grid = document.getElementById('generatedCardsGrid');
+  grid?.classList.remove('hidden');
+    if (grid) {
+      grid.innerHTML = '';
+      grid.classList.add('hidden');
+      grid.classList.remove('cards-reveal');
+    }
+    state.lastOddsProduct = 1.85;
+    document.getElementById('sumEvents').textContent = '-';
+    document.getElementById('sumOdds').textContent = '-';
+    document.getElementById('sumProb').textContent = '-';
+    document.getElementById('sumWin').textContent = '-';
+    const msgEl = document.getElementById('generatorMsg');
+    if (msgEl) msgEl.textContent = 'Schedina cancellata. Scegli filtri o quota e premi «Genera Giocata» quando vuoi ripartire.';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   const attachBtn = document.getElementById('btnTicketAttach');
