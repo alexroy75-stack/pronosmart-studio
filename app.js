@@ -1231,13 +1231,19 @@ function softenLegForHigherProb(opt) {
     copy.probPct = Math.min(95, copy.probPct + 6);
     copy.numericOdd = null;
   } else if (copy.ruleCode === '1') {
-    copy.label = '1X';
-    copy.probPct = Math.min(96, copy.probPct + 11);
-    copy.numericOdd = null;
+    const baseOdd = Number(copy.numericOdd || estimateLegOdd(copy).odd || 1.30);
+    if (baseOdd >= 1.38) {
+      copy.label = '1X';
+      copy.probPct = Math.min(96, copy.probPct + 11);
+      copy.numericOdd = null;
+    }
   } else if (copy.ruleCode === '2') {
-    copy.label = 'X2';
-    copy.probPct = Math.min(95, copy.probPct + 11);
-    copy.numericOdd = null;
+    const baseOdd = Number(copy.numericOdd || estimateLegOdd(copy).odd || 1.35);
+    if (baseOdd >= 1.38) {
+      copy.label = 'X2';
+      copy.probPct = Math.min(95, copy.probPct + 11);
+      copy.numericOdd = null;
+    }
   } else if (copy.ruleCode === 'MG_MATCH_2_4' || copy.ruleCode === 'MG_MATCH_1_3') {
     copy.label = 'Multigol 1-4';
     copy.probPct = Math.min(93, copy.probPct + 6);
@@ -1329,6 +1335,13 @@ function runGenerator(rotate = false) {
 
       let opts = sourceOptions.filter((o) => {
         if (o.sessionId.startsWith('mg_casa_') || o.sessionId.startsWith('mg_trasf_') || o.sessionId.startsWith('combo_')) return false;
+        // Escludi Multigol 1-6 dalla SuperCombo (non presente su tutti i bookmaker)
+        if (o.ruleCode === 'MG_MATCH_1_6') return false;
+        // Escludi Doppia Chance inutili sotto quota 1.12 (es. 1X @ 1.02)
+        if (o.ruleCode === '1X' || o.ruleCode === 'X2' || o.ruleCode === '12') {
+          const dcOdd = Number(o.numericOdd || estimateLegOdd(o).odd || 1);
+          if (dcOdd < 1.12) return false;
+        }
         if (activeBases.includes('valuebet') && activeBases.length === 1 && !o.isValueBet) return false;
         if (o.sessionId.startsWith('cards_') && !hasMatchCardsStats(m)) return false;
         if (o.sessionId.startsWith('corner_') && !hasMatchCornerStats(m)) return false;
