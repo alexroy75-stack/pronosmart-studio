@@ -2448,6 +2448,7 @@ function openAttachPlanModal() {
       if (!p) return;
       p.pendingTicket = currentTicketLegs.map((l) => ({ ...l }));
       modal.classList.add('hidden');
+      clearGeneratorTicketAfterAttach();
       switchMainTab('masaniello');
       if (p.planType === 'masaniello') {
         state.activeMasa = p;
@@ -2497,6 +2498,20 @@ function renderStagedMasaTicketPreview() {
   box.classList.remove('hidden');
 }
 
+function clearGeneratorTicketAfterAttach() {
+  currentTicketLegs = [];
+  const grid = document.getElementById('generatedCardsGrid');
+  if (grid) {
+    grid.innerHTML = '';
+    grid.classList.add('hidden');
+  }
+  renderSchedina([]);
+  const msgEl = document.getElementById('generatorMsg');
+  if (msgEl) {
+    msgEl.textContent = 'Schedina inserita nel tuo piano! Imposta i filtri e premi «Genera Giocata» quando vuoi crearne una nuova.';
+  }
+}
+
 function createMasaPlan(save = true, initialTicket = null) {
   const msgEl = document.getElementById('masaCreateMsg');
   const ticketLegs = initialTicket || state.stagedTicketForMasa;
@@ -2527,6 +2542,10 @@ function createMasaPlan(save = true, initialTicket = null) {
     : q;
 
   state.stagedTicketForMasa = null;
+  renderStagedMasaTicketPreview();
+  if (Array.isArray(ticketLegs) && ticketLegs.length) {
+    clearGeneratorTicketAfterAttach();
+  }
   state.activeMasa = ensurePlanUuid({
     id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `masa_${Date.now()}`,
     planType: 'masaniello',
@@ -2576,6 +2595,9 @@ function createDalPlan(save = true, initialTicket = null) {
 
   const name = document.getElementById('dalName')?.value.trim() || "Piano D'Alembert";
   state.stagedTicketForDal = null;
+  if (Array.isArray(ticketLegs) && ticketLegs.length) {
+    clearGeneratorTicketAfterAttach();
+  }
   state.dal = ensurePlanUuid({
     id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `dal_${Date.now()}`,
     planType: 'dalembert',
@@ -2607,6 +2629,10 @@ function clearMasaForm() {
     if (el) el.value = '';
   });
   state.stagedTicketForMasa = null;
+  renderStagedMasaTicketPreview();
+  if (Array.isArray(ticketLegs) && ticketLegs.length) {
+    clearGeneratorTicketAfterAttach();
+  }
   renderStagedMasaTicketPreview();
   const msg = document.getElementById('masaCreateMsg');
   if (msg) msg.textContent = '';
@@ -2640,6 +2666,9 @@ function clearDalForm() {
     if (el) el.value = '';
   });
   state.stagedTicketForDal = null;
+  if (Array.isArray(ticketLegs) && ticketLegs.length) {
+    clearGeneratorTicketAfterAttach();
+  }
   const msg = document.getElementById('dalCreateMsg');
   if (msg) msg.textContent = '';
 }
@@ -4812,6 +4841,10 @@ async function bootstrap() {
   });
 
   document.getElementById('btnBackFromHistory')?.addEventListener('click', () => {
+    switchMainTab('generator');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  document.getElementById('btnBackFromPlansToGen')?.addEventListener('click', () => {
     switchMainTab('generator');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
