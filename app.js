@@ -2611,7 +2611,7 @@ function deleteActiveMasaPlan() {
   if (wasAuto) clearAutoMasaForm();
   else clearMasaForm();
   renderSavedPlans();
-  setMoneyMode(wasAuto ? 'auto' : 'masa');
+  setMoneyMode(state.plans.length > 0 ? 'plans' : (wasAuto ? 'auto' : 'masa'));
 }
 
 function deleteActiveDalPlan() {
@@ -2625,7 +2625,7 @@ function deleteActiveDalPlan() {
   state.dal = null;
   clearDalForm();
   renderSavedPlans();
-  setMoneyMode('dal');
+  setMoneyMode(state.plans.length > 0 ? 'plans' : 'dal');
 }
 
 function deleteAllSavedPlans() {
@@ -4845,7 +4845,10 @@ async function bootstrap() {
   document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
     b.addEventListener('click', () => setMoneyMode(b.dataset.mm));
   });
-  document.getElementById('btnBackFromDal').addEventListener('click', () => setMoneyMode('dal'));
+  document.getElementById('btnBackFromDal').addEventListener('click', () => {
+    setMoneyMode('plans');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
 
   ['masaBank', 'masaN', 'masaK', 'masaQ'].forEach((id) => {
     document.getElementById(id).addEventListener('input', updateMasaPreview);
@@ -4918,7 +4921,8 @@ async function bootstrap() {
   });
   document.getElementById('closeVictoryBtn').addEventListener('click', closeMasaVictoryCelebration);
   document.getElementById('btnBackFromMasa').addEventListener('click', () => {
-    setMoneyMode(state.activeMasa?.autoConfig ? 'auto' : 'masa');
+    setMoneyMode('plans');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   const stepOddEl = document.getElementById('activeStepOdd');
   stepOddEl.addEventListener('input', () => refreshMasaDifferentialPreview('top', false));
