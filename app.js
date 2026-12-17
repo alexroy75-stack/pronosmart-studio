@@ -1787,32 +1787,17 @@ function renderSchedina(legs) {
   document.getElementById('btnTicketToMasa').addEventListener('click', () => {
     const prod = Math.max(1.15, currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1));
     state.lastOddsProduct = Number(prod.toFixed(2));
-    const openMasa = state.plans.filter((p) => p.planType === 'masaniello' && p.remK > 0 && p.remK <= p.remN);
-    if (openMasa.length > 1) {
-      openAttachPlanModal();
-      return;
-    }
-    if (openMasa.length === 1) {
-      const p = openMasa[0];
-      p.pendingTicket = currentTicketLegs.map((l) => ({ ...l }));
-      p.pendingOdd = state.lastOddsProduct;
-      state.activeMasa = p;
-      switchMainTab('masaniello');
-      document.getElementById('activeStepOdd').value = p.pendingOdd.toFixed(2);
-      renderActiveMasa();
-      persistPlan(p);
-      openMasaWorkspace();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
     clearMasaForm();
     state.stagedTicketForMasa = currentTicketLegs.map((l) => ({ ...l }));
+    const qEl = document.getElementById('masaQ');
+    if (qEl) qEl.value = state.lastOddsProduct.toFixed(2);
+    updateMasaPreview();
     switchMainTab('masaniello');
     setMoneyMode('masa');
     const msg = document.getElementById('masaCreateMsg');
     if (msg) {
       msg.style.color = '#38bdf8';
-      msg.textContent = `Nessun piano aperto: crea qui il tuo Masaniello (tutti i campi liberi); la schedina (@${state.lastOddsProduct.toFixed(2)}) verrà agganciata al Passo #1 appena premi Crea.`;
+      msg.textContent = `Schedina (@${state.lastOddsProduct.toFixed(2)}) pronta! Compila il nuovo Masaniello e premi Crea per agganciarla al Passo #1.`;
     }
     document.getElementById('masaName')?.focus();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1821,31 +1806,16 @@ function renderSchedina(legs) {
   document.getElementById('btnTicketToDal').addEventListener('click', () => {
     const prod = Math.max(1.15, currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1));
     state.lastOddsProduct = Number(prod.toFixed(2));
-    const openDal = state.plans.filter((p) => p.planType === 'dalembert');
-    if (openDal.length > 1) {
-      openAttachPlanModal();
-      return;
-    }
-    if (openDal.length === 1) {
-      const p = openDal[0];
-      p.pendingTicket = currentTicketLegs.map((l) => ({ ...l }));
-      state.dal = p;
-      switchMainTab('masaniello');
-      document.getElementById('dalStepOdd').value = state.lastOddsProduct.toFixed(2);
-      renderDalembert();
-      persistPlan(p);
-      openDalWorkspace();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
     clearDalForm();
     state.stagedTicketForDal = currentTicketLegs.map((l) => ({ ...l }));
+    const dOddEl = document.getElementById('dalOdd');
+    if (dOddEl) dOddEl.value = state.lastOddsProduct.toFixed(2);
     switchMainTab('masaniello');
     setMoneyMode('dal');
     const msg = document.getElementById('dalCreateMsg');
     if (msg) {
       msg.style.color = '#2dd4bf';
-      msg.textContent = `Nessun piano aperto: crea qui il tuo D'Alembert (tutti i campi liberi); la schedina (@${state.lastOddsProduct.toFixed(2)}) verrà agganciata al Passo #1 appena premi Crea.`;
+      msg.textContent = `Schedina (@${state.lastOddsProduct.toFixed(2)}) pronta! Compila il nuovo D'Alembert e premi Crea per agganciarla al Passo #1.`;
     }
     document.getElementById('dalName')?.focus();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2427,7 +2397,16 @@ function openAttachPlanModal() {
         <button type="button" class="glow-btn ${isMasa ? 't-violet' : 't-teal'}" data-attach-idx="${idx}" style="font-size:12px;">Aggancia qui (@${prod.toFixed(2)}) →</button>
       </div>
     `;
-  }).join('');
+  }).join('') + `
+    <div style="padding-top:8px; border-top:1px solid rgba(148,163,184,0.2); display:flex; justify-content:flex-end;">
+      <button id="btnAttachCreateNewMasa" type="button" class="glow-btn t-sky" style="font-size:12px;">+ Crea Nuovo Masaniello con questa Schedina (@${prod.toFixed(2)}) →</button>
+    </div>
+  `;
+
+  document.getElementById('btnAttachCreateNewMasa')?.addEventListener('click', () => {
+    modal.classList.add('hidden');
+    document.getElementById('btnTicketToMasa')?.click();
+  });
 
   listEl.querySelectorAll('[data-attach-idx]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2450,6 +2429,7 @@ function openAttachPlanModal() {
         persistPlan(p);
         openDalWorkspace();
       }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
 
