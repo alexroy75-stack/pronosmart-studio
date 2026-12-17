@@ -1661,6 +1661,123 @@ function runGenerator(rotate = false) {
 // ==================== SCHEDINA RIEPILOGO ====================
 let currentTicketLegs = [];
 
+const swappedOutFixtureIds = new Set();
+
+function swapSingleTicketLeg(idx) {
+  if (idx < 0 || idx >= currentTicketLegs.length) return;
+  const oldLeg = currentTicketLegs[idx];
+  if (oldLeg?.fixtureId) swappedOutFixtureIds.add(String(oldLeg.fixtureId));
+
+  const usedFixtures = new Set(
+    currentTicketLegs.map((l) => String(l?.fixtureId || '')).filter(Boolean)
+  );
+  const geoEuropaOnly = BASE_FILTERS.find((f) => f.key === 'geo_europa')?.on;
+  const activeBases = BASE_FILTERS.filter((f) => f.on && !f.geo).map((f) => f.key);
+  const activeMarkets = MARKET_FILTERS.filter((f) => f.on).map((f) => f.key);
+  const targetOdd = Math.max(1.12, Number(oldLeg?.odd || 1.35));
+
+  const candidates = [];
+  const matches = (state.data?.matches || []).filter(isMatchUpcomingForBetting);
+  for (const m of matches) {
+    const fid = String(m.fixtureId || '');
+    if (!fid || usedFixtures.has(fid) || swappedOutFixtureIds.has(fid)) continue;
+    if (geoEuropaOnly && m.region === 'world') continue;
+    if (activeBases.length) {
+      const baseOk = activeBases.some((b) => {
+        if (b === 'capolista') return m.isLeaderMatch;
+        if (b === 'top4') return m.isTop4TestaCoda;
+        if (b === 'valuebet') return m.hasValueBet;
+        return true;
+      });
+      if (!baseOk) continue;
+    }
+
+    const opts = enrichMatchBookmakerOptions(m).filter((o) => {
+      if (o.sessionId.startsWith('cards_') && !hasMatchCardsStats(m)) return false;
+      if (o.sessionId.startsWith('corner_') && !hasMatchCornerStats(m)) return false;
+      if (!activeMarkets.length) return true;
+      return activeMarkets.some((mk) => optionMatchesMarketForMatch(m, o, mk));
+    });
+    if (!opts.length) continue;
+
+    opts.sort((a, b) => getStatisticalOptionScore(b, activeMarkets) - getStatisticalOptionScore(a, activeMarkets));
+    for (const o of opts.slice(0, 3)) {
+      const est = estimateLegOdd(o);
+      const odd = Number(est.odd || 1.35);
+      const statScore = getStatisticalOptionScore(o, activeMarkets);
+      const oddDiff = Math.abs(odd - targetOdd) / targetOdd;
+      candidates.push({ match: m, opt: o, odd, rank: statScore - oddDiff * 18 });
+    }
+  }
+
+  if (!candidates.length && swappedOutFixtureIds.size > 0) {
+    // Allow cycling again if all alternatives were already tried
+    swappedOutFixtureIds.clear();
+    if (oldLeg?.fixtureId) swappedOutFixtureIds.add(String(oldLeg.fixtureId));
+    return swapSingleTicketLeg(idx);
+  }
+  if (!candidates.length) {
+    const toast = document.getElementById('ticketCopyToast');
+    if (toast) {
+      toast.textContent = 'Nessun\'altra partita compatibile trovata con questi filtri.';
+      setTimeout(() => { toast.textContent = ''; }, 2400);
+    }
+    return;
+  }
+
+  candidates.sort((a, b) => b.rank - a.rank);
+  const chosen = candidates[0];
+  const m = chosen.match;
+  const o = chosen.opt;
+  const newLeg = {
+    fixtureId: m.fixtureId,
+    country: m.country,
+    leagueName: m.leagueName,
+    timeHHMM: m.timeHHMM,
+    ruleCode: o.ruleCode,
+    ruleCodes: o.ruleCode ? [o.ruleCode] : [],
+    matchDate: state.data?.targetDate || null,
+    meta: `${getCountryFlag(m.country)} ${m.country} • ${m.leagueName} • ${getDayTimeLabel(m.timeHHMM)}`,
+    match: `${m.homeName} vs ${m.awayName}`,
+    pick: o.label,
+    odd: chosen.odd,
+    probPct: o.probPct,
+  };
+
+  currentTicketLegs[idx] = newLeg;
+
+  // Update corresponding card in grid if in Multipla mode
+  const grid = document.getElementById('generatedCardsGrid');
+  if (state.mode !== 'supercombo' && grid && grid.children[idx]) {
+    const cardItem = {
+      ...m,
+      ...o,
+      predictionText: o.label,
+      showEstOdd: !o.numericOdd,
+    };
+    const tmp = document.createElement('div');
+    tmp.innerHTML = renderCard(cardItem).trim();
+    if (tmp.firstElementChild) {
+      grid.replaceChild(tmp.firstElementChild, grid.children[idx]);
+    }
+  }
+
+  renderSchedina(currentTicketLegs);
+  const prod = currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1);
+  state.lastOddsProduct = Number(prod.toFixed(2));
+  const avgProb = Math.round(
+    currentTicketLegs.reduce((s, l) => s + Number(l.probPct || 78), 0) / Math.max(1, currentTicketLegs.length)
+  );
+  const setText = (id, txt) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  };
+  setText('sumEvents', `${currentTicketLegs.length} ${currentTicketLegs.length === 1 ? 'partita' : 'partite'}`);
+  setText('sumOdds', state.lastOddsProduct.toFixed(2));
+  setText('sumProb', `${avgProb}%`);
+  setText('sumWin', `${(10 * state.lastOddsProduct).toFixed(2)} €`);
+}
+
 function renderSchedina(legs) {
   const container = document.getElementById('ticketContainer');
   if (!container) return;
@@ -1692,7 +1809,10 @@ function renderSchedina(legs) {
             </div>
             <div class="leg-right">
               <span class="leg-odd">${Number(l.odd).toFixed(2)}</span>
-              <button type="button" class="leg-del" data-del-leg="${idx}" title="Rimuovi evento">✕</button>
+              <div style="display:flex; gap:5px; align-items:center;">
+                <button type="button" class="leg-swap" data-swap-leg="${idx}" title="Cambia solo questa partita">↻</button>
+                <button type="button" class="leg-del" data-del-leg="${idx}" title="Rimuovi evento">✕</button>
+              </div>
             </div>
           </div>
         `).join('')}
@@ -1731,6 +1851,12 @@ function renderSchedina(legs) {
       </div>
     </div>
   `;
+
+  container.querySelectorAll('[data-swap-leg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      swapSingleTicketLeg(Number(btn.dataset.swapLeg));
+    });
+  });
 
   container.querySelectorAll('[data-del-leg]').forEach((btn) => {
     btn.addEventListener('click', () => {

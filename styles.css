@@ -2304,3 +2304,28 @@ tr.masa-future-row:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==================== SINGLE-LEG SWAP BUTTON IN SCHEDINA ==================== */
+.leg-swap {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(15, 23, 42, 0.85);
+  color: #38bdf8;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.leg-swap:hover {
+  border-color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.22);
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+  transform: rotate(-30deg);
+}
