@@ -2804,10 +2804,6 @@ function clearMasaForm() {
   });
   state.stagedTicketForMasa = null;
   renderStagedMasaTicketPreview();
-  if (Array.isArray(ticketLegs) && ticketLegs.length) {
-    clearGeneratorTicketAfterAttach();
-  }
-  renderStagedMasaTicketPreview();
   const msg = document.getElementById('masaCreateMsg');
   if (msg) msg.textContent = '';
   updateMasaPreview();
@@ -2840,9 +2836,6 @@ function clearDalForm() {
     if (el) el.value = '';
   });
   state.stagedTicketForDal = null;
-  if (Array.isArray(ticketLegs) && ticketLegs.length) {
-    clearGeneratorTicketAfterAttach();
-  }
   const msg = document.getElementById('dalCreateMsg');
   if (msg) msg.textContent = '';
 }
