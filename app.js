@@ -4291,6 +4291,108 @@ function renderHistoryAndPassTab() {
         })
         .join('')
     : '<div class="subline">Lo storico per sessione si popola automaticamente ogni sera alle 23:00 dopo la chiusura delle partite.</div>';
+
+  renderAutoMasaHistorySection();
+}
+
+function renderAutoMasaHistorySection() {
+  const grid = document.getElementById('autoMasaHistoryGrid');
+  const sumEl = document.getElementById('autoMasaHistorySummary');
+  if (!grid) return;
+
+  const autoPlans = (state.plans || []).filter((p) => p.planType === 'masaniello' && p.autoConfig);
+  if (!autoPlans.length) {
+    if (sumEl) sumEl.textContent = '';
+    grid.innerHTML = '<div class="subline">Nessun Masaniello Automatico ancora creato. Creane uno da «⚡ Masaniello Automatico» per tracciare qui tutte le partite scelte dall\'AI.</div>';
+    return;
+  }
+
+  let totWins = 0;
+  let totLosses = 0;
+  let totPL = 0;
+  autoPlans.forEach((p) => {
+    const st = computeMasaLiveStats(p, p.q);
+    totPL += st.pl;
+    (p.logs || []).forEach((l) => {
+      if (l.win) totWins += 1;
+      else if (!l.cashout) totLosses += 1;
+    });
+  });
+
+  const dec = totWins + totLosses;
+  const winPct = dec > 0 ? Math.round((totWins / dec) * 100) : null;
+  if (sumEl) {
+    const plColor = totPL >= 0 ? '#00FF7F' : '#FF073A';
+    sumEl.innerHTML = `${autoPlans.length} ${autoPlans.length === 1 ? 'piano' : 'piani'} • ${winPct !== null ? `<span style="color:#00FF7F;">${winPct}% (${totWins}/${dec})</span> • ` : ''}<span style="color:${plColor};">${totPL >= 0 ? '+' : ''}${totPL.toFixed(2)} €</span>`;
+  }
+
+  grid.innerHTML = autoPlans.map((p) => {
+    const st = computeMasaLiveStats(p, p.q);
+    const plColor = st.pl >= 0 ? '#00FF7F' : '#FF073A';
+    const logs = [...(p.logs || [])].reverse();
+    const pendingLegs = Array.isArray(p.pendingTicket) ? p.pendingTicket : [];
+
+    const rowsHtml = [];
+    if (pendingLegs.length) {
+      rowsHtml.push(`
+        <div class="sub-box" style="border-color:rgba(56,189,248,0.45); background:rgba(15,23,42,0.8);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:11.5px; font-weight:800; color:#38bdf8;">Passo #${p.step} • IN CORSO (@${Number(p.pendingOdd || p.q).toFixed(2)})</span>
+            <span class="leg-status-pill pending">IN ATTESA</span>
+          </div>
+          <div style="font-size:12px; color:#e2e8f0; margin-top:4px; line-height:1.45;">
+            ${pendingLegs.map((l) => `${esc(l.match)} <strong style="color:#7dd3fc;">(${esc(l.pick)} @${Number(l.odd || 1).toFixed(2)})</strong>`).join(' • ')}
+          </div>
+        </div>
+      `);
+    }
+
+    logs.forEach((l) => {
+      const legs = Array.isArray(l.ticketLegs) ? l.ticketLegs : [];
+      const badge = l.cashout
+        ? `<span class="masa-outcome-badge co">CASHOUT (${esc(String(l.cashoutAmt || ''))} €)</span>`
+        : l.win
+        ? '<span class="masa-outcome-badge win">VINTA ✓</span>'
+        : '<span class="masa-outcome-badge loss">PERSA ✕</span>';
+      const matchesTxt = legs.length
+        ? legs.map((lg) => `${esc(lg.match)} <span style="color:#94a3b8;">(${esc(lg.pick)}${lg.scoreText ? ` • ${esc(lg.scoreText)}` : ''})</span>`).join(' • ')
+        : 'Giocata manuale / senza dettaglio eventi';
+      rowsHtml.push(`
+        <div class="sub-box" style="border-color:${l.win ? 'rgba(0,255,127,0.35)' : l.cashout ? 'rgba(251,191,36,0.35)' : 'rgba(255,7,58,0.35)'};">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:11.5px; font-weight:800; color:#f8fafc;">Passo #${l.step} • Quota @${esc(String(l.odd || '-'))} • Puntata ${esc(String(l.stake || '-'))} € ${l.autoSettled ? '<em style="color:#38bdf8; font-style:normal;">(Auto)</em>' : ''}</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:10.5px; color:#94a3b8;">${esc(formatDateTimeIT(l.playedAt))}</span>
+              ${badge}
+            </div>
+          </div>
+          <div style="font-size:12px; color:#cbd5e1; margin-top:4px; line-height:1.45;">${matchesTxt}</div>
+        </div>
+      `);
+    });
+
+    if (!rowsHtml.length) {
+      rowsHtml.push('<div class="subline" style="font-size:12px;">Nessuna giocata ancora registrata in questo piano.</div>');
+    }
+
+    return `
+      <div class="lunar-card t-sky" style="padding:14px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:800; font-size:14.5px; color:#fff;">${esc(p.name)}</div>
+            <div style="font-size:11.5px; color:#38bdf8; font-weight:700;">${esc(formatAutoMarketLabels(p.autoConfig))} • ${p.autoConfig.area === 'world' ? 'World' : 'Europa'} • Quota rif. @${Number(p.autoConfig.targetQ || p.q).toFixed(2)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:13px; font-weight:900; color:${plColor};">${st.pl >= 0 ? '+' : ''}${st.pl.toFixed(2)} € (${st.yieldPct >= 0 ? '+' : ''}${st.yieldPct.toFixed(1)}%)</div>
+            <div style="font-size:11px; color:#94a3b8;">Cassa ${st.curBank.toFixed(2)} € / ${st.initBank.toFixed(0)} €</div>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          ${rowsHtml.join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 // ==================== SUPER RICERCHE — CLASSIFICA MULTIGOL & OVER/UNDER ====================
@@ -4801,6 +4903,9 @@ function switchMainTab(tab, activeNavId = null) {
   }
   if (tab === 'rankings') {
     renderRankingsTab();
+  }
+  if (tab === 'history') {
+    renderHistoryAndPassTab();
   }
   if (tab === 'masaniello') {
     refreshFeedAndAutoSettle(false);
