@@ -1299,9 +1299,22 @@ function estimateLegOdd(opt) {
   return { odd: est, estimated: true };
 }
 
+function isMatchUpcomingForBetting(m) {
+  if (!m) return false;
+  const fid = String(m.fixtureId || '');
+  if (fid && state.data?.settledOutcomes && state.data.settledOutcomes[fid]?.finished) {
+    return false;
+  }
+  const ts = Number(m.timestamp || 0);
+  if (ts > 0 && ts * 1000 <= Date.now() + 60_000) {
+    return false;
+  }
+  return true;
+}
+
 function runGenerator(rotate = false) {
   state.variantOffset = rotate ? state.variantOffset + 1 : 0;
-  const matches = state.data?.matches || [];
+  const matches = (state.data?.matches || []).filter(isMatchUpcomingForBetting);
   const msgEl = document.getElementById('generatorMsg');
   const grid = document.getElementById('generatedCardsGrid');
   grid?.classList.remove('hidden');
@@ -2009,7 +2022,9 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
   const area = autoCfg?.area === 'world' ? 'world' : 'europa';
   const style = autoCfg?.style === 'multi' ? 'multi' : 'safe';
   const marketsList = getAutoMarketsList(autoCfg);
-  const rawMatches = (state.data?.matches || []).filter((m) => !(area === 'europa' && m.region === 'world'));
+  const rawMatches = (state.data?.matches || []).filter(
+    (m) => isMatchUpcomingForBetting(m) && !(area === 'europa' && m.region === 'world')
+  );
   if (!rawMatches.length) {
     return { legs: [], odd: targetQ, avgProb: 0, note: 'Nessuna partita disponibile nel feed attuale.' };
   }
