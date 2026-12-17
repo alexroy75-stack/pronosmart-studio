@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261217_0248" />
+  <link rel="stylesheet" href="./styles.css?v=20261217_0435" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -55,6 +55,12 @@
         <div class="kicker">Strumento 2</div>
         <div class="title">Masaniello Pro &amp; D'Alembert</div>
         <div class="desc">Gestione cassa salvata per account</div>
+      </button>
+
+      <button id="nav-rankings" class="lunar-card interactive t-teal nav-card" data-tab="rankings">
+        <div class="kicker">Super Ricerche</div>
+        <div class="title">Classifica Multigol &amp; Over</div>
+        <div class="desc">Top 50/100 Stagionale &amp; Coppie</div>
       </button>
 
       <button id="nav-sessions" class="lunar-card interactive t-amber nav-card" data-tab="sessions">
@@ -632,6 +638,103 @@
         </div>
       </section>
 
+      <!-- ==================== TAB 2B: SUPER RICERCHE — CLASSIFICA MULTIGOL & OVER/UNDER ==================== -->
+      <section id="tab-rankings" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="lunar-card t-teal panel" style="display:flex; flex-direction:column; gap:14px;">
+          <!-- Market selector pills -->
+          <div id="rkMarketTabs" class="rk-market-tabs"></div>
+
+          <div class="panel-head" style="padding-bottom:12px;">
+            <div>
+              <h2 id="rkTitle">Classifica Multigol 2-5 — Gioca Oggi</h2>
+              <p id="rkSubtitle" class="subline">Statistiche pure della stagione in corso con contesto reale Casa/Trasferta, incrocio avversaria e protezione anti-esubero 6+ gol.</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <button id="btnRkAutoDouble" type="button" class="glow-btn t-teal" style="font-size:12px;">⚡ Crea Doppia Top (~1.70)</button>
+              <button id="btnRkAutoTriple" type="button" class="glow-btn t-sky" style="font-size:12px;">⚡ Crea Tripla Top (~2.15)</button>
+              <span id="rkCountBadge" class="status-pill">0 squadre</span>
+            </div>
+          </div>
+
+          <!-- Filter controls row -->
+          <div class="rk-filters-bar">
+            <input id="rkSearchInput" type="text" class="rk-search-input" placeholder="🔍 Cerca squadra, avversaria o campionato..." />
+
+            <div class="seg-group" id="rkSideSwitch">
+              <button type="button" class="seg-btn active" data-rkside="total">📊 Totale</button>
+              <button type="button" class="seg-btn" data-rkside="context">🎯 Casa/Fuori di Oggi</button>
+              <button type="button" class="seg-btn" data-rkside="home">🏠 Casa</button>
+              <button type="button" class="seg-btn" data-rkside="away">✈️ Fuori</button>
+            </div>
+
+            <select id="rkRegionSelect" class="rk-select" title="Area geografica">
+              <option value="world">🌍 World (Tutto il Mondo)</option>
+              <option value="europa">🇪🇺 Solo Europa</option>
+            </select>
+
+            <select id="rkCountrySelect" class="rk-select" title="Filtra per Nazione">
+              <option value="all">Tutte le Nazioni</option>
+            </select>
+
+            <select id="rkMinGamesSelect" class="rk-select" title="Partite giocate minime in stagione">
+              <option value="5">Min. 5 gare</option>
+              <option value="8" selected>Min. 8 gare</option>
+              <option value="10">Min. 10 gare</option>
+              <option value="12">Min. 12 gare</option>
+            </select>
+
+            <select id="rkMinPctSelect" class="rk-select" title="Percentuale minima">
+              <option value="0">% Tutte</option>
+              <option value="75">&ge; 75%</option>
+              <option value="80">&ge; 80%</option>
+              <option value="85">&ge; 85%</option>
+              <option value="90">&ge; 90%</option>
+            </select>
+
+            <select id="rkLimitSelect" class="rk-select" title="Numero righe classifica">
+              <option value="50" selected>Top 50 Oggi</option>
+              <option value="100">Top 100 Oggi</option>
+            </select>
+          </div>
+
+          <!-- Live Mini-Schedina builder bar when picks are selected from the ranking table -->
+          <div id="rkSlipBar" class="rk-slip-bar hidden">
+            <div class="rk-slip-info">
+              <span class="rk-slip-pill">🎟 Schedina Super Ricerca (<span id="rkSlipCount">0</span>)</span>
+              <span id="rkSlipSummaryText" style="font-size:12.5px; color:#e2e8f0; font-weight:700;">-</span>
+              <span class="rk-slip-odd">Quota Tot. <strong id="rkSlipTotalOdd">1.00</strong></span>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <button id="btnRkOpenInGen" type="button" class="glow-btn t-sky" style="font-size:12px; padding:6px 11px;">Vedi Bolletta Completa →</button>
+              <button id="btnRkToMasa" type="button" class="glow-btn t-violet" style="font-size:12px; padding:6px 11px;">Portami al Masaniello →</button>
+              <button id="btnRkAttachPlan" type="button" class="glow-btn t-amber" style="font-size:12px; padding:6px 11px;">Aggancia a Piano Aperto →</button>
+              <button id="btnRkClearSlip" type="button" class="glow-btn t-slate" style="font-size:11.5px; padding:6px 10px;">🗑 Svuota</button>
+            </div>
+          </div>
+
+          <!-- Ranking Table -->
+          <div class="rk-table-wrap">
+            <table class="rk-table">
+              <thead>
+                <tr>
+                  <th style="width:42px;">#</th>
+                  <th>Squadra &amp; Match di Oggi</th>
+                  <th style="text-align:center;">Ultimo</th>
+                  <th style="text-align:center;">Centri</th>
+                  <th style="text-align:center;">G</th>
+                  <th style="min-width:110px;">% Squadra</th>
+                  <th style="text-align:center;" title="Centri in Casa / Centri in Trasferta">🏠 / ✈️</th>
+                  <th style="min-width:128px;" title="Incrocio reale Casa + Ospite di oggi">% Match Oggi</th>
+                  <th>Campionato</th>
+                  <th style="text-align:right; min-width:155px;">Quota &amp; Azione</th>
+                </tr>
+              </thead>
+              <tbody id="rkTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== TAB 3: TUTTE LE SESSIONI & TOP 4 ==================== -->
       <section id="tab-sessions" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
         <div class="lunar-card t-amber panel">
@@ -856,6 +959,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261217_0248"></script>
+  <script type="module" src="./app.js?v=20261217_0435"></script>
 </body>
 </html>

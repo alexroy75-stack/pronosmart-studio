@@ -15,17 +15,22 @@ const BASE_FILTERS = [
 ];
 
 const MARKET_FILTERS = [
-  { key: 'mg_match', label: 'Multigol Partita (1-3 / 2-4 / 2-5)', theme: 't-teal', on: true, core: true },
-  { key: 'dc', label: 'Doppia Chance (1X / X2 / 12)', theme: 't-sky', on: true, core: true },
+  { key: 'mg_match', label: 'Multigol Partita (1-2..2-6)', theme: 't-teal', on: true, core: true },
+  { key: 'mg_25_only', label: 'Solo Multigol 2-5', theme: 't-teal', on: false },
+  { key: 'mg_26_only', label: 'Solo Multigol 2-6', theme: 't-teal', on: false },
   { key: 'over', label: 'Over (1.5 / 2.5)', theme: 't-sky', on: true, core: true },
-  { key: 'mg_casa', label: 'Multigol Casa', theme: 't-amber', on: true, core: true },
-  { key: 'combo', label: 'Combo 1X/X2 + MG', theme: 't-violet', on: true, core: true },
-  { key: 'combo_uo', label: 'Combo 1X/X2 + Over/Under', theme: 't-violet', on: true, core: true },
+  { key: 'over_15_only', label: 'Solo Over 1.5', theme: 't-sky', on: false },
+  { key: 'over_25_only', label: 'Solo Over 2.5', theme: 't-sky', on: false },
+  { key: 'dc', label: 'Doppia Chance (1X / X2 / 12)', theme: 't-sky', on: true, core: true },
+  { key: 'combo', label: 'Combo 1X/X2 + MG (1-5/2-5/2-6)', theme: 't-violet', on: true, core: true },
+  { key: 'combo_uo', label: 'Combo Favorita + Over/Under', theme: 't-violet', on: true, core: true },
+  { key: 'mg_casa', label: 'Multigol Casa (anche 2-5/2-6)', theme: 't-amber', on: true, core: true },
+  { key: 'mg_trasf', label: 'Multigol Trasferta (anche 2-5/2-6)', theme: 't-coral', on: false },
+  { key: 'under', label: 'Under (2.5 / 3.5)', theme: 't-sky', on: false },
+  { key: 'under_35_only', label: 'Solo Under 3.5', theme: 't-sky', on: false },
   { key: 'segno_12', label: 'Fisse (1 / 2)', theme: 't-amber', on: false },
   { key: 'segno_x', label: 'Pareggio (X)', theme: 't-indigo', on: false },
-  { key: 'under', label: 'Under (2.5 / 3.5)', theme: 't-sky', on: false },
   { key: 'over_35', label: 'Over 3.5', theme: 't-coral', on: false },
-  { key: 'mg_trasf', label: 'Multigol Trasferta', theme: 't-coral', on: false },
   { key: 'goal_gg', label: 'Goal (GG)', theme: 't-green', on: false },
   { key: 'goal_ng', label: 'NoGoal (NG)', theme: 't-slate', on: false },
   { key: 'corner', label: 'Corner (Squadra / Match)', theme: 't-teal', on: false },
@@ -65,6 +70,10 @@ const state = {
   dal: null,
   stagedTicketForMasa: null,
   stagedTicketForDal: null,
+  rkMarket: 'mg_25',
+  rkSide: 'total',
+  rkSlip: [],
+  rkExpanded: {},
 };
 
 const COUNTRY_FLAGS = {
@@ -72,12 +81,15 @@ const COUNTRY_FLAGS = {
   germany: '🇩🇪', france: '🇫🇷', portugal: '🇵🇹', netherlands: '🇳🇱', belgium: '🇧🇪',
   switzerland: '🇨🇭', austria: '🇦🇹', poland: '🇵🇱', greece: '🇬🇷', turkey: '🇹🇷',
   romania: '🇷🇴', croatia: '🇭🇷', serbia: '🇷🇸', 'czech-republic': '🇨🇿', denmark: '🇩🇰',
-  norway: '🇳🇴', sweden: '🇸🇪', finland: '🇫🇮', ireland: '🇮🇪', ukraine: '🇺🇦',
+  norway: '🇳🇴', sweden: '🇸🇪', finland: '🇫🇮', ireland: '🇮🇪', 'northern-ireland': '🇬🇧', 'northern ireland': '🇬🇧',
+  iceland: '🇮🇸', 'faroe-islands': '🇫🇴', 'faroe islands': '🇫🇴', estonia: '🇪🇪', latvia: '🇱🇻', lithuania: '🇱🇹',
+  luxembourg: '🇱🇺', malta: '🇲🇹', bosnia: '🇧🇦', albania: '🇦🇱', ukraine: '🇺🇦',
   hungary: '🇭🇺', bulgaria: '🇧🇬', slovakia: '🇸🇰', slovenia: '🇸🇮', georgia: '🇬🇪',
-  armenia: '🇦🇲', azerbaijan: '🇦🇿', cyprus: '🇨🇾', israel: '🇮🇱', brazil: '🇧🇷',
-  argentina: '🇦🇷', colombia: '🇨🇴', chile: '🇨🇱', mexico: '🇲🇽', usa: '🇺🇸',
+  armenia: '🇦🇲', azerbaijan: '🇦🇿', cyprus: '🇨🇾', israel: '🇮🇱', kazakhstan: '🇰🇿', brazil: '🇧🇷',
+  argentina: '🇦🇷', colombia: '🇨🇴', chile: '🇨🇱', bolivia: '🇧🇴', venezuela: '🇻🇪', uruguay: '🇺🇾',
+  ecuador: '🇪🇨', peru: '🇵🇪', paraguay: '🇵🇾', 'costa-rica': '🇨🇷', mexico: '🇲🇽', usa: '🇺🇸',
   'saudi-arabia': '🇸🇦', egypt: '🇪🇬', morocco: '🇲🇦', 'south-africa': '🇿🇦',
-  japan: '🇯🇵', 'south-korea': '🇰🇷', australia: '🇦🇺', china: '🇨🇳', uae: '🇦🇪', qatar: '🇶🇦',
+  japan: '🇯🇵', 'south-korea': '🇰🇷', australia: '🇦🇺', singapore: '🇸🇬', china: '🇨🇳', uae: '🇦🇪', qatar: '🇶🇦',
 };
 
 function getCountryFlag(countryRaw) {
@@ -373,7 +385,12 @@ async function handleTrialSubmit(e) {
 function matchBelongsToMarket(sessionId, marketKey, ruleCode = '') {
   const sid = String(sessionId || '');
   const rc = String(ruleCode || '');
-  if (marketKey === 'mg_match') return sid === 'mg_match' || rc.startsWith('MG_MATCH_');
+  if (marketKey === 'mg_match') return sid === 'mg_match' || sid.startsWith('mg_match_') || rc.startsWith('MG_MATCH_');
+  if (marketKey === 'mg_25_only') return sid === 'mg_match_25' || rc === 'MG_MATCH_2_5';
+  if (marketKey === 'mg_26_only') return sid === 'mg_match_26' || rc === 'MG_MATCH_2_6';
+  if (marketKey === 'over_15_only') return sid === 'over_15' || rc === 'OVER_1.5';
+  if (marketKey === 'over_25_only') return sid === 'over_25' || rc === 'OVER_2.5';
+  if (marketKey === 'under_35_only') return sid === 'under_35' || rc === 'UNDER_3.5';
   if (marketKey === 'dc') return sid === '1x' || sid === 'x2' || sid === 'dc_1x' || sid === 'dc_x2' || sid === 'dc_12' || rc === '1X' || rc === 'X2' || rc === '12' || sid === 'top4_testacoda' || sid === 'capolista';
   if (marketKey === 'over') return sid === 'over_15' || sid === 'over_25' || rc === 'OVER_1.5' || rc === 'OVER_2.5';
   if (marketKey === 'over_35') return sid === 'over_35' || rc === 'OVER_3.5';
@@ -383,7 +400,7 @@ function matchBelongsToMarket(sessionId, marketKey, ruleCode = '') {
   if (marketKey === 'mg_casa') return sid.startsWith('mg_casa_') || rc.startsWith('MG_CASA_');
   if (marketKey === 'mg_trasf') return sid.startsWith('mg_trasf_') || rc.startsWith('MG_AWAY_');
   if (marketKey === 'combo') return (sid.startsWith('combo_1x_') && !sid.includes('over') && !sid.includes('under')) || (sid.startsWith('combo_x2_') && !sid.includes('over') && !sid.includes('under')) || rc.startsWith('COMBO_');
-  if (marketKey === 'combo_uo') return sid === 'combo_1x_over15' || sid === 'combo_x2_over15' || sid === 'combo_1x_under35' || rc === '1X_OVER_1.5' || rc === 'X2_OVER_1.5' || rc === '1X_UNDER_3.5' || rc === 'X2_UNDER_3.5';
+  if (marketKey === 'combo_uo') return sid === 'fissa_over25' || sid === 'combo_1x_over15' || sid === 'combo_x2_over15' || sid === 'combo_1x_under35' || rc === '1_OVER_2.5' || rc === '2_OVER_2.5' || rc === '1_OVER_1.5' || rc === '2_OVER_1.5' || rc === '1X_OVER_1.5' || rc === 'X2_OVER_1.5' || rc === '1X_UNDER_3.5' || rc === 'X2_UNDER_3.5';
   if (marketKey === 'goal_gg') return sid === 'goal_gg' || rc === 'GG' || rc === 'GOAL_GG';
   if (marketKey === 'goal_ng') return sid === 'goal_ng' || rc === 'NG';
   if (marketKey === 'corner') return sid.startsWith('corner_') || rc.startsWith('CORNER_');
@@ -417,37 +434,41 @@ function enrichMatchBookmakerOptions(m) {
   for (let g = 0; g <= 5; g += 1) drawP += psPoissonPmf(g, lh) * psPoissonPmf(g, la);
   const diff = Math.abs(lh - la);
 
-  // Multigol Partita (tutta la gara)
-  if (!hasSid('mg_match')) {
+  // Multigol Partita (tutta la gara, con protezione anti-esubero 6+ gol sul 2-5)
+  const overflowRisk = lt >= 3.85;
+  if (!existing.some((o) => String(o.ruleCode || '').startsWith('MG_MATCH_'))) {
     const advised = String(m?.multigolAdvice || '').split('/')[0].trim();
     const validRanges = [
       { label: '1-3', min: 1, max: 3, minL: 1.2, maxL: 2.7 },
-      { label: '2-4', min: 2, max: 4, minL: 2.2, maxL: 3.7 },
-      { label: '2-5', min: 2, max: 5, minL: 2.4, maxL: 4.35 },
-      { label: '1-4', min: 1, max: 4, minL: 1.5, maxL: 3.4 },
+      { label: '1-4', min: 1, max: 4, minL: 1.5, maxL: 3.35 },
+      { label: '2-4', min: 2, max: 4, minL: 2.2, maxL: 3.55 },
+      { label: '2-5', min: 2, max: 5, minL: 2.25, maxL: 3.84 },
+      { label: '2-6', min: 2, max: 6, minL: 2.4, maxL: 4.30 },
     ];
     let pickLabel = /^\d+-\d+$/.test(advised) ? advised : null;
-    if (!pickLabel || pickLabel === '2-6') {
+    if (!pickLabel || (pickLabel === '2-5' && overflowRisk)) {
       const bestR = validRanges
-        .filter((r) => lt >= r.minL && lt <= r.maxL)
+        .filter((r) => lt >= r.minL && lt <= r.maxL && !(r.label === '2-5' && overflowRisk))
         .sort((a, b) => psPoissonRange(lt, b.min, b.max) - psPoissonRange(lt, a.min, a.max))[0];
-      pickLabel = bestR ? bestR.label : (lt <= 2.4 ? '1-3' : '2-5');
+      pickLabel = bestR ? bestR.label : (overflowRisk ? '2-6' : (lt <= 2.35 ? '1-3' : '2-5'));
     }
-    const [aMin, aMax] = pickLabel.split('-').map(Number);
-    const pMg = Math.min(86, Math.max(66, Math.round(psPoissonRange(lt, aMin, aMax) * 100 + 8)));
-    existing.push({
-      sessionId: 'mg_match',
-      sessionTheme: 'teal',
-      market: 'Multigol Partita',
-      ruleCode: `MG_MATCH_${pickLabel.replace('-', '_')}`,
-      label: `Multigol ${pickLabel}`,
-      probPct: pMg,
-      numericOdd: null,
-      compatGroup: 'goals_total',
-      isValueBet: false,
-      isLeader: false,
-      isTop4TestaCoda: false,
-    });
+    if (!(pickLabel === '2-5' && overflowRisk)) {
+      const [aMin, aMax] = pickLabel.split('-').map(Number);
+      const pMg = Math.min(89, Math.max(68, Math.round(psPoissonRange(lt, aMin, aMax) * 100 + 8)));
+      existing.push({
+        sessionId: pickLabel === '2-5' ? 'mg_match_25' : pickLabel === '2-6' ? 'mg_match_26' : 'mg_match',
+        sessionTheme: 'teal',
+        market: 'Multigol Partita',
+        ruleCode: `MG_MATCH_${pickLabel.replace('-', '_')}`,
+        label: `Multigol ${pickLabel}`,
+        probPct: pMg,
+        numericOdd: null,
+        compatGroup: 'goals_total',
+        isValueBet: false,
+        isLeader: false,
+        isTop4TestaCoda: false,
+      });
+    }
   }
 
   // Pareggio X (per tipster che scelgono espressamente i pareggi)
@@ -630,21 +651,32 @@ function getStatisticalOptionScore(opt, selectedMarketKeys = []) {
   const sel = new Set(selectedMarketKeys || []);
   let baseProb = Number(opt?.probPct || 70);
 
+  // Corner e Cartellini passano in secondo piano a meno che l'utente non li abbia selezionati espressamente
   if ((sid.startsWith('corner_') || rc.startsWith('CORNER_')) && !sel.has('corner')) {
-    baseProb = Math.min(baseProb, 79);
+    baseProb = Math.min(baseProb, 71);
   }
   if ((sid.startsWith('cards_') || rc.startsWith('CARDS_')) && !sel.has('cards')) {
-    baseProb = Math.min(baseProb, 78);
-  }
-  if (sid === 'combo_1x_26' || sid === 'combo_x2_26' || rc.endsWith('_2_6')) {
-    baseProb -= 14;
+    baseProb = Math.min(baseProb, 70);
   }
 
+  const isCoreMgOrOver =
+    rc === 'MG_MATCH_2_5' ||
+    rc === 'MG_MATCH_2_6' ||
+    rc === 'MG_MATCH_1_4' ||
+    rc === 'OVER_1.5' ||
+    rc === 'OVER_2.5' ||
+    rc === 'UNDER_3.5' ||
+    rc === '1_OVER_2.5' ||
+    rc === '2_OVER_2.5' ||
+    rc.startsWith('COMBO_1X_MG_') ||
+    rc.startsWith('COMBO_X2_MG_');
+
   const provenBonus =
-    (sid === 'capolista' ? 8 : 0) +
+    (sid === 'capolista' ? 6 : 0) +
     (opt?.isValueBet ? 5 : 0) +
-    ((sid === '1x' || sid === 'dc_1x' || sid === 'over_15' || sid === 'mg_match') ? 3 : 0) +
-    (opt?.isLeader ? 3 : 0);
+    (isCoreMgOrOver ? 5 : 0) +
+    ((sid === '1x' || sid === 'dc_1x') ? 3 : 0) +
+    (opt?.isLeader ? 2 : 0);
 
   return baseProb + provenBonus;
 }
@@ -1301,12 +1333,12 @@ function runGenerator(rotate = false) {
       if (!byFix.has(p.fixtureId)) byFix.set(p.fixtureId, [p]);
       else {
         const arr = byFix.get(p.fixtureId);
-        if (arr.length < 2 && Math.abs(estimateLegOdd(arr[0]).odd - estimateLegOdd(p).odd) >= 0.08) {
+        if (arr.length < 3 && arr.every((x) => Math.abs(estimateLegOdd(x).odd - estimateLegOdd(p).odd) >= 0.06)) {
           arr.push(p);
         }
       }
     }
-    const groups = [...byFix.values()].slice(0, 14);
+    const groups = [...byFix.values()].slice(0, 38);
     const kLegs = Math.min(state.count, groups.length);
     const combos = [];
     const buildCombo = (startIdx, acc) => {
@@ -1723,18 +1755,23 @@ function updateAutoMasaPreview() {
 
 const AUTO_MARKET_LABELS = {
   all: 'Tutte (Alta Resa)',
-  mg_match: 'Multigol Partita',
+  mg_match: 'Multigol Partita (1-2..2-6)',
+  mg_25_only: 'Solo Multigol 2-5',
+  mg_26_only: 'Solo Multigol 2-6',
   dc: 'Doppia Chance (1X / X2 / 12)',
   over: 'Over (1.5 / 2.5)',
+  over_15_only: 'Solo Over 1.5',
+  over_25_only: 'Solo Over 2.5',
   over_35: 'Over 3.5',
   under: 'Under (2.5 / 3.5)',
+  under_35_only: 'Solo Under 3.5',
   segno: 'Fisse (1 / X / 2)',
   segno_12: 'Fisse (1 / 2)',
   segno_x: 'Pareggio (X)',
   mg_casa: 'Multigol Casa',
   mg_trasf: 'Multigol Trasferta',
   combo: 'Combo 1X/X2 + MG',
-  combo_uo: 'Combo 1X/X2 + Over/Under',
+  combo_uo: 'Combo Favorita + Over/Under',
   goal_gg: 'Goal (GG)',
   goal_ng: 'NoGoal (NG)',
   corner: 'Corner',
@@ -1796,7 +1833,7 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
   }
 
   perMatch.sort((a, b) => b.topScore - a.topScore);
-  const topPool = perMatch.slice(0, 14);
+  const topPool = perMatch.slice(0, 38);
   if (!topPool.length) {
     return { legs: [], odd: targetQ, avgProb: 0, note: `Nessun evento idoneo per ${formatAutoMarketLabels(autoCfg)}.` };
   }
@@ -1821,14 +1858,14 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
     for (const o1 of topPool[i].options) {
       if (minLegs <= 1) pushCombo([o1]);
       if (maxLegs < 2) continue;
-      for (let j = i + 1; j < topPool.length; j++) {
+      for (let j = i + 1; j < Math.min(topPool.length, 28); j++) {
         for (const o2 of topPool[j].options) {
           pushCombo([o1, o2]);
-          if (maxLegs < 3 || j >= 9) continue;
-          for (let k = j + 1; k < Math.min(topPool.length, 10); k++) {
+          if (maxLegs < 3 || j >= 16) continue;
+          for (let k = j + 1; k < Math.min(topPool.length, 18); k++) {
             pushCombo([o1, o2, topPool[k].options[0]]);
-            if (maxLegs < 4 || k >= 7) continue;
-            for (let l = k + 1; l < Math.min(topPool.length, 8); l++) {
+            if (maxLegs < 4 || k >= 9) continue;
+            for (let l = k + 1; l < Math.min(topPool.length, 10); l++) {
               pushCombo([o1, o2, topPool[k].options[0], topPool[l].options[0]]);
             }
           }
@@ -3254,8 +3291,13 @@ function evaluateRuleAgainstOutcome(ruleCode, o) {
   if (rc === 'X2_OVER_1.5') return ga >= gh && gh + ga >= 2 ? 'WIN' : 'LOSS';
   if (rc === '1X_OVER_2.5') return gh >= ga && gh + ga >= 3 ? 'WIN' : 'LOSS';
   if (rc === 'X2_OVER_2.5') return ga >= gh && gh + ga >= 3 ? 'WIN' : 'LOSS';
+  if (rc === '1_OVER_1.5') return gh > ga && gh + ga >= 2 ? 'WIN' : 'LOSS';
+  if (rc === '2_OVER_1.5') return ga > gh && gh + ga >= 2 ? 'WIN' : 'LOSS';
+  if (rc === '1_OVER_2.5') return gh > ga && gh + ga >= 3 ? 'WIN' : 'LOSS';
+  if (rc === '2_OVER_2.5') return ga > gh && gh + ga >= 3 ? 'WIN' : 'LOSS';
   if (rc === '1X_UNDER_3.5') return gh >= ga && gh + ga <= 3 ? 'WIN' : 'LOSS';
   if (rc === 'X2_UNDER_3.5') return ga >= gh && gh + ga <= 3 ? 'WIN' : 'LOSS';
+  if (rc === 'OVER_0.5') return gh + ga >= 1 ? 'WIN' : 'LOSS';
   if (rc === 'OVER_1.5') return gh + ga >= 2 ? 'WIN' : 'LOSS';
   if (rc === 'OVER_2.5') return gh + ga >= 3 ? 'WIN' : 'LOSS';
   if (rc === 'OVER_3.5') return gh + ga >= 4 ? 'WIN' : 'LOSS';
@@ -3936,14 +3978,475 @@ function renderHistoryAndPassTab() {
     : '<div class="subline">Lo storico per sessione si popola automaticamente ogni sera alle 23:00 dopo la chiusura delle partite.</div>';
 }
 
+// ==================== SUPER RICERCHE — CLASSIFICA MULTIGOL & OVER/UNDER ====================
+const RANKING_MARKET_TABS = [
+  { id: 'mg_25', label: 'Multigol 2-5', title: 'Classifica Multigol 2-5', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 5 gol totali nella stagione in corso (con protezione anti-esubero 6+ gol).' },
+  { id: 'mg_26', label: 'Multigol 2-6', title: 'Classifica Multigol 2-6', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 6 gol totali nella stagione in corso.' },
+  { id: 'mg_24', label: 'Multigol 2-4', title: 'Classifica Multigol 2-4', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 4 gol totali nella stagione in corso.' },
+  { id: 'mg_23', label: 'Multigol 2-3', title: 'Classifica Multigol 2-3', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 3 gol totali nella stagione in corso.' },
+  { id: 'mg_12', label: 'Multigol 1-2', title: 'Classifica Multigol 1-2', desc: 'Squadre in campo oggi che chiudono più spesso con 1 o 2 gol totali nella stagione in corso (quota più alta, ideale in singola o doppia).' },
+  { id: 'mg_13', label: 'Multigol 1-3', title: 'Classifica Multigol 1-3', desc: 'Squadre in campo oggi che chiudono più spesso tra 1 e 3 gol totali nella stagione in corso.' },
+  { id: 'mg_14', label: 'Multigol 1-4', title: 'Classifica Multigol 1-4', desc: 'Squadre in campo oggi che chiudono più spesso tra 1 e 4 gol totali nella stagione in corso.' },
+  { id: 'mg_15', label: 'Multigol 1-5', title: 'Classifica Multigol 1-5', desc: 'Squadre in campo oggi che chiudono più spesso tra 1 e 5 gol totali nella stagione in corso.' },
+  { id: 'mg_16', label: 'Multigol 1-6', title: 'Classifica Multigol 1-6', desc: 'Squadre in campo oggi che chiudono più spesso tra 1 e 6 gol totali nella stagione in corso.' },
+  { id: 'mg_team_25', label: 'MG Casa/Trasf. 2-5 🛡️', title: 'Classifica Multigol Squadra 2-5 (Casa/Trasf.)', desc: 'Gol segnati dalla singola squadra (2-5 Casa o 2-5 Trasferta) nella stagione in corso: scudo perfetto anche per big da goleada.', uo: true },
+  { id: 'over_15', label: 'Over 1.5', title: 'Classifica Over 1.5 & Value Bet', desc: 'Squadre in campo oggi con la più alta frequenza stagionale di Over 1.5 (2+ gol totali) e incrocio con l\'avversaria.', uo: true },
+  { id: 'over_25', label: 'Over 2.5', title: 'Classifica Over 2.5', desc: 'Squadre in campo oggi con la più alta frequenza stagionale di Over 2.5 (3+ gol totali, senza tetto massimo).', uo: true },
+  { id: 'under_35', label: 'Under 3.5', title: 'Classifica Under 3.5', desc: 'Squadre in campo oggi che restano più spesso sotto i 4 gol totali nella stagione in corso.', uo: true },
+  { id: 'under_25', label: 'Under 2.5', title: 'Classifica Under 2.5', desc: 'Squadre in campo oggi che restano più spesso sotto i 3 gol totali nella stagione in corso.', uo: true },
+];
+
+function getEffectiveSeasonRankings() {
+  if (Array.isArray(state.data?.teamSeasonRankings) && state.data.teamSeasonRankings.length > 0) {
+    return state.data.teamSeasonRankings;
+  }
+  // Fallback synthesis from state.data.matches if an older JSON doesn't have teamSeasonRankings yet
+  const matches = state.data?.matches || [];
+  const synth = [];
+  matches.forEach((m, idx) => {
+    const lh = Math.max(0.35, Number(m.goalHomeAvg || 1.35) * 0.55 + Number(m.goalAwayConcededAvg || 1.25) * 0.45);
+    const la = Math.max(0.30, Number(m.goalAwayAvg || 1.15) * 0.55 + Number(m.goalHomeConcededAvg || 1.25) * 0.45);
+    const lt = lh + la;
+    const mktsFor = (isH) => {
+      const defs = [
+        ['mg_12', 1, 2, 'MG_MATCH_1_2', 'Multigol 1-2'],
+        ['mg_13', 1, 3, 'MG_MATCH_1_3', 'Multigol 1-3'],
+        ['mg_14', 1, 4, 'MG_MATCH_1_4', 'Multigol 1-4'],
+        ['mg_15', 1, 5, 'MG_MATCH_1_5', 'Multigol 1-5'],
+        ['mg_16', 1, 6, 'MG_MATCH_1_6', 'Multigol 1-6'],
+        ['mg_23', 2, 3, 'MG_MATCH_2_3', 'Multigol 2-3'],
+        ['mg_24', 2, 4, 'MG_MATCH_2_4', 'Multigol 2-4'],
+        ['mg_25', 2, 5, 'MG_MATCH_2_5', 'Multigol 2-5'],
+        ['mg_26', 2, 6, 'MG_MATCH_2_6', 'Multigol 2-6'],
+        ['over_15', 2, 10, 'OVER_1.5', 'Over 1.5'],
+        ['over_25', 3, 10, 'OVER_2.5', 'Over 2.5'],
+        ['under_35', 0, 3, 'UNDER_3.5', 'Under 3.5'],
+        ['under_25', 0, 2, 'UNDER_2.5', 'Under 2.5'],
+      ];
+      const out = {};
+      for (const [id, mn, mx, rc, lbl] of defs) {
+        const p = Math.min(95, Math.max(40, Math.round(psPoissonRange(lt, mn, mx) * 100 + 8)));
+        const existingOpt = (m.options || []).find((o) => o.ruleCode === rc);
+        const odd = existingOpt?.numericOdd || Number(Math.max(1.18, Math.min(2.85, 0.93 / Math.max(0.28, p / 100))).toFixed(2));
+        const g = 14;
+        const hits = Math.round((p / 100) * g);
+        out[id] = {
+          h: hits, hh: Math.ceil(hits / 2), ah: Math.floor(hits / 2),
+          pct: p, hPct: p, aPct: p, sidePct: p, oppSidePct: p, oppSeasonPct: p, matchPct: p,
+          last: 1, lastSide: 1, odd, ruleCode: rc, label: `${lbl} • Quota ${odd.toFixed(2)}`,
+        };
+      }
+      const pT = Math.min(92, Math.max(38, Math.round(psPoissonRange(isH ? lh : la, 2, 5) * 100 + 8)));
+      const oddT = Number(Math.max(1.26, Math.min(2.65, 0.92 / Math.max(0.28, pT / 100))).toFixed(2));
+      const rcT = isH ? 'MG_CASA_2_5' : 'MG_AWAY_2_5';
+      const lblT = isH ? 'Multigol Casa 2-5' : 'Multigol Trasferta 2-5';
+      out.mg_team_25 = {
+        h: Math.round((pT / 100) * 14), hh: 4, ah: 3, pct: pT, hPct: pT, aPct: pT, sidePct: pT, oppSidePct: pT, oppSeasonPct: pT, matchPct: pT,
+        last: 1, lastSide: 1, odd: oddT, ruleCode: rcT, label: `${lblT} • Quota ${oddT.toFixed(2)}`,
+      };
+      return out;
+    };
+    [true, false].forEach((isH) => {
+      synth.push({
+        teamId: `${m.fixtureId}_${isH ? 'H' : 'A'}_${idx}`,
+        teamName: isH ? m.homeName : m.awayName,
+        side: isH ? 'home' : 'away',
+        opponentName: isH ? m.awayName : m.homeName,
+        fixtureId: m.fixtureId,
+        homeName: m.homeName,
+        awayName: m.awayName,
+        timeHHMM: m.timeHHMM,
+        timestamp: m.timestamp,
+        leagueName: m.leagueName,
+        country: m.country,
+        region: m.region || 'europa',
+        playedTotal: 14,
+        playedHome: 7,
+        playedAway: 7,
+        teamGoalsAvg: isH ? m.goalHomeAvg : m.goalAwayAvg,
+        oppGoalsAvg: isH ? m.goalHomeConcededAvg : m.goalAwayConcededAvg,
+        oppTeamGoalsAvg: isH ? m.goalAwayAvg : m.goalHomeAvg,
+        oppConcededAvg: isH ? m.goalAwayConcededAvg : m.goalHomeConcededAvg,
+        overflowRisk: lt >= 3.85,
+        overflowAdvice: lt >= 3.85 ? (isH ? 'Multigol Casa 2-5' : 'Over 2.5') : null,
+        overflowRule: lt >= 3.85 ? (isH ? 'MG_CASA_2_5' : 'OVER_2.5') : null,
+        overflowOdd: 1.35,
+        markets: mktsFor(isH),
+      });
+    });
+  });
+  return synth;
+}
+
+function getRowDisplayMetrics(row, mktKey, sideMode) {
+  const mk = row?.markets?.[mktKey];
+  if (!mk) return null;
+  if (sideMode === 'home') {
+    return { hits: mk.hh, games: row.playedHome, pct: mk.hPct, last: mk.lastSide ?? mk.last };
+  }
+  if (sideMode === 'away') {
+    return { hits: mk.ah, games: row.playedAway, pct: mk.aPct, last: mk.lastSide ?? mk.last };
+  }
+  if (sideMode === 'context') {
+    const isH = row.side === 'home';
+    return {
+      hits: isH ? mk.hh : mk.ah,
+      games: isH ? row.playedHome : row.playedAway,
+      pct: mk.sidePct,
+      last: mk.lastSide ?? mk.last,
+    };
+  }
+  return { hits: mk.h, games: row.playedTotal, pct: mk.pct, last: mk.last };
+}
+
+function buildLegFromRankingRow(row, mktKey, useOverflowAlt = false) {
+  const mk = row?.markets?.[mktKey];
+  if (!mk && !useOverflowAlt) return null;
+  const ruleCode = useOverflowAlt && row.overflowRule ? row.overflowRule : mk.ruleCode;
+  const odd = Number((useOverflowAlt && row.overflowOdd ? row.overflowOdd : (mk.odd || 1.32)).toFixed(2));
+  const pick = useOverflowAlt && row.overflowAdvice ? row.overflowAdvice : mk.label;
+  return {
+    fixtureId: row.fixtureId,
+    country: row.country,
+    leagueName: row.leagueName,
+    timeHHMM: row.timeHHMM,
+    ruleCode,
+    ruleCodes: ruleCode ? [ruleCode] : [],
+    matchDate: state.data?.targetDate || null,
+    meta: `${getCountryFlag(row.country)} ${row.country} • ${row.leagueName} • ${getDayTimeLabel(row.timeHHMM)}`,
+    match: `${row.homeName} vs ${row.awayName}`,
+    pick,
+    odd,
+  };
+}
+
+function renderRankingSlipBar() {
+  const bar = document.getElementById('rkSlipBar');
+  if (!bar) return;
+  const legs = state.rkSlip || [];
+  if (!legs.length) {
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  const totOdd = legs.reduce((a, l) => a * Number(l.odd || 1), 1);
+  document.getElementById('rkSlipCount').textContent = String(legs.length);
+  document.getElementById('rkSlipTotalOdd').textContent = totOdd.toFixed(2);
+  document.getElementById('rkSlipSummaryText').textContent = legs
+    .map((l) => `${l.match} (${l.pick.split(' •')[0]})`)
+    .join('  +  ');
+}
+
+function syncRankingSlipToMainGenerator(jumpToGen = false) {
+  const legs = state.rkSlip || [];
+  if (!legs.length) return;
+  renderSchedina(legs.map((l) => ({ ...l })));
+  const prod = legs.reduce((a, l) => a * Number(l.odd || 1), 1);
+  state.lastOddsProduct = Number(prod.toFixed(2));
+  if (jumpToGen) {
+    switchMainTab('generator');
+    setTimeout(() => {
+      document.getElementById('schedinaWrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
+  }
+}
+
+function populateRankingCountryOptions() {
+  const sel = document.getElementById('rkCountrySelect');
+  if (!sel) return;
+  const prev = sel.value || 'all';
+  const list = getEffectiveSeasonRankings();
+  const countries = [...new Set(list.map((r) => String(r.country || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  sel.innerHTML = `<option value="all">Tutte le Nazioni (${countries.length})</option>` +
+    countries.map((c) => `<option value="${esc(c)}">${getCountryFlag(c)} ${esc(c)}</option>`).join('');
+  if (countries.includes(prev)) sel.value = prev;
+}
+
+function getFilteredSortedRankingRows() {
+  const mktKey = state.rkMarket || 'mg_25';
+  const sideMode = state.rkSide || 'total';
+  const q = String(document.getElementById('rkSearchInput')?.value || '').trim().toLowerCase();
+  const region = document.getElementById('rkRegionSelect')?.value || 'world';
+  const country = document.getElementById('rkCountrySelect')?.value || 'all';
+  const minG = Number(document.getElementById('rkMinGamesSelect')?.value || 8);
+  const minPct = Number(document.getElementById('rkMinPctSelect')?.value || 0);
+  const limit = Number(document.getElementById('rkLimitSelect')?.value || 50);
+
+  const effMinG = (sideMode === 'home' || sideMode === 'away' || sideMode === 'context')
+    ? Math.max(3, Math.floor(minG / 2))
+    : minG;
+
+  const rows = [];
+  for (const r of getEffectiveSeasonRankings()) {
+    if (region === 'europa' && r.region === 'world') continue;
+    if (country !== 'all' && r.country !== country) continue;
+    if (q) {
+      const hay = `${r.teamName} ${r.opponentName} ${r.leagueName} ${r.country}`.toLowerCase();
+      if (!hay.includes(q)) continue;
+    }
+    const met = getRowDisplayMetrics(r, mktKey, sideMode);
+    if (!met || met.games < effMinG || met.pct < minPct) continue;
+    const mk = r.markets[mktKey];
+    rows.push({ row: r, met, mk });
+  }
+
+  rows.sort((a, b) =>
+    b.met.pct - a.met.pct ||
+    (b.mk.matchPct || 0) - (a.mk.matchPct || 0) ||
+    b.met.games - a.met.games ||
+    a.row.timestamp - b.row.timestamp
+  );
+
+  return rows.slice(0, limit);
+}
+
+function renderRankingsTab() {
+  const tabsBox = document.getElementById('rkMarketTabs');
+  const tbody = document.getElementById('rkTableBody');
+  if (!tabsBox || !tbody) return;
+
+  const activeDef = RANKING_MARKET_TABS.find((t) => t.id === state.rkMarket) || RANKING_MARKET_TABS[0];
+  tabsBox.innerHTML = RANKING_MARKET_TABS.map((t) => `
+    <button type="button" class="rk-tab-btn${t.uo ? ' uo-tab' : ''}${t.id === activeDef.id ? ' active' : ''}" data-rktab="${esc(t.id)}">${esc(t.label)}</button>
+  `).join('');
+  tabsBox.querySelectorAll('[data-rktab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.rkMarket = btn.dataset.rktab;
+      renderRankingsTab();
+    });
+  });
+
+  const titleEl = document.getElementById('rkTitle');
+  const subEl = document.getElementById('rkSubtitle');
+  if (titleEl) titleEl.textContent = `${activeDef.title} — Gioca Oggi`;
+  if (subEl) subEl.textContent = activeDef.desc;
+
+  const filtered = getFilteredSortedRankingRows();
+  const badgeEl = document.getElementById('rkCountBadge');
+  if (badgeEl) badgeEl.textContent = `${filtered.length} squadre`;
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="10" style="padding:22px; text-align:center; color:#94a3b8;">Nessuna squadra trovata con questi filtri: prova a ridurre il minimo gare o la percentuale minima.</td></tr>`;
+    renderRankingSlipBar();
+    return;
+  }
+
+  const slipFixtureMap = new Map((state.rkSlip || []).map((l) => [String(l.fixtureId), l]));
+
+  tbody.innerHTML = filtered.map(({ row, met, mk }, i) => {
+    const inSlipLeg = slipFixtureMap.get(String(row.fixtureId));
+    const isAdded = Boolean(inSlipLeg && inSlipLeg.ruleCode === mk.ruleCode);
+    const isHigh = met.pct >= 88;
+    const isMatchHigh = (mk.matchPct || 0) >= 85;
+    const sideBadge = row.side === 'home'
+      ? '<span class="rk-side-badge home">🏠 IN CASA</span>'
+      : '<span class="rk-side-badge away">✈️ FUORI</span>';
+    const lastDot = met.last
+      ? '<span class="rk-last-dot ok" title="Centrato nell\'ultima gara stagionale">✓</span>'
+      : '<span class="rk-last-dot ko" title="Non centrato nell\'ultima gara stagionale">✕</span>';
+    const oddTxt = mk.odd ? Number(mk.odd).toFixed(2) : '1.32';
+    const showOverflowWarn = (state.rkMarket === 'mg_25' && row.overflowRisk) || (state.rkMarket === 'mg_26' && row.severeOverflow65);
+    const overflowBadge = showOverflowWarn
+      ? `<div class="rk-overflow-warn" data-rk-alt="${i}" title="Clicca per mettere in schedina lo scudo anti-esubero al posto del Multigol Partita">⚠️ Rischio 6+ gol → ${esc((row.overflowAdvice || 'Usa Over 2.5').split(' •')[0])}</div>`
+      : '';
+    const rowKey = `${row.teamId}_${state.rkMarket}`;
+    const isExp = Boolean(state.rkExpanded[rowKey]);
+
+    const mainRow = `
+      <tr class="rk-row${inSlipLeg ? ' in-slip' : ''}">
+        <td class="rk-rank-num">${i + 1}</td>
+        <td>
+          <div class="rk-team-main">
+            <span>${getCountryFlag(row.country)}</span>
+            <span>${esc(row.teamName)}</span>
+            ${sideBadge}
+          </div>
+          <div class="rk-match-sub">vs <strong style="color:#cbd5e1;">${esc(row.opponentName)}</strong> • ${esc(getDayTimeLabel(row.timeHHMM))}</div>
+        </td>
+        <td style="text-align:center;">${lastDot}</td>
+        <td style="text-align:center; font-weight:800; color:#f8fafc;">${met.hits}</td>
+        <td style="text-align:center; color:#94a3b8; font-weight:700;">${met.games}</td>
+        <td>
+          <div class="rk-pct-wrap">
+            <span class="rk-pct-val${isHigh ? ' high' : ''}">${met.pct}%</span>
+            <div class="rk-bar-bg"><div class="rk-bar-fill${isHigh ? ' high' : ''}" style="width:${Math.min(100, met.pct)}%;"></div></div>
+          </div>
+        </td>
+        <td style="text-align:center; font-size:11.5px; color:#cbd5e1; white-space:nowrap;">
+          <span title="Centri in Casa">🏠 ${mk.hh}</span> <span style="color:#475569;">/</span> <span title="Centri Fuori">✈️ ${mk.ah}</span>
+        </td>
+        <td>
+          <div class="rk-pct-wrap">
+            <span class="rk-pct-val${isMatchHigh ? ' high' : ''}" title="Media incrociata ${esc(row.teamName)} (${mk.sidePct}%) + ${esc(row.opponentName)} (${mk.oppSidePct}%)">${mk.matchPct}% <span style="font-size:10.5px; font-weight:600; color:#94a3b8;">(Avv. ${mk.oppSidePct}%)</span></span>
+            <div class="rk-bar-bg"><div class="rk-bar-fill${isMatchHigh ? ' high' : ''}" style="width:${Math.min(100, mk.matchPct)}%;"></div></div>
+          </div>
+          ${overflowBadge}
+        </td>
+        <td style="color:#cbd5e1; font-size:12px;">${esc(row.leagueName)}</td>
+        <td style="text-align:right; white-space:nowrap;">
+          <span style="font-weight:900; color:#fbbf24; margin-right:7px;">@${oddTxt}</span>
+          <button type="button" class="rk-add-btn${isAdded ? ' added' : ''}" data-rk-add="${i}">${isAdded ? '✓ In Schedina' : '+ Schedina'}</button>
+          <button type="button" class="rk-expand-btn" data-rk-exp="${esc(rowKey)}" title="Dettagli incrocio gol fatti/subiti">${isExp ? '▴' : '▾'}</button>
+        </td>
+      </tr>
+    `;
+
+    const detailRow = isExp
+      ? `<tr class="rk-detail-row">
+          <td colspan="10">
+            <div class="rk-detail-grid">
+              <div class="rk-detail-card">
+                <strong style="color:#38bdf8;">${esc(row.teamName)} (${row.side === 'home' ? 'Rendimento in Casa' : 'Rendimento Fuori'})</strong>
+                <div style="margin-top:4px;">Stagione ${row.season || 'corrente'}: <strong>${mk.sidePct}%</strong> nel contesto di oggi (${mk.hPct}% Casa • ${mk.aPct}% Fuori)</div>
+                <div>Media Gol: <strong style="color:#4ade80;">${Number(row.teamGoalsAvg).toFixed(2)} fatti</strong> / <strong style="color:#fb7185;">${Number(row.oppGoalsAvg).toFixed(2)} subiti</strong></div>
+              </div>
+              <div class="rk-detail-card">
+                <strong style="color:#c084fc;">Avversaria: ${esc(row.opponentName)} (${row.side === 'home' ? 'Fuori Casa' : 'In Casa'})</strong>
+                <div style="margin-top:4px;">Stesso mercato: <strong>${mk.oppSidePct}%</strong> nel contesto di oggi (${mk.oppSeasonPct}% stagione)</div>
+                <div>Media Gol: <strong style="color:#4ade80;">${Number(row.oppTeamGoalsAvg).toFixed(2)} fatti</strong> / <strong style="color:#fb7185;">${Number(row.oppConcededAvg).toFixed(2)} subiti</strong></div>
+              </div>
+              <div class="rk-detail-card">
+                <strong style="color:#2dd4bf;">Verdetto Software sul Match</strong>
+                <div style="margin-top:4px;">Forza combinata reale: <strong style="color:#00FF7F;">${mk.matchPct}%</strong> • Quota <strong>@${oddTxt}</strong></div>
+                <div>${showOverflowWarn ? `<span style="color:#fbbf24;">⚠️ Attenzione goleada 6+ gol: consigliato <strong>${esc(row.overflowAdvice || 'Over 2.5')}</strong></span>` : '✅ Nessun allarme esubero 6+ gol rilevato.'}</div>
+              </div>
+            </div>
+          </td>
+        </tr>`
+      : '';
+
+    return mainRow + detailRow;
+  }).join('');
+
+  tbody.querySelectorAll('[data-rk-add]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = filtered[Number(btn.dataset.rkAdd)];
+      if (!item) return;
+      const existingIdx = state.rkSlip.findIndex((l) => String(l.fixtureId) === String(item.row.fixtureId));
+      if (existingIdx >= 0 && state.rkSlip[existingIdx].ruleCode === item.mk.ruleCode) {
+        state.rkSlip.splice(existingIdx, 1);
+      } else {
+        const leg = buildLegFromRankingRow(item.row, state.rkMarket, false);
+        if (leg) {
+          if (existingIdx >= 0) state.rkSlip[existingIdx] = leg;
+          else state.rkSlip.push(leg);
+        }
+      }
+      syncRankingSlipToMainGenerator(false);
+      renderRankingsTab();
+    });
+  });
+
+  tbody.querySelectorAll('[data-rk-alt]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const item = filtered[Number(el.dataset.rkAlt)];
+      if (!item) return;
+      const leg = buildLegFromRankingRow(item.row, state.rkMarket, true);
+      if (!leg) return;
+      const existingIdx = state.rkSlip.findIndex((l) => String(l.fixtureId) === String(item.row.fixtureId));
+      if (existingIdx >= 0) state.rkSlip[existingIdx] = leg;
+      else state.rkSlip.push(leg);
+      syncRankingSlipToMainGenerator(false);
+      renderRankingsTab();
+    });
+  });
+
+  tbody.querySelectorAll('[data-rk-exp]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.rkExp;
+      state.rkExpanded[k] = !state.rkExpanded[k];
+      renderRankingsTab();
+    });
+  });
+
+  renderRankingSlipBar();
+}
+
+function autoBuildTopRankingMultiple(legsCount = 2) {
+  const filtered = getFilteredSortedRankingRows();
+  const picked = [];
+  const usedFixtures = new Set();
+
+  // Pass 1: clean high-matchPct non-overflow fixtures with useful odds (>= 1.22)
+  for (const item of filtered) {
+    if (usedFixtures.has(item.row.fixtureId)) continue;
+    const isMg25Overflow = state.rkMarket === 'mg_25' && item.row.overflowRisk;
+    if (isMg25Overflow) continue;
+    if ((item.mk.matchPct || 0) < 78) continue;
+    const leg = buildLegFromRankingRow(item.row, state.rkMarket, false);
+    if (!leg || leg.odd < 1.20) continue;
+    usedFixtures.add(item.row.fixtureId);
+    picked.push(leg);
+    if (picked.length >= legsCount) break;
+  }
+
+  // Pass 2 fallback if strict filter found fewer than legsCount
+  if (picked.length < legsCount) {
+    for (const item of filtered) {
+      if (usedFixtures.has(item.row.fixtureId)) continue;
+      const useAlt = state.rkMarket === 'mg_25' && item.row.overflowRisk && Boolean(item.row.overflowRule);
+      const leg = buildLegFromRankingRow(item.row, state.rkMarket, useAlt);
+      if (!leg) continue;
+      usedFixtures.add(item.row.fixtureId);
+      picked.push(leg);
+      if (picked.length >= legsCount) break;
+    }
+  }
+
+  if (!picked.length) return;
+  state.rkSlip = picked;
+  syncRankingSlipToMainGenerator(false);
+  renderRankingsTab();
+}
+
+function initRankingsTabEvents() {
+  document.getElementById('rkSearchInput')?.addEventListener('input', () => renderRankingsTab());
+  ['rkRegionSelect', 'rkCountrySelect', 'rkMinGamesSelect', 'rkMinPctSelect', 'rkLimitSelect'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('change', () => renderRankingsTab());
+  });
+  document.querySelectorAll('#rkSideSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.rkSide = btn.dataset.rkside || 'total';
+      document.querySelectorAll('#rkSideSwitch .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderRankingsTab();
+    });
+  });
+  document.getElementById('btnRkAutoDouble')?.addEventListener('click', () => autoBuildTopRankingMultiple(2));
+  document.getElementById('btnRkAutoTriple')?.addEventListener('click', () => autoBuildTopRankingMultiple(3));
+  document.getElementById('btnRkClearSlip')?.addEventListener('click', () => {
+    state.rkSlip = [];
+    renderRankingsTab();
+  });
+  document.getElementById('btnRkOpenInGen')?.addEventListener('click', () => {
+    syncRankingSlipToMainGenerator(true);
+  });
+  document.getElementById('btnRkToMasa')?.addEventListener('click', () => {
+    if (!state.rkSlip.length) return;
+    syncRankingSlipToMainGenerator(false);
+    document.getElementById('btnTicketToMasa')?.click();
+  });
+  document.getElementById('btnRkAttachPlan')?.addEventListener('click', () => {
+    if (!state.rkSlip.length) return;
+    syncRankingSlipToMainGenerator(false);
+    if (state.plans.length > 0) {
+      openAttachPlanModal();
+    } else {
+      document.getElementById('btnTicketToMasa')?.click();
+    }
+  });
+}
+
 // ==================== NAVIGATION & BOOTSTRAP ====================
 function switchMainTab(tab) {
   document.getElementById('mainNavGrid')?.classList.remove('hidden');
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
-  ['generator', 'masaniello', 'sessions', 'history'].forEach((t) => {
-    document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-    document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
+  ['generator', 'masaniello', 'rankings', 'sessions', 'history'].forEach((t) => {
+    document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
+    document.getElementById(`nav-${t}`)?.classList.toggle('active', t === tab);
   });
+  if (tab === 'rankings') {
+    renderRankingsTab();
+  }
 }
 
 function setMoneyMode(mm) {
@@ -4384,6 +4887,9 @@ async function bootstrap() {
     }
   });
 
+  initRankingsTabEvents();
+  populateRankingCountryOptions();
+  renderRankingsTab();
   renderFilterChips();
   runGenerator(false);
   updateMasaPreview();
