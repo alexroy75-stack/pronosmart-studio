@@ -3837,8 +3837,16 @@ function renderSavedPlans() {
       const pendingSummaryHtml = pendingLegs.length
         ? `<div class="sub-box" style="padding:8px 10px; border-color:rgba(56,189,248,0.28); background:rgba(15,23,42,0.72);">
             <div class="lbl" style="color:#7dd3fc;">Passo #${p.step} in corso (${pendingLegs.length} ${pendingLegs.length === 1 ? 'partita' : 'partite'})</div>
-            <div style="font-size:11.5px; color:#e2e8f0; margin-top:3px; line-height:1.4;">
-              ${pendingLegs.map((l) => `${esc(l.match)} <span style="color:#00FF7F;">(${esc(l.pick)})</span>`).join(' • ')}
+            <div style="font-size:11.5px; color:#e2e8f0; margin-top:4px; display:flex; flex-direction:column; gap:3px;">
+              ${pendingLegs.map((l) => {
+                const info = getLegOutcomeInfo(l);
+                const stPill = info.status === 'WIN'
+                  ? `<span class="leg-status-pill win">✓ ${esc(info.scoreText || 'VINTA')}</span>`
+                  : info.status === 'LOSS'
+                  ? `<span class="leg-status-pill loss">✕ ${esc(info.scoreText || 'PERSA')}</span>`
+                  : `<span class="leg-status-pill pending">⏳ ${esc(l.timeHHMM || 'In attesa')}</span>`;
+                return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;"><span>${esc(l.match)} <span style="color:#7dd3fc;">(${esc(l.pick)})</span></span>${stPill}</div>`;
+              }).join('')}
             </div>
           </div>`
         : '';
@@ -4901,6 +4909,10 @@ function switchMainTab(tab, activeNavId = null) {
   if (autoNav) {
     autoNav.classList.toggle('active', activeNavId === 'nav-auto-masa');
   }
+  const plansNav = document.getElementById('nav-plans');
+  if (plansNav) {
+    plansNav.classList.toggle('active', activeNavId === 'nav-plans');
+  }
   if (tab === 'rankings') {
     renderRankingsTab();
   }
@@ -5005,6 +5017,12 @@ async function bootstrap() {
   document.getElementById('btnBackFromPlansToGen')?.addEventListener('click', () => {
     switchMainTab('generator');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  document.getElementById('btnRefreshPlansOutcomes')?.addEventListener('click', async () => {
+    const btn = document.getElementById('btnRefreshPlansOutcomes');
+    if (btn) btn.textContent = '⏳ Aggiorno...';
+    await refreshFeedAndAutoSettle(true);
+    if (btn) btn.textContent = '🔄 Aggiorna Esiti';
   });
 
   // Mode & count switches
