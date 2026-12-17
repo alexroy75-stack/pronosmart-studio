@@ -1064,8 +1064,9 @@ function populateLeagueFilterOptions() {
     if (!leagueName) continue;
     const key = `${country} • ${leagueName}`;
     if (!leagueMap.has(key)) {
-      leagueMap.set(key, { key, label: country ? `${country} • ${leagueName}` : leagueName });
+      leagueMap.set(key, { key, label: country ? `${country} • ${leagueName}` : leagueName, count: 0 });
     }
+    leagueMap.get(key).count += 1;
   }
   const leagues = Array.from(leagueMap.values()).sort((a, b) => a.label.localeCompare(b.label, 'it'));
   const stillValid = Boolean(state.selectedLeagueKey && leagueMap.has(state.selectedLeagueKey));
@@ -1074,7 +1075,7 @@ function populateLeagueFilterOptions() {
   const allLabel = getAllLeaguesLabel();
   sel.innerHTML = [
     `<option value="">${esc(allLabel)}</option>`,
-    ...leagues.map((l) => `<option value="${esc(l.key)}">${esc(l.label)}</option>`),
+    ...leagues.map((l) => `<option value="${esc(l.key)}">🟢 ${esc(l.label)} (${l.count})</option>`),
   ].join('');
   sel.value = state.selectedLeagueKey;
 }
