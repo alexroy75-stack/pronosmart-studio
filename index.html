@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261217_0050" />
+  <link rel="stylesheet" href="./styles.css?v=20261217_0110" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -106,6 +106,10 @@
                 <button class="seg-btn" data-cnt="3">x3</button>
                 <button class="seg-btn" data-cnt="4">x4</button>
               </div>
+              <div class="quota-target-chip" title="Lascia vuoto per scelta automatica più probabile, oppure scrivi la quota totale che desideri">
+                <span class="lbl">Quota Desiderata</span>
+                <input id="genTargetOdd" type="text" inputmode="decimal" value="" placeholder="Auto (Più prob.)" />
+              </div>
             </div>
           </div>
 
@@ -151,7 +155,8 @@
           </div>
         </div>
 
-        <div id="brainLoader" class="brain-cinema hidden">
+        <div id="brainHostGen">
+          <div id="brainLoader" class="brain-cinema hidden">
           <img class="brain-bg" src="assets/brain-lunar-room.jpg?v=20261216_0159" alt="Studio AI Blu PronoSmart" />
           <div class="lunar-vignette"></div>
 
@@ -191,6 +196,7 @@
             </div>
           </div>
         </div>
+        </div>
 
         <div id="generatedCardsGrid" class="cards-grid-2"></div>
         <div id="ticketContainer" class="ticket-wrap hidden"></div>
@@ -219,7 +225,7 @@
             <div class="lunar-card t-violet panel">
               <div class="panel-head" style="padding-bottom:10px;">
                 <h3 style="color:#c084fc;">Crea Nuovo Piano Masaniello</h3>
-                <button class="glow-btn t-amber" onclick="window.__openInfo()" style="padding:5px 10px; font-size:11px;">ⓘ Come funziona</button>
+                <button class="glow-btn t-amber" onclick="window.__openInfo('masa')" style="padding:5px 10px; font-size:11px;">ⓘ Come funziona</button>
               </div>
               <div class="form-grid" style="margin-top:12px;">
                 <div class="field">
@@ -280,13 +286,14 @@
               <div class="panel-head" style="padding-bottom:10px;">
                 <div>
                   <h3 style="color:#38bdf8;">⚡ Crea Masaniello Automatico</h3>
-                  <p class="subline">Scegli la tua quota target e l'obiettivo del ciclo: il software seleziona ogni giorno le partite con la probabilità più alta.</p>
+                  <p class="subline">Imposta la tua quota desiderata, i campionati e il mercato: l'AI genera ogni giorno la giocata più affidabile.</p>
                 </div>
+                <button class="glow-btn t-amber" onclick="window.__openInfo('masa')" style="padding:5px 10px; font-size:11px;">ⓘ Come funziona</button>
               </div>
               <div class="form-grid">
                 <div class="field">
                   <label>Nome Piano Automatico</label>
-                  <input id="autoMasaName" type="text" value="" placeholder="es. Masaniello Auto" />
+                  <input id="autoMasaName" type="text" value="" placeholder="es. Multigol 2-5" />
                 </div>
                 <div class="field">
                   <label>Cassa Iniziale (€)</label>
@@ -302,33 +309,52 @@
                 </div>
               </div>
 
-              <div class="controls-row" style="margin-top:0; gap:12px;">
-                <div style="display:flex; flex-direction:column; gap:6px;">
-                  <span style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Quota Target Giornaliera</span>
-                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <div class="seg-group" id="autoMasaQuotaSwitch">
-                      <button type="button" class="seg-btn" data-aq="1.60">~1.60</button>
-                      <button type="button" class="seg-btn" data-aq="2.00">~2.00</button>
-                      <button type="button" class="seg-btn" data-aq="2.40">~2.40</button>
-                    </div>
-                    <input id="autoMasaQ" type="text" inputmode="decimal" value="" placeholder="es. 2.00" title="Quota target personalizzata (es. 1.75 o 2.20)" style="width:82px; padding:6px 8px; border-radius:8px; background:#070a11; border:1px solid rgba(56,189,248,0.55); color:#38bdf8; font-weight:800; text-align:center;" />
-                  </div>
+              <div class="auto-masa-cards-grid">
+                <div class="auto-masa-opt-card">
+                  <span class="opt-lbl">Quota Desiderata</span>
+                  <input id="autoMasaQ" type="text" inputmode="decimal" value="" placeholder="es. 1.75 o 2.20" title="Scrivi la quota desiderata giornaliera (es. 1.75, 2.00 o 2.50)" class="auto-quota-input" />
+                  <span class="opt-hint">Il software punta alla quota indicata privilegiando la massima affidabilità.</span>
                 </div>
 
-                <div style="display:flex; flex-direction:column; gap:6px;">
-                  <span style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Campionati</span>
+                <div class="auto-masa-opt-card">
+                  <span class="opt-lbl">Campionati</span>
                   <div class="seg-group" id="autoMasaAreaSwitch">
                     <button type="button" class="seg-btn active" data-area="europa">Europa</button>
-                    <button type="button" class="seg-btn" data-area="world">World</button>
+                    <button type="button" class="seg-btn" data-area="world">World (Europa + Mondo)</button>
+                  </div>
+                  <span class="opt-hint">World include tutto il mondo (Europa compresa).</span>
+                </div>
+
+                <div class="auto-masa-opt-card">
+                  <span class="opt-lbl">Mercato Giocata</span>
+                  <div style="display:flex; flex-direction:column; gap:7px;">
+                    <div class="seg-group" id="autoMasaMarketSwitch">
+                      <button type="button" class="seg-btn active" data-amkt="all">Tutte (Auto)</button>
+                      <button type="button" class="seg-btn" data-amkt="pick">Scegli Mercato ▼</button>
+                    </div>
+                    <select id="autoMasaMarketSelect" class="hidden auto-market-select" aria-label="Seleziona mercato Masaniello Automatico">
+                      <option value="dc">Doppia Chance (1X / X2)</option>
+                      <option value="segno">Fisse (1 / X / 2)</option>
+                      <option value="over">Over Gol (1.5 / 2.5)</option>
+                      <option value="under">Under Gol (2.5 / 3.5)</option>
+                      <option value="mg_match">Multigol Partita (es. 2-5)</option>
+                      <option value="mg_casa">Multigol Casa</option>
+                      <option value="mg_trasf">Multigol Trasferta</option>
+                      <option value="combo">Combo (1X / X2 + Multigol / Over)</option>
+                      <option value="corner">Corner (Squadra &amp; Totali)</option>
+                      <option value="cards">Cartellini (Gialli / Match)</option>
+                      <option value="goal_gg">Goal (Entrambe Segnano)</option>
+                    </select>
                   </div>
                 </div>
 
-                <div style="display:flex; flex-direction:column; gap:6px;">
-                  <span style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Selezione Partite</span>
+                <div class="auto-masa-opt-card">
+                  <span class="opt-lbl">Selezione Partite</span>
                   <div class="seg-group" id="autoMasaStyleSwitch">
                     <button type="button" class="seg-btn active" data-astyle="safe">Alta Probabilità (1-2 gare)</button>
                     <button type="button" class="seg-btn" data-astyle="multi">Multipla Prudenti (2-3 gare)</button>
                   </div>
+                  <span class="opt-hint">Scegli se preferire giocate più compatte o multiple prudenti.</span>
                 </div>
               </div>
 
@@ -373,6 +399,7 @@
                 <h3 style="color:#2dd4bf;">Crea Nuovo Piano D'Alembert</h3>
                 <p class="subline">Aggiunge +1 unità se perdi e scala -1 unità se vinci; gestibile e modificabile anche in corso.</p>
               </div>
+              <button class="glow-btn t-amber" onclick="window.__openInfo('dal')" style="padding:5px 10px; font-size:11px;">ⓘ Come funziona</button>
             </div>
             <div class="form-grid">
               <div class="field">
@@ -414,6 +441,8 @@
           </div>
         </div>
 
+        <div id="brainHostMasa"></div>
+
         <!-- SCREEN 2A: DEDICATED MASANIELLO WORKSPACE -->
         <div id="masaWorkspaceView" class="hidden lunar-card t-violet panel" style="display:flex; flex-direction:column; gap:14px;">
           <div class="panel-head" style="padding-bottom:10px;">
@@ -435,6 +464,8 @@
             </div>
             <button id="btnAutoMasaRegen" type="button" class="glow-btn t-sky" style="font-size:12px; padding:7px 12px;">⚡ Genera / Alternativa Oggi</button>
           </div>
+
+          <div id="autoMasaTodayTicketCard" class="hidden auto-ticket-box"></div>
 
           <!-- 3-Card Live Dashboard + Mid-Cycle Editor -->
           <div class="masa-dash-grid">
@@ -707,21 +738,21 @@
   <div id="infoModal" class="modal-backdrop hidden">
     <div class="lunar-card t-amber modal-box">
       <div class="panel-head" style="padding-bottom:10px;">
-        <h3>ⓘ Informazioni — Guida PronoSmart Studio</h3>
+        <h3 id="infoModalTitle">ⓘ Informazioni — PronoSmart Studio</h3>
         <button id="closeInfoBtn" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
       </div>
       <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px; font-size:13px; color:#e2e8f0;">
-        <div class="sub-box">
+        <div id="infoSecGenerator" class="sub-box">
           <strong style="color:#38bdf8;">Generatore Multiple &amp; SuperCombo</strong>
-          <p style="margin:4px 0 0; color:#cbd5e1;">In modalità Multipla scegli 2, 3 o 4 gare diverse. In modalità SuperCombo combini sullo stesso incontro solo mercati compatibili (es. Esito/Testa-Coda + Multigol + Corner).</p>
+          <p style="margin:6px 0 0; color:#cbd5e1; line-height:1.5;">In modalità <strong>Multipla</strong> combini 2, 3 o 4 gare diverse selezionando i mercati desiderati (e, se vuoi, la <strong>Quota Desiderata</strong>). In modalità <strong>SuperCombo</strong> costruisci sullo stesso incontro 3 o 4 mercati compatibili (Esito/Testa-Coda + Multigol Partita + Corner/Cartellini).</p>
         </div>
-        <div class="sub-box">
-          <strong style="color:#c084fc;">Masaniello Pro</strong>
-          <p style="margin:4px 0 0; color:#cbd5e1;">Imposti cassa, giocate totali e vittorie attese: il modello binomiale aggiorna la puntata dopo ogni risultato proteggendo il capitale massimo del ciclo.</p>
+        <div id="infoSecMasa" class="sub-box hidden">
+          <strong style="color:#c084fc;">Masaniello Pro &amp; Automatico</strong>
+          <p style="margin:6px 0 0; color:#cbd5e1; line-height:1.5;">Imposti cassa iniziale, giocate totali e vittorie attese: il modello combinatorio calcola la puntata ottimale passo dopo passo, adattandosi se modifichi la quota reale o le impostazioni in corsa. Con <strong>Masaniello Automatico</strong> scegli quota desiderata, campionati e mercato, e il sistema genera ogni giorno la schedina.</p>
         </div>
-        <div class="sub-box">
+        <div id="infoSecDal" class="sub-box hidden">
           <strong style="color:#2dd4bf;">Progressione D'Alembert</strong>
-          <p style="margin:4px 0 0; color:#cbd5e1;">Aggiunge 1 unità dopo una giocata persa e scala di 1 unità dopo una giocata vinta, tarando il calcolo sulla quota inserita.</p>
+          <p style="margin:6px 0 0; color:#cbd5e1; line-height:1.5;">Imposti cassa iniziale, unità base e quota di riferimento: la progressione aggiunge 1 unità dopo una giocata persa e scala 1 unità dopo una giocata vinta, regolando il calcolo sulla quota reale di giornata.</p>
         </div>
         <p style="margin:4px 0 0; font-size:11px; color:#fbbf24;">Strumento statistico per utenti maggiorenni (18+). Nessuna garanzia di guadagno; gioca sempre con responsabilità.</p>
       </div>
@@ -803,6 +834,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261217_0050"></script>
+  <script type="module" src="./app.js?v=20261217_0110"></script>
 </body>
 </html>

@@ -558,49 +558,32 @@ function setGeneratorReadyPrompt() {
   document.getElementById('sumWin').textContent = '-';
 }
 
-function triggerGeneratorWithBrain(rotate = false) {
+function playBrainStudioAnimation(hostId, titleText, steps, onComplete) {
   if (brainAnimTimer) clearTimeout(brainAnimTimer);
   if (brainStepTimer) clearInterval(brainStepTimer);
 
   const loader = document.getElementById('brainLoader');
-  const grid = document.getElementById('generatedCardsGrid');
+  const host = hostId ? document.getElementById(hostId) : null;
+  if (!loader) {
+    if (typeof onComplete === 'function') onComplete();
+    return;
+  }
+  if (host && loader.parentElement !== host) {
+    host.appendChild(loader);
+  }
+
   const titleEl = document.getElementById('brainTitleText');
   const statusEl = document.getElementById('brainStatusText');
   const fillEl = document.getElementById('progFill');
   const telLeft = document.getElementById('telLeft');
   const telRight = document.getElementById('telRight');
 
-  if (!loader || !grid) {
-    runGenerator(rotate);
-    return;
-  }
-
-  const isSC = state.mode === 'supercombo';
-  if (titleEl) {
-    titleEl.textContent = isSC ? 'ELABORAZIONE SUPERCOMBO AI IN CORSO' : `ELABORAZIONE MULTIPLA x${state.count} IN CORSO`;
-  }
-
-  const steps = isSC
-    ? [
-        'Inizializzazione sala calcolo neurale...',
-        'Incrocio statistiche Casa/Trasferta e Poisson Gol...',
-        'Verifica Corner, Cartellini e Multigol Partita...',
-        state.scLevel === 'safe' ? 'Ottimizzazione Più Probabilità sui 3-4 pilastri...' : 'Calcolo combinazione Quota Alta sui 3-4 pilastri...',
-      ]
-    : [
-        'Inizializzazione sala calcolo neurale...',
-        'Scansione quote e probabilità statistiche del giorno...',
-        'Verifica compatibilità mercati e filtri...',
-        'Composizione multipla ottimale pronta!',
-      ];
-
+  if (titleEl) titleEl.textContent = titleText;
   let stepIdx = 0;
-  if (statusEl) statusEl.textContent = steps[0];
+  if (statusEl) statusEl.textContent = steps[0] || 'Elaborazione AI in corso...';
   if (telLeft) telLeft.textContent = 'SCAN: 32 MATRICI VERIFICATE';
   if (telRight) telRight.textContent = 'SYNC: 89.4% CONFIDENCE';
 
-  grid.classList.add('hidden');
-  grid.classList.remove('cards-reveal');
   loader.classList.remove('hidden');
 
   if (fillEl) {
@@ -615,7 +598,7 @@ function triggerGeneratorWithBrain(rotate = false) {
 
   brainStepTimer = setInterval(() => {
     stepIdx = Math.min(steps.length - 1, stepIdx + 1);
-    if (statusEl) statusEl.textContent = steps[stepIdx];
+    if (statusEl) statusEl.textContent = steps[stepIdx] || steps[steps.length - 1];
     if (telLeft) telLeft.textContent = `SCAN: ${32 + stepIdx * 14} MATRICI VERIFICATE`;
     if (telRight) telRight.textContent = `SYNC: ${(89.4 + stepIdx * 2.1).toFixed(1)}% CONFIDENCE`;
   }, 800);
@@ -625,11 +608,41 @@ function triggerGeneratorWithBrain(rotate = false) {
     brainStepTimer = null;
     brainAnimTimer = null;
     loader.classList.add('hidden');
+    if (typeof onComplete === 'function') onComplete();
+  }, 3200);
+}
+
+function triggerGeneratorWithBrain(rotate = false) {
+  const grid = document.getElementById('generatedCardsGrid');
+  if (!document.getElementById('brainLoader') || !grid) {
+    runGenerator(rotate);
+    return;
+  }
+
+  const isSC = state.mode === 'supercombo';
+  const titleText = isSC ? 'ELABORAZIONE SUPERCOMBO AI IN CORSO' : `ELABORAZIONE MULTIPLA x${state.count} IN CORSO`;
+  const steps = isSC
+    ? [
+        'Inizializzazione sala calcolo neurale...',
+        'Incrocio statistiche Casa/Trasferta e Poisson Gol...',
+        'Verifica Corner, Cartellini e Multigol Partita...',
+        state.scLevel === 'safe' ? 'Ottimizzazione Più Probabilità sui 3-4 pilastri...' : 'Calcolo combinazione Quota Alta sui 3-4 pilastri...',
+      ]
+    : [
+        'Inizializzazione sala calcolo neurale...',
+        'Scansione quote e probabilità statistiche del giorno...',
+        'Verifica compatibilità mercati e filtri...',
+        'Composizione multipla ottimale pronta!',
+      ];
+
+  grid.classList.add('hidden');
+  grid.classList.remove('cards-reveal');
+  playBrainStudioAnimation('brainHostGen', titleText, steps, () => {
     grid.classList.remove('hidden');
     runGenerator(rotate);
     void grid.offsetWidth;
     grid.classList.add('cards-reveal');
-  }, 3200);
+  });
 }
 
 function getSuperComboPillar(compatGroup) {
@@ -735,6 +748,10 @@ function runGenerator(rotate = false) {
   const activeBases = BASE_FILTERS.filter((f) => f.on && !f.geo).map((f) => f.key);
   const activeMarkets = MARKET_FILTERS.filter((f) => f.on).map((f) => f.key);
 
+  const genTargetRaw = String(document.getElementById('genTargetOdd')?.value ?? '').trim().replace(',', '.');
+  const genTargetParsed = Number(genTargetRaw);
+  const genTargetQ = genTargetRaw && Number.isFinite(genTargetParsed) && genTargetParsed >= 1.15 ? genTargetParsed : null;
+
   const passesBase = (m) => {
     if (geoEuropaOnly && m.region === 'world') return false;
     if (!activeBases.length) return true;
@@ -804,7 +821,19 @@ function runGenerator(rotate = false) {
       }
     }
 
-    scCandidates.sort((a, b) => b.legs.length - a.legs.length || b.avgProb - a.avgProb);
+    scCandidates.forEach((sc) => {
+      sc.estOdd = sc.legs.reduce((p, l) => p * Number(estimateLegOdd(l).odd || 1), 1);
+    });
+    if (genTargetQ) {
+      const perLegTarget = Math.pow(genTargetQ, 1 / Math.max(1, state.count));
+      scCandidates.sort((a, b) => {
+        const errA = Math.abs(a.estOdd - perLegTarget) / perLegTarget;
+        const errB = Math.abs(b.estOdd - perLegTarget) / perLegTarget;
+        return (errA * 50 - a.avgProb) - (errB * 50 - b.avgProb);
+      });
+    } else {
+      scCandidates.sort((a, b) => b.legs.length - a.legs.length || b.avgProb - a.avgProb);
+    }
     if (!scCandidates.length) {
       msgEl.textContent = 'Nessuna SuperCombo trovata con questi filtri: prova World o spunta più mercati.';
       grid.innerHTML = '';
@@ -938,19 +967,62 @@ function runGenerator(rotate = false) {
 
   pool.sort((a, b) => (b.probPct + (b.isValueBet ? 4 : 0) + (b.isLeader ? 2 : 0)) - (a.probPct + (a.isValueBet ? 4 : 0) + (a.isLeader ? 2 : 0)));
 
-  let orderedPool = pool;
-  if (rotate && pool.length > state.count) {
-    const shift = (state.variantOffset * 2) % pool.length;
-    orderedPool = [...pool.slice(shift), ...pool.slice(0, shift)];
+  let chosen = [];
+  if (genTargetQ && pool.length >= 2) {
+    // Group up to 2 diverse-odd picks per fixture from top qualified matches to match requested quota
+    const byFix = new Map();
+    for (const p of pool) {
+      if (!byFix.has(p.fixtureId)) byFix.set(p.fixtureId, [p]);
+      else {
+        const arr = byFix.get(p.fixtureId);
+        if (arr.length < 2 && Math.abs(estimateLegOdd(arr[0]).odd - estimateLegOdd(p).odd) >= 0.08) {
+          arr.push(p);
+        }
+      }
+    }
+    const groups = [...byFix.values()].slice(0, 14);
+    const kLegs = Math.min(state.count, groups.length);
+    const combos = [];
+    const buildCombo = (startIdx, acc) => {
+      if (acc.length === kLegs) {
+        const prod = acc.reduce((s, item) => s * Number(estimateLegOdd(item).odd || 1), 1);
+        const avgProb = acc.reduce((s, item) => s + Number(item.probPct || 70), 0) / acc.length;
+        const relErr = Math.abs(prod - genTargetQ) / genTargetQ;
+        const inBand = prod >= genTargetQ * 0.85 && prod <= genTargetQ * 1.25;
+        const score = (inBand ? 120 : 0) + avgProb - relErr * 85;
+        combos.push({ acc, prod, score });
+        return;
+      }
+      if (combos.length >= 450) return;
+      for (let i = startIdx; i < groups.length; i++) {
+        for (const opt of groups[i]) {
+          buildCombo(i + 1, [...acc, opt]);
+        }
+      }
+    };
+    buildCombo(0, []);
+    combos.sort((a, b) => b.score - a.score);
+    if (combos.length) {
+      const topPoolCombos = combos.slice(0, Math.min(5, combos.length));
+      const pickIdx = rotate ? (state.variantOffset % topPoolCombos.length) : 0;
+      chosen = topPoolCombos[pickIdx].acc;
+    }
   }
 
-  const chosen = [];
-  const usedFixtures = new Set();
-  for (const p of orderedPool) {
-    if (usedFixtures.has(p.fixtureId)) continue;
-    usedFixtures.add(p.fixtureId);
-    chosen.push(p);
-    if (chosen.length >= state.count) break;
+  if (!chosen.length) {
+    let orderedPool = pool;
+    if (rotate && pool.length > state.count) {
+      const shift = (state.variantOffset * 2) % pool.length;
+      orderedPool = [...pool.slice(shift), ...pool.slice(0, shift)];
+    }
+
+    const usedFixtures = new Set();
+    for (const p of orderedPool) {
+      if (usedFixtures.has(p.fixtureId)) continue;
+      usedFixtures.add(p.fixtureId);
+      chosen.push(p);
+      if (chosen.length >= state.count) break;
+    }
   }
 
   if (!chosen.length) {
@@ -1297,10 +1369,44 @@ function updateAutoMasaPreview() {
   });
 }
 
+const AUTO_MARKET_LABELS = {
+  all: 'Tutte (Tutti i Mercati)',
+  dc: 'Doppia Chance (1X / X2)',
+  segno: 'Fisse (1 / X / 2)',
+  over: 'Over Gol (1.5 / 2.5)',
+  under: 'Under Gol (2.5 / 3.5)',
+  mg_match: 'Multigol Partita',
+  mg_casa: 'Multigol Casa',
+  mg_trasf: 'Multigol Trasferta',
+  combo: 'Combo (1X/X2 + MG/Over)',
+  corner: 'Corner',
+  cards: 'Cartellini',
+  goal_gg: 'Goal (GG)',
+};
+
+function matchOptionBelongsToAutoMarket(opt, mkt) {
+  if (!mkt || mkt === 'all') return true;
+  const sid = String(opt.sessionId || '');
+  const rc = String(opt.ruleCode || '');
+  if (mkt === 'dc') return sid === '1x' || sid === 'x2' || sid === 'dc_1x' || sid === 'dc_x2' || rc === '1X' || rc === 'X2';
+  if (mkt === 'segno') return sid === 'segno_1' || sid === 'segno_2' || rc === '1' || rc === '2' || rc === 'X';
+  if (mkt === 'over') return sid === 'over_15' || sid === 'over_25' || rc === 'OVER_1.5' || rc === 'OVER_2.5';
+  if (mkt === 'under') return sid.startsWith('under_') || rc.startsWith('UNDER_');
+  if (mkt === 'mg_match') return sid === 'mg_match' || rc.startsWith('MG_MATCH_');
+  if (mkt === 'mg_casa') return sid.startsWith('mg_casa_') || rc.startsWith('MG_CASA_');
+  if (mkt === 'mg_trasf') return sid.startsWith('mg_trasf_') || rc.startsWith('MG_AWAY_');
+  if (mkt === 'combo') return sid.startsWith('combo_') || rc.startsWith('COMBO_') || rc === '1X_OVER_1.5' || rc === 'X2_OVER_1.5';
+  if (mkt === 'corner') return sid.startsWith('corner_') || rc.startsWith('CORNER_');
+  if (mkt === 'cards') return sid.startsWith('cards_') || rc.startsWith('CARDS_');
+  if (mkt === 'goal_gg') return sid === 'goal_gg' || rc === 'GG' || rc === 'GOAL_GG';
+  return true;
+}
+
 function buildAutoTicketForConfig(autoCfg, offset = 0) {
-  const targetQ = Math.max(1.20, Number(autoCfg?.targetQ || 2.0));
+  const targetQ = Math.max(1.15, Number(autoCfg?.targetQ || 2.0));
   const area = autoCfg?.area === 'world' ? 'world' : 'europa';
   const style = autoCfg?.style === 'multi' ? 'multi' : 'safe';
+  const market = String(autoCfg?.market || 'all');
   const rawMatches = (state.data?.matches || []).filter((m) => !(area === 'europa' && m.region === 'world'));
   if (!rawMatches.length) {
     return { legs: [], odd: targetQ, avgProb: 0, note: 'Nessuna partita disponibile nel feed attuale.' };
@@ -1308,20 +1414,59 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
 
   const perMatch = [];
   for (const m of rawMatches) {
-    const opts = (m.options || [])
+    const sourceOpts = [...(m.options || [])];
+    if ((market === 'all' || market === 'mg_match') && !sourceOpts.some((o) => o.sessionId === 'mg_match') && m.multigolAdvice) {
+      const primaryMg = String(m.multigolAdvice).split('/')[0].trim();
+      if (/^\d+-\d+$/.test(primaryMg)) {
+        sourceOpts.push({
+          sessionId: 'mg_match',
+          sessionTheme: 'teal',
+          market: 'Multigol Partita',
+          ruleCode: `MG_MATCH_${primaryMg.replace('-', '_')}`,
+          label: `Multigol ${primaryMg}`,
+          probPct: 75,
+          numericOdd: null,
+          isValueBet: false,
+          isLeader: false,
+        });
+      }
+    }
+    if (market === 'under' && !sourceOpts.some((o) => String(o.ruleCode || '').startsWith('UNDER_'))) {
+      const uo = String(m.uoAdvice || '');
+      const uMatch = /^Under\s+(2\.5|3\.5)$/i.exec(uo);
+      const expTot = Number(m.goalHomeAvg || 1.2) + Number(m.goalAwayAvg || 1.2);
+      if (uMatch || expTot <= 2.65) {
+        const line = uMatch ? uMatch[1] : (expTot <= 2.15 ? '2.5' : '3.5');
+        const probPct = line === '3.5' ? 78 : 68;
+        sourceOpts.push({
+          sessionId: `under_${line.replace('.', '')}`,
+          sessionTheme: 'sky',
+          market: 'Under / Over',
+          ruleCode: `UNDER_${line}`,
+          label: `Under ${line}`,
+          probPct,
+          numericOdd: null,
+          isValueBet: false,
+          isLeader: false,
+        });
+      }
+    }
+
+    const opts = sourceOpts
+      .filter((o) => matchOptionBelongsToAutoMarket(o, market))
       .map((o) => {
         const est = estimateLegOdd(o);
         const odd = Number(est.odd || 1.35);
         const score = (o.probPct || 70) + (o.isValueBet ? 4 : 0) + (o.isLeader ? 2 : 0);
         return { match: m, opt: o, odd, score };
       })
-      .filter((c) => c.odd >= 1.12 && c.odd <= Math.max(targetQ * 1.45, 2.95))
+      .filter((c) => c.odd >= 1.12 && c.odd <= Math.max(targetQ * 1.55, 3.20))
       .sort((a, b) => b.score - a.score);
     if (!opts.length) continue;
 
     // Pick up to 2 diverse-odd top legs per match so combos can tune cleanly to targetQ
     const picked = [opts[0]];
-    const alt = opts.find((c) => Math.abs(c.odd - opts[0].odd) >= 0.14 && c.opt.probPct >= 62);
+    const alt = opts.find((c) => Math.abs(c.odd - opts[0].odd) >= 0.12 && c.opt.probPct >= 60);
     if (alt) picked.push(alt);
     perMatch.push({ match: m, topScore: opts[0].score, options: picked });
   }
@@ -1329,22 +1474,22 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
   perMatch.sort((a, b) => b.topScore - a.topScore);
   const topPool = perMatch.slice(0, 14);
   if (!topPool.length) {
-    return { legs: [], odd: targetQ, avgProb: 0, note: 'Nessun evento idoneo con i filtri attivi.' };
+    return { legs: [], odd: targetQ, avgProb: 0, note: `Nessun evento idoneo per ${AUTO_MARKET_LABELS[market] || market}.` };
   }
 
   const minLegs = style === 'multi' && topPool.length >= 2 ? 2 : 1;
-  const maxLegs = Math.min(topPool.length, style === 'safe' && targetQ <= 2.15 ? 2 : 3);
+  const maxLegs = Math.min(topPool.length, targetQ >= 2.60 ? 4 : (style === 'safe' && targetQ <= 2.15 ? 2 : 3));
   const combos = [];
 
   const pushCombo = (items) => {
     const prod = items.reduce((a, b) => a * b.odd, 1);
     const avgProb = items.reduce((a, b) => a + (b.opt.probPct || 72), 0) / items.length;
-    const minOdd = Math.max(1.15, targetQ * 0.85);
+    const minOdd = Math.max(1.12, targetQ * 0.85);
     const maxOdd = targetQ * 1.25;
     const inBand = prod >= minOdd && prod <= maxOdd;
     const relErr = Math.abs(prod - targetQ) / targetQ;
     const sizeBonus = style === 'safe' && items.length <= 2 ? 2 : (style === 'multi' && items.length >= 2 ? 2 : 0);
-    const rankScore = (inBand ? 120 : 0) + avgProb + sizeBonus - relErr * 80;
+    const rankScore = (inBand ? 120 : 0) + avgProb + sizeBonus - relErr * 85;
     combos.push({ items, prod, avgProb, rankScore });
   };
 
@@ -1358,6 +1503,10 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
           if (maxLegs < 3 || j >= 9) continue;
           for (let k = j + 1; k < Math.min(topPool.length, 10); k++) {
             pushCombo([o1, o2, topPool[k].options[0]]);
+            if (maxLegs < 4 || k >= 7) continue;
+            for (let l = k + 1; l < Math.min(topPool.length, 8); l++) {
+              pushCombo([o1, o2, topPool[k].options[0], topPool[l].options[0]]);
+            }
           }
         }
       }
@@ -1391,18 +1540,42 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
   };
 }
 
-function applyAutoTicketToActiveMasa(rotate = false) {
+function applyAutoTicketToActiveMasa(rotate = false, withAnim = false) {
   const m = state.activeMasa;
   if (!m || !m.autoConfig || m.remK <= 0 || m.remK > m.remN) return false;
-  m._autoOffset = rotate ? ((m._autoOffset || 0) + 1) : 0;
-  const pick = buildAutoTicketForConfig(m.autoConfig, m._autoOffset);
-  if (!pick.legs.length) return false;
-  m.pendingTicket = pick.legs;
-  m.pendingOdd = Math.max(1.05, pick.odd);
-  const topEl = document.getElementById('activeStepOdd');
-  if (topEl) topEl.value = m.pendingOdd.toFixed(2);
-  renderActiveMasa();
-  persistPlan(m);
+  const finish = () => {
+    m._autoOffset = rotate ? ((m._autoOffset || 0) + 1) : 0;
+    const pick = buildAutoTicketForConfig(m.autoConfig, m._autoOffset);
+    if (!pick.legs.length) {
+      if (withAnim) {
+        renderActiveMasa();
+        openMasaWorkspace();
+      }
+      return false;
+    }
+    m.pendingTicket = pick.legs;
+    m.pendingOdd = Math.max(1.05, pick.odd);
+    const topEl = document.getElementById('activeStepOdd');
+    if (topEl) topEl.value = m.pendingOdd.toFixed(2);
+    renderActiveMasa();
+    persistPlan(m);
+    if (withAnim) openMasaWorkspace();
+    return true;
+  };
+  if (!withAnim) return finish();
+  const ws = document.getElementById('masaWorkspaceView');
+  if (ws) ws.classList.add('hidden');
+  playBrainStudioAnimation(
+    'brainHostMasa',
+    'ELABORAZIONE GIOCATA MASANIELLO AUTO',
+    [
+      'Inizializzazione sala calcolo AI 3 monitor...',
+      `Scansione mercato ${AUTO_MARKET_LABELS[m.autoConfig.market || 'all']}...`,
+      `Ottimizzazione quota target ~${Number(m.autoConfig.targetQ || m.q).toFixed(2)}...`,
+      'Schedina pronta e inserita nel piano!',
+    ],
+    finish
+  );
   return true;
 }
 
@@ -1422,47 +1595,64 @@ function createAutoMasaPlan() {
       msgEl.style.color = '#fbbf24';
       msgEl.textContent = k > n
         ? 'Le vittorie attese devono essere minori o uguali alle giocate totali.'
-        : 'Compila Cassa, Giocate Totali, Attese e Quota Target per creare il piano.';
+        : 'Compila Cassa, Giocate Totali, Attese e Quota Desiderata per creare il piano.';
     }
     return;
   }
   if (msgEl) msgEl.textContent = '';
 
   const nameRaw = document.getElementById('autoMasaName')?.value.trim();
-  const name = nameRaw || `Masaniello Auto • @${targetQ.toFixed(2)}`;
+  const mktMode = document.querySelector('#autoMasaMarketSwitch .seg-btn.active')?.dataset.amkt || 'all';
+  const market = mktMode === 'pick' ? (document.getElementById('autoMasaMarketSelect')?.value || 'all') : 'all';
+  const name = nameRaw || (market !== 'all' ? `Masaniello Auto • ${AUTO_MARKET_LABELS[market] || market}` : `Masaniello Auto • @${targetQ.toFixed(2)}`);
   const area = document.querySelector('#autoMasaAreaSwitch .seg-btn.active')?.dataset.area || 'europa';
   const style = document.querySelector('#autoMasaStyleSwitch .seg-btn.active')?.dataset.astyle || 'safe';
 
-  const autoConfig = { targetQ, area, style };
-  const initialPick = buildAutoTicketForConfig(autoConfig, 0);
-  const initOdd = initialPick.legs.length ? Math.max(1.05, initialPick.odd) : targetQ;
+  const autoConfig = { targetQ, area, style, market };
 
-  state.activeMasa = ensurePlanUuid({
-    id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `masa_${Date.now()}`,
-    planType: 'masaniello',
-    autoConfig,
-    autoSettle: true,
-    _autoOffset: 0,
-    lastAutoFeedDate: state.data?.targetDate || null,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    name,
-    initialBank: bank,
-    bank,
-    n,
-    k,
-    q: targetQ,
-    remN: n,
-    remK: k,
-    step: 1,
-    logs: [],
-    pendingTicket: initialPick.legs.length ? initialPick.legs : null,
-    pendingOdd: initOdd,
-  });
-  document.getElementById('activeStepOdd').value = initOdd.toFixed(2);
-  renderActiveMasa();
-  persistPlan(state.activeMasa);
-  openMasaWorkspace();
+  document.getElementById('plansHomeView')?.classList.add('hidden');
+  document.getElementById('masaWorkspaceView')?.classList.add('hidden');
+  playBrainStudioAnimation(
+    'brainHostMasa',
+    'ELABORAZIONE MASANIELLO AUTOMATICO AI',
+    [
+      'Inizializzazione sala calcolo AI 3 monitor...',
+      `Filtro ${area === 'world' ? 'World (Europa + Mondo)' : 'Solo Europa'} • ${AUTO_MARKET_LABELS[market] || 'Tutti i Mercati'}...`,
+      `Ricerca combinazione affidabile vicino a quota ${targetQ.toFixed(2)}...`,
+      'Schedina creata e inserita nel tuo Masaniello!',
+    ],
+    () => {
+      const initialPick = buildAutoTicketForConfig(autoConfig, 0);
+      const initOdd = initialPick.legs.length ? Math.max(1.05, initialPick.odd) : targetQ;
+
+      state.activeMasa = ensurePlanUuid({
+        id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `masa_${Date.now()}`,
+        planType: 'masaniello',
+        autoConfig,
+        autoSettle: true,
+        _autoOffset: 0,
+        lastAutoFeedDate: state.data?.targetDate || null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        name,
+        initialBank: bank,
+        bank,
+        n,
+        k,
+        q: targetQ,
+        remN: n,
+        remK: k,
+        step: 1,
+        logs: [],
+        pendingTicket: initialPick.legs.length ? initialPick.legs : null,
+        pendingOdd: initOdd,
+      });
+      document.getElementById('activeStepOdd').value = initOdd.toFixed(2);
+      renderActiveMasa();
+      persistPlan(state.activeMasa);
+      openMasaWorkspace();
+    }
+  );
 }
 
 function getLegOutcomeInfo(leg, outcomesMap = state.data?.settledOutcomes) {
@@ -1720,7 +1910,10 @@ function clearAutoMasaForm() {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
-  document.querySelectorAll('#autoMasaQuotaSwitch .seg-btn').forEach((b) => b.classList.remove('active'));
+  document.querySelectorAll('#autoMasaMarketSwitch .seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.amkt === 'all');
+  });
+  document.getElementById('autoMasaMarketSelect')?.classList.add('hidden');
   const msg = document.getElementById('autoMasaCreateMsg');
   if (msg) msg.textContent = '';
   updateAutoMasaPreview();
@@ -1912,19 +2105,54 @@ function renderActiveMasa() {
   renderAutoSettleToggle('btnToggleMasaAutoSettle', m.autoSettle !== false);
 
   const autoBar = document.getElementById('autoMasaWorkspaceBar');
+  const ticketBox = document.getElementById('autoMasaTodayTicketCard');
   if (autoBar) {
     const isAuto = Boolean(m.autoConfig);
     autoBar.classList.toggle('hidden', !isAuto);
+    if (ticketBox) ticketBox.classList.toggle('hidden', !isAuto || stats.wonCycle || stats.lostCycle);
     if (isAuto) {
-      const areaLbl = m.autoConfig.area === 'world' ? 'World' : 'Europa';
+      const areaLbl = m.autoConfig.area === 'world' ? 'World (Europa + Mondo)' : 'Europa';
       const styleLbl = m.autoConfig.style === 'multi' ? 'Multipla 2-3 gare' : 'Alta Probabilità';
+      const mktLbl = AUTO_MARKET_LABELS[m.autoConfig.market || 'all'] || 'Tutte';
       const hasLegs = Array.isArray(m.pendingTicket) && m.pendingTicket.length > 0;
       const statusHint = stats.wonCycle || stats.lostCycle
         ? 'Ciclo concluso.'
         : hasLegs
-        ? `Giocata #${m.step} pronta (${m.pendingTicket.length} ${m.pendingTicket.length === 1 ? 'evento' : 'eventi'} @${stepOdd.toFixed(2)}) — apri 📋 Vedi Scelte o clicca Genera per alternativa.`
-        : `Passo #${m.step} pronto: clicca «⚡ Genera / Alternativa Oggi» per selezionare la giocata automatica.`;
-      setText('autoMasaBarInfo', `Target ~${Number(m.autoConfig.targetQ || m.q).toFixed(2)} • ${areaLbl} • ${styleLbl} — ${statusHint}`);
+        ? `Schedina #${m.step} pronta (${m.pendingTicket.length} ${m.pendingTicket.length === 1 ? 'evento' : 'eventi'} @${stepOdd.toFixed(2)}).`
+        : `Passo #${m.step} pronto: clicca «⚡ Genera / Alternativa Oggi» per creare la schedina.`;
+      setText('autoMasaBarInfo', `Quota ~${Number(m.autoConfig.targetQ || m.q).toFixed(2)} • ${areaLbl} • ${mktLbl} • ${styleLbl} — ${statusHint}`);
+
+      if (ticketBox && !stats.wonCycle && !stats.lostCycle) {
+        if (hasLegs) {
+          const legsHtml = m.pendingTicket.map((l, i) => {
+            const info = getLegOutcomeInfo(l);
+            let pill = '';
+            if (info.status === 'WIN') pill = `<span class="leg-status-pill win">✓ VINTA${info.scoreText ? ` ${esc(info.scoreText)}` : ''}</span>`;
+            else if (info.status === 'LOSS') pill = `<span class="leg-status-pill loss">✕ PERSA${info.scoreText ? ` ${esc(info.scoreText)}` : ''}</span>`;
+            else if (info.status === 'VOID') pill = '<span class="leg-status-pill void">RINV.</span>';
+            const lostCls = info.status === 'LOSS' ? ' leg-lost' : (info.status === 'WIN' ? ' leg-won' : '');
+            return `
+              <div class="auto-ticket-leg${lostCls}">
+                <div style="min-width:0;">
+                  <div style="font-size:11px; color:#94a3b8;">${esc(l.meta || `${l.country || ''} ${l.leagueName || ''}`.trim())}</div>
+                  <div class="leg-teams" style="font-size:13px; font-weight:800; color:#f8fafc;">${i + 1}. ${esc(l.match || 'Evento')}</div>
+                  <div class="leg-pick" style="font-size:12px; font-weight:700; color:#38bdf8;">${esc(l.pick || '-')}${pill}</div>
+                </div>
+                <strong style="color:#fbbf24; font-size:14px;">@${Number(l.odd || 1).toFixed(2)}</strong>
+              </div>
+            `;
+          }).join('');
+          ticketBox.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong style="font-size:12.5px; color:#38bdf8; letter-spacing:0.03em;">📋 SCHEDINA GENERATA PER LA GIOCATA #${m.step}</strong>
+              <span style="font-size:12.5px; font-weight:800; color:#fbbf24;">Quota Totale @${stepOdd.toFixed(2)} • Puntata ${stake.toFixed(2)} €</span>
+            </div>
+            ${legsHtml}
+          `;
+        } else {
+          ticketBox.innerHTML = `<div class="subline" style="font-size:12px; color:#fbbf24;">Nessuna partita trovata subito con i filtri selezionati (${esc(mktLbl)} • ${esc(areaLbl)}). Premi «⚡ Genera / Alternativa Oggi» o verifica gli eventi del giorno.</div>`;
+        }
+      }
     }
   }
   document.getElementById('masaLogPills').innerHTML = m.logs
@@ -2588,6 +2816,8 @@ function evaluateRuleAgainstOutcome(ruleCode, o) {
   if (rc === 'X2_OVER_1.5') return ga >= gh && gh + ga >= 2 ? 'WIN' : 'LOSS';
   if (rc === 'OVER_1.5') return gh + ga >= 2 ? 'WIN' : 'LOSS';
   if (rc === 'OVER_2.5') return gh + ga >= 3 ? 'WIN' : 'LOSS';
+  const underM = /^UNDER_(\d+(?:\.\d+)?)$/.exec(rc);
+  if (underM) return gh + ga < Number(underM[1]) ? 'WIN' : 'LOSS';
   if (rc === 'GG' || rc === 'GOAL_GG') return gh >= 1 && ga >= 1 ? 'WIN' : 'LOSS';
   if (rc === 'NG') return gh === 0 || ga === 0 ? 'WIN' : 'LOSS';
   const mgCasa = /^MG_CASA_(\d+)_(\d+)$/.exec(rc);
@@ -3310,7 +3540,33 @@ function openDalWorkspace() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-window.__openInfo = () => document.getElementById('infoModal').classList.remove('hidden');
+function openContextInfoModal(overrideCtx = null) {
+  let ctx = overrideCtx;
+  if (!ctx) {
+    const tabMasaVisible = !document.getElementById('tab-masaniello')?.classList.contains('hidden');
+    if (tabMasaVisible) {
+      const dalOpen = !document.getElementById('dalWorkspaceView')?.classList.contains('hidden');
+      const plansVisible = !document.getElementById('plansHomeView')?.classList.contains('hidden');
+      const dalCreateOpen = plansVisible && !document.getElementById('dalCreateWrap')?.classList.contains('hidden');
+      ctx = (dalOpen || dalCreateOpen) ? 'dal' : 'masa';
+    } else {
+      ctx = 'generator';
+    }
+  }
+  const titleMap = {
+    generator: 'ⓘ Informazioni — Generatore Multiple & SuperCombo',
+    masa: 'ⓘ Informazioni — Masaniello Pro & Automatico',
+    dal: "ⓘ Informazioni — Progressione D'Alembert",
+  };
+  const titleEl = document.getElementById('infoModalTitle');
+  if (titleEl) titleEl.textContent = titleMap[ctx] || titleMap.generator;
+  document.getElementById('infoSecGenerator')?.classList.toggle('hidden', ctx !== 'generator');
+  document.getElementById('infoSecMasa')?.classList.toggle('hidden', ctx !== 'masa');
+  document.getElementById('infoSecDal')?.classList.toggle('hidden', ctx !== 'dal');
+  document.getElementById('infoModal')?.classList.remove('hidden');
+}
+
+window.__openInfo = openContextInfoModal;
 
 async function bootstrap() {
   initTelegram();
@@ -3352,6 +3608,12 @@ async function bootstrap() {
 
   document.getElementById('btnGenerate').addEventListener('click', () => triggerGeneratorWithBrain(false));
   document.getElementById('btnVariant').addEventListener('click', () => triggerGeneratorWithBrain(true));
+  document.getElementById('genTargetOdd')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      triggerGeneratorWithBrain(false);
+    }
+  });
 
   document.getElementById('btnToMasaniello').addEventListener('click', () => {
     clearMasaForm();
@@ -3384,26 +3646,13 @@ async function bootstrap() {
     document.getElementById(id).addEventListener('input', updateMasaPreview);
   });
   ['autoMasaBank', 'autoMasaN', 'autoMasaK', 'autoMasaQ'].forEach((id) => {
-    document.getElementById(id).addEventListener('input', () => {
-      if (id === 'autoMasaQ') {
-        const curQ = parseOddInput(document.getElementById('autoMasaQ').value, 2.0, 1.20);
-        document.querySelectorAll('#autoMasaQuotaSwitch .seg-btn').forEach((b) => {
-          b.classList.toggle('active', Math.abs(Number(b.dataset.aq) - curQ) < 0.02);
-        });
-      }
-      updateAutoMasaPreview();
-    });
+    document.getElementById(id).addEventListener('input', updateAutoMasaPreview);
   });
-  document.querySelectorAll('#autoMasaQuotaSwitch .seg-btn').forEach((btn) => {
+  document.querySelectorAll('#autoMasaMarketSwitch .seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const qVal = Number(btn.dataset.aq || 2.0);
-      document.querySelectorAll('#autoMasaQuotaSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
-      document.getElementById('autoMasaQ').value = qVal.toFixed(2);
-      const nameEl = document.getElementById('autoMasaName');
-      if (nameEl && nameEl.value.startsWith('Masaniello Auto')) {
-        nameEl.value = `Masaniello Auto • Quota ${qVal.toFixed(2)}`;
-      }
-      updateAutoMasaPreview();
+      document.querySelectorAll('#autoMasaMarketSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+      const isPick = btn.dataset.amkt === 'pick';
+      document.getElementById('autoMasaMarketSelect')?.classList.toggle('hidden', !isPick);
     });
   });
   document.querySelectorAll('#autoMasaAreaSwitch .seg-btn').forEach((btn) => {
@@ -3417,7 +3666,7 @@ async function bootstrap() {
     });
   });
   document.getElementById('btnCreateAutoMasa').addEventListener('click', createAutoMasaPlan);
-  document.getElementById('btnAutoMasaRegen').addEventListener('click', () => applyAutoTicketToActiveMasa(true));
+  document.getElementById('btnAutoMasaRegen').addEventListener('click', () => applyAutoTicketToActiveMasa(true, true));
   document.getElementById('btnReplayVictory').addEventListener('click', () => {
     if (state.activeMasa) launchMasaVictoryCelebration(state.activeMasa);
   });
@@ -3476,7 +3725,7 @@ async function bootstrap() {
   document.getElementById('openAuthBtn').addEventListener('click', () => document.getElementById('authModal').classList.remove('hidden'));
   document.getElementById('gateOpenModalBtn').addEventListener('click', () => document.getElementById('authModal').classList.remove('hidden'));
   document.getElementById('closeAuthBtn').addEventListener('click', () => document.getElementById('authModal').classList.add('hidden'));
-  document.getElementById('openInfoBtn').addEventListener('click', () => document.getElementById('infoModal').classList.remove('hidden'));
+  document.getElementById('openInfoBtn').addEventListener('click', () => openContextInfoModal());
   document.getElementById('closeInfoBtn').addEventListener('click', () => document.getElementById('infoModal').classList.add('hidden'));
   document.getElementById('trialForm').addEventListener('submit', handleTrialSubmit);
   document.querySelectorAll('#authModeSwitch .seg-btn').forEach((b) => {
