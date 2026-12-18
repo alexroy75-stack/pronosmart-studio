@@ -343,6 +343,7 @@ function renderAccessStatus() {
   const now = Date.now();
   const isAdmin = state.profile?.role === 'admin';
   document.getElementById('adminInviteBox')?.classList.toggle('hidden', !isAdmin);
+  document.getElementById('btnQuickCopyInvite10d')?.classList.toggle('hidden', !isAdmin);
   const active = isAdmin || (state.profile && new Date(state.profile.expiresAt).getTime() > now);
 
   if (isAdmin) {
@@ -5729,6 +5730,16 @@ async function bootstrap() {
   });
   document.getElementById('privacyDocModal')?.addEventListener('click', (e) => {
     if (e.target?.id === 'privacyDocModal') e.target.classList.add('hidden');
+  });
+
+  document.getElementById('btnQuickCopyInvite10d')?.addEventListener('click', () => {
+    const { url } = buildInvite7dUrl();
+    navigator.clipboard?.writeText(url).catch(() => {});
+    const btn = document.getElementById('btnQuickCopyInvite10d');
+    if (btn) {
+      btn.textContent = '✓ Referral 10g Copiato!';
+      setTimeout(() => { btn.textContent = '🔗 Copia Referral 10g'; }, 2400);
+    }
   });
 
   document.getElementById('btnGenInvite7d')?.addEventListener('click', () => {
