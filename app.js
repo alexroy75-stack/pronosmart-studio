@@ -5108,16 +5108,27 @@ function renderHistoryAndPassTab() {
       agg[sid].losses += Number(sRec.losses || 0);
     }
   }
-  const items = Object.values(agg).filter((a) => a.wins + a.losses > 0);
+  const items = Object.values(agg).sort((a, b) => {
+    const ta = a.wins + a.losses;
+    const tb = b.wins + b.losses;
+    if ((ta > 0) !== (tb > 0)) return tb > 0 ? 1 : -1;
+    const pa = ta > 0 ? a.wins / ta : -1;
+    const pb = tb > 0 ? b.wins / tb : -1;
+    return pb - pa || tb - ta;
+  });
   document.getElementById('historyStatsGrid').innerHTML = items.length
     ? items
         .map((a) => {
-          const pct = Math.round((a.wins / (a.wins + a.losses)) * 100);
+          const tot = a.wins + a.losses;
+          const pct = tot > 0 ? Math.round((a.wins / tot) * 100) : 0;
+          const valHtml = tot > 0
+            ? `<span style="color:#4ade80;">${pct}% (${a.wins}/${tot})</span>`
+            : `<span style="color:#94a3b8;">0% (0/0) • Da oggi</span>`;
           return `
             <div class="lunar-card interactive t-sky" style="padding:14px;">
-              <div style="display:flex; justify-content:space-between; font-weight:800;">
+              <div style="display:flex; justify-content:space-between; font-weight:800; gap:8px;">
                 <span>${esc(a.name)}</span>
-                <span style="color:#4ade80;">${pct}% (${a.wins}/${a.wins + a.losses})</span>
+                ${valHtml}
               </div>
               <div class="bar45-track" style="margin-top:8px;"><div class="bar45-fill t-green" style="width:${pct}%;"></div></div>
             </div>

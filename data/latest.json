@@ -59481,6 +59481,35 @@
             "losses": 1
           }
         }
+      },
+      "2026-12-18": {
+        "sessions": {
+          "top4_testacoda": {
+            "name": "TOP 4 • TESTA-CODA",
+            "wins": 0,
+            "losses": 0
+          },
+          "combo_1x_14": {
+            "name": "DOPPIA CHANCE 1X + MULTIGOL 1-4",
+            "wins": 0,
+            "losses": 0
+          },
+          "combo_1x_26": {
+            "name": "DOPPIA CHANCE 1X + MULTIGOL 2-6",
+            "wins": 0,
+            "losses": 0
+          },
+          "corner_team": {
+            "name": "CORNER SINGOLA SQUADRA",
+            "wins": 0,
+            "losses": 0
+          },
+          "corner_match": {
+            "name": "CORNER PARTITA (OVER 8.5 / 9.5 / 10.5)",
+            "wins": 0,
+            "losses": 0
+          }
+        }
       }
     }
   },
