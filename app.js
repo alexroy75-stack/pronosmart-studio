@@ -23,10 +23,10 @@ const MULTIGOL_RANGES = [
 ];
 
 const MARKET_FILTERS = [
-  // 1. Multigol (solo 3 card con tendina)
-  { key: 'mg_match', label: 'Multigol Generale', theme: 't-teal', on: true, core: true, isMultigol: true, mgRange: 'all' },
-  { key: 'mg_casa', label: 'Multigol Casa', theme: 't-amber', on: true, core: true, isMultigol: true, mgRange: 'all' },
-  { key: 'mg_trasf', label: 'Multigol Trasferta', theme: 't-coral', on: true, core: true, isMultigol: true, mgRange: 'all' },
+  // 1. Multigol (solo 3 card con tendina multi-selezione)
+  { key: 'mg_match', label: 'Multigol Generale', theme: 't-teal', on: true, core: true, isMultigol: true, mgRanges: [] },
+  { key: 'mg_casa', label: 'Multigol Casa', theme: 't-amber', on: true, core: true, isMultigol: true, mgRanges: [] },
+  { key: 'mg_trasf', label: 'Multigol Trasferta', theme: 't-coral', on: true, core: true, isMultigol: true, mgRanges: [] },
   // 2. Over & Under (tutti insieme)
   { key: 'over', label: 'Over 1.5 / 2.5', theme: 't-sky', on: true, core: true },
   { key: 'over_15_only', label: 'Over 1.5', theme: 't-sky', on: false },
@@ -52,7 +52,7 @@ const AUTO_MARKET_FILTERS = MARKET_FILTERS.map((f) => ({
   label: f.label,
   theme: f.theme,
   on: Boolean(f.core),
-  ...(f.isMultigol ? { isMultigol: true, mgRange: f.mgRange || 'all' } : {}),
+  ...(f.isMultigol ? { isMultigol: true, mgRanges: Array.isArray(f.mgRanges) ? [...f.mgRanges] : [] } : {}),
 }));
 
 let openMgDropdown = null;
@@ -493,17 +493,17 @@ function optionMatchesMarketForMatch(m, opt, marketKey) {
   return matchBelongsToMarket(opt?.sessionId, marketKey, opt?.ruleCode);
 }
 
-function getActiveMultigolRange(marketKey) {
+function getActiveMultigolRanges(marketKey) {
   const f = MARKET_FILTERS.find((x) => x.key === marketKey);
-  return f?.mgRange && f.mgRange !== 'all' ? f.mgRange : 'all';
+  return Array.isArray(f?.mgRanges) && f.mgRanges.length ? f.mgRanges : [];
 }
 
 function matchBelongsToMarket(sessionId, marketKey, ruleCode = '') {
   const sid = String(sessionId || '');
   const rc = String(ruleCode || '');
   if (marketKey === 'mg_match') {
-    const rng = getActiveMultigolRange('mg_match');
-    if (rng !== 'all') return rc === `MG_MATCH_${rng.replace('-', '_')}`;
+    const rngs = getActiveMultigolRanges('mg_match');
+    if (rngs.length) return rngs.some((rng) => rc === `MG_MATCH_${rng.replace('-', '_')}`);
     return sid === 'mg_match' || sid.startsWith('mg_match_') || rc.startsWith('MG_MATCH_');
   }
   if (marketKey === 'mg_25_only') return sid === 'mg_match_25' || rc === 'MG_MATCH_2_5';
@@ -518,13 +518,13 @@ function matchBelongsToMarket(sessionId, marketKey, ruleCode = '') {
   if (marketKey === 'segno_12') return sid === 'segno_1' || sid === 'segno_2' || rc === '1' || rc === '2' || sid === 'capolista';
   if (marketKey === 'segno_x') return sid === 'segno_x' || rc === 'X';
   if (marketKey === 'mg_casa') {
-    const rng = getActiveMultigolRange('mg_casa');
-    if (rng !== 'all') return rc === `MG_CASA_${rng.replace('-', '_')}`;
+    const rngs = getActiveMultigolRanges('mg_casa');
+    if (rngs.length) return rngs.some((rng) => rc === `MG_CASA_${rng.replace('-', '_')}`);
     return sid.startsWith('mg_casa_') || rc.startsWith('MG_CASA_');
   }
   if (marketKey === 'mg_trasf') {
-    const rng = getActiveMultigolRange('mg_trasf');
-    if (rng !== 'all') return rc === `MG_AWAY_${rng.replace('-', '_')}`;
+    const rngs = getActiveMultigolRanges('mg_trasf');
+    if (rngs.length) return rngs.some((rng) => rc === `MG_AWAY_${rng.replace('-', '_')}`);
     return sid.startsWith('mg_trasf_') || rc.startsWith('MG_AWAY_');
   }
   if (marketKey === 'combo') return (sid.startsWith('combo_1x_') && !sid.includes('over') && !sid.includes('under')) || (sid.startsWith('combo_x2_') && !sid.includes('over') && !sid.includes('under')) || rc.startsWith('COMBO_');
@@ -611,24 +611,26 @@ function enrichMatchBookmakerOptions(m) {
   ];
   for (const spec of customMgSpecs) {
     const f = MARKET_FILTERS.find((x) => x.key === spec.key);
-    if (!f?.on || !f.mgRange || f.mgRange === 'all') continue;
-    const rc = `${spec.prefix}_${f.mgRange.replace('-', '_')}`;
-    if (hasRule(rc)) continue;
-    const [rMin, rMax] = f.mgRange.split('-').map(Number);
-    const pCustom = Math.min(92, Math.max(42, Math.round(psPoissonRange(spec.lambda, rMin, rMax) * 100 + 4)));
-    existing.push({
-      sessionId: `${spec.sidPrefix}_${f.mgRange.replace('-', '')}`,
-      sessionTheme: spec.theme,
-      market: spec.market,
-      ruleCode: rc,
-      label: `${spec.labelPrefix} ${f.mgRange}`,
-      probPct: pCustom,
-      numericOdd: null,
-      compatGroup: spec.compat,
-      isValueBet: false,
-      isLeader: false,
-      isTop4TestaCoda: false,
-    });
+    if (!f?.on || !Array.isArray(f.mgRanges) || !f.mgRanges.length) continue;
+    for (const rng of f.mgRanges) {
+      const rc = `${spec.prefix}_${rng.replace('-', '_')}`;
+      if (hasRule(rc)) continue;
+      const [rMin, rMax] = rng.split('-').map(Number);
+      const pCustom = Math.min(92, Math.max(42, Math.round(psPoissonRange(spec.lambda, rMin, rMax) * 100 + 4)));
+      existing.push({
+        sessionId: `${spec.sidPrefix}_${rng.replace('-', '')}`,
+        sessionTheme: spec.theme,
+        market: spec.market,
+        ruleCode: rc,
+        label: `${spec.labelPrefix} ${rng}`,
+        probPct: pCustom,
+        numericOdd: null,
+        compatGroup: spec.compat,
+        isValueBet: false,
+        isLeader: false,
+        isTop4TestaCoda: false,
+      });
+    }
   }
 
   // Pareggio X (per tipster che scelgono espressamente i pareggi)
@@ -1144,8 +1146,13 @@ function renderMarketChipHtml(f, i, scope) {
   }
   const ddId = `${scope}:${f.key}`;
   const isOpen = openMgDropdown === ddId;
-  const activeRange = f.mgRange && f.mgRange !== 'all' ? f.mgRange : 'all';
-  const displayLabel = activeRange === 'all' ? f.label : `${f.label} (${activeRange})`;
+  const activeRanges = Array.isArray(f.mgRanges) ? f.mgRanges : [];
+  const isAll = activeRanges.length === 0;
+  const displayLabel = isAll
+    ? f.label
+    : activeRanges.length <= 2
+    ? `${f.label} (${activeRanges.join(', ')})`
+    : `${f.label} (${activeRanges.length} range)`;
   return `
     <div class="mg-chip-wrap ${f.theme} ${isOpen ? 'is-open' : ''}" data-mg-wrap="${esc(ddId)}">
       <div class="filter-chip ${f.theme} ${f.on ? 'on' : ''} mg-chip-btn" data-mg-toggle="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" title="${f.on ? 'Clicca per disattivare' : 'Clicca per attivare (Tutti)'}">
@@ -1153,28 +1160,36 @@ function renderMarketChipHtml(f, i, scope) {
           <span>${f.on ? '✓' : '+'}</span>
           <span class="mg-chip-text">${esc(displayLabel)}</span>
         </span>
-        <button type="button" class="mg-chip-caret-btn" data-mg-card="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" title="Scegli range Multigol" aria-label="Apri tendina ${esc(f.label)}">▾</button>
+        <button type="button" class="mg-chip-caret-btn" data-mg-card="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" title="Scegli uno o più range Multigol" aria-label="Apri tendina ${esc(f.label)}">▾</button>
       </div>
       ${isOpen ? `
         <div class="mg-dropdown ${f.theme}">
           <div class="mg-dropdown-head">
-            <span>${esc(f.label)}</span>
+            <span>${esc(f.label)} • Multi-Selezione</span>
           </div>
-          <button type="button" class="mg-dropdown-all ${f.on && activeRange === 'all' ? 'active' : ''}" data-mg-pick="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" data-mg-range="all">
-            ${f.on && activeRange === 'all' ? '✓ ' : ''}${esc(f.label)} (Tutti)
+          <button type="button" class="mg-dropdown-all ${f.on && isAll ? 'active' : ''}" data-mg-pick="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" data-mg-range="all">
+            ${f.on && isAll ? '✓ ' : ''}${esc(f.label)} (Tutti)
           </button>
           <div class="mg-dropdown-grid">
-            ${MULTIGOL_RANGES.map((r) => `
-              <button type="button" class="mg-range-opt ${f.on && activeRange === r ? 'active' : ''}" data-mg-pick="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" data-mg-range="${r}">
-                ${esc(r)}
-              </button>
-            `).join('')}
+            ${MULTIGOL_RANGES.map((r) => {
+              const sel = f.on && activeRanges.includes(r);
+              return `
+                <button type="button" class="mg-range-opt ${sel ? 'active' : ''}" data-mg-pick="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" data-mg-range="${r}">
+                  ${sel ? '✓ ' : ''}${esc(r)}
+                </button>
+              `;
+            }).join('')}
           </div>
-          ${f.on ? `
-            <button type="button" class="mg-dropdown-off" data-mg-off="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}">
-              ✕ Disattiva ${esc(f.label)}
+          <div style="display:flex; gap:6px; margin-top:4px;">
+            <button type="button" class="mg-dropdown-all" style="flex:1; margin:0; text-align:center;" data-mg-done="${esc(ddId)}">
+              ✓ Chiudi
             </button>
-          ` : ''}
+            ${f.on ? `
+              <button type="button" class="mg-dropdown-off" style="flex:1; margin:0;" data-mg-off="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}">
+                ✕ Disattiva
+              </button>
+            ` : ''}
+          </div>
         </div>
       ` : ''}
     </div>
@@ -1187,7 +1202,7 @@ function bindMultigolDropdownEvents(container, list, onUpdate) {
       e.stopPropagation();
       const idx = Number(el.dataset.mgIdx);
       list[idx].on = !list[idx].on;
-      if (list[idx].on && !list[idx].mgRange) list[idx].mgRange = 'all';
+      if (list[idx].on && !Array.isArray(list[idx].mgRanges)) list[idx].mgRanges = [];
       openMgDropdown = null;
       onUpdate();
     });
@@ -1207,8 +1222,25 @@ function bindMultigolDropdownEvents(container, list, onUpdate) {
       e.stopPropagation();
       const idx = Number(el.dataset.mgIdx);
       const range = el.dataset.mgRange || 'all';
-      list[idx].mgRange = range;
-      list[idx].on = true;
+      if (range === 'all') {
+        list[idx].mgRanges = [];
+        list[idx].on = true;
+        openMgDropdown = null;
+      } else {
+        const cur = Array.isArray(list[idx].mgRanges) ? [...list[idx].mgRanges] : [];
+        const pos = cur.indexOf(range);
+        if (pos >= 0) cur.splice(pos, 1);
+        else cur.push(range);
+        list[idx].mgRanges = cur;
+        list[idx].on = true;
+      }
+      onUpdate();
+    });
+  });
+
+  container.querySelectorAll('[data-mg-done]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
       openMgDropdown = null;
       onUpdate();
     });
