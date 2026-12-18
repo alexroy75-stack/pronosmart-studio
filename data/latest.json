@@ -1,6 +1,6 @@
 {
   "targetDate": "2026-12-18",
-  "generatedAt": "2026-12-18T07:20:27.420Z",
+  "generatedAt": "2026-12-18T07:40:30.376Z",
   "isTestSample": false,
   "statsSummary": {
     "totalRaw": 220,
@@ -60701,7 +60701,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-18T07:20:27.028Z"
+      "updatedAt": "2026-12-18T07:40:29.517Z"
     },
     "1633963": {
       "fixtureId": 1633963,
@@ -61471,7 +61471,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-18T07:20:27.028Z"
+      "updatedAt": "2026-12-18T07:40:29.517Z"
     },
     "1645735": {
       "fixtureId": 1645735,
@@ -61485,7 +61485,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-18T07:20:27.028Z"
+      "updatedAt": "2026-12-18T07:40:29.517Z"
     },
     "1645736": {
       "fixtureId": 1645736,
@@ -61499,7 +61499,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-18T07:20:27.028Z"
+      "updatedAt": "2026-12-18T07:40:29.517Z"
     },
     "1645737": {
       "fixtureId": 1645737,
@@ -61513,7 +61513,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-18T07:20:27.028Z"
+      "updatedAt": "2026-12-18T07:40:29.517Z"
     },
     "1645738": {
       "fixtureId": 1645738,
@@ -61527,7 +61527,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-18T07:20:27.028Z"
+      "updatedAt": "2026-12-18T07:40:29.517Z"
     },
     "1645882": {
       "fixtureId": 1645882,
@@ -62997,7 +62997,7 @@
       "awayCorners": null,
       "totalCorners": null,
       "totalCards": null,
-      "updatedAt": "2026-12-18T07:20:27.028Z"
+      "updatedAt": "2026-12-18T07:40:29.517Z"
     }
   }
 }
