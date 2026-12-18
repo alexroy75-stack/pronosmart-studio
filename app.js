@@ -2195,9 +2195,13 @@ function renderSchedina(legs) {
     document.getElementById('sumWin').textContent = '-';
     const msgEl = document.getElementById('generatorMsg');
     if (msgEl) msgEl.textContent = 'Schedina cancellata. Scegli filtri o quota e premi «Genera Giocata» quando vuoi ripartire.';
-    requestAnimationFrame(() => {
-      document.getElementById('tab-generator')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    setTimeout(() => {
+      const genEl = document.getElementById('tab-generator');
+      if (genEl) {
+        const y = Math.max(0, genEl.getBoundingClientRect().top + window.scrollY - 12);
+        window.scrollTo({ top: y, behavior: 'smooth' });
+      }
+    }, 40);
   });
 
   const attachBtn = document.getElementById('btnTicketAttach');
