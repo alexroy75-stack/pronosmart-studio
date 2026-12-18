@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261218_0455" />
+  <link rel="stylesheet" href="./styles.css?v=20261218_0518" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -1140,6 +1140,21 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261218_0455"></script>
+  <!-- MODAL: CONFERMA AZIONE PRONOSMART (NO POPUP GRIGI DI SISTEMA) -->
+  <div id="psConfirmModal" class="modal-backdrop hidden" style="z-index:1300;">
+    <div id="psConfirmCard" class="lunar-card t-coral modal-box" style="max-width:440px;">
+      <div class="panel-head" style="padding-bottom:8px;">
+        <h3 id="psConfirmTitle" style="color:#fb7185;">Conferma Operazione</h3>
+        <button id="psConfirmCloseBtn" type="button" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
+      </div>
+      <p id="psConfirmMsg" style="margin:10px 0 16px; font-size:13px; color:#e2e8f0; line-height:1.5;">-</p>
+      <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+        <button id="psConfirmCancelBtn" type="button" class="glow-btn t-slate" style="font-size:12.5px;">Annulla</button>
+        <button id="psConfirmOkBtn" type="button" class="glow-btn t-coral" style="font-size:12.5px;">✓ Conferma</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=20261218_0518"></script>
 </body>
 </html>

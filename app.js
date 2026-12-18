@@ -3242,10 +3242,57 @@ function clearDalForm() {
   if (msg) msg.textContent = '';
 }
 
-function deleteActiveMasaPlan() {
+function psLunarConfirm({ title = 'Conferma Operazione', message = '', confirmLabel = '✓ Conferma', theme = 't-coral' } = {}) {
+  const modal = document.getElementById('psConfirmModal');
+  const card = document.getElementById('psConfirmCard');
+  const titleEl = document.getElementById('psConfirmTitle');
+  const msgEl = document.getElementById('psConfirmMsg');
+  const okBtn = document.getElementById('psConfirmOkBtn');
+  const cancelBtn = document.getElementById('psConfirmCancelBtn');
+  const closeBtn = document.getElementById('psConfirmCloseBtn');
+  if (!modal || !okBtn || !cancelBtn) return Promise.resolve(true);
+
+  if (card) {
+    card.className = `lunar-card ${theme} modal-box`;
+  }
+  if (titleEl) {
+    titleEl.textContent = title;
+    titleEl.style.color = theme === 't-sky' ? '#38bdf8' : '#fb7185';
+  }
+  if (msgEl) msgEl.textContent = message;
+  okBtn.textContent = confirmLabel;
+  okBtn.className = `glow-btn ${theme}`;
+  modal.classList.remove('hidden');
+
+  return new Promise((resolve) => {
+    const cleanup = (ans) => {
+      modal.classList.add('hidden');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      closeBtn?.removeEventListener('click', onCancel);
+      modal.removeEventListener('click', onBackdrop);
+      resolve(ans);
+    };
+    const onOk = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+    const onBackdrop = (e) => { if (e.target === modal) cleanup(false); };
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    closeBtn?.addEventListener('click', onCancel);
+    modal.addEventListener('click', onBackdrop);
+  });
+}
+
+async function deleteActiveMasaPlan() {
   const m = state.activeMasa;
   if (!m) return;
-  if (!window.confirm(`Sei sicuro di voler eliminare definitivamente il piano "${m.name || 'Masaniello'}"?`)) return;
+  const ok = await psLunarConfirm({
+    title: 'Elimina Piano Masaniello',
+    message: `Sei sicuro di voler eliminare definitivamente il piano "${m.name || 'Masaniello'}"?`,
+    confirmLabel: '🗑 Elimina Definitivamente',
+    theme: 't-coral',
+  });
+  if (!ok) return;
   const wasAuto = Boolean(m?.autoConfig);
   if (m?.id) {
     markPlanDeletedLocally(m.id);
@@ -3261,10 +3308,16 @@ function deleteActiveMasaPlan() {
   setMoneyMode(state.plans.length > 0 ? 'plans' : (wasAuto ? 'auto' : 'masa'));
 }
 
-function deleteActiveDalPlan() {
+async function deleteActiveDalPlan() {
   const d = state.dal;
   if (!d) return;
-  if (!window.confirm(`Sei sicuro di voler eliminare definitivamente il piano "${d.name || "D'Alembert"}"?`)) return;
+  const ok = await psLunarConfirm({
+    title: "Elimina Piano D'Alembert",
+    message: `Sei sicuro di voler eliminare definitivamente il piano "${d.name || "D'Alembert"}"?`,
+    confirmLabel: '🗑 Elimina Definitivamente',
+    theme: 't-coral',
+  });
+  if (!ok) return;
   if (d?.id) {
     markPlanDeletedLocally(d.id);
     const idx = state.plans.findIndex((p) => p.id === d.id);
@@ -3278,9 +3331,15 @@ function deleteActiveDalPlan() {
   setMoneyMode(state.plans.length > 0 ? 'plans' : 'dal');
 }
 
-function deleteAllSavedPlans() {
+async function deleteAllSavedPlans() {
   if (!state.plans.length) return;
-  if (!window.confirm('Sei sicuro di voler eliminare definitivamente TUTTI i piani salvati?')) return;
+  const ok = await psLunarConfirm({
+    title: 'Elimina Tutti i Piani',
+    message: 'Sei sicuro di voler eliminare definitivamente TUTTI i piani salvati sul profilo?',
+    confirmLabel: '🗑 Elimina Tutti',
+    theme: 't-coral',
+  });
+  if (!ok) return;
   const toDelete = [...state.plans];
   state.plans = [];
   state.activeMasa = null;
@@ -4560,13 +4619,17 @@ function renderSavedPlans() {
   });
 
   box.querySelectorAll('[data-del-plan]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const idx = Number(btn.dataset.delPlan);
       const removed = state.plans[idx];
       if (!removed) return;
-      if (!window.confirm(`Sei sicuro di voler eliminare definitivamente il piano "${removed.name || 'selezionato'}"?`)) {
-        return;
-      }
+      const ok = await psLunarConfirm({
+        title: 'Elimina Piano Salvato',
+        message: `Sei sicuro di voler eliminare definitivamente il piano "${removed.name || 'selezionato'}"?`,
+        confirmLabel: '🗑 Elimina Definitivamente',
+        theme: 't-coral',
+      });
+      if (!ok) return;
       if (removed.id) markPlanDeletedLocally(removed.id);
       if (state.activeMasa?.id === removed.id) state.activeMasa = null;
       if (state.dal?.id === removed.id) state.dal = null;
@@ -6235,10 +6298,16 @@ function inferMarketsFromPlanLegs(legs) {
   return Array.from(found);
 }
 
-function automatizeActiveMasaPlan() {
+async function automatizeActiveMasaPlan() {
   const m = state.activeMasa;
   if (!m || m.autoConfig) return;
-  if (!window.confirm('Sei sicuro di voler automatizzare questo piano con i criteri già impostati (quota, mercati e numero di partite)?')) {
+  const ok = await psLunarConfirm({
+    title: '⚡ Automatizza Piano',
+    message: 'Sei sicuro di voler automatizzare questo piano con i criteri già impostati (quota, mercati e numero di partite)?',
+    confirmLabel: '⚡ Sì, Automatizza',
+    theme: 't-sky',
+  });
+  if (!ok) {
     return;
   }
   const lastLogLegs = Array.isArray(m.logs) && m.logs.length ? m.logs[m.logs.length - 1]?.ticketLegs : null;
