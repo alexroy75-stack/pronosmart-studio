@@ -2195,7 +2195,9 @@ function renderSchedina(legs) {
     document.getElementById('sumWin').textContent = '-';
     const msgEl = document.getElementById('generatorMsg');
     if (msgEl) msgEl.textContent = 'Schedina cancellata. Scegli filtri o quota e premi «Genera Giocata» quando vuoi ripartire.';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(() => {
+      document.getElementById('tab-generator')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   const attachBtn = document.getElementById('btnTicketAttach');
