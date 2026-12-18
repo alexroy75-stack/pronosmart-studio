@@ -5,7 +5,7 @@
   --bg-deep: #151d2c;
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
-  --surface-sub: rgba(12, 17, 27, 0.72);
+  --surface-sub: rgba(20, 29, 46, 0.76);
   --border-sub: rgba(148, 163, 184, 0.26);
 }
 
@@ -59,8 +59,11 @@ body {
 /* REGOLA GRAFICA FISSA: bordino fino 1px a riposo -> si solleva e illumina tutto intorno all'hover */
 .lunar-card {
   position: relative;
-  background: radial-gradient(120% 80% at 50% 0%, var(--dome, rgba(148, 163, 184, 0.12)) 0%, rgba(15, 21, 32, 0.94) 56%, rgba(8, 11, 18, 0.98) 100%);
-  border: 1px solid var(--rim, rgba(148, 163, 184, 0.34));
+  background:
+    radial-gradient(120% 75% at 50% 0%, var(--dome, rgba(148, 163, 184, 0.14)) 0%, transparent 62%),
+    radial-gradient(110% 55% at 50% 100%, var(--dome, rgba(148, 163, 184, 0.08)) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(24, 34, 54, 0.94) 0%, rgba(19, 28, 45, 0.95) 55%, rgba(16, 24, 39, 0.97) 100%);
+  border: 1px solid var(--rim, rgba(148, 163, 184, 0.36));
   border-radius: 16px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
