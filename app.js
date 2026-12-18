@@ -264,7 +264,7 @@ function parseInviteToken(token) {
 }
 
 function buildInvite7dUrl() {
-  const expMs = Date.now() + 7 * 86400000;
+  const expMs = Date.now() + 10 * 86400000;
   const code = signInviteExpiry(expMs);
   const baseUrl = window.location.hostname.includes('github.io')
     ? `${window.location.origin}${window.location.pathname}`
@@ -310,7 +310,7 @@ async function loadLocalProfile() {
       if (parsed.valid && state.profile?.role !== 'admin') {
         state.profile = {
           firstName: 'Ospite',
-          lastName: 'Invito 7g',
+          lastName: 'Invito 10g',
           email: 'invito@pronosmart.studio',
           role: 'invite',
           inviteCode: inviteParam,
@@ -5738,7 +5738,7 @@ async function bootstrap() {
     if (out) out.value = url;
     navigator.clipboard?.writeText(url).catch(() => {});
     if (st) {
-      st.textContent = `✓ Link copiato! Valido per 7 giorni (scade il ${formatDateTimeIT(new Date(expMs).toISOString())}).`;
+      st.textContent = `✓ Link copiato! Valido per 10 giorni (scade il ${formatDateTimeIT(new Date(expMs).toISOString())}).`;
     }
   });
 
