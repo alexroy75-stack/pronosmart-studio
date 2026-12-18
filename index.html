@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261218_0420" />
+  <link rel="stylesheet" href="./styles.css?v=20261218_0435" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -166,9 +166,13 @@
           <div class="section-label">1. Area Geografica &amp; Selezione Squadre</div>
           <div class="area-league-row">
             <div id="baseFilters" class="chips-grid"></div>
-            <select id="leagueFilterSelect" class="league-filter-select" aria-label="Filtra per singolo campionato" title="Filtra per singolo campionato">
-              <option value="">Tutti i campionati</option>
-            </select>
+            <div id="leagueFilterWrap" class="league-dd-wrap">
+              <button id="leagueFilterBtn" type="button" class="league-filter-select league-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
+                <span id="leagueFilterBtnLabel">Tutti i campionati</span>
+                <span class="league-dd-caret">▾</span>
+              </button>
+              <div id="leagueFilterMenu" class="league-dd-menu hidden" role="listbox"></div>
+            </div>
           </div>
 
           <div class="section-label" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -1136,6 +1140,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261218_0420"></script>
+  <script type="module" src="./app.js?v=20261218_0435"></script>
 </body>
 </html>

@@ -1312,8 +1312,9 @@ function updateAutoMarketSummaryHint() {
 }
 
 function populateLeagueFilterOptions() {
-  const sel = document.getElementById('leagueFilterSelect');
-  if (!sel) return;
+  const btnLabel = document.getElementById('leagueFilterBtnLabel');
+  const menu = document.getElementById('leagueFilterMenu');
+  if (!btnLabel || !menu) return;
   const geoEuropaOnly = BASE_FILTERS.find((f) => f.key === 'geo_europa')?.on;
   const matches = (state.data?.matches || []).filter(isMatchUpcomingForBetting);
   const leagueMap = new Map();
@@ -1333,11 +1334,33 @@ function populateLeagueFilterOptions() {
   if (!stillValid) state.selectedLeagueKey = '';
 
   const allLabel = getAllLeaguesLabel();
-  sel.innerHTML = [
-    `<option value="">${esc(allLabel)}</option>`,
-    ...leagues.map((l) => `<option value="${esc(l.key)}">🟢 ${esc(l.label)} (${l.count})</option>`),
+  if (!state.selectedLeagueKey) {
+    btnLabel.innerHTML = esc(allLabel);
+  } else {
+    const chosen = leagueMap.get(state.selectedLeagueKey);
+    btnLabel.innerHTML = `<span class="league-neon-dot"></span><span>${esc(chosen.label)} (${chosen.count})</span>`;
+  }
+
+  menu.innerHTML = [
+    `<button type="button" class="league-dd-opt ${!state.selectedLeagueKey ? 'active' : ''}" data-league-val=""><span>${esc(allLabel)}</span></button>`,
+    ...leagues.map((l) => `
+      <button type="button" class="league-dd-opt ${state.selectedLeagueKey === l.key ? 'active' : ''}" data-league-val="${esc(l.key)}">
+        <span class="league-dd-opt-left"><span class="league-neon-dot"></span><span>${esc(l.label)}</span></span>
+        <span class="league-dd-count">${l.count}</span>
+      </button>
+    `),
   ].join('');
-  sel.value = state.selectedLeagueKey;
+
+  menu.querySelectorAll('[data-league-val]').forEach((optBtn) => {
+    optBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.selectedLeagueKey = String(optBtn.dataset.leagueVal || '');
+      menu.classList.add('hidden');
+      document.getElementById('leagueFilterBtn')?.setAttribute('aria-expanded', 'false');
+      populateLeagueFilterOptions();
+      setGeneratorReadyPrompt();
+    });
+  });
 }
 
 function renderFilterChips() {
@@ -5493,9 +5516,22 @@ async function bootstrap() {
   state.plans = JSON.parse(localStorage.getItem('ps_saved_plans') || '[]');
   renderAccessStatus();
 
-  document.getElementById('leagueFilterSelect')?.addEventListener('change', (e) => {
-    state.selectedLeagueKey = String(e.target?.value || '');
-    setGeneratorReadyPrompt();
+  document.getElementById('leagueFilterBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const menu = document.getElementById('leagueFilterMenu');
+    const btn = document.getElementById('leagueFilterBtn');
+    if (!menu || !btn) return;
+    const willOpen = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !willOpen);
+    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  });
+  document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('leagueFilterWrap');
+    const menu = document.getElementById('leagueFilterMenu');
+    if (wrap && menu && !wrap.contains(e.target)) {
+      menu.classList.add('hidden');
+      document.getElementById('leagueFilterBtn')?.setAttribute('aria-expanded', 'false');
+    }
   });
 
   // Wire nav tabs
