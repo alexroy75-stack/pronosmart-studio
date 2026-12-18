@@ -5244,6 +5244,94 @@ function getFilteredSortedRankingRows() {
   return rows.slice(0, limit);
 }
 
+function enhanceAllLunarSelects() {
+  document.querySelectorAll('select.rk-select').forEach((sel) => {
+    if (sel.dataset.lunarEnhanced === '1') return;
+    sel.dataset.lunarEnhanced = '1';
+    sel.style.display = 'none';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'rk-lunar-wrap';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rk-select rk-lunar-trigger';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    const lblSpan = document.createElement('span');
+    lblSpan.className = 'rk-lunar-lbl';
+    const caretSpan = document.createElement('span');
+    caretSpan.className = 'league-dd-caret';
+    caretSpan.textContent = '▾';
+    btn.append(lblSpan, caretSpan);
+
+    const menu = document.createElement('div');
+    menu.className = 'league-dd-menu rk-lunar-menu hidden';
+    menu.setAttribute('role', 'listbox');
+
+    wrap.append(btn, menu);
+    sel.parentNode.insertBefore(wrap, sel.nextSibling);
+
+    let touchStartY = 0;
+    let touchMoved = false;
+    menu.addEventListener('touchstart', (e) => {
+      touchStartY = e.touches?.[0]?.clientY || 0;
+      touchMoved = false;
+    }, { passive: true });
+    menu.addEventListener('touchmove', (e) => {
+      const dy = Math.abs((e.touches?.[0]?.clientY || 0) - touchStartY);
+      if (dy > 8) touchMoved = true;
+    }, { passive: true });
+
+    const syncFromSelect = () => {
+      const opts = Array.from(sel.options || []);
+      const activeOpt = opts.find((o) => o.value === sel.value) || opts[0];
+      lblSpan.textContent = activeOpt ? activeOpt.textContent : '';
+      menu.innerHTML = '';
+      opts.forEach((o) => {
+        const optBtn = document.createElement('button');
+        optBtn.type = 'button';
+        optBtn.className = `league-dd-opt${o.value === sel.value ? ' active' : ''}`;
+        optBtn.textContent = o.textContent;
+        optBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (touchMoved) {
+            touchMoved = false;
+            return;
+          }
+          sel.value = o.value;
+          menu.classList.add('hidden');
+          btn.setAttribute('aria-expanded', 'false');
+          syncFromSelect();
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        menu.appendChild(optBtn);
+      });
+    };
+
+    syncFromSelect();
+    const obs = new MutationObserver(syncFromSelect);
+    obs.observe(sel, { childList: true, subtree: true });
+    sel.addEventListener('change', syncFromSelect);
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = menu.classList.contains('hidden');
+      document.querySelectorAll('.rk-lunar-menu').forEach((m) => {
+        if (m !== menu) m.classList.add('hidden');
+      });
+      menu.classList.toggle('hidden', !willOpen);
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!wrap.contains(e.target)) {
+        menu.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  });
+}
+
 function renderRankingsTab() {
   const tabsBox = document.getElementById('rkMarketTabs');
   const tbody = document.getElementById('rkTableBody');
@@ -5445,6 +5533,7 @@ function autoBuildTopRankingMultiple(legsCount = 2) {
 
 function initRankingsTabEvents() {
   document.getElementById('rkSearchInput')?.addEventListener('input', () => renderRankingsTab());
+  enhanceAllLunarSelects();
   ['rkRegionSelect', 'rkCountrySelect', 'rkMinGamesSelect', 'rkMinPctSelect', 'rkLimitSelect'].forEach((id) => {
     document.getElementById(id)?.addEventListener('change', () => renderRankingsTab());
   });

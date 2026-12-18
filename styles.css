@@ -2832,3 +2832,33 @@ tr.masa-future-row:hover {
     max-width: none;
   }
 }
+
+/* ==================== CUSTOM LUNAR RANKINGS SELECTS ==================== */
+.rk-lunar-wrap {
+  position: relative;
+  display: inline-block;
+  min-width: 145px;
+}
+
+.rk-lunar-trigger {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.rk-lunar-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rk-lunar-menu {
+  min-width: 195px;
+  max-height: 270px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
