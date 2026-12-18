@@ -1116,9 +1116,14 @@ function renderCard(item) {
 
   const scores = Array.isArray(item.exactScores) ? item.exactScores.slice(0, 3) : [];
   let pickDisplay = item.predictionText || item.label || '';
-  if (!item.numericOdd && item.showEstOdd) {
-    const est = estimateLegOdd(item);
-    pickDisplay = `${pickDisplay} • ~${est.odd.toFixed(2)} (stima)`;
+  const hasQuotaInText = /(?:quota|@\s*\d|~\d+\.\d+)/i.test(pickDisplay);
+  if (!hasQuotaInText) {
+    if (item.numericOdd && Number(item.numericOdd) > 1.01) {
+      pickDisplay = `${pickDisplay} • Quota ${Number(item.numericOdd).toFixed(2)}`;
+    } else {
+      const est = estimateLegOdd({ ...item, probPct: Number(item.probPct || item.confidencePct || item.strength || 72) });
+      pickDisplay = `${pickDisplay} • ~${est.odd.toFixed(2)} (stima)`;
+    }
   }
 
   const srcMatch = (item.fixtureId && Array.isArray(state.data?.matches))
