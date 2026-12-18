@@ -4964,14 +4964,28 @@ function renderSessionsTab() {
   const container = document.getElementById('sessionsContainer');
   const sessions = state.data?.sessions || [];
   const f = state.sessionQuickFilter;
+  const matchByFid = new Map((state.data?.matches || []).map((m) => [Number(m.fixtureId), m]));
+  const getMinRank = (p) => {
+    const m = p.fixtureId ? matchByFid.get(Number(p.fixtureId)) : null;
+    const hr = Number(p.homeRank || m?.homeRank || 999);
+    const ar = Number(p.awayRank || m?.awayRank || 999);
+    return Math.min(hr > 0 ? hr : 999, ar > 0 ? ar : 999);
+  };
+  const isCapolistaPick = (p) => Boolean(p.isLeader) || getMinRank(p) === 1;
 
   const blocks = sessions
     .map((s) => {
-      let picks = s.picks || [];
-      if (f === 'capolista') picks = picks.filter((p) => p.isLeader);
+      let picks = Array.isArray(s.picks) ? [...s.picks] : [];
+      if (f === 'capolista') picks = picks.filter(isCapolistaPick);
       else if (f === 'top4_testacoda') picks = picks.filter((p) => p.isTop4TestaCoda || s.id === 'top4_testacoda');
       else if (f === 'valuebet') picks = picks.filter((p) => p.isValueBet);
       if (!picks.length) return '';
+
+      // Porta sempre tutte le capoliste (1ª) in cima prima di 2ª, 3ª, 4ª e tutte le altre
+      picks = picks
+        .map((p, idx) => ({ p, idx, cap: isCapolistaPick(p) ? 0 : 1, rank: getMinRank(p) }))
+        .sort((a, b) => a.cap - b.cap || a.rank - b.rank || a.idx - b.idx)
+        .map((x) => x.p);
 
       const themeCls = THEME_CLASS_MAP[s.theme] || 't-sky';
       return `
