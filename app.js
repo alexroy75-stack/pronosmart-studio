@@ -1809,6 +1809,7 @@ function estimateLegOdd(opt) {
   else if (rc === 'CORNER_MATCH_10.5') floorOdd = 1.44;
   else if (rc === 'CORNER_MATCH_9.5') floorOdd = 1.36;
   else if (rc === 'CORNER_MATCH_8.5') floorOdd = 1.28;
+  else if (rc === 'CORNER_MATCH_7.5') floorOdd = 1.22;
   const maxOdd = rc === 'X' || rc === 'OVER_3.5' ? 3.85 : 2.35;
   const est = Math.max(floorOdd, Math.min(maxOdd, Number((0.97 / Math.max(0.26, opt.probPct / 100)).toFixed(2))));
   return { odd: est, estimated: true };
