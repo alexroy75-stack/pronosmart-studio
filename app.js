@@ -85,7 +85,7 @@ const state = {
   variantOffset: 0,
   lastOddsProduct: 1.85,
   sessionQuickFilter: 'all',
-  selectedLeagueKey: '',
+  selectedLeagueKeys: [],
   profile: null,
   deviceHash: null,
   telegramId: null,
@@ -1330,38 +1330,44 @@ function populateLeagueFilterOptions() {
     leagueMap.get(key).count += 1;
   }
   const leagues = Array.from(leagueMap.values()).sort((a, b) => a.label.localeCompare(b.label, 'it'));
-  const stillValid = Boolean(state.selectedLeagueKey && leagueMap.has(state.selectedLeagueKey));
-  if (!stillValid) state.selectedLeagueKey = '';
+  state.selectedLeagueKeys = (state.selectedLeagueKeys || []).filter((k) => leagueMap.has(k));
 
   const allLabel = getAllLeaguesLabel();
-  if (!state.selectedLeagueKey) {
+  if (!state.selectedLeagueKeys.length) {
     btnLabel.innerHTML = esc(allLabel);
-  } else {
-    const chosen = leagueMap.get(state.selectedLeagueKey);
+  } else if (state.selectedLeagueKeys.length === 1) {
+    const chosen = leagueMap.get(state.selectedLeagueKeys[0]);
     btnLabel.innerHTML = `<span class="league-neon-dot"></span><span>${esc(chosen.label)} (${chosen.count})</span>`;
+  } else {
+    btnLabel.innerHTML = `<span class="league-neon-dot"></span><span>${state.selectedLeagueKeys.length} campionati selezionati</span>`;
   }
 
+  const prevScroll = document.getElementById('leagueFilterList')?.scrollTop || 0;
   menu.innerHTML = [
     `<div class="league-dd-toolbar">
-      <span>Scegli Campionato</span>
+      <span>Scegli 1 o più campionati</span>
       <span class="league-dd-arrows">
-        <button type="button" class="league-scroll-btn" data-league-scroll="-140" title="Scorri su">▲</button>
-        <button type="button" class="league-scroll-btn" data-league-scroll="140" title="Scorri giù">▼</button>
-        <button type="button" class="league-scroll-btn" data-league-close="1" title="Chiudi">✕</button>
+        <button type="button" class="league-scroll-btn" data-league-scroll="-52" title="Scorri su">▲</button>
+        <button type="button" class="league-scroll-btn" data-league-scroll="52" title="Scorri giù">▼</button>
+        <button type="button" class="league-scroll-btn league-dd-close-btn" data-league-close="1" title="Chiudi">✓ Chiudi</button>
       </span>
     </div>`,
     `<div class="league-dd-list" id="leagueFilterList">`,
-    `<button type="button" class="league-dd-opt ${!state.selectedLeagueKey ? 'active' : ''}" data-league-val=""><span>${esc(allLabel)}</span></button>`,
-    ...leagues.map((l) => `
-      <button type="button" class="league-dd-opt ${state.selectedLeagueKey === l.key ? 'active' : ''}" data-league-val="${esc(l.key)}">
-        <span class="league-dd-opt-left"><span class="league-neon-dot"></span><span>${esc(l.label)}</span></span>
-        <span class="league-dd-count">${l.count}</span>
-      </button>
-    `),
+    `<button type="button" class="league-dd-opt ${!state.selectedLeagueKeys.length ? 'active' : ''}" data-league-val=""><span>${!state.selectedLeagueKeys.length ? '✓ ' : ''}${esc(allLabel)}</span></button>`,
+    ...leagues.map((l) => {
+      const isSel = state.selectedLeagueKeys.includes(l.key);
+      return `
+        <button type="button" class="league-dd-opt ${isSel ? 'active' : ''}" data-league-val="${esc(l.key)}">
+          <span class="league-dd-opt-left"><span class="league-neon-dot"></span><span>${isSel ? '✓ ' : ''}${esc(l.label)}</span></span>
+          <span class="league-dd-count">${l.count}</span>
+        </button>
+      `;
+    }),
     `</div>`,
   ].join('');
 
   const listEl = document.getElementById('leagueFilterList');
+  if (listEl && prevScroll > 0) listEl.scrollTop = prevScroll;
   let touchStartY = 0;
   let touchMoved = false;
   if (listEl) {
@@ -1396,9 +1402,18 @@ function populateLeagueFilterOptions() {
         touchMoved = false;
         return;
       }
-      state.selectedLeagueKey = String(optBtn.dataset.leagueVal || '');
-      menu.classList.add('hidden');
-      document.getElementById('leagueFilterBtn')?.setAttribute('aria-expanded', 'false');
+      const val = String(optBtn.dataset.leagueVal || '');
+      if (!val) {
+        state.selectedLeagueKeys = [];
+        menu.classList.add('hidden');
+        document.getElementById('leagueFilterBtn')?.setAttribute('aria-expanded', 'false');
+      } else {
+        const cur = [...(state.selectedLeagueKeys || [])];
+        const pos = cur.indexOf(val);
+        if (pos >= 0) cur.splice(pos, 1);
+        else cur.push(val);
+        state.selectedLeagueKeys = cur;
+      }
       populateLeagueFilterOptions();
       setGeneratorReadyPrompt();
     });
@@ -1711,7 +1726,7 @@ function runGenerator(rotate = false) {
 
   const passesBase = (m) => {
     if (geoEuropaOnly && m.region === 'world') return false;
-    if (state.selectedLeagueKey && `${String(m.country || '').trim()} • ${String(m.leagueName || '').trim()}` !== state.selectedLeagueKey) {
+    if (state.selectedLeagueKeys?.length && !state.selectedLeagueKeys.includes(`${String(m.country || '').trim()} • ${String(m.leagueName || '').trim()}`)) {
       return false;
     }
     if (!activeBases.length) return true;
@@ -2058,7 +2073,7 @@ function swapSingleTicketLeg(idx) {
     const fid = String(m.fixtureId || '');
     if (!fid || usedFixtures.has(fid) || swappedOutFixtureIds.has(fid)) continue;
     if (geoEuropaOnly && m.region === 'world') continue;
-    if (state.selectedLeagueKey && `${String(m.country || '').trim()} • ${String(m.leagueName || '').trim()}` !== state.selectedLeagueKey) {
+    if (state.selectedLeagueKeys?.length && !state.selectedLeagueKeys.includes(`${String(m.country || '').trim()} • ${String(m.leagueName || '').trim()}`)) {
       continue;
     }
     if (activeBases.length) {
