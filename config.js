@@ -10,7 +10,7 @@ export const PRONOSMART_CONFIG = {
   VAPID_PUBLIC_KEY: 'BGExpHwHPqyXx_o0MbfXAQdq1DgS3CHCHcaMlDYYFb59BBPO6ikdjqpIkmuqiOosraO2GuxrluBPBU7odigkKOM',
   TRIAL_DAYS: 14,
   PASS_PLANS: [
-    { id: 'pass_3m', name: 'Pass 3 Mesi PRO', priceLabel: '3,90 €', monthlyEq: '1,30 €/mese', note: 'Zero rinnovo automatico' },
-    { id: 'pass_6m', name: 'Pass 6 Mesi PRO', priceLabel: '7,50 €', monthlyEq: '1,25 €/mese', note: 'Zero rinnovo automatico' },
+    { id: 'pass_beta', name: 'Accesso Beta & Prova Su Invito', priceLabel: 'Attivo in Test', monthlyEq: 'Nessun costo in questa fase', note: 'Zero vincoli o rinnovi automatici' },
+    { id: 'pass_future', name: 'Piani PRO & Match Betting', priceLabel: 'Prossimamente', monthlyEq: 'Listino al lancio ufficiale', note: 'Suite completa in espansione' },
   ],
 };

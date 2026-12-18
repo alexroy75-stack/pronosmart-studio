@@ -4724,8 +4724,8 @@ function renderHistoryAndPassTab() {
   document.getElementById('passPlansGrid').innerHTML = PRONOSMART_CONFIG.PASS_PLANS.map((pl) => `
     <div class="lunar-card interactive t-green" style="padding:14px;">
       <div style="font-size:15px; font-weight:800; color:#4ade80;">${esc(pl.name)}</div>
-      <div style="font-size:22px; font-weight:800; margin:4px 0;">${esc(pl.priceLabel)} <span style="font-size:12px; color:#94a3b8;">(${esc(pl.monthlyEq)})</span></div>
-      <div class="subline">${esc(pl.note)} • Sblocco immediato su tutti i campionati</div>
+      <div style="font-size:20px; font-weight:800; margin:4px 0; color:#f8fafc;">${esc(pl.priceLabel)} <span style="font-size:12px; color:#94a3b8;">(${esc(pl.monthlyEq)})</span></div>
+      <div class="subline">${esc(pl.note)} • Sblocco completo su tutti i campionati</div>
     </div>
   `).join('');
 
