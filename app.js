@@ -327,8 +327,11 @@ async function handleTrialSubmit(e) {
   const termsOk = document.getElementById('regGdprTerms').checked;
   const mktOk = document.getElementById('regGdprMkt').checked;
 
-  if (!termsOk) {
-    fb.textContent = 'Devi accettare Termini e Informativa Privacy (18+).';
+  if (!state.privacyOpenedAt || !termsOk) {
+    fb.style.color = '#fbbf24';
+    fb.textContent = !state.privacyOpenedAt
+      ? 'Devi prima aprire e leggere l\'Informativa (pulsante «Apri e Leggi Informativa» qui sopra) e poi mettere la spunta.'
+      : 'Devi accettare Termini e Informativa Privacy (18+).';
     return;
   }
   const normEmail = normalizeEmail(emailRaw);
@@ -5643,6 +5646,37 @@ async function bootstrap() {
   });
 
   // Modals
+  const unlockPrivacyCheckboxes = () => {
+    state.privacyOpenedAt = new Date().toISOString();
+    localStorage.setItem('ps_privacy_opened_at', state.privacyOpenedAt);
+    ['regGdprTerms', 'loginGdprTerms'].forEach((id) => {
+      const cb = document.getElementById(id);
+      if (cb) cb.disabled = false;
+    });
+    ['trialPrivacyHint', 'loginPrivacyHint'].forEach((id) => {
+      const hint = document.getElementById(id);
+      if (hint) {
+        hint.style.color = '#00FF7F';
+        hint.textContent = '✓ Informativa aperta — ora puoi mettere la spunta';
+      }
+    });
+  };
+  const openPrivacyDoc = () => {
+    unlockPrivacyCheckboxes();
+    document.getElementById('privacyDocModal')?.classList.remove('hidden');
+  };
+  document.getElementById('btnOpenPrivacyTrial')?.addEventListener('click', openPrivacyDoc);
+  document.getElementById('btnOpenPrivacyLogin')?.addEventListener('click', openPrivacyDoc);
+  document.getElementById('closePrivacyDocBtn')?.addEventListener('click', () => {
+    document.getElementById('privacyDocModal')?.classList.add('hidden');
+  });
+  document.getElementById('confirmReadPrivacyBtn')?.addEventListener('click', () => {
+    document.getElementById('privacyDocModal')?.classList.add('hidden');
+  });
+  document.getElementById('privacyDocModal')?.addEventListener('click', (e) => {
+    if (e.target?.id === 'privacyDocModal') e.target.classList.add('hidden');
+  });
+
   document.getElementById('openAuthBtn').addEventListener('click', () => document.getElementById('authModal').classList.remove('hidden'));
   document.getElementById('gateOpenModalBtn').addEventListener('click', () => document.getElementById('authModal').classList.remove('hidden'));
   document.getElementById('closeAuthBtn').addEventListener('click', () => document.getElementById('authModal').classList.add('hidden'));
@@ -5660,6 +5694,14 @@ async function bootstrap() {
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fb = document.getElementById('loginFeedback');
+    const loginTermsOk = document.getElementById('loginGdprTerms')?.checked;
+    if (!state.privacyOpenedAt || !loginTermsOk) {
+      fb.style.color = '#fbbf24';
+      fb.textContent = !state.privacyOpenedAt
+        ? 'Devi prima aprire e leggere l\'Informativa (pulsante qui sopra) e poi mettere la spunta.'
+        : 'Devi spuntare l\'accettazione dell\'Informativa (18+ & Privacy) per accedere.';
+      return;
+    }
     const emailRaw = document.getElementById('loginEmail').value.trim();
     const password = document.getElementById('loginPassword').value;
     if (!emailRaw || !password) {
@@ -5712,6 +5754,14 @@ async function bootstrap() {
   });
   document.getElementById('btnLoginMagicLink').addEventListener('click', async () => {
     const fb = document.getElementById('loginFeedback');
+    const loginTermsOk = document.getElementById('loginGdprTerms')?.checked;
+    if (!state.privacyOpenedAt || !loginTermsOk) {
+      fb.style.color = '#fbbf24';
+      fb.textContent = !state.privacyOpenedAt
+        ? 'Devi prima aprire e leggere l\'Informativa (pulsante qui sopra) e poi mettere la spunta.'
+        : 'Devi spuntare l\'accettazione dell\'Informativa (18+ & Privacy) per accedere.';
+      return;
+    }
     const emailRaw = document.getElementById('loginEmail').value.trim();
     if (!emailRaw) {
       fb.style.color = '#fbbf24';
