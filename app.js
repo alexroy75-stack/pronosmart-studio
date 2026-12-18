@@ -1342,6 +1342,15 @@ function populateLeagueFilterOptions() {
   }
 
   menu.innerHTML = [
+    `<div class="league-dd-toolbar">
+      <span>Scegli Campionato</span>
+      <span class="league-dd-arrows">
+        <button type="button" class="league-scroll-btn" data-league-scroll="-140" title="Scorri su">▲</button>
+        <button type="button" class="league-scroll-btn" data-league-scroll="140" title="Scorri giù">▼</button>
+        <button type="button" class="league-scroll-btn" data-league-close="1" title="Chiudi">✕</button>
+      </span>
+    </div>`,
+    `<div class="league-dd-list" id="leagueFilterList">`,
     `<button type="button" class="league-dd-opt ${!state.selectedLeagueKey ? 'active' : ''}" data-league-val=""><span>${esc(allLabel)}</span></button>`,
     ...leagues.map((l) => `
       <button type="button" class="league-dd-opt ${state.selectedLeagueKey === l.key ? 'active' : ''}" data-league-val="${esc(l.key)}">
@@ -1349,11 +1358,44 @@ function populateLeagueFilterOptions() {
         <span class="league-dd-count">${l.count}</span>
       </button>
     `),
+    `</div>`,
   ].join('');
+
+  const listEl = document.getElementById('leagueFilterList');
+  let touchStartY = 0;
+  let touchMoved = false;
+  if (listEl) {
+    listEl.addEventListener('touchstart', (e) => {
+      touchStartY = e.touches?.[0]?.clientY || 0;
+      touchMoved = false;
+    }, { passive: true });
+    listEl.addEventListener('touchmove', (e) => {
+      const dy = Math.abs((e.touches?.[0]?.clientY || 0) - touchStartY);
+      if (dy > 8) touchMoved = true;
+    }, { passive: true });
+  }
+
+  menu.querySelectorAll('[data-league-scroll]').forEach((sb) => {
+    sb.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const delta = Number(sb.dataset.leagueScroll || 0);
+      listEl?.scrollBy({ top: delta, behavior: 'smooth' });
+    });
+  });
+
+  menu.querySelector('[data-league-close]')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.classList.add('hidden');
+    document.getElementById('leagueFilterBtn')?.setAttribute('aria-expanded', 'false');
+  });
 
   menu.querySelectorAll('[data-league-val]').forEach((optBtn) => {
     optBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (touchMoved) {
+        touchMoved = false;
+        return;
+      }
       state.selectedLeagueKey = String(optBtn.dataset.leagueVal || '');
       menu.classList.add('hidden');
       document.getElementById('leagueFilterBtn')?.setAttribute('aria-expanded', 'false');
