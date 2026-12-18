@@ -240,36 +240,62 @@ async function ensureValidAccessToken() {
   return p.accessToken;
 }
 
-function signInviteExpiry(expMs) {
+function signInviteExpiry(expMs, nonce = '') {
   const expB36 = Math.floor(expMs).toString(36).toUpperCase();
-  const raw = `PS7D:${expB36}:PRONOSMART_2026`;
+  const cleanNonce = String(nonce || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+  const payload = cleanNonce ? `${expB36}:${cleanNonce}` : expB36;
+  const raw = `PS7D:${payload}:PRONOSMART_2026`;
   let h = 2166136261;
   for (let i = 0; i < raw.length; i += 1) {
     h ^= raw.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
   const sig = (h >>> 0).toString(36).toUpperCase().padStart(6, '0');
-  return `PS7D-${expB36}-${sig}`;
+  return cleanNonce ? `PS7D-${expB36}-${cleanNonce}-${sig}` : `PS7D-${expB36}-${sig}`;
 }
 
 function parseInviteToken(token) {
-  const m = /^PS7D-([0-9A-Z]+)-([0-9A-Z]+)$/.exec(String(token || '').trim().toUpperCase());
+  const clean = String(token || '').trim().toUpperCase();
+  const mNew = /^PS7D-([0-9A-Z]+)-([0-9A-Z]+)-([0-9A-Z]+)$/.exec(clean);
+  const mOld = /^PS7D-([0-9A-Z]+)-([0-9A-Z]+)$/.exec(clean);
+  const m = mNew || mOld;
   if (!m) return { valid: false, expired: false };
   const expMs = parseInt(m[1], 36);
+  const nonce = mNew ? m[2] : '';
   if (!Number.isFinite(expMs) || expMs <= 0) return { valid: false, expired: false };
-  const expected = signInviteExpiry(expMs);
-  if (expected !== String(token || '').trim().toUpperCase()) return { valid: false, expired: false };
+  const expected = signInviteExpiry(expMs, nonce);
+  if (expected !== clean) return { valid: false, expired: false };
   if (expMs <= Date.now()) return { valid: false, expired: true, expMs };
   return { valid: true, expired: false, expMs };
 }
 
 function buildInvite7dUrl() {
   const expMs = Date.now() + 10 * 86400000;
-  const code = signInviteExpiry(expMs);
+  const nonce = Math.random().toString(36).slice(2, 7).toUpperCase();
+  const code = signInviteExpiry(expMs, nonce);
   const baseUrl = window.location.hostname.includes('github.io')
     ? `${window.location.origin}${window.location.pathname}`
     : 'https://alexroy75-stack.github.io/pronosmart-studio/';
   return { url: `${baseUrl}?invite=${code}`, expMs };
+}
+
+async function claimInviteOnCloud(inviteCode, expMs) {
+  if (!hasSupabase()) return { allowed: true, reason: 'local_only' };
+  const devId = state.deviceHash || (await computeDeviceHash());
+  try {
+    const res = await sbFetch('/rest/v1/rpc/claim_invite_link', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_invite_code: String(inviteCode || '').trim().toUpperCase(),
+        p_device_hash: String(devId),
+        p_expires_at: new Date(expMs).toISOString(),
+      }),
+    });
+    if (res && typeof res.allowed === 'boolean') return res;
+  } catch {
+    // Allow fallback if network transient
+  }
+  return { allowed: true, reason: 'fallback' };
 }
 
 async function loadLocalProfile() {
@@ -308,17 +334,30 @@ async function loadLocalProfile() {
     if (inviteParam) {
       const parsed = parseInviteToken(inviteParam);
       if (parsed.valid && state.profile?.role !== 'admin') {
-        state.profile = {
-          firstName: 'Ospite',
-          lastName: 'Invito 10g',
-          email: 'invito@pronosmart.studio',
-          role: 'invite',
-          inviteCode: inviteParam,
-          inviteAcceptedAt: (state.profile?.inviteCode === inviteParam && state.profile?.inviteAcceptedAt) ? state.profile.inviteAcceptedAt : null,
-          expiresAt: new Date(parsed.expMs).toISOString(),
-        };
-        localStorage.setItem('ps_profile', JSON.stringify(state.profile));
+        const claim = await claimInviteOnCloud(inviteParam, parsed.expMs);
+        if (claim.allowed) {
+          state.inviteBlockedReason = null;
+          state.profile = {
+            firstName: 'Ospite',
+            lastName: 'Invito 10g',
+            email: 'invito@pronosmart.studio',
+            role: 'invite',
+            inviteCode: inviteParam,
+            inviteAcceptedAt: (state.profile?.inviteCode === inviteParam && state.profile?.inviteAcceptedAt) ? state.profile.inviteAcceptedAt : null,
+            expiresAt: new Date(parsed.expMs).toISOString(),
+          };
+          localStorage.setItem('ps_profile', JSON.stringify(state.profile));
+        } else {
+          state.inviteBlockedReason = claim.reason === 'expired'
+            ? 'Questo link invito è scaduto.'
+            : '⛔ Questo link invito è già stato utilizzato su un altro dispositivo e non può essere condiviso.';
+          if (state.profile?.role === 'invite') {
+            state.profile = null;
+            localStorage.removeItem('ps_profile');
+          }
+        }
       } else if (parsed.expired && state.profile?.role === 'invite') {
+        state.inviteBlockedReason = 'Questo link invito è scaduto.';
         state.profile = null;
         localStorage.removeItem('ps_profile');
       }
@@ -374,9 +413,15 @@ function renderAccessStatus() {
     gateBanner.classList.remove('hidden');
     mainArea.classList.remove('hidden');
   } else {
-    pill.textContent = 'Pass non attivo — Prova 14g Gratis';
-    pill.style.borderColor = 'rgba(251, 191, 36, 0.7)';
-    pill.style.color = '#fbbf24';
+    pill.textContent = state.inviteBlockedReason ? 'Link Invito Non Valido / Già Usato' : 'Pass non attivo — Prova 14g Gratis';
+    pill.style.borderColor = state.inviteBlockedReason ? 'rgba(255, 7, 58, 0.75)' : 'rgba(251, 191, 36, 0.7)';
+    pill.style.color = state.inviteBlockedReason ? '#FF073A' : '#fbbf24';
+    if (state.inviteBlockedReason) {
+      const gbTitle = gateBanner.querySelector('h3');
+      const gbSub = gateBanner.querySelector('.subline');
+      if (gbTitle) gbTitle.textContent = state.inviteBlockedReason;
+      if (gbSub) gbSub.textContent = 'Ogni link invito è personale e valido per un solo dispositivo. Puoi comunque richiedere una prova gratuita personale di 14 giorni.';
+    }
     gateBanner.classList.remove('hidden');
     mainArea.classList.add('hidden');
   }
