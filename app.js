@@ -1838,7 +1838,7 @@ function runGenerator(rotate = false) {
   if (!matches.length) {
     const totalInFeed = (state.data?.matches || []).length;
     const msg = totalInFeed > 0
-      ? '⏰ Tutte le partite del palinsesto odierno sono già iniziate o terminate. Il nuovo palinsesto di domani si aggiorna automaticamente alle 23:00.'
+      ? '⏰ Tutte le partite del palinsesto odierno sono già iniziate o terminate. Il nuovo palinsesto di domani si aggiorna automaticamente alle 20:30.'
       : 'Nessuna partita disponibile nel feed attuale.';
     msgEl.textContent = msg;
     grid.innerHTML = `<div class="lunar-card t-amber panel" style="grid-column:1/-1; padding:16px; text-align:center; font-weight:700; color:#fde047;">${esc(msg)}</div>`;
