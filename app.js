@@ -994,17 +994,42 @@ function openTeamSheetModal(teamName) {
 
   const blocks = [];
   if (primaryRank) {
-    const pct = (v) => (v !== undefined && v !== null ? `${Math.round(Number(v) * 100)}%` : '—');
+    const mk = primaryRank.markets || {};
+    const tot = Number(primaryRank.playedTotal || 0);
+    const hTot = Number(primaryRank.playedHome || 0);
+    const aTot = Number(primaryRank.playedAway || 0);
+    const fmtMk = (key) => {
+      const m = mk[key];
+      if (!m || m.pct == null) return '—';
+      const cnt = (m.h != null && tot > 0) ? ` (${m.h}/${tot})` : '';
+      const split = (m.hh != null && hTot > 0 && m.ah != null && aTot > 0)
+        ? `<small style="display:block;font-size:10px;color:#94a3b8;font-weight:600;">C ${m.hh}/${hTot} • T ${m.ah}/${aTot}</small>`
+        : '';
+      return `${m.pct}%${cnt}${split}`;
+    };
+    const isHomeRank = primaryRank.side === 'home';
+    const sideWinOpt = (primaryMatch?.options || []).find((o) => o.ruleCode === (isHomeRank ? '1' : '2'));
+    const sideDcOpt = (primaryMatch?.options || []).find((o) => o.ruleCode === (isHomeRank ? '1X' : 'X2'));
+    const winVal = primaryRank.winSideFreq != null
+      ? `${Math.round(Number(primaryRank.winSideFreq) * 100)}% (${isHomeRank ? 'Casa' : 'Trasf.'})`
+      : (primaryRank.winFreq != null
+        ? `${Math.round(Number(primaryRank.winFreq) * 100)}%`
+        : (sideWinOpt ? `~${sideWinOpt.probPct}% (stima)` : (sideDcOpt ? `1X/X2 ${sideDcOpt.probPct}%` : '—')));
+
     blocks.push(`
       <div class="sub-box">
-        <div class="lbl">PROFILO STAGIONALE (${esc(primaryRank.side === 'home' ? 'CASA' : 'TRASFERTA')})</div>
+        <div class="lbl">PROFILO STAGIONALE • ${tot > 0 ? `${tot} PARTITE` : ''} (${esc(isHomeRank ? 'CASA' : 'TRASFERTA')})</div>
         <div class="team-sheet-kpis">
           <div class="ts-kpi"><span>Gol Fatti/Subiti</span><strong>${Number(primaryRank.teamGoalsAvg || 0).toFixed(2)} • ${Number(primaryRank.oppGoalsAvg || 0).toFixed(2)}</strong></div>
-          <div class="ts-kpi"><span>Over 1.5</span><strong>${pct(primaryRank.over15Freq)}</strong></div>
-          <div class="ts-kpi"><span>Over 2.5</span><strong>${pct(primaryRank.over25Freq)}</strong></div>
-          <div class="ts-kpi"><span>Multigol 2-5</span><strong>${pct(primaryRank.mg25Freq)}</strong></div>
-          <div class="ts-kpi"><span>Multigol 2-6</span><strong>${pct(primaryRank.mg26Freq)}</strong></div>
-          <div class="ts-kpi"><span>Vittorie</span><strong>${pct(primaryRank.winFreq)}</strong></div>
+          <div class="ts-kpi"><span>Over 1.5</span><strong>${fmtMk('over_15')}</strong></div>
+          <div class="ts-kpi"><span>Over 2.5</span><strong>${fmtMk('over_25')}</strong></div>
+          <div class="ts-kpi"><span>Multigol 1-4</span><strong>${fmtMk('mg_14')}</strong></div>
+          <div class="ts-kpi"><span>Multigol 1-5</span><strong>${fmtMk('mg_15')}</strong></div>
+          <div class="ts-kpi"><span>Multigol 2-5</span><strong>${fmtMk('mg_25')}</strong></div>
+          <div class="ts-kpi"><span>Multigol 2-6</span><strong>${fmtMk('mg_26')}</strong></div>
+          <div class="ts-kpi"><span>Under 3.5</span><strong>${fmtMk('under_35')}</strong></div>
+          <div class="ts-kpi"><span>MG Squadra 2-5</span><strong>${fmtMk('mg_team_25')}</strong></div>
+          <div class="ts-kpi"><span>Vittorie (${isHomeRank ? 'Casa' : 'Trasf.'})</span><strong>${winVal}</strong></div>
         </div>
       </div>
     `);
