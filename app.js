@@ -4053,6 +4053,16 @@ function renderDalembert() {
   setText('dalInfoCreated', formatDateTimeIT(d.createdAt));
   setText('dalInfoDone', `${doneCount} fatte • ${winsDone} vinte`);
   renderAutoSettleToggle('btnToggleDalAutoSettle', d.autoSettle !== false);
+  const autoDalBtn = document.getElementById('btnAutomatizzaDal');
+  if (autoDalBtn) {
+    if (d.autoConfig) {
+      autoDalBtn.textContent = '⚡ Automatizzato: ON ✓';
+      autoDalBtn.className = 'glow-btn t-green';
+    } else {
+      autoDalBtn.textContent = '⚡ Automatizzalo';
+      autoDalBtn.className = 'glow-btn t-sky';
+    }
+  }
   setText('dalCtrlBank', `${initBank.toFixed(2)} €`);
   setVal('editDalCurBank', curBank.toFixed(2));
   setVal('editDalUnit', String(d.unit));
@@ -6469,7 +6479,48 @@ async function automatizeActiveMasaPlan() {
   renderSavedPlans();
 }
 
+async function automatizeActiveDalPlan() {
+  const d = state.dal;
+  if (!d) return;
+  if (d.autoConfig) {
+    const offOk = await psLunarConfirm({
+      title: '⚡ Piano già Automatizzato',
+      message: 'Questa progressione D\'Alembert è già in modalità automatica. Vuoi disattivare l\'automazione?',
+      confirmLabel: 'Disattiva Automatico',
+      theme: 't-amber',
+    });
+    if (!offOk) return;
+    delete d.autoConfig;
+    d.updatedAt = new Date().toISOString();
+    renderDalembert();
+    persistPlan(d);
+    renderSavedPlans();
+    return;
+  }
+  const ok = await psLunarConfirm({
+    title: '⚡ Automatizza D\'Alembert',
+    message: 'Sei sicuro di voler automatizzare questa progressione D\'Alembert con i criteri attuali?',
+    confirmLabel: '⚡ Sì, Automatizza',
+    theme: 't-sky',
+  });
+  if (!ok) return;
+  const activeGenMarkets = MARKET_FILTERS.filter((f) => f.on).map((f) => f.key);
+  const geoEuropaOnly = BASE_FILTERS.find((f) => f.key === 'geo_europa')?.on;
+  d.autoConfig = {
+    targetQ: Math.max(1.15, Number(d.odd || d.pendingOdd || 2.0)),
+    area: geoEuropaOnly ? 'europa' : 'world',
+    style: 'safe',
+    markets: activeGenMarkets.length ? activeGenMarkets : null,
+  };
+  d.autoSettle = true;
+  d.updatedAt = new Date().toISOString();
+  renderDalembert();
+  persistPlan(d);
+  renderSavedPlans();
+}
+
   document.getElementById('btnAutomatizzaMasa')?.addEventListener('click', automatizeActiveMasaPlan);
+  document.getElementById('btnAutomatizzaDal')?.addEventListener('click', automatizeActiveDalPlan);
   document.getElementById('btnToggleMasaAutoSettle')?.addEventListener('click', () => {
     if (!state.activeMasa) return;
     state.activeMasa.autoSettle = state.activeMasa.autoSettle === false;
