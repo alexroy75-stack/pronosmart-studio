@@ -3572,7 +3572,14 @@ function renderActiveMasa() {
 
   const autoBtn = document.getElementById('btnAutomatizzaMasa');
   if (autoBtn) {
-    autoBtn.classList.toggle('hidden', Boolean(m.autoConfig) || stats.wonCycle || stats.lostCycle);
+    autoBtn.classList.remove('hidden');
+    if (m.autoConfig) {
+      autoBtn.textContent = '⚡ Automatizzato: ON ✓';
+      autoBtn.className = 'glow-btn t-green';
+    } else {
+      autoBtn.textContent = '⚡ Automatizza';
+      autoBtn.className = 'glow-btn t-sky';
+    }
   }
   const autoBar = document.getElementById('autoMasaWorkspaceBar');
   const ticketBox = document.getElementById('autoMasaTodayTicketCard');
@@ -6400,7 +6407,22 @@ function inferMarketsFromPlanLegs(legs) {
 
 async function automatizeActiveMasaPlan() {
   const m = state.activeMasa;
-  if (!m || m.autoConfig) return;
+  if (!m) return;
+  if (m.autoConfig) {
+    const offOk = await psLunarConfirm({
+      title: '⚡ Piano già Automatizzato',
+      message: 'Questo piano è già in modalità automatica. Vuoi disattivare l\'automazione?',
+      confirmLabel: 'Disattiva Automatico',
+      theme: 't-amber',
+    });
+    if (!offOk) return;
+    delete m.autoConfig;
+    m.updatedAt = new Date().toISOString();
+    renderActiveMasa();
+    persistPlan(m);
+    renderSavedPlans();
+    return;
+  }
   const ok = await psLunarConfirm({
     title: '⚡ Automatizza Piano',
     message: 'Sei sicuro di voler automatizzare questo piano con i criteri già impostati (quota, mercati e numero di partite)?',
