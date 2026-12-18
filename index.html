@@ -947,6 +947,32 @@
     </div>
   </div>
 
+  <!-- MODAL: ACCETTAZIONE INFORMATIVA PER LINK INVITO 10 GIORNI -->
+  <div id="inviteConsentModal" class="modal-backdrop hidden" style="z-index:1150;">
+    <div class="lunar-card t-green modal-box" style="max-width:520px;">
+      <div class="panel-head" style="padding-bottom:10px;">
+        <h3 style="color:#00FF7F;">🎁 Invito Prova 10 Giorni — PronoSmart Studio</h3>
+      </div>
+      <p class="subline" style="margin:8px 0 12px; font-size:12.5px; color:#cbd5e1; line-height:1.5;">
+        Sei stato invitato a provare <strong>PronoSmart Studio</strong> gratis per <strong>10 giorni</strong>. Prima di accedere, apri e leggi l'Informativa obbligatoria (18+, Gioco Responsabile ADM e Privacy).
+      </p>
+      <div style="display:flex; flex-direction:column; gap:8px; padding:10px 12px; border-radius:10px; background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.32);">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <button id="btnOpenPrivacyInvite" type="button" class="glow-btn t-sky" style="font-size:11.5px; padding:6px 11px;">📄 Apri e Leggi Informativa (18+ &amp; Privacy)</button>
+          <span id="invitePrivacyHint" style="font-size:11px; color:#fbbf24; font-weight:700;">🔒 Apri l'Informativa per sbloccare la spunta</span>
+        </div>
+        <label style="display:flex; align-items:flex-start; gap:8px; font-size:12px; color:#e2e8f0; cursor:pointer;">
+          <input id="inviteGdprTerms" type="checkbox" disabled style="margin-top:3px;" />
+          <span>Dichiaro di avere <strong>18+ anni</strong>, ho letto e accetto Termini, Avvertenze ADM (Numero Verde 800 558 822) e Informativa Privacy. *</span>
+        </label>
+      </div>
+      <div id="inviteConsentFeedback" style="font-size:12px; color:#fbbf24; min-height:16px; margin-top:8px;"></div>
+      <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+        <button id="btnConfirmInviteConsent" type="button" class="glow-btn t-green" style="font-size:12.5px;">✓ Accetta ed Entra nella Prova 10g →</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: DOCUMENTO INFORMATIVA 18+ & PRIVACY (DA APRIRE PRIMA DELLA SPUNTA) -->
   <div id="privacyDocModal" class="modal-backdrop hidden" style="z-index:1200;">
     <div class="lunar-card t-sky modal-box" style="max-width:600px; max-height:85vh; overflow-y:auto;">

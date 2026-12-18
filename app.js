@@ -314,6 +314,7 @@ async function loadLocalProfile() {
           email: 'invito@pronosmart.studio',
           role: 'invite',
           inviteCode: inviteParam,
+          inviteAcceptedAt: (state.profile?.inviteCode === inviteParam && state.profile?.inviteAcceptedAt) ? state.profile.inviteAcceptedAt : null,
           expiresAt: new Date(parsed.expMs).toISOString(),
         };
         localStorage.setItem('ps_profile', JSON.stringify(state.profile));
@@ -342,11 +343,19 @@ function renderAccessStatus() {
 
   const now = Date.now();
   const isAdmin = state.profile?.role === 'admin';
+  const isUnacceptedInvite = state.profile?.role === 'invite' && !state.profile?.inviteAcceptedAt;
   document.getElementById('adminInviteBox')?.classList.toggle('hidden', !isAdmin);
   document.getElementById('btnQuickCopyInvite10d')?.classList.toggle('hidden', !isAdmin);
-  const active = isAdmin || (state.profile && new Date(state.profile.expiresAt).getTime() > now);
+  const active = isAdmin || (!isUnacceptedInvite && state.profile && new Date(state.profile.expiresAt).getTime() > now);
 
-  if (isAdmin) {
+  if (isUnacceptedInvite) {
+    pill.textContent = 'Invito 10g — Accetta Informativa';
+    pill.style.borderColor = 'rgba(251, 191, 36, 0.75)';
+    pill.style.color = '#fbbf24';
+    gateBanner.classList.add('hidden');
+    mainArea.classList.add('hidden');
+    document.getElementById('inviteConsentModal')?.classList.remove('hidden');
+  } else if (isAdmin) {
     pill.textContent = `${state.profile.firstName} • ADMIN (Illimitato)`;
     pill.style.borderColor = 'rgba(74, 222, 128, 0.8)';
     pill.style.color = '#4ade80';
@@ -5704,11 +5713,11 @@ async function bootstrap() {
   const unlockPrivacyCheckboxes = () => {
     state.privacyOpenedAt = new Date().toISOString();
     localStorage.setItem('ps_privacy_opened_at', state.privacyOpenedAt);
-    ['regGdprTerms', 'loginGdprTerms'].forEach((id) => {
+    ['regGdprTerms', 'loginGdprTerms', 'inviteGdprTerms'].forEach((id) => {
       const cb = document.getElementById(id);
       if (cb) cb.disabled = false;
     });
-    ['trialPrivacyHint', 'loginPrivacyHint'].forEach((id) => {
+    ['trialPrivacyHint', 'loginPrivacyHint', 'invitePrivacyHint'].forEach((id) => {
       const hint = document.getElementById(id);
       if (hint) {
         hint.style.color = '#00FF7F';
@@ -5722,6 +5731,26 @@ async function bootstrap() {
   };
   document.getElementById('btnOpenPrivacyTrial')?.addEventListener('click', openPrivacyDoc);
   document.getElementById('btnOpenPrivacyLogin')?.addEventListener('click', openPrivacyDoc);
+  document.getElementById('btnOpenPrivacyInvite')?.addEventListener('click', openPrivacyDoc);
+  document.getElementById('btnConfirmInviteConsent')?.addEventListener('click', () => {
+    const fb = document.getElementById('inviteConsentFeedback');
+    const ok = document.getElementById('inviteGdprTerms')?.checked;
+    if (!state.privacyOpenedAt || !ok) {
+      if (fb) {
+        fb.textContent = !state.privacyOpenedAt
+          ? 'Devi prima aprire e leggere l\'Informativa (pulsante qui sopra) e poi mettere la spunta.'
+          : 'Devi mettere la spunta di accettazione (18+ & Privacy) per accedere.';
+      }
+      return;
+    }
+    if (state.profile && state.profile.role === 'invite') {
+      state.profile.inviteAcceptedAt = new Date().toISOString();
+      state.profile.privacyOpenedAt = state.privacyOpenedAt;
+      localStorage.setItem('ps_profile', JSON.stringify(state.profile));
+    }
+    document.getElementById('inviteConsentModal')?.classList.add('hidden');
+    renderAccessStatus();
+  });
   document.getElementById('closePrivacyDocBtn')?.addEventListener('click', () => {
     document.getElementById('privacyDocModal')?.classList.add('hidden');
   });
