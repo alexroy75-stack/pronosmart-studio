@@ -2259,46 +2259,62 @@ tr.masa-future-row:hover {
 }
 
 /* ==================== HEADER PASS PRO & STORICO LUMINOUS CARD ==================== */
+@media (min-width: 901px) {
+  .header-bar {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+}
+
 .header-left-group {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: 11px;
   flex: 1 1 auto;
   min-width: 0;
 }
 
 .header-left-group .header-actions {
   justify-content: flex-start;
+  max-width: 590px;
+  gap: 8px;
 }
 
 .ps-header-pass-card {
   width: 260px;
-  min-height: 110px;
+  min-height: 118px;
   margin-left: auto;
-  padding: 14px 16px;
+  align-self: center;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   text-align: center;
   flex-shrink: 0;
   cursor: pointer;
-  border: 1px solid rgba(250, 204, 21, 0.58);
-  background: radial-gradient(circle at 50% 25%, rgba(250, 204, 21, 0.16), transparent 65%),
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  background: radial-gradient(circle at 50% 25%, rgba(250, 204, 21, 0.12), transparent 65%),
               linear-gradient(135deg, rgba(24, 20, 10, 0.94), rgba(11, 16, 28, 0.96));
-  box-shadow: 0 0 16px rgba(250, 204, 21, 0.22);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.14);
   transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
-.ps-header-pass-card:hover,
-.ps-header-pass-card.active {
+.ps-header-pass-card:hover {
   border-color: #fde047;
   background: radial-gradient(circle at 50% 25%, rgba(250, 204, 21, 0.30), transparent 70%),
               linear-gradient(135deg, rgba(38, 30, 10, 0.96), rgba(15, 23, 42, 0.98));
   box-shadow: 0 0 26px rgba(250, 204, 21, 0.56), inset 0 0 12px rgba(253, 224, 71, 0.16);
   transform: translateY(-2px);
+}
+
+.ps-header-pass-card.active {
+  border-color: #fde047;
+  box-shadow: 0 0 20px rgba(250, 204, 21, 0.42);
 }
 
 .ps-pass-kicker {
