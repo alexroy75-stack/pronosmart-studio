@@ -5686,6 +5686,9 @@ function switchMainTab(tab, activeNavId = null) {
   }
   if (tab === 'history') {
     renderHistoryAndPassTab();
+    requestAnimationFrame(() => {
+      document.getElementById('tab-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   }
   if (tab === 'masaniello') {
     refreshFeedAndAutoSettle(false);
