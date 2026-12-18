@@ -86,6 +86,7 @@ const state = {
   lastOddsProduct: 1.85,
   sessionQuickFilter: 'all',
   selectedLeagueKeys: [],
+  selectedDays: [],
   profile: null,
   deviceHash: null,
   telegramId: null,
@@ -1102,16 +1103,36 @@ function getThemeForCard(item) {
   return THEME_CLASS_MAP[item.sessionTheme] || 't-sky';
 }
 
-function getDayTimeLabel(timeHHMM) {
-  const target = String(state.data?.targetDate || '');
+function getMatchDateKey(item) {
+  if (item?.matchDate && /^\d{4}-\d{2}-\d{2}$/.test(String(item.matchDate))) {
+    return String(item.matchDate);
+  }
+  const ts = Number(item?.timestamp || 0);
+  if (ts > 0) {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(ts * 1000));
+  }
+  return String(state.data?.targetDate || '');
+}
+
+function getDayTimeLabel(timeHHMM, dateOrTs = null) {
+  let target = String(state.data?.targetDate || '');
+  if (typeof dateOrTs === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateOrTs)) {
+    target = dateOrTs;
+  } else if (typeof dateOrTs === 'number' && dateOrTs > 0) {
+    target = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(dateOrTs * 1000));
+  } else if (dateOrTs && typeof dateOrTs === 'object') {
+    target = getMatchDateKey(dateOrTs);
+  }
   const nowRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
   const tomRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(Date.now() + 86400000));
   let dayLbl = 'OGGI';
   if (target && target !== nowRome) {
     if (target === tomRome) dayLbl = 'DOMANI';
     else {
+      const dObj = new Date(`${target}T12:00:00Z`);
+      const wd = new Intl.DateTimeFormat('it-IT', { weekday: 'short', timeZone: 'UTC' }).format(dObj).replace('.', '').toUpperCase();
       const p = target.split('-');
-      dayLbl = p.length === 3 ? `${p[2]}/${p[1]}` : 'OGGI';
+      dayLbl = p.length === 3 ? `${wd} ${p[2]}` : 'OGGI';
     }
   }
   return `${dayLbl} • ${timeHHMM}`;
@@ -1188,7 +1209,7 @@ function renderCard(item) {
   return `
     <article class="lunar-card interactive ${themeCls} match-card">
       <div class="card-top">
-        <span class="time-pill">${esc(getDayTimeLabel(item.timeHHMM))}</span>
+        <span class="time-pill">${esc(getDayTimeLabel(item.timeHHMM, item))}</span>
         <div class="badge-group">
           ${isCup ? '<span class="tag-pill" title="Partita di Coppa: analisi basata esclusivamente sulle quote">COPPA • QUOTE</span>' : ''}
           ${item.isLeader ? '<span class="tag-pill leader">1ª IN CLASSIFICA</span>' : ''}
@@ -1438,6 +1459,86 @@ function updateAutoMarketSummaryHint() {
   }
 }
 
+function formatDayChipText(dateStr, count) {
+  const nowRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+  const tomRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(Date.now() + 86400000));
+  const dObj = new Date(`${dateStr}T12:00:00Z`);
+  const wdRaw = new Intl.DateTimeFormat('it-IT', { weekday: 'short', timeZone: 'UTC' }).format(dObj).replace('.', '');
+  const wd = wdRaw.charAt(0).toUpperCase() + wdRaw.slice(1, 3);
+  const dd = dateStr.split('-')[2] || '';
+  let prefix = '';
+  if (dateStr === nowRome) prefix = 'Oggi • ';
+  else if (dateStr === tomRome) prefix = 'Domani • ';
+  return `${prefix}${wd} ${dd} (${count})`;
+}
+
+function renderDayFilters() {
+  const geoEuropaOnly = BASE_FILTERS.find((f) => f.key === 'geo_europa')?.on;
+  const upcoming = (state.data?.matches || []).filter(
+    (m) => isMatchUpcomingForBetting(m) && !(geoEuropaOnly && m.region === 'world')
+  );
+  const countsMap = new Map();
+  for (const m of upcoming) {
+    const dk = getMatchDateKey(m);
+    if (!dk) continue;
+    countsMap.set(dk, (countsMap.get(dk) || 0) + 1);
+  }
+  const dayKeys = Array.from(countsMap.keys()).sort();
+  state.selectedDays = (state.selectedDays || []).filter((d) => countsMap.has(d));
+
+  const buildChipsHtml = (keys, cMap) => {
+    if (!keys.length) return '';
+    const allOn = !state.selectedDays.length;
+    const totalLabel = keys.length > 1 ? `Tutti (${keys.length}g)` : 'Tutti';
+    return [
+      `<button type="button" class="filter-chip t-sky ${allOn ? 'on' : ''}" data-day-key="all">${allOn ? '✓ ' : ''}${totalLabel}</button>`,
+      ...keys.map((dk) => {
+        const isOn = state.selectedDays.includes(dk);
+        return `<button type="button" class="filter-chip t-sky ${isOn ? 'on' : ''}" data-day-key="${esc(dk)}">${isOn ? '✓ ' : ''}${esc(formatDayChipText(dk, cMap.get(dk) || 0))}</button>`;
+      }),
+    ].join('');
+  };
+
+  const bindDayContainer = (el, keys, cMap) => {
+    if (!el) return;
+    el.innerHTML = buildChipsHtml(keys, cMap);
+    el.querySelectorAll('[data-day-key]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.dayKey;
+        if (val === 'all') {
+          state.selectedDays = [];
+        } else {
+          const cur = [...(state.selectedDays || [])];
+          const idx = cur.indexOf(val);
+          if (idx >= 0) cur.splice(idx, 1);
+          else cur.push(val);
+          state.selectedDays = cur.length >= keys.length ? [] : cur;
+        }
+        renderDayFilters();
+        populateLeagueFilterOptions();
+        setGeneratorReadyPrompt();
+        renderSessionsTab();
+      });
+    });
+  };
+
+  bindDayContainer(document.getElementById('dayFilters'), dayKeys, countsMap);
+
+  const sessCounts = new Map();
+  const seenSessFixtures = new Set();
+  for (const s of (state.data?.sessions || [])) {
+    for (const p of (s.picks || [])) {
+      const dk = getMatchDateKey(p);
+      const fidKey = `${dk}:${p.fixtureId}`;
+      if (!dk || seenSessFixtures.has(fidKey)) continue;
+      seenSessFixtures.add(fidKey);
+      sessCounts.set(dk, (sessCounts.get(dk) || 0) + 1);
+    }
+  }
+  const sessDayKeys = Array.from(sessCounts.keys()).sort();
+  bindDayContainer(document.getElementById('sessionDayFilters'), sessDayKeys, sessCounts);
+}
+
 function populateLeagueFilterOptions() {
   const btnLabel = document.getElementById('leagueFilterBtnLabel');
   const menu = document.getElementById('leagueFilterMenu');
@@ -1447,6 +1548,7 @@ function populateLeagueFilterOptions() {
   const leagueMap = new Map();
   for (const m of matches) {
     if (geoEuropaOnly && m.region === 'world') continue;
+    if (state.selectedDays?.length && !state.selectedDays.includes(getMatchDateKey(m))) continue;
     const country = String(m.country || '').trim();
     const leagueName = String(m.leagueName || '').trim();
     if (!leagueName) continue;
@@ -1858,6 +1960,7 @@ function runGenerator(rotate = false) {
 
   const passesBase = (m) => {
     if (geoEuropaOnly && m.region === 'world') return false;
+    if (state.selectedDays?.length && !state.selectedDays.includes(getMatchDateKey(m))) return false;
     if (state.selectedLeagueKeys?.length && !state.selectedLeagueKeys.includes(`${String(m.country || '').trim()} • ${String(m.leagueName || '').trim()}`)) {
       return false;
     }
@@ -2016,7 +2119,7 @@ function runGenerator(rotate = false) {
       timeHHMM: chosen.match.timeHHMM,
       ruleCodes: chosen.legs.map((l) => l.ruleCode).filter(Boolean),
       matchDate: state.data?.targetDate || null,
-      meta: `${getCountryFlag(chosen.match.country)} ${chosen.match.country} • ${chosen.match.leagueName} • ${getDayTimeLabel(chosen.match.timeHHMM)}`,
+      meta: `${getCountryFlag(chosen.match.country)} ${chosen.match.country} • ${chosen.match.leagueName} • ${getDayTimeLabel(chosen.match.timeHHMM, chosen.match)}`,
       match: `${chosen.match.homeName} vs ${chosen.match.awayName}`,
       pick: chosen.legs.map((l) => l.label).join(' + '),
       odd: Number(chosen.matchOdd.toFixed(2)),
@@ -2173,7 +2276,7 @@ function runGenerator(rotate = false) {
     ruleCode: c.ruleCode,
     ruleCodes: c.ruleCode ? [c.ruleCode] : [],
     matchDate: state.data?.targetDate || null,
-    meta: `${getCountryFlag(c.country)} ${c.country} • ${c.leagueName} • ${getDayTimeLabel(c.timeHHMM)}`,
+    meta: `${getCountryFlag(c.country)} ${c.country} • ${c.leagueName} • ${getDayTimeLabel(c.timeHHMM, c)}`,
     match: `${c.homeName} vs ${c.awayName}`,
     pick: c.predictionText || c.label,
     odd: estimateLegOdd(c).odd,
@@ -2205,6 +2308,7 @@ function swapSingleTicketLeg(idx) {
     const fid = String(m.fixtureId || '');
     if (!fid || usedFixtures.has(fid) || swappedOutFixtureIds.has(fid)) continue;
     if (geoEuropaOnly && m.region === 'world') continue;
+    if (state.selectedDays?.length && !state.selectedDays.includes(getMatchDateKey(m))) continue;
     if (state.selectedLeagueKeys?.length && !state.selectedLeagueKeys.includes(`${String(m.country || '').trim()} • ${String(m.leagueName || '').trim()}`)) {
       continue;
     }
@@ -2263,7 +2367,7 @@ function swapSingleTicketLeg(idx) {
     ruleCode: o.ruleCode,
     ruleCodes: o.ruleCode ? [o.ruleCode] : [],
     matchDate: state.data?.targetDate || null,
-    meta: `${getCountryFlag(m.country)} ${m.country} • ${m.leagueName} • ${getDayTimeLabel(m.timeHHMM)}`,
+    meta: `${getCountryFlag(m.country)} ${m.country} • ${m.leagueName} • ${getDayTimeLabel(m.timeHHMM, m)}`,
     match: `${m.homeName} vs ${m.awayName}`,
     pick: o.label,
     odd: chosen.odd,
@@ -5033,6 +5137,7 @@ function renderSessionsTab() {
   const blocks = sessions
     .map((s) => {
       let picks = Array.isArray(s.picks) ? [...s.picks] : [];
+      if (state.selectedDays?.length) picks = picks.filter((p) => state.selectedDays.includes(getMatchDateKey(p)));
       if (f === 'capolista') picks = picks.filter(isCapolistaPick);
       else if (f === 'top4_testacoda') picks = picks.filter((p) => p.isTop4TestaCoda || s.id === 'top4_testacoda');
       else if (f === 'valuebet') picks = picks.filter((p) => p.isValueBet);
@@ -5770,6 +5875,7 @@ async function refreshFeedAndAutoSettle(force = false) {
         .filter((s) => s.picks.length > 0);
     }
     state.data = fresh;
+    renderDayFilters();
     populateLeagueFilterOptions();
     runClientAutoSettlement();
     renderSavedPlans();
@@ -6396,6 +6502,7 @@ async function bootstrap() {
     }
     document.getElementById('dataSubtitle').textContent =
       `Dati del ${itDate} • ${state.data.matches?.length || 0} partite qualificate • Quote agg. h ${updTime} (auto ogni 20 min)`;
+    renderDayFilters();
     populateLeagueFilterOptions();
   } catch {
     document.getElementById('dataSubtitle').textContent = 'Esegui il bot per generare web/data/latest.json';
