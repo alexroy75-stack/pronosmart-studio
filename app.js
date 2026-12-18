@@ -2164,8 +2164,10 @@ function renderSchedina(legs) {
       msg.style.color = '#00FF7F';
       msg.textContent = `Schedina x${legCnt} (@${state.lastOddsProduct.toFixed(2)}) caricata qui sotto! Verifica Cassa/Titolo e premi «+ Crea ed Entra nel Piano →».`;
     }
-    document.getElementById('masaBank')?.focus();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('masaBank')?.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      document.getElementById('moneyHeaderBanner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   document.getElementById('btnTicketToDal').addEventListener('click', () => {
@@ -2190,8 +2192,10 @@ function renderSchedina(legs) {
       msg.style.color = '#2dd4bf';
       msg.textContent = `Schedina x${legCnt} (@${state.lastOddsProduct.toFixed(2)}) pronta! Premi Crea per agganciarla al Passo #1.`;
     }
-    document.getElementById('dalBank')?.focus();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('dalBank')?.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      document.getElementById('moneyHeaderBanner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   recalcTicket();
@@ -5465,21 +5469,27 @@ async function bootstrap() {
     switchMainTab('masaniello');
     setMoneyMode('plans');
     refreshFeedAndAutoSettle(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(() => {
+      document.getElementById('moneyHeaderBanner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   document.getElementById('btnToMasaniello').addEventListener('click', () => {
     clearMasaForm();
     switchMainTab('masaniello');
     setMoneyMode('masa');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(() => {
+      document.getElementById('moneyHeaderBanner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   document.getElementById('btnToDalembert').addEventListener('click', () => {
     clearDalForm();
     switchMainTab('masaniello');
     setMoneyMode('dal');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(() => {
+      document.getElementById('moneyHeaderBanner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   document.getElementById('closeTicketDetailsBtn').addEventListener('click', () => {
