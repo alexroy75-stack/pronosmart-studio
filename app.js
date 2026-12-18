@@ -983,6 +983,8 @@ function openTeamSheetModal(teamName) {
   const rankNum = primaryMatch
     ? (isHome ? primaryMatch.homeRank : primaryMatch.awayRank)
     : primaryRank?.rank;
+  const sheetBox = modal.querySelector('.team-sheet-box');
+  if (sheetBox) sheetBox.classList.toggle('is-leader-sheet', Number(rankNum) === 1);
 
   headerEl.innerHTML = `
     ${buildTeamCrestSvg(teamName, 42)}
