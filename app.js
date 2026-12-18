@@ -14,13 +14,19 @@ const BASE_FILTERS = [
   { key: 'valuebet', label: 'Solo Value Bet', theme: 't-green', on: false },
 ];
 
+const MULTIGOL_RANGES = [
+  '1-2', '1-3', '1-4', '1-5', '1-6',
+  '2-3', '2-4', '2-5', '2-6',
+  '3-4', '3-5', '3-6',
+  '4-5', '4-6',
+  '5-6',
+];
+
 const MARKET_FILTERS = [
-  // 1. Multigol (tutti insieme)
-  { key: 'mg_match', label: 'Multigol Partita (1-2..2-6)', theme: 't-teal', on: true, core: true },
-  { key: 'mg_25_only', label: 'Multigol 2-5', theme: 't-teal', on: false },
-  { key: 'mg_26_only', label: 'Multigol 2-6', theme: 't-teal', on: false },
-  { key: 'mg_casa', label: 'Multigol Casa (1-3..2-6)', theme: 't-amber', on: true, core: true },
-  { key: 'mg_trasf', label: 'Multigol Trasferta (1-3..2-6)', theme: 't-coral', on: false },
+  // 1. Multigol (solo 3 card con tendina)
+  { key: 'mg_match', label: 'Multigol Generale', theme: 't-teal', on: true, core: true, isMultigol: true, mgRange: 'all' },
+  { key: 'mg_casa', label: 'Multigol Casa', theme: 't-amber', on: true, core: true, isMultigol: true, mgRange: 'all' },
+  { key: 'mg_trasf', label: 'Multigol Trasferta', theme: 't-coral', on: true, core: true, isMultigol: true, mgRange: 'all' },
   // 2. Over & Under (tutti insieme)
   { key: 'over', label: 'Over 1.5 / 2.5', theme: 't-sky', on: true, core: true },
   { key: 'over_15_only', label: 'Over 1.5', theme: 't-sky', on: false },
@@ -46,7 +52,10 @@ const AUTO_MARKET_FILTERS = MARKET_FILTERS.map((f) => ({
   label: f.label,
   theme: f.theme,
   on: Boolean(f.core),
+  ...(f.isMultigol ? { isMultigol: true, mgRange: f.mgRange || 'all' } : {}),
 }));
+
+let openMgDropdown = null;
 
 const THEME_CLASS_MAP = {
   amber: 't-amber',
@@ -417,10 +426,19 @@ function optionMatchesMarketForMatch(m, opt, marketKey) {
   return matchBelongsToMarket(opt?.sessionId, marketKey, opt?.ruleCode);
 }
 
+function getActiveMultigolRange(marketKey) {
+  const f = MARKET_FILTERS.find((x) => x.key === marketKey);
+  return f?.mgRange && f.mgRange !== 'all' ? f.mgRange : 'all';
+}
+
 function matchBelongsToMarket(sessionId, marketKey, ruleCode = '') {
   const sid = String(sessionId || '');
   const rc = String(ruleCode || '');
-  if (marketKey === 'mg_match') return sid === 'mg_match' || sid.startsWith('mg_match_') || rc.startsWith('MG_MATCH_');
+  if (marketKey === 'mg_match') {
+    const rng = getActiveMultigolRange('mg_match');
+    if (rng !== 'all') return rc === `MG_MATCH_${rng.replace('-', '_')}`;
+    return sid === 'mg_match' || sid.startsWith('mg_match_') || rc.startsWith('MG_MATCH_');
+  }
   if (marketKey === 'mg_25_only') return sid === 'mg_match_25' || rc === 'MG_MATCH_2_5';
   if (marketKey === 'mg_26_only') return sid === 'mg_match_26' || rc === 'MG_MATCH_2_6';
   if (marketKey === 'over_15_only') return sid === 'over_15' || rc === 'OVER_1.5';
@@ -432,8 +450,16 @@ function matchBelongsToMarket(sessionId, marketKey, ruleCode = '') {
   if (marketKey === 'under') return sid.startsWith('under_') || rc.startsWith('UNDER_');
   if (marketKey === 'segno_12') return sid === 'segno_1' || sid === 'segno_2' || rc === '1' || rc === '2' || sid === 'capolista';
   if (marketKey === 'segno_x') return sid === 'segno_x' || rc === 'X';
-  if (marketKey === 'mg_casa') return sid.startsWith('mg_casa_') || rc.startsWith('MG_CASA_');
-  if (marketKey === 'mg_trasf') return sid.startsWith('mg_trasf_') || rc.startsWith('MG_AWAY_');
+  if (marketKey === 'mg_casa') {
+    const rng = getActiveMultigolRange('mg_casa');
+    if (rng !== 'all') return rc === `MG_CASA_${rng.replace('-', '_')}`;
+    return sid.startsWith('mg_casa_') || rc.startsWith('MG_CASA_');
+  }
+  if (marketKey === 'mg_trasf') {
+    const rng = getActiveMultigolRange('mg_trasf');
+    if (rng !== 'all') return rc === `MG_AWAY_${rng.replace('-', '_')}`;
+    return sid.startsWith('mg_trasf_') || rc.startsWith('MG_AWAY_');
+  }
   if (marketKey === 'combo') return (sid.startsWith('combo_1x_') && !sid.includes('over') && !sid.includes('under')) || (sid.startsWith('combo_x2_') && !sid.includes('over') && !sid.includes('under')) || rc.startsWith('COMBO_');
   if (marketKey === 'combo_uo') return sid === 'fissa_over25' || sid === 'combo_1x_over15' || sid === 'combo_x2_over15' || sid === 'combo_1x_under35' || rc === '1_OVER_2.5' || rc === '2_OVER_2.5' || rc === '1_OVER_1.5' || rc === '2_OVER_1.5' || rc === '1X_OVER_1.5' || rc === 'X2_OVER_1.5' || rc === '1X_UNDER_3.5' || rc === 'X2_UNDER_3.5';
   if (marketKey === 'goal_gg') return sid === 'goal_gg' || rc === 'GG' || rc === 'GOAL_GG';
@@ -508,6 +534,34 @@ function enrichMatchBookmakerOptions(m) {
         isTop4TestaCoda: false,
       });
     }
+  }
+
+  // Aggiungi il range Multigol specifico scelto dall'utente nella tendina (se non già presente)
+  const customMgSpecs = [
+    { key: 'mg_match', prefix: 'MG_MATCH', sidPrefix: 'mg_match', theme: 'teal', market: 'Multigol Generale', labelPrefix: 'Multigol', compat: 'goals_total', lambda: lt },
+    { key: 'mg_casa', prefix: 'MG_CASA', sidPrefix: 'mg_casa', theme: 'amber', market: 'Multigol Casa', labelPrefix: 'Multigol Casa', compat: 'goals_home', lambda: lh },
+    { key: 'mg_trasf', prefix: 'MG_AWAY', sidPrefix: 'mg_trasf', theme: 'coral', market: 'Multigol Trasferta', labelPrefix: 'Multigol Trasferta', compat: 'goals_away', lambda: la },
+  ];
+  for (const spec of customMgSpecs) {
+    const f = MARKET_FILTERS.find((x) => x.key === spec.key);
+    if (!f?.on || !f.mgRange || f.mgRange === 'all') continue;
+    const rc = `${spec.prefix}_${f.mgRange.replace('-', '_')}`;
+    if (hasRule(rc)) continue;
+    const [rMin, rMax] = f.mgRange.split('-').map(Number);
+    const pCustom = Math.min(92, Math.max(42, Math.round(psPoissonRange(spec.lambda, rMin, rMax) * 100 + 4)));
+    existing.push({
+      sessionId: `${spec.sidPrefix}_${f.mgRange.replace('-', '')}`,
+      sessionTheme: spec.theme,
+      market: spec.market,
+      ruleCode: rc,
+      label: `${spec.labelPrefix} ${f.mgRange}`,
+      probPct: pCustom,
+      numericOdd: null,
+      compatGroup: spec.compat,
+      isValueBet: false,
+      isLeader: false,
+      isTop4TestaCoda: false,
+    });
   }
 
   // Pareggio X (per tipster che scelgono espressamente i pareggi)
@@ -1011,24 +1065,131 @@ function renderCard(item) {
 }
 
 // ==================== GENERATOR & SUPERCOMBO ====================
+function renderMarketChipHtml(f, i, scope) {
+  const isAuto = scope === 'auto';
+  const idxAttr = isAuto ? 'data-amkt-idx' : 'data-mkt-idx';
+  if (!f.isMultigol) {
+    return `
+      <span class="filter-chip ${f.theme} ${f.on ? 'on' : ''}" ${idxAttr}="${i}">
+        <span>${f.on ? '✓' : '+'}</span> ${esc(f.label)}
+      </span>
+    `;
+  }
+  const ddId = `${scope}:${f.key}`;
+  const isOpen = openMgDropdown === ddId;
+  const activeRange = f.mgRange && f.mgRange !== 'all' ? f.mgRange : 'all';
+  const displayLabel = activeRange === 'all' ? f.label : `${f.label} (${activeRange})`;
+  return `
+    <div class="mg-chip-wrap ${f.theme} ${isOpen ? 'is-open' : ''}" data-mg-wrap="${esc(ddId)}">
+      <div class="filter-chip ${f.theme} ${f.on ? 'on' : ''} mg-chip-btn" data-mg-toggle="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" title="${f.on ? 'Clicca per disattivare' : 'Clicca per attivare (Tutti)'}">
+        <span class="mg-chip-main">
+          <span>${f.on ? '✓' : '+'}</span>
+          <span class="mg-chip-text">${esc(displayLabel)}</span>
+        </span>
+        <button type="button" class="mg-chip-caret-btn" data-mg-card="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" title="Scegli range Multigol" aria-label="Apri tendina ${esc(f.label)}">▾</button>
+      </div>
+      ${isOpen ? `
+        <div class="mg-dropdown ${f.theme}">
+          <div class="mg-dropdown-head">
+            <span>${esc(f.label)}</span>
+          </div>
+          <button type="button" class="mg-dropdown-all ${f.on && activeRange === 'all' ? 'active' : ''}" data-mg-pick="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" data-mg-range="all">
+            ${f.on && activeRange === 'all' ? '✓ ' : ''}${esc(f.label)} (Tutti)
+          </button>
+          <div class="mg-dropdown-grid">
+            ${MULTIGOL_RANGES.map((r) => `
+              <button type="button" class="mg-range-opt ${f.on && activeRange === r ? 'active' : ''}" data-mg-pick="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" data-mg-range="${r}">
+                ${esc(r)}
+              </button>
+            `).join('')}
+          </div>
+          ${f.on ? `
+            <button type="button" class="mg-dropdown-off" data-mg-off="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}">
+              ✕ Disattiva ${esc(f.label)}
+            </button>
+          ` : ''}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function bindMultigolDropdownEvents(container, list, onUpdate) {
+  container.querySelectorAll('[data-mg-toggle]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = Number(el.dataset.mgIdx);
+      list[idx].on = !list[idx].on;
+      if (list[idx].on && !list[idx].mgRange) list[idx].mgRange = 'all';
+      openMgDropdown = null;
+      onUpdate();
+    });
+  });
+
+  container.querySelectorAll('[data-mg-card]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const ddId = el.dataset.mgCard;
+      openMgDropdown = openMgDropdown === ddId ? null : ddId;
+      onUpdate();
+    });
+  });
+
+  container.querySelectorAll('[data-mg-pick]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = Number(el.dataset.mgIdx);
+      const range = el.dataset.mgRange || 'all';
+      list[idx].mgRange = range;
+      list[idx].on = true;
+      openMgDropdown = null;
+      onUpdate();
+    });
+  });
+
+  container.querySelectorAll('[data-mg-off]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = Number(el.dataset.mgIdx);
+      list[idx].on = false;
+      openMgDropdown = null;
+      onUpdate();
+    });
+  });
+}
+
+if (!window.__mgDropdownOutsideBound) {
+  window.__mgDropdownOutsideBound = true;
+  document.addEventListener('click', (e) => {
+    if (!openMgDropdown) return;
+    if (e.target.closest('.mg-chip-wrap')) return;
+    openMgDropdown = null;
+    renderFilterChips();
+    renderAutoMarketChips();
+  });
+}
+
 function renderAutoMarketChips() {
   const box = document.getElementById('autoMarketChips');
   if (!box) return;
-  box.innerHTML = AUTO_MARKET_FILTERS.map((f, i) => `
-    <span class="filter-chip ${f.theme} ${f.on ? 'on' : ''}" data-amkt-idx="${i}">
-      <span>${f.on ? '✓' : '+'}</span> ${esc(f.label)}
-    </span>
-  `).join('');
+  box.innerHTML = AUTO_MARKET_FILTERS.map((f, i) => renderMarketChipHtml(f, i, 'auto')).join('');
+
+  const refreshAuto = () => {
+    document.querySelectorAll('#autoMasaMarketSwitch .seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.amkt === 'pick');
+    });
+    renderAutoMarketChips();
+    updateAutoMarketSummaryHint();
+  };
+
+  bindMultigolDropdownEvents(box, AUTO_MARKET_FILTERS, refreshAuto);
 
   box.querySelectorAll('[data-amkt-idx]').forEach((el) => {
     el.addEventListener('click', () => {
-      document.querySelectorAll('#autoMasaMarketSwitch .seg-btn').forEach((b) => {
-        b.classList.toggle('active', b.dataset.amkt === 'pick');
-      });
       const idx = Number(el.dataset.amktIdx);
       AUTO_MARKET_FILTERS[idx].on = !AUTO_MARKET_FILTERS[idx].on;
-      renderAutoMarketChips();
-      updateAutoMarketSummaryHint();
+      openMgDropdown = null;
+      refreshAuto();
     });
   });
 }
@@ -1087,11 +1248,16 @@ function renderFilterChips() {
     </span>
   `).join('');
 
-  document.getElementById('marketFilters').innerHTML = MARKET_FILTERS.map((f, i) => `
-    <span class="filter-chip ${f.theme} ${f.on ? 'on' : ''}" data-mkt-idx="${i}">
-      <span>${f.on ? '✓' : '+'}</span> ${esc(f.label)}
-    </span>
-  `).join('');
+  const marketBox = document.getElementById('marketFilters');
+  marketBox.innerHTML = MARKET_FILTERS.map((f, i) => renderMarketChipHtml(f, i, 'main')).join('');
+
+  const refreshMainMarkets = () => {
+    renderFilterChips();
+    populateLeagueFilterOptions();
+    setGeneratorReadyPrompt();
+  };
+
+  bindMultigolDropdownEvents(marketBox, MARKET_FILTERS, refreshMainMarkets);
 
   document.querySelectorAll('[data-base-idx]').forEach((el) => {
     el.addEventListener('click', () => {
@@ -1120,6 +1286,7 @@ function renderFilterChips() {
     el.addEventListener('click', () => {
       const idx = Number(el.dataset.mktIdx);
       MARKET_FILTERS[idx].on = !MARKET_FILTERS[idx].on;
+      openMgDropdown = null;
       renderFilterChips();
       populateLeagueFilterOptions();
       setGeneratorReadyPrompt();
@@ -2146,7 +2313,7 @@ function updateAutoMasaPreview() {
 
 const AUTO_MARKET_LABELS = {
   all: 'Tutte (Alta Resa)',
-  mg_match: 'Multigol Partita (1-2..2-6)',
+  mg_match: 'Multigol Generale',
   mg_25_only: 'Multigol 2-5',
   mg_26_only: 'Multigol 2-6',
   dc: 'Doppia Chance (1X / X2 / 12)',
