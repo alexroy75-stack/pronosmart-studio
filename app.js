@@ -2413,8 +2413,9 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
     const maxOdd = targetQ * 1.25;
     const inBand = prod >= minOdd && prod <= maxOdd;
     const relErr = Math.abs(prod - targetQ) / targetQ;
+    const legBonus = autoCfg?.legCount && items.length === Number(autoCfg.legCount) ? 45 : 0;
     const sizeBonus = style === 'safe' && items.length <= 2 ? 2 : (style === 'multi' && items.length >= 2 ? 2 : 0);
-    const rankScore = (inBand ? 120 : 0) + avgProb + sizeBonus - relErr * 85;
+    const rankScore = (inBand ? 120 : 0) + avgProb + sizeBonus + legBonus - relErr * 85;
     combos.push({ items, prod, avgProb, rankScore });
   };
 
@@ -3197,6 +3198,10 @@ function renderActiveMasa() {
   document.getElementById('btnReplayVictory')?.classList.toggle('hidden', !stats.wonCycle);
   renderAutoSettleToggle('btnToggleMasaAutoSettle', m.autoSettle !== false);
 
+  const autoBtn = document.getElementById('btnAutomatizzaMasa');
+  if (autoBtn) {
+    autoBtn.classList.toggle('hidden', Boolean(m.autoConfig) || stats.wonCycle || stats.lostCycle);
+  }
   const autoBar = document.getElementById('autoMasaWorkspaceBar');
   const ticketBox = document.getElementById('autoMasaTodayTicketCard');
   if (autoBar) {
@@ -5785,6 +5790,67 @@ async function bootstrap() {
     state.data = { sessions: [], matches: [], statsHistory: { days: {} } };
   }
 
+function inferMarketsFromPlanLegs(legs) {
+  const found = new Set();
+  const candidateKeys = ['mg_match', 'mg_casa', 'mg_trasf', 'over', 'over_15_only', 'over_25_only', 'over_35', 'under', 'under_35_only', 'dc', 'combo', 'combo_uo', 'segno_12', 'segno_x', 'goal_gg', 'goal_ng', 'corner', 'cards'];
+  for (const leg of legs || []) {
+    const codes = Array.isArray(leg?.ruleCodes) && leg.ruleCodes.length ? leg.ruleCodes : (leg?.ruleCode ? [leg.ruleCode] : []);
+    for (const rc of codes) {
+      for (const mk of candidateKeys) {
+        if (matchBelongsToMarket('', mk, rc)) {
+          found.add(mk);
+          break;
+        }
+      }
+    }
+  }
+  return Array.from(found);
+}
+
+function automatizeActiveMasaPlan() {
+  const m = state.activeMasa;
+  if (!m || m.autoConfig) return;
+  if (!window.confirm('Sei sicuro di voler automatizzare questo piano con i criteri già impostati (quota, mercati e numero di partite)?')) {
+    return;
+  }
+  const lastLogLegs = Array.isArray(m.logs) && m.logs.length ? m.logs[m.logs.length - 1]?.ticketLegs : null;
+  const refLegs = Array.isArray(m.pendingTicket) && m.pendingTicket.length
+    ? m.pendingTicket
+    : (Array.isArray(lastLogLegs) ? lastLogLegs : []);
+  const inferredMarkets = inferMarketsFromPlanLegs(refLegs);
+  const activeGenMarkets = MARKET_FILTERS.filter((f) => f.on).map((f) => f.key);
+  const markets = inferredMarkets.length ? inferredMarkets : (activeGenMarkets.length ? activeGenMarkets : null);
+  const legCount = refLegs.length >= 2 && refLegs.length <= 4 ? refLegs.length : null;
+  const geoEuropaOnly = BASE_FILTERS.find((f) => f.key === 'geo_europa')?.on;
+  const hasWorldLeg = refLegs.some((l) => {
+    const foundM = (state.data?.matches || []).find((x) => String(x.fixtureId) === String(l?.fixtureId));
+    return foundM?.region === 'world';
+  });
+  const area = hasWorldLeg ? 'world' : (geoEuropaOnly ? 'europa' : 'world');
+  const targetQ = Math.max(1.15, Number(m.q || m.pendingOdd || 1.75));
+
+  m.autoConfig = {
+    targetQ,
+    area,
+    style: 'safe',
+    market: markets ? (markets.length === 1 ? markets[0] : 'multi') : 'all',
+    markets,
+    legCount,
+  };
+  m.autoSettle = true;
+  m._autoOffset = 0;
+  m.updatedAt = new Date().toISOString();
+
+  if ((!Array.isArray(m.pendingTicket) || !m.pendingTicket.length) && m.remK > 0 && m.remK <= m.remN) {
+    applyAutoTicketToActiveMasa(false);
+  } else {
+    renderActiveMasa();
+    persistPlan(m);
+  }
+  renderSavedPlans();
+}
+
+  document.getElementById('btnAutomatizzaMasa')?.addEventListener('click', automatizeActiveMasaPlan);
   document.getElementById('btnToggleMasaAutoSettle')?.addEventListener('click', () => {
     if (!state.activeMasa) return;
     state.activeMasa.autoSettle = state.activeMasa.autoSettle === false;
