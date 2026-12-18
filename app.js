@@ -1012,11 +1012,19 @@ function openTeamSheetModal(teamName) {
     const isHomeRank = primaryRank.side === 'home';
     const sideWinOpt = (primaryMatch?.options || []).find((o) => o.ruleCode === (isHomeRank ? '1' : '2'));
     const sideDcOpt = (primaryMatch?.options || []).find((o) => o.ruleCode === (isHomeRank ? '1X' : 'X2'));
-    const winVal = primaryRank.winSideFreq != null
-      ? `${Math.round(Number(primaryRank.winSideFreq) * 100)}% (${isHomeRank ? 'Casa' : 'Trasf.'})`
-      : (primaryRank.winFreq != null
-        ? `${Math.round(Number(primaryRank.winFreq) * 100)}%`
-        : (sideWinOpt ? `~${sideWinOpt.probPct}% (stima)` : (sideDcOpt ? `1X/X2 ${sideDcOpt.probPct}%` : '—')));
+    let winLbl = `Vittorie (${isHomeRank ? 'Casa' : 'Trasf.'})`;
+    let winVal = '—';
+    if (primaryRank.winSideFreq != null) {
+      winVal = `${Math.round(Number(primaryRank.winSideFreq) * 100)}%`;
+    } else if (primaryRank.winFreq != null) {
+      winLbl = 'Vittorie Stagionali';
+      winVal = `${Math.round(Number(primaryRank.winFreq) * 100)}%`;
+    } else if (sideWinOpt) {
+      winVal = `~${sideWinOpt.probPct}% (stima)`;
+    } else if (sideDcOpt) {
+      winLbl = isHomeRank ? 'Imbattibilità (1X)' : 'Imbattibilità (X2)';
+      winVal = `${sideDcOpt.probPct}%`;
+    }
 
     blocks.push(`
       <div class="sub-box">
@@ -1031,7 +1039,7 @@ function openTeamSheetModal(teamName) {
           <div class="ts-kpi"><span>Multigol 2-6</span><strong>${fmtMk('mg_26')}</strong></div>
           <div class="ts-kpi"><span>Under 3.5</span><strong>${fmtMk('under_35')}</strong></div>
           <div class="ts-kpi"><span>MG Squadra 2-5</span><strong>${fmtMk('mg_team_25')}</strong></div>
-          <div class="ts-kpi"><span>Vittorie (${isHomeRank ? 'Casa' : 'Trasf.'})</span><strong>${winVal}</strong></div>
+          <div class="ts-kpi"><span>${winLbl}</span><strong>${winVal}</strong></div>
         </div>
       </div>
     `);
