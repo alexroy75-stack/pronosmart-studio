@@ -935,12 +935,29 @@ function buildTeamCrestSvg(teamName, size = 28) {
   `.trim();
 }
 
-function buildTeamTitleBtn(teamName) {
-  return `<button type="button" class="team-crest-btn" data-team-name="${esc(teamName)}" title="Apri Scheda Squadra: ${esc(teamName)}">${buildTeamCrestSvg(teamName, 24)}<span>${esc(teamName)}</span></button>`;
+function buildTeamTitleBtn(teamName, rankHtml = '', isLeaderTeam = false) {
+  const cls = isLeaderTeam ? 'team-crest-btn is-leader-team' : 'team-crest-btn';
+  return `<button type="button" class="${cls}" data-team-name="${esc(teamName)}" title="Apri Scheda Squadra: ${esc(teamName)}">${buildTeamCrestSvg(teamName, 24)}<span>${esc(teamName)}</span>${rankHtml}</button>`;
 }
 
-function buildTeamsPairHtml(homeName, awayName) {
-  return `<div class="teams-title teams-title-crests">${buildTeamTitleBtn(homeName)}<span class="vs-sep">vs</span>${buildTeamTitleBtn(awayName)}</div>`;
+function buildTeamsPairHtml(homeName, awayName, rankMeta = null) {
+  let homePill = '';
+  let awayPill = '';
+  const hr = rankMeta && Number.isFinite(Number(rankMeta.homeRank)) && Number(rankMeta.homeRank) > 0 ? Number(rankMeta.homeRank) : null;
+  const ar = rankMeta && Number.isFinite(Number(rankMeta.awayRank)) && Number(rankMeta.awayRank) > 0 ? Number(rankMeta.awayRank) : null;
+  const homeLeader = Boolean((rankMeta && rankMeta.homeIsLeader) || hr === 1);
+  const awayLeader = Boolean((rankMeta && rankMeta.awayIsLeader) || ar === 1);
+  if (homeLeader) {
+    homePill = '<span class="team-rank-pill leader" title="Capolista (1ª in classifica)">👑 1ª</span>';
+  } else if (hr !== null) {
+    homePill = `<span class="team-rank-pill" title="Posizione in classifica">${hr}ª</span>`;
+  }
+  if (awayLeader) {
+    awayPill = '<span class="team-rank-pill leader" title="Capolista (1ª in classifica)">👑 1ª</span>';
+  } else if (ar !== null) {
+    awayPill = `<span class="team-rank-pill" title="Posizione in classifica">${ar}ª</span>`;
+  }
+  return `<div class="teams-title teams-title-crests">${buildTeamTitleBtn(homeName, homePill, homeLeader)}<span class="vs-sep">vs</span>${buildTeamTitleBtn(awayName, awayPill, awayLeader)}</div>`;
 }
 
 function openTeamSheetModal(teamName) {
@@ -1104,6 +1121,30 @@ function renderCard(item) {
     pickDisplay = `${pickDisplay} • ~${est.odd.toFixed(2)} (stima)`;
   }
 
+  const srcMatch = (item.fixtureId && Array.isArray(state.data?.matches))
+    ? state.data.matches.find((m) => Number(m.fixtureId) === Number(item.fixtureId))
+    : null;
+  const resolvedHomeRank = (Number.isFinite(Number(item.homeRank)) && Number(item.homeRank) > 0)
+    ? Number(item.homeRank)
+    : ((srcMatch && Number.isFinite(Number(srcMatch.homeRank)) && Number(srcMatch.homeRank) > 0) ? Number(srcMatch.homeRank) : null);
+  const resolvedAwayRank = (Number.isFinite(Number(item.awayRank)) && Number(item.awayRank) > 0)
+    ? Number(item.awayRank)
+    : ((srcMatch && Number.isFinite(Number(srcMatch.awayRank)) && Number(srcMatch.awayRank) > 0) ? Number(srcMatch.awayRank) : null);
+  let homeIsLeader = resolvedHomeRank === 1;
+  let awayIsLeader = resolvedAwayRank === 1;
+  if (item.isLeader && !homeIsLeader && !awayIsLeader) {
+    const roleHint = `${item.leaderSide || ''} ${item.roleSide || ''} ${item.goalRoleLabel || ''} ${item.compatGroup || ''}`.toUpperCase();
+    const rc = String(item.ruleCode || '').toUpperCase().trim();
+    if (roleHint.includes('HOME') || roleHint.includes('CASA') || rc === '1' || rc === '1X') {
+      homeIsLeader = true;
+    } else if (roleHint.includes('AWAY') || roleHint.includes('TRASF') || rc === '2' || rc === 'X2') {
+      awayIsLeader = true;
+    }
+  }
+  const rankMeta = (resolvedHomeRank || resolvedAwayRank || homeIsLeader || awayIsLeader)
+    ? { homeRank: resolvedHomeRank, awayRank: resolvedAwayRank, homeIsLeader, awayIsLeader }
+    : null;
+
   return `
     <article class="lunar-card interactive ${themeCls} match-card">
       <div class="card-top">
@@ -1111,13 +1152,14 @@ function renderCard(item) {
         <div class="badge-group">
           ${isCup ? '<span class="tag-pill" title="Partita di Coppa: analisi basata esclusivamente sulle quote">COPPA • QUOTE</span>' : ''}
           ${item.isLeader ? '<span class="tag-pill leader">1ª IN CLASSIFICA</span>' : ''}
+          ${item.isTop4TestaCoda && item.rankTag ? `<span class="tag-pill">${esc(item.rankTag)}</span>` : ''}
           ${item.isValueBet ? '<span class="tag-pill vb">VALUE BET</span>' : (!item.isLeader ? `<span class="tag-pill">${esc(tagTxt)}</span>` : '')}
         </div>
       </div>
 
       <div>
         <div class="league-line">${esc(item.country)} • ${esc(item.leagueName)}</div>
-        ${buildTeamsPairHtml(item.homeName, item.awayName)}
+        ${buildTeamsPairHtml(item.homeName, item.awayName, rankMeta)}
       </div>
 
       <div class="pick-pill">${esc(pickDisplay)}</div>
