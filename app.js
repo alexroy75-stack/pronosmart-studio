@@ -5334,7 +5334,9 @@ function openMasaWorkspace() {
   document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.mm === activeMode);
   });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  requestAnimationFrame(() => {
+    document.getElementById('masaWorkspaceView')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 }
 
 function openDalWorkspace() {
@@ -5346,7 +5348,9 @@ function openDalWorkspace() {
   document.querySelectorAll('#moneyModeSwitch .seg-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.mm === 'dal');
   });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  requestAnimationFrame(() => {
+    document.getElementById('dalWorkspaceView')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 }
 
 function openContextInfoModal(overrideCtx = null) {
@@ -5510,7 +5514,9 @@ async function bootstrap() {
   });
   document.getElementById('btnBackFromDal').addEventListener('click', () => {
     setMoneyMode('plans');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(() => {
+      document.getElementById('moneyHeaderBanner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   ['masaBank', 'masaN', 'masaK', 'masaQ'].forEach((id) => {
@@ -5585,7 +5591,9 @@ async function bootstrap() {
   document.getElementById('closeVictoryBtn').addEventListener('click', closeMasaVictoryCelebration);
   document.getElementById('btnBackFromMasa').addEventListener('click', () => {
     setMoneyMode('plans');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(() => {
+      document.getElementById('moneyHeaderBanner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
   const stepOddEl = document.getElementById('activeStepOdd');
   stepOddEl.addEventListener('input', () => refreshMasaDifferentialPreview('top', false));
