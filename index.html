@@ -864,6 +864,15 @@
         <button id="closeAuthBtn" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
       </div>
 
+      <div id="adminInviteBox" class="hidden sub-box" style="margin-top:12px; border-color:rgba(0,255,127,0.45); background:rgba(5,46,22,0.22); display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:12px; color:#00FF7F;">🔗 Link Invito Amici (Valido 7 Giorni • Auto-Aggiornante)</strong>
+          <button id="btnGenInvite7d" type="button" class="glow-btn t-green" style="font-size:11.5px; padding:5px 11px;">Genera &amp; Copia Link 7g</button>
+        </div>
+        <input id="adminInviteUrlOut" type="text" readonly value="" placeholder="Premi Genera per ottenere il link valido 7 giorni..." style="width:100%; font-size:11.5px; padding:7px 9px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:rgba(10,15,28,0.9); color:#e2e8f0;" />
+        <div id="adminInviteStatus" class="subline" style="font-size:11px; color:#7dd3fc;"></div>
+      </div>
+
       <div class="seg-group" id="authModeSwitch" style="margin-top:12px;">
         <button type="button" class="seg-btn active" data-am="trial">Prova 14 Giorni Gratis</button>
         <button type="button" class="seg-btn" data-am="login">Già iscritto? Accedi</button>

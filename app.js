@@ -240,6 +240,38 @@ async function ensureValidAccessToken() {
   return p.accessToken;
 }
 
+function signInviteExpiry(expMs) {
+  const expB36 = Math.floor(expMs).toString(36).toUpperCase();
+  const raw = `PS7D:${expB36}:PRONOSMART_2026`;
+  let h = 2166136261;
+  for (let i = 0; i < raw.length; i += 1) {
+    h ^= raw.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const sig = (h >>> 0).toString(36).toUpperCase().padStart(6, '0');
+  return `PS7D-${expB36}-${sig}`;
+}
+
+function parseInviteToken(token) {
+  const m = /^PS7D-([0-9A-Z]+)-([0-9A-Z]+)$/.exec(String(token || '').trim().toUpperCase());
+  if (!m) return { valid: false, expired: false };
+  const expMs = parseInt(m[1], 36);
+  if (!Number.isFinite(expMs) || expMs <= 0) return { valid: false, expired: false };
+  const expected = signInviteExpiry(expMs);
+  if (expected !== String(token || '').trim().toUpperCase()) return { valid: false, expired: false };
+  if (expMs <= Date.now()) return { valid: false, expired: true, expMs };
+  return { valid: true, expired: false, expMs };
+}
+
+function buildInvite7dUrl() {
+  const expMs = Date.now() + 7 * 86400000;
+  const code = signInviteExpiry(expMs);
+  const baseUrl = window.location.hostname.includes('github.io')
+    ? `${window.location.origin}${window.location.pathname}`
+    : 'https://alexroy75-stack.github.io/pronosmart-studio/';
+  return { url: `${baseUrl}?invite=${code}`, expMs };
+}
+
 async function loadLocalProfile() {
   try {
     if (window.location.hash && window.location.hash.includes('access_token=')) {
@@ -271,6 +303,27 @@ async function loadLocalProfile() {
     }
     const saved = JSON.parse(localStorage.getItem('ps_profile') || 'null');
     if (saved && saved.expiresAt) state.profile = saved;
+
+    const inviteParam = new URLSearchParams(window.location.search).get('invite');
+    if (inviteParam) {
+      const parsed = parseInviteToken(inviteParam);
+      if (parsed.valid && state.profile?.role !== 'admin') {
+        state.profile = {
+          firstName: 'Ospite',
+          lastName: 'Invito 7g',
+          email: 'invito@pronosmart.studio',
+          role: 'invite',
+          inviteCode: inviteParam,
+          expiresAt: new Date(parsed.expMs).toISOString(),
+        };
+        localStorage.setItem('ps_profile', JSON.stringify(state.profile));
+      } else if (parsed.expired && state.profile?.role === 'invite') {
+        state.profile = null;
+        localStorage.removeItem('ps_profile');
+      }
+      const cleanUrl = window.location.pathname + window.location.hash;
+      window.history.replaceState(null, '', cleanUrl);
+    }
   } catch {
     state.profile = null;
   }
@@ -289,6 +342,7 @@ function renderAccessStatus() {
 
   const now = Date.now();
   const isAdmin = state.profile?.role === 'admin';
+  document.getElementById('adminInviteBox')?.classList.toggle('hidden', !isAdmin);
   const active = isAdmin || (state.profile && new Date(state.profile.expiresAt).getTime() > now);
 
   if (isAdmin) {
@@ -5675,6 +5729,17 @@ async function bootstrap() {
   });
   document.getElementById('privacyDocModal')?.addEventListener('click', (e) => {
     if (e.target?.id === 'privacyDocModal') e.target.classList.add('hidden');
+  });
+
+  document.getElementById('btnGenInvite7d')?.addEventListener('click', () => {
+    const { url, expMs } = buildInvite7dUrl();
+    const out = document.getElementById('adminInviteUrlOut');
+    const st = document.getElementById('adminInviteStatus');
+    if (out) out.value = url;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    if (st) {
+      st.textContent = `✓ Link copiato! Valido per 7 giorni (scade il ${formatDateTimeIT(new Date(expMs).toISOString())}).`;
+    }
   });
 
   document.getElementById('openAuthBtn').addEventListener('click', () => document.getElementById('authModal').classList.remove('hidden'));
