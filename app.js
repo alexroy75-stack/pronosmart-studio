@@ -5005,6 +5005,54 @@ function renderSessionsTab() {
   container.innerHTML = blocks.length
     ? blocks.join('')
     : '<div class="lunar-card t-slate panel subline">Nessuna sessione disponibile per questo filtro nella giornata attuale.</div>';
+  bindSessionsMobileGlow(container);
+}
+
+function bindSessionsMobileGlow(container) {
+  if (!container) return;
+  if (state._sessionsGlowObserver) {
+    state._sessionsGlowObserver.disconnect();
+    state._sessionsGlowObserver = null;
+  }
+  const isTouchDevice =
+    (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) ||
+    'ontouchstart' in window ||
+    navigator.maxTouchPoints > 0;
+  if (!isTouchDevice) return;
+
+  const cards = container.querySelectorAll('.match-card');
+  if (!cards.length) return;
+
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          entry.target.classList.toggle('scroll-glow', entry.isIntersecting);
+        }
+      },
+      { root: null, rootMargin: '-18% 0px -30% 0px', threshold: 0.15 }
+    );
+    cards.forEach((c) => obs.observe(c));
+    state._sessionsGlowObserver = obs;
+  }
+
+  if (!container.dataset.touchGlowBound) {
+    container.dataset.touchGlowBound = '1';
+    container.addEventListener(
+      'touchstart',
+      (e) => {
+        const card = e.target && e.target.closest ? e.target.closest('.match-card') : null;
+        if (!card) return;
+        container.querySelectorAll('.match-card.touch-glow').forEach((el) => {
+          if (el !== card) el.classList.remove('touch-glow');
+        });
+        card.classList.add('touch-glow');
+        clearTimeout(card._touchGlowTimer);
+        card._touchGlowTimer = setTimeout(() => card.classList.remove('touch-glow'), 1500);
+      },
+      { passive: true }
+    );
+  }
 }
 
 function renderHistoryAndPassTab() {

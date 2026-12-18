@@ -66,7 +66,9 @@ body {
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.lunar-card.interactive:hover {
+.lunar-card.interactive:hover,
+.lunar-card.interactive.scroll-glow,
+.lunar-card.interactive.touch-glow {
   transform: translateY(-2px);
   border-color: var(--rim-bright, #38bdf8);
   box-shadow:
