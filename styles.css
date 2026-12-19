@@ -2949,3 +2949,53 @@ tr.masa-future-row:hover {
   border-color: rgba(251, 191, 36, 0.78);
   box-shadow: 0 0 8px rgba(251, 191, 36, 0.24);
 }
+
+#teamSheetModal {
+  z-index: 1200;
+}
+
+.slip-teams-pair {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  vertical-align: middle;
+}
+
+.slip-team-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease, background 0.16s ease;
+}
+
+.slip-team-btn.compact {
+  padding: 2px 6px;
+  font-size: 11.5px;
+  border-radius: 7px;
+}
+
+.slip-team-btn.is-leader-team {
+  border-color: rgba(251, 191, 36, 0.72);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.slip-team-btn:hover {
+  border-color: #00FF7F;
+  box-shadow: 0 0 12px rgba(0, 255, 127, 0.32);
+  transform: translateY(-1px);
+  color: #ffffff;
+}
+
+.slip-team-btn.is-leader-team:hover {
+  border-color: #fde047;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.42);
+}

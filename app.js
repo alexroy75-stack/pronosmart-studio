@@ -961,6 +961,34 @@ function buildTeamsPairHtml(homeName, awayName, rankMeta = null) {
   return `<div class="teams-title teams-title-crests">${buildTeamTitleBtn(homeName, homePill, homeLeader)}<span class="vs-sep">vs</span>${buildTeamTitleBtn(awayName, awayPill, awayLeader)}</div>`;
 }
 
+function buildClickableSlipMatchHtml(leg, compact = false) {
+  const rawMatch = String(leg?.match || '').trim();
+  const parts = rawMatch.split(/\s+vs\s+/i);
+  const homeName = String(leg?.homeName || parts[0] || '').trim();
+  const awayName = String(leg?.awayName || parts[1] || '').trim();
+  if (!homeName || !awayName) return esc(rawMatch);
+
+  const srcMatch = Array.isArray(state.data?.matches)
+    ? state.data.matches.find(
+        (m) =>
+          (leg?.fixtureId && Number(m.fixtureId) === Number(leg.fixtureId)) ||
+          (String(m.homeName || '').trim().toLowerCase() === homeName.toLowerCase() &&
+            String(m.awayName || '').trim().toLowerCase() === awayName.toLowerCase())
+      )
+    : null;
+  const hr = Number(leg?.homeRank || srcMatch?.homeRank || 0) || null;
+  const ar = Number(leg?.awayRank || srcMatch?.awayRank || 0) || null;
+  const mkBtn = (name, rank) => {
+    const isL = rank === 1;
+    const rankPill = isL
+      ? '<span class="team-rank-pill leader" title="Capolista (1ª in classifica)">👑 1ª</span>'
+      : (rank ? `<span class="team-rank-pill" title="Posizione in classifica">${rank}ª</span>` : '');
+    const cls = `slip-team-btn${compact ? ' compact' : ''}${isL ? ' is-leader-team' : ''}`;
+    return `<button type="button" class="${cls}" data-team-name="${esc(name)}" title="Apri Scheda Squadra &amp; Classifica: ${esc(name)}">${compact ? '' : buildTeamCrestSvg(name, 18)}<span>${esc(name)}</span>${rankPill}</button>`;
+  };
+  return `<span class="slip-teams-pair${compact ? ' compact' : ''}">${mkBtn(homeName, hr)}<span class="vs-sep">vs</span>${mkBtn(awayName, ar)}</span>`;
+}
+
 function openTeamSheetModal(teamName) {
   const modal = document.getElementById('teamSheetModal');
   const headerEl = document.getElementById('teamSheetHeader');
@@ -2091,7 +2119,7 @@ function runGenerator(rotate = false) {
             </div>
             <div>
               <div class="league-line">${esc(chosen.match.country)} • ${esc(chosen.match.leagueName)}</div>
-              ${buildTeamsPairHtml(chosen.match.homeName, chosen.match.awayName)}
+              ${buildTeamsPairHtml(chosen.match.homeName, chosen.match.awayName, { homeRank: chosen.match.homeRank, awayRank: chosen.match.awayRank })}
             </div>
             <div class="two-boxes" style="grid-template-columns:1fr;">
               ${chosen.legs.map((l) => `
@@ -2434,7 +2462,7 @@ function renderSchedina(legs) {
           <div class="ticket-leg">
             <div>
               <div class="leg-meta">${esc(l.meta)}</div>
-              <div class="leg-teams">${esc(l.match)}</div>
+              <div class="leg-teams">${buildClickableSlipMatchHtml(l, false)}</div>
               <span class="leg-pick">${esc(l.pick)}</span>
             </div>
             <div class="leg-right">
@@ -3125,7 +3153,7 @@ function openTicketDetailsModal(stepLabel, legs, logMeta = null, planRef = null)
           <div class="ticket-leg ${legCls}">
             <div>
               <div class="leg-meta">#${idx + 1} • ${esc(l.meta || `${l.country || ''} • ${l.leagueName || ''}`.trim())}</div>
-              <div class="leg-teams">${esc(l.match)}${pillHtml}</div>
+              <div class="leg-teams">${buildClickableSlipMatchHtml(l, false)}${pillHtml}</div>
               <span class="leg-pick">${esc(l.pick)}</span>
             </div>
             <div class="leg-right">
@@ -3256,7 +3284,7 @@ function renderStagedMasaTicketPreview() {
     <div style="display:flex; flex-direction:column; gap:4px;">
       ${legs.map((l, i) => `
         <div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px; color:#e2e8f0; border-top:1px solid rgba(148,163,184,0.14); padding-top:4px;">
-          <span><strong>${i + 1}.</strong> ${esc(l.match)} — <span style="color:#7dd3fc;">${esc(l.pick)}</span></span>
+          <span><strong>${i + 1}.</strong> ${buildClickableSlipMatchHtml(l, true)} — <span style="color:#7dd3fc;">${esc(l.pick)}</span></span>
           <strong style="color:#00FF7F;">@${Number(l.odd || 1).toFixed(2)}</strong>
         </div>
       `).join('')}
@@ -4723,7 +4751,7 @@ function renderSavedPlans() {
                   : info.status === 'LOSS'
                   ? `<span class="leg-status-pill loss">✕ ${esc(info.scoreText || 'PERSA')}</span>`
                   : `<span class="leg-status-pill pending">⏳ ${esc(l.timeHHMM || 'In attesa')}</span>`;
-                return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;"><span>${esc(l.match)} <span style="color:#7dd3fc;">(${esc(l.pick)})</span></span>${stPill}</div>`;
+                return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;"><span>${buildClickableSlipMatchHtml(l, true)} <span style="color:#7dd3fc;">(${esc(l.pick)})</span></span>${stPill}</div>`;
               }).join('')}
             </div>
           </div>`
