@@ -1512,7 +1512,7 @@ function renderDayFilters() {
           const idx = cur.indexOf(val);
           if (idx >= 0) cur.splice(idx, 1);
           else cur.push(val);
-          state.selectedDays = cur.length >= keys.length ? [] : cur;
+          state.selectedDays = (keys.length > 1 && cur.length >= keys.length) ? [] : cur;
         }
         renderDayFilters();
         populateLeagueFilterOptions();
