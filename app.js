@@ -1038,14 +1038,35 @@ function openTeamSheetModal(teamName) {
   if (primaryMatch) {
     const hr = Number(primaryMatch.homeRank || 0) || null;
     const ar = Number(primaryMatch.awayRank || 0) || null;
+    const hNameLow = String(primaryMatch.homeName || '').trim().toLowerCase();
+    const aNameLow = String(primaryMatch.awayName || '').trim().toLowerCase();
+    const hRankRow = (state.data?.teamSeasonRankings || []).find((r) => String(r.teamName || '').trim().toLowerCase() === hNameLow) || null;
+    const aRankRow = (state.data?.teamSeasonRankings || []).find((r) => String(r.teamName || '').trim().toLowerCase() === aNameLow) || null;
+    const hPts = primaryMatch.homePoints != null ? Number(primaryMatch.homePoints) : null;
+    const aPts = primaryMatch.awayPoints != null ? Number(primaryMatch.awayPoints) : null;
+    const hPl = primaryMatch.homePlayed != null ? Number(primaryMatch.homePlayed) : (hRankRow?.playedTotal ? Number(hRankRow.playedTotal) : null);
+    const aPl = primaryMatch.awayPlayed != null ? Number(primaryMatch.awayPlayed) : (aRankRow?.playedTotal ? Number(aRankRow.playedTotal) : null);
+    const maxPl = Math.max(hPl || 0, aPl || 0);
+    const giornataTxt = maxPl > 0 ? ` • ${maxPl + 1}ª GIORNATA` : '';
+    const fmtTeamMeta = (pts, pl) => {
+      if (pts != null && pl != null) return `${pts} pt • ${pl}G`;
+      if (pts != null) return `${pts} pt`;
+      if (pl != null) return `${pl} giocate`;
+      return '';
+    };
+    const hMeta = fmtTeamMeta(hPts, hPl);
+    const aMeta = fmtTeamMeta(aPts, aPl);
+
     let cmpNote = 'Classifica non fornita per questo campionato';
     if (hr && ar) {
+      const ptsDiff = (hPts != null && aPts != null) ? Math.abs(hPts - aPts) : null;
+      const ptsSuffix = ptsDiff != null ? ` e +${ptsDiff} pt` : '';
       if (hr < ar) {
         const diff = ar - hr;
-        cmpNote = `📈 ${primaryMatch.homeName} avanti di ${diff} ${diff === 1 ? 'posizione' : 'posizioni'} (${hr}ª vs ${ar}ª)`;
+        cmpNote = `📈 ${primaryMatch.homeName} avanti di ${diff} ${diff === 1 ? 'posizione' : 'posizioni'}${ptsSuffix} (${hr}ª vs ${ar}ª)`;
       } else if (ar < hr) {
         const diff = hr - ar;
-        cmpNote = `📈 ${primaryMatch.awayName} avanti di ${diff} ${diff === 1 ? 'posizione' : 'posizioni'} (${ar}ª vs ${hr}ª)`;
+        cmpNote = `📈 ${primaryMatch.awayName} avanti di ${diff} ${diff === 1 ? 'posizione' : 'posizioni'}${ptsSuffix} (${ar}ª vs ${hr}ª)`;
       } else {
         cmpNote = `⚖️ Stessa posizione in classifica (${hr}ª)`;
       }
@@ -1056,16 +1077,16 @@ function openTeamSheetModal(teamName) {
     }
     blocks.push(`
       <div class="sub-box ts-standings-cmp">
-        <div class="lbl">CONFRONTO CLASSIFICA PARTITA (CASA vs TRASFERTA)</div>
+        <div class="lbl">CONFRONTO CLASSIFICA (CASA vs TRASFERTA)${giornataTxt}</div>
         <div class="ts-cmp-row">
           <button type="button" class="ts-cmp-team${isHome ? ' active' : ''}" data-team-name="${esc(primaryMatch.homeName)}" title="Apri Scheda ${esc(primaryMatch.homeName)}">
             ${mkRankCircle(hr)}
-            <span class="ts-cmp-name"><small>CASA</small><strong>${esc(primaryMatch.homeName)}</strong></span>
+            <span class="ts-cmp-name"><small>CASA${hMeta ? ` • ${esc(hMeta)}` : ''}</small><strong>${esc(primaryMatch.homeName)}</strong></span>
           </button>
           <span class="vs-sep">vs</span>
           <button type="button" class="ts-cmp-team${!isHome ? ' active' : ''}" data-team-name="${esc(primaryMatch.awayName)}" title="Apri Scheda ${esc(primaryMatch.awayName)}">
             ${mkRankCircle(ar)}
-            <span class="ts-cmp-name"><small>TRASF.</small><strong>${esc(primaryMatch.awayName)}</strong></span>
+            <span class="ts-cmp-name"><small>TRASF.${aMeta ? ` • ${esc(aMeta)}` : ''}</small><strong>${esc(primaryMatch.awayName)}</strong></span>
           </button>
         </div>
         <div class="ts-cmp-note">${esc(cmpNote)}</div>
