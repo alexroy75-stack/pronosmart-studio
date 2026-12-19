@@ -2999,3 +2999,103 @@ tr.masa-future-row:hover {
   border-color: #fde047;
   box-shadow: 0 0 14px rgba(251, 191, 36, 0.42);
 }
+
+.ts-rank-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #e2e8f0;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+  flex-shrink: 0;
+}
+
+.ts-rank-circle.leader {
+  color: #fde047;
+  background: rgba(245, 158, 11, 0.24);
+  border-color: rgba(251, 191, 36, 0.9);
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.36);
+}
+
+.ts-rank-circle.top {
+  color: #00FF7F;
+  background: rgba(0, 255, 127, 0.16);
+  border-color: rgba(0, 255, 127, 0.72);
+  box-shadow: 0 0 12px rgba(0, 255, 127, 0.28);
+}
+
+.ts-rank-circle.none {
+  color: #94a3b8;
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.3);
+  box-shadow: none;
+  font-size: 10px;
+}
+
+.ts-cmp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.ts-cmp-team {
+  flex: 1 1 180px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(12, 22, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.ts-cmp-team.active {
+  border-color: rgba(56, 189, 248, 0.75);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+}
+
+.ts-cmp-team:hover {
+  border-color: #00FF7F;
+  box-shadow: 0 0 14px rgba(0, 255, 127, 0.3);
+  transform: translateY(-1px);
+}
+
+.ts-cmp-name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.ts-cmp-name small {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #7dd3fc;
+  letter-spacing: 0.4px;
+}
+
+.ts-cmp-name strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.ts-cmp-note {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fde047;
+}

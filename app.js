@@ -1015,15 +1015,63 @@ function openTeamSheetModal(teamName) {
   const sheetBox = modal.querySelector('.team-sheet-box');
   if (sheetBox) sheetBox.classList.toggle('is-leader-sheet', Number(rankNum) === 1);
 
+  const mkRankCircle = (r) => {
+    const n = Number(r || 0);
+    if (!n) return '<span class="ts-rank-circle none" title="Classifica non disponibile">N/D</span>';
+    if (n === 1) return '<span class="ts-rank-circle leader" title="1ª in classifica (Capolista)">👑 1ª</span>';
+    if (n <= 4) return `<span class="ts-rank-circle top" title="${n}ª in classifica (Zona Top 4)">${n}ª</span>`;
+    return `<span class="ts-rank-circle" title="${n}ª in classifica">${n}ª</span>`;
+  };
+
   headerEl.innerHTML = `
     ${buildTeamCrestSvg(teamName, 42)}
     <div>
-      <h3 style="margin:0; font-size:17px;">${esc(teamName)}</h3>
-      <div class="subline" style="margin-top:2px;">${esc(leagueLbl)}${rankNum ? ` • ${rankNum}ª in classifica` : ''}</div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h3 style="margin:0; font-size:17px;">${esc(teamName)}</h3>
+        ${rankNum ? mkRankCircle(rankNum) : ''}
+      </div>
+      <div class="subline" style="margin-top:3px;">${esc(leagueLbl)}${rankNum ? ` • ${rankNum}ª in classifica` : ' • Classifica non fornita'}</div>
     </div>
   `;
 
   const blocks = [];
+  if (primaryMatch) {
+    const hr = Number(primaryMatch.homeRank || 0) || null;
+    const ar = Number(primaryMatch.awayRank || 0) || null;
+    let cmpNote = 'Classifica non fornita per questo campionato';
+    if (hr && ar) {
+      if (hr < ar) {
+        const diff = ar - hr;
+        cmpNote = `📈 ${primaryMatch.homeName} avanti di ${diff} ${diff === 1 ? 'posizione' : 'posizioni'} (${hr}ª vs ${ar}ª)`;
+      } else if (ar < hr) {
+        const diff = hr - ar;
+        cmpNote = `📈 ${primaryMatch.awayName} avanti di ${diff} ${diff === 1 ? 'posizione' : 'posizioni'} (${ar}ª vs ${hr}ª)`;
+      } else {
+        cmpNote = `⚖️ Stessa posizione in classifica (${hr}ª)`;
+      }
+    } else if (hr || ar) {
+      cmpNote = hr
+        ? `${primaryMatch.homeName}: ${hr}ª in classifica`
+        : `${primaryMatch.awayName}: ${ar}ª in classifica`;
+    }
+    blocks.push(`
+      <div class="sub-box ts-standings-cmp">
+        <div class="lbl">CONFRONTO CLASSIFICA PARTITA (CASA vs TRASFERTA)</div>
+        <div class="ts-cmp-row">
+          <button type="button" class="ts-cmp-team${isHome ? ' active' : ''}" data-team-name="${esc(primaryMatch.homeName)}" title="Apri Scheda ${esc(primaryMatch.homeName)}">
+            ${mkRankCircle(hr)}
+            <span class="ts-cmp-name"><small>CASA</small><strong>${esc(primaryMatch.homeName)}</strong></span>
+          </button>
+          <span class="vs-sep">vs</span>
+          <button type="button" class="ts-cmp-team${!isHome ? ' active' : ''}" data-team-name="${esc(primaryMatch.awayName)}" title="Apri Scheda ${esc(primaryMatch.awayName)}">
+            ${mkRankCircle(ar)}
+            <span class="ts-cmp-name"><small>TRASF.</small><strong>${esc(primaryMatch.awayName)}</strong></span>
+          </button>
+        </div>
+        <div class="ts-cmp-note">${esc(cmpNote)}</div>
+      </div>
+    `);
+  }
   if (primaryRank) {
     const mk = primaryRank.markets || {};
     const tot = Number(primaryRank.playedTotal || 0);
