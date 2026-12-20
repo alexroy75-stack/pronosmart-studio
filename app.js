@@ -595,6 +595,52 @@ function psPoissonRange(lambda, min, max) {
   return Math.min(1, Math.max(0, sum));
 }
 
+// REGOLA FISSA OVER 2.5 & MULTIGOL 2-5 / 2-6:
+// Entrambe le squadre devono avere almeno il 75% stagionale sul mercato + controllo incrociato gol fatti/subiti.
+function passesStrictHighGoalsRule(m, ruleCode) {
+  const rc = String(ruleCode || '').toUpperCase();
+  const marketMap = {
+    'OVER_2.5': 'over_25',
+    'MG_MATCH_2_5': 'mg_25',
+    'MG_MATCH_2_6': 'mg_26',
+  };
+  const mKey = marketMap[rc];
+  if (!mKey) return true;
+
+  const fid = m?.fixtureId;
+  const ranks = Array.isArray(state.data?.teamSeasonRankings) ? state.data.teamSeasonRankings : [];
+  let hRow = null;
+  let aRow = null;
+  if (fid != null) {
+    for (let i = 0; i < ranks.length; i += 1) {
+      const r = ranks[i];
+      if (r.fixtureId === fid) {
+        if (r.side === 'home') hRow = r;
+        else if (r.side === 'away') aRow = r;
+        if (hRow && aRow) break;
+      }
+    }
+  }
+
+  const hGf = Number(hRow?.teamGoalsAvg ?? m?.goalHomeAvg ?? 0);
+  const hGa = Number(hRow?.oppGoalsAvg ?? m?.goalHomeConcededAvg ?? 0);
+  const aGf = Number(aRow?.teamGoalsAvg ?? m?.goalAwayAvg ?? 0);
+  const aGa = Number(aRow?.oppGoalsAvg ?? m?.goalAwayConcededAvg ?? 0);
+
+  const passesCross =
+    (hGf >= 1.25 && aGf >= 1.15) ||
+    (hGa >= 1.80 && aGf >= 1.70) ||
+    (aGa >= 1.80 && hGf >= 1.70);
+  if (!passesCross) return false;
+
+  if (hRow && aRow) {
+    const hPct = Number(hRow.markets?.[mKey]?.pct ?? 0);
+    const aPct = Number(aRow.markets?.[mKey]?.pct ?? 0);
+    if (hPct < 75 || aPct < 75) return false;
+  }
+  return true;
+}
+
 function enrichMatchBookmakerOptions(m) {
   const existing = Array.isArray(m?.options) ? [...m.options] : [];
   const hasRule = (rc) => existing.some((o) => o.ruleCode === rc);
@@ -850,7 +896,7 @@ function enrichMatchBookmakerOptions(m) {
     });
   }
 
-  return existing;
+  return existing.filter((o) => passesStrictHighGoalsRule(m, o.ruleCode));
 }
 
 function getStatisticalOptionScore(opt, selectedMarketKeys = []) {
@@ -6627,7 +6673,9 @@ async function bootstrap() {
       state.data.sessions = state.data.sessions
         .map((s) => ({
           ...s,
-          picks: Array.isArray(s.picks) ? s.picks.filter((p) => !isExcludedCupLeague(p.leagueName)) : [],
+          picks: Array.isArray(s.picks)
+            ? s.picks.filter((p) => !isExcludedCupLeague(p.leagueName) && passesStrictHighGoalsRule(p, p.ruleCode))
+            : [],
         }))
         .filter((s) => s.picks.length > 0);
     }
