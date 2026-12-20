@@ -1434,6 +1434,11 @@ tr.masa-win-row td[data-lbl="PUNTATA"] {
   color: #fde047;
   font-weight: 800;
 }
+tr.masa-win-row td[data-lbl="SVILUPPO"] {
+  color: #00FF7F;
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(0, 255, 127, 0.65);
+}
 tr.masa-win-row td[data-lbl="CASSA"] {
   color: #00FF7F;
   font-weight: 800;
@@ -1455,7 +1460,8 @@ tr.masa-lost-row td {
   color: #fff1f4 !important;
 }
 tr.masa-lost-row td[data-lbl="PASSO"],
-tr.masa-lost-row td[data-lbl="PUNTATA"] {
+tr.masa-lost-row td[data-lbl="PUNTATA"],
+tr.masa-lost-row td[data-lbl="SVILUPPO"] {
   color: #FF073A !important;
   font-weight: 900;
   text-shadow: 0 0 8px rgba(255, 7, 58, 0.85), 0 0 18px rgba(255, 7, 58, 0.45);

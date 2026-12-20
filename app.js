@@ -3716,10 +3716,21 @@ function refreshMasaDifferentialPreview(source = 'top', commitFormat = false) {
 
   const stats = computeMasaLiveStats(m, stepOdd);
   const stake = stats.wonCycle || stats.lostCycle ? 0 : computeMasaStake(m.bank, m.remN, m.remK, m.q, stepOdd);
+  const payout = stake * stepOdd;
   const stakeEl = document.getElementById('activeMasaStake');
   if (stakeEl) stakeEl.textContent = `${stake.toFixed(2)} €`;
+  const payoutEl = document.getElementById('activeMasaPayout');
+  if (payoutEl) payoutEl.textContent = `${payout.toFixed(2)} €`;
   const cellEl = document.getElementById('masaActiveStakeCell');
   if (cellEl) cellEl.textContent = `${stake.toFixed(2)} €`;
+  const payoutCellEl = document.getElementById('masaActivePayoutCell');
+  if (payoutCellEl) payoutCellEl.textContent = `${payout.toFixed(2)} €`;
+  const autoTicketOddEl = document.getElementById('autoMasaTicketOdd');
+  if (autoTicketOddEl) autoTicketOddEl.textContent = `@${stepOdd.toFixed(2)}`;
+  const autoTicketStakeEl = document.getElementById('autoMasaTicketStake');
+  if (autoTicketStakeEl) autoTicketStakeEl.textContent = `${stake.toFixed(2)} €`;
+  const autoTicketPayoutEl = document.getElementById('autoMasaTicketPayout');
+  if (autoTicketPayoutEl) autoTicketPayoutEl.textContent = `${payout.toFixed(2)} €`;
   const tpEl = document.getElementById('masaLiveTargetProfit');
   if (tpEl) tpEl.textContent = `${stats.targetProfit >= 0 ? '+' : ''}${stats.targetProfit.toFixed(2)} €`;
   const tyEl = document.getElementById('masaLiveTargetYield');
@@ -3733,6 +3744,7 @@ function renderActiveMasa() {
   m.pendingOdd = stepOdd;
   const stats = computeMasaLiveStats(m, stepOdd);
   const stake = stats.wonCycle || stats.lostCycle ? 0 : computeMasaStake(m.bank, m.remN, m.remK, m.q, stepOdd);
+  const payout = stake * stepOdd;
 
   document.getElementById('activeMasaTitle').textContent = stats.wonCycle
     ? `${m.name} — OBIETTIVO CENTRATO`
@@ -3740,6 +3752,8 @@ function renderActiveMasa() {
     ? `${m.name} — Ciclo terminato`
     : `${m.name} — Giocata ${m.step} di ${m.n}`;
   document.getElementById('activeMasaStake').textContent = `${stake.toFixed(2)} €`;
+  const topPayoutEl = document.getElementById('activeMasaPayout');
+  if (topPayoutEl) topPayoutEl.textContent = `${payout.toFixed(2)} €`;
 
   const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
   const setVal = (id, txt) => { const el = document.getElementById(id); if (el) el.value = txt; };
@@ -3823,7 +3837,7 @@ function renderActiveMasa() {
           ticketBox.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
               <strong style="font-size:12.5px; color:#38bdf8; letter-spacing:0.03em;">📋 SCHEDINA GENERATA PER LA GIOCATA #${m.step}</strong>
-              <span style="font-size:12.5px; font-weight:800; color:#fbbf24;">Quota Totale @${stepOdd.toFixed(2)} • Puntata ${stake.toFixed(2)} €</span>
+              <span style="font-size:12.5px; font-weight:800; color:#fbbf24;">Quota Totale <span id="autoMasaTicketOdd">@${stepOdd.toFixed(2)}</span> • Puntata <span id="autoMasaTicketStake">${stake.toFixed(2)} €</span> • Sviluppo <span id="autoMasaTicketPayout" style="color:#4ade80;">${payout.toFixed(2)} €</span></span>
             </div>
             ${legsHtml}
           `;
@@ -3857,10 +3871,17 @@ function renderActiveMasa() {
         const choicesBtn = Array.isArray(done.ticketLegs) && done.ticketLegs.length
           ? `<button type="button" class="step-choices-btn" data-masa-choices="log:${s - 1}">📋 Vedi Scelte (${done.ticketLegs.length})</button>`
           : `<button type="button" class="step-choices-btn" data-masa-choices="log:${s - 1}">📄 ${done.manualNote ? 'Vedi Nota' : 'Vedi Bolletta'}</button>`;
+        const donePayoutVal = done.cashout
+          ? Number(done.cashoutAmt || 0)
+          : (Number(done.stake || 0) * Number(done.odd || 0));
+        const donePayoutHtml = isLost
+          ? `<span style="text-decoration:line-through;">${donePayoutVal.toFixed(2)} €</span>`
+          : `${donePayoutVal.toFixed(2)} €`;
         rowsHtml += `<tr class="${rowClass}">
           <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800;">#${s}</td>
           <td data-lbl="QUOTA" style="padding:7px 10px; font-weight:700;">${done.odd}</td>
           <td data-lbl="PUNTATA" style="padding:7px 10px; font-weight:800;">${done.stake} €</td>
+          <td data-lbl="SVILUPPO" style="padding:7px 10px; font-weight:800;">${donePayoutHtml}</td>
           <td data-lbl="ESITO" style="padding:7px 10px;">${badge}</td>
           <td data-lbl="SCELTE" style="padding:7px 10px;">${choicesBtn}</td>
           <td data-lbl="CASSA" style="padding:7px 10px; text-align:right; font-weight:800;">${Number(done.bankAfter ?? m.bank).toFixed(2)} €</td>
@@ -3873,6 +3894,7 @@ function renderActiveMasa() {
           <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800; color:#e9d5ff;">#${s} (ATTIVA)</td>
           <td data-lbl="QUOTA" style="padding:5px 10px;"><input id="activeTableStepOdd" class="masa-table-odd-input" type="text" inputmode="decimal" value="${stepOdd.toFixed(2)}" title="Clicca e inserisci la quota reale di questa giocata (es. 2.15 o 1.95)" /></td>
           <td id="masaActiveStakeCell" data-lbl="PUNTATA" style="padding:7px 10px; color:#fde047; font-weight:800;">${stake.toFixed(2)} €</td>
+          <td id="masaActivePayoutCell" data-lbl="SVILUPPO" style="padding:7px 10px; color:#86efac; font-weight:800;">${payout.toFixed(2)} €</td>
           <td data-lbl="ESITO" style="padding:7px 10px; color:#f1f5f9; font-weight:700;">In attesa</td>
           <td data-lbl="SCELTE" style="padding:7px 10px;">${activeChoicesBtn}</td>
           <td data-lbl="CASSA" style="padding:7px 10px; text-align:right; font-weight:800;">${m.bank.toFixed(2)} €</td>
@@ -3882,6 +3904,7 @@ function renderActiveMasa() {
           <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800; color:#0f0624;">#${s}</td>
           <td data-lbl="QUOTA" style="padding:7px 10px; color:#1e093d; font-weight:800;">${m.q.toFixed(2)}</td>
           <td data-lbl="PUNTATA" style="padding:7px 10px; color:#2e1065; font-weight:800;">Dinamica</td>
+          <td data-lbl="SVILUPPO" style="padding:7px 10px; color:#4c1d95; font-weight:700;">-</td>
           <td data-lbl="ESITO" style="padding:7px 10px; color:#14082b; font-weight:700;">Da giocare</td>
           <td data-lbl="SCELTE" style="padding:7px 10px; color:#4c1d95; font-weight:700;">-</td>
           <td data-lbl="CASSA" style="padding:7px 10px; text-align:right; color:#4c1d95; font-weight:700;">-</td>
@@ -3890,7 +3913,7 @@ function renderActiveMasa() {
     }
     tableBox.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:12px;">
       <thead><tr style="background:rgba(15,23,42,0.95); color:#94a3b8; text-align:left; font-size:11px;">
-        <th style="padding:8px 10px;">PASSO</th><th style="padding:8px 10px;">QUOTA</th><th style="padding:8px 10px;">PUNTATA</th><th style="padding:8px 10px;">ESITO</th><th style="padding:8px 10px;">SCELTE</th><th style="padding:8px 10px; text-align:right;">CASSA</th>
+        <th style="padding:8px 10px;">PASSO</th><th style="padding:8px 10px;">QUOTA</th><th style="padding:8px 10px;">PUNTATA</th><th style="padding:8px 10px;">SVILUPPO</th><th style="padding:8px 10px;">ESITO</th><th style="padding:8px 10px;">SCELTE</th><th style="padding:8px 10px; text-align:right;">CASSA</th>
       </tr></thead>
       <tbody>${rowsHtml}</tbody>
     </table>`;
