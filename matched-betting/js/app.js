@@ -16,15 +16,47 @@ const TIER_PRESETS = {
 };
 
 const OPERATOR_NAMES = {
-  eurobet: 'Eurobet',
-  sisal: 'Sisal',
-  snai: 'Snai',
-  lottomatica: 'Lottomatica (Better)',
-  goldbet: 'GoldBet',
-  bet365: 'Bet365',
-  betflag: 'BetFlag',
-  planetwin365: 'Planetwin365',
-  betsson: 'Betsson',
+  '888sport': '888sport / 888casino (ADM 16045)',
+  admiralbet: 'AdmiralBet (ADM 16048)',
+  bet365: 'bet365 (ADM 16030)',
+  betfair: 'Betfair • Exchange (ADM 16028)',
+  betflag: 'BetFlag • Exchange (ADM 16008)',
+  betitaly: 'BetItaly (ADM 16040)',
+  betpoint: 'Betpoint (ADM 16034)',
+  betsson: 'Betsson (ADM 16027)',
+  betwin360: 'Betwin360 (ADM 16006)',
+  bgame: 'Bgame (ADM 16025)',
+  bwin: 'bwin (ADM 16013)',
+  casinosanremo: 'Casinò di Sanremo (ADM 16029)',
+  casinovenezia: 'Casinò di Venezia (ADM 16022)',
+  codere: 'Codere (ADM 16018)',
+  daznbet: 'DAZNBET (ADM 16041)',
+  domusbet: 'DomusBet (ADM 16002)',
+  elabet: 'Elabet (ADM 16036)',
+  eplay24: 'E-play24 (ADM 16004)',
+  eurobet: 'Eurobet (ADM 16012)',
+  fastbet: 'Fastbet (ADM 16016)',
+  gioca7: 'Gioca7 (ADM 16051)',
+  giochi24: 'Giochi24 (ADM 16001)',
+  giocodigitale: 'Gioco Digitale (ADM 16014)',
+  goldbet: 'GoldBet (ADM 16009)',
+  leovegas: 'LeoVegas (ADM 16019)',
+  lottomatica: 'Lottomatica / Better (ADM 16010)',
+  marathonbet: 'Marathonbet (ADM 16050)',
+  mylotteries: 'Mylotteries (ADM 16049)',
+  netbet: 'NetBet (ADM 16021)',
+  netwin: 'Netwin (ADM 16035)',
+  perlaplay: 'PerlaPlay (ADM 16003)',
+  planetwin365: 'Planetwin365 (ADM 16007)',
+  quigioco: 'QuiGioco (ADM 16015)',
+  sisal: 'Sisal (ADM 16020)',
+  snai: 'SNAI (ADM 16032)',
+  sportbet: 'Sportbet (ADM 16047)',
+  sportium: 'Sportium (ADM 16005)',
+  starcasino: 'StarCasinò (ADM 16026)',
+  starvegas: 'StarVegas (ADM 16038)',
+  sunbet: 'Sunbet / Betpremium (ADM 16039)',
+  zonagioco: 'Zona Gioco (ADM 16043)',
 };
 
 function defaultState() {
@@ -540,6 +572,15 @@ function renderSeqList() {
 
 // ==================== TAB 3: CONTI ADM ====================
 function renderOperators() {
+  const newOpSel = document.getElementById('newOpSelect');
+  if (newOpSel) {
+    const prevVal = newOpSel.value;
+    const entries = Object.entries(OPERATOR_NAMES).sort((a, b) => a[1].localeCompare(b[1], 'it'));
+    newOpSel.innerHTML = entries
+      .map(([slug, label]) => `<option value="${esc(slug)}">${esc(label)}</option>`)
+      .join('');
+    if (prevVal && OPERATOR_NAMES[prevVal]) newOpSel.value = prevVal;
+  }
   const box = document.getElementById('operatorsList');
   box.innerHTML = state.operators.map((op) => {
     const m = getWarmupInfo(op);
