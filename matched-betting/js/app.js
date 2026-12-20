@@ -6,6 +6,7 @@ import {
   checkAndSanitizePromoText,
   parsePromoHeuristic,
 } from './math.js';
+import { PRONOSMART_CONFIG } from '../../config.js';
 
 const STORAGE_KEY = 'adm_budget_pwa_v1';
 
@@ -126,8 +127,97 @@ function loadState() {
   }
 }
 
+let cloudSyncTimer = null;
+let cloudUser = null;
+
+function getSupabaseSessionFromStorage() {
+  try {
+    const key = Object.keys(localStorage).find((k) => /^sb-[a-z0-9]+-auth-token$/i.test(k));
+    if (!key) return null;
+    const parsed = JSON.parse(localStorage.getItem(key) || 'null');
+    const sess = parsed?.currentSession || parsed;
+    if (!sess?.access_token || !sess?.user?.id) return null;
+    return { token: sess.access_token, userId: sess.user.id, email: sess.user.email || '' };
+  } catch {
+    return null;
+  }
+}
+
+function updateCloudBadge(text, ok = true) {
+  const el = document.getElementById('mbCloudSyncBadge');
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = ok ? '#4ade80' : '#fbbf24';
+}
+
+async function pushStateToCloud() {
+  const sess = getSupabaseSessionFromStorage();
+  if (!sess || !PRONOSMART_CONFIG?.SUPABASE_URL) return;
+  cloudUser = sess;
+  try {
+    const res = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/rest/v1/mb_user_states?on_conflict=user_id`, {
+      method: 'POST',
+      headers: {
+        apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${sess.token}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates',
+      },
+      body: JSON.stringify({
+        user_id: sess.userId,
+        state_json: state,
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    if (res.ok) updateCloudBadge('☁️ Cloud Sync Attivo', true);
+  } catch {
+    updateCloudBadge('☁️ Salvato in Locale', false);
+  }
+}
+
+async function initCloudSync() {
+  const sess = getSupabaseSessionFromStorage();
+  if (!sess || !PRONOSMART_CONFIG?.SUPABASE_URL) {
+    updateCloudBadge('Locale (Accedi per Sync)', false);
+    return;
+  }
+  cloudUser = sess;
+  try {
+    const res = await fetch(
+      `${PRONOSMART_CONFIG.SUPABASE_URL}/rest/v1/mb_user_states?user_id=eq.${encodeURIComponent(sess.userId)}&select=state_json,updated_at`,
+      {
+        headers: {
+          apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${sess.token}`,
+        },
+      }
+    );
+    if (!res.ok) {
+      updateCloudBadge('☁️ Salvato in Locale', false);
+      return;
+    }
+    const rows = await res.json();
+    const cloudState = rows?.[0]?.state_json;
+    if (cloudState && typeof cloudState === 'object' && Object.keys(cloudState).length > 0) {
+      state = { ...defaultState(), ...cloudState };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      updateCloudBadge('☁️ Cloud Sync Attivo', true);
+    } else {
+      await pushStateToCloud();
+    }
+  } catch {
+    updateCloudBadge('☁️ Salvato in Locale', false);
+  }
+}
+
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (getSupabaseSessionFromStorage()) {
+    updateCloudBadge('☁️ Salvataggio...', true);
+    clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = setTimeout(pushStateToCloud, 600);
+  }
 }
 
 function esc(str) {
@@ -917,17 +1007,26 @@ function initEvents() {
     document.getElementById('settingsFeedback').textContent = 'Preferenze salvate.';
   });
 
-  document.getElementById('btnResetDemo').addEventListener('click', () => {
-    if (!confirm('Vuoi azzerare il piano locale e ripartire dall’onboarding?')) return;
+  const resetBtn = document.getElementById('btnResetDemo');
+  resetBtn.addEventListener('click', () => {
+    if (resetBtn.dataset.armed !== '1') {
+      resetBtn.dataset.armed = '1';
+      resetBtn.textContent = 'Conferma Azzeramento?';
+      setTimeout(() => {
+        resetBtn.dataset.armed = '0';
+        resetBtn.textContent = 'Azzera Piano Locale';
+      }, 4000);
+      return;
+    }
+    resetBtn.dataset.armed = '0';
+    resetBtn.textContent = 'Azzera Piano Locale';
     localStorage.removeItem(STORAGE_KEY);
     state = defaultState();
+    saveState();
     renderAll();
   });
 }
 
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
-
 initEvents();
 renderAll();
+initCloudSync();
