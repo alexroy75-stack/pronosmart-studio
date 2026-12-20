@@ -3099,3 +3099,34 @@ tr.masa-future-row:hover {
   font-weight: 700;
   color: #fde047;
 }
+
+.mb-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.mb-frame-wrap {
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid rgba(74, 222, 128, 0.45);
+  box-shadow: 0 0 26px rgba(74, 222, 128, 0.16);
+  background: #070b14;
+}
+
+.mb-iframe {
+  width: 100%;
+  min-height: 82vh;
+  height: 980px;
+  border: 0;
+  display: block;
+  background: #070b14;
+}
+
+@media (max-width: 768px) {
+  .mb-iframe {
+    min-height: 85vh;
+    height: 88vh;
+  }
+}

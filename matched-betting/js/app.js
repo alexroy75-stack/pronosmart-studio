@@ -1,0 +1,892 @@
+import {
+  round2,
+  calcExchangeHedge,
+  calcPuntaPunta,
+  calcSequentialPlan,
+  checkAndSanitizePromoText,
+  parsePromoHeuristic,
+} from './math.js';
+
+const STORAGE_KEY = 'adm_budget_pwa_v1';
+
+const TIER_PRESETS = {
+  start: { label: 'Start', pool: 200, monthlyBudget: 10, maxParallel: 1, allowSeq: false },
+  standard: { label: 'Standard', pool: 500, monthlyBudget: 20, maxParallel: 3, allowSeq: true },
+  avanzata: { label: 'Avanzata', pool: 1200, monthlyBudget: 40, maxParallel: 6, allowSeq: true },
+};
+
+const OPERATOR_NAMES = {
+  eurobet: 'Eurobet',
+  sisal: 'Sisal',
+  snai: 'Snai',
+  lottomatica: 'Lottomatica (Better)',
+  goldbet: 'GoldBet',
+  bet365: 'Bet365',
+  betflag: 'BetFlag',
+  planetwin365: 'Planetwin365',
+  betsson: 'Betsson',
+};
+
+function defaultState() {
+  return {
+    onboarded: false,
+    onbStep: 1,
+    profile: {
+      isAdult: false,
+      singleAccountAck: false,
+      gdprAck: false,
+      tier: 'standard',
+      poolTotal: 500,
+      horizon: '1_mese',
+      monthlyBudget: 20,
+      monthlyUsed: 0,
+      defaultExchangeCommission: 5,
+      quietStart: '23:00',
+      quietEnd: '08:00',
+      slot1: '13:00-14:00',
+      slot2: '18:30-22:30',
+      weeklyPushLimit: 10,
+      isPaused: false,
+      promoAlias: '',
+      promoAliasEnabled: false,
+    },
+    operators: [
+      {
+        id: 'op_eurobet',
+        slug: 'eurobet',
+        name: 'Eurobet',
+        balance: 150,
+        monthlyCap: 15,
+        monthlyUsed: 0,
+        warmupStartedAt: new Date().toISOString(),
+        warmupTargetDays: 14,
+        isPaused: false,
+      },
+      {
+        id: 'op_sisal',
+        slug: 'sisal',
+        name: 'Sisal',
+        balance: 150,
+        monthlyCap: 15,
+        monthlyUsed: 0,
+        warmupStartedAt: new Date().toISOString(),
+        warmupTargetDays: 14,
+        isPaused: false,
+      },
+    ],
+    operations: [],
+    sequences: [],
+    promos: [],
+  };
+}
+
+let state = loadState();
+let hedgeMode = 'exchange';
+let pendingSettleOpId = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    return { ...defaultState(), ...JSON.parse(raw) };
+  } catch {
+    return defaultState();
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function fmtEur(n) {
+  return `${Number(n || 0).toFixed(2).replace('.', ',')} €`;
+}
+
+function getPoolStats() {
+  const lockedOps = state.operations
+    .filter((o) => o.status === 'open')
+    .reduce((sum, o) => sum + Number(o.committedLiability || 0), 0);
+  const lockedSeqs = state.sequences
+    .filter((s) => s.state === 'leg_covered')
+    .reduce((sum, s) => sum + Number(s.activeLegLiability || 0), 0);
+  const locked = round2(lockedOps + lockedSeqs);
+  const total = round2(state.profile.poolTotal);
+  const free = round2(Math.max(0, total - locked));
+  return { total, locked, free };
+}
+
+function getBookTotal() {
+  return round2(state.operators.reduce((sum, op) => sum + Number(op.balance || 0), 0));
+}
+
+function getWarmupInfo(op) {
+  const days = Math.floor((Date.now() - new Date(op.warmupStartedAt).getTime()) / (1000 * 60 * 60 * 24));
+  const target = op.warmupTargetDays || 14;
+  if (days < target) {
+    return { stage: 'Riscaldamento', pct: Math.min(25, Math.max(8, Math.round((days / target) * 25))), label: `Riscaldamento (giorno ${days + 1}/${target})` };
+  }
+  const opCount = state.operations.filter((o) => o.operatorId === op.id && o.status !== 'voided').length;
+  if (opCount < 6) return { stage: 'Attivo', pct: 50, label: 'Attivo (varietà in costruzione)' };
+  if (opCount < 15) return { stage: 'Promo ricorrenti', pct: 75, label: 'Promo ricorrenti' };
+  return { stage: 'Fascia alta', pct: 100, label: 'Fascia alta' };
+}
+
+// ==================== ONBOARDING (5 SCHEDE) ====================
+function renderOnboarding() {
+  const view = document.getElementById('onboardingView');
+  const dash = document.getElementById('dashboardView');
+  if (state.onboarded) {
+    view.classList.add('hidden');
+    dash.classList.remove('hidden');
+    return;
+  }
+  view.classList.remove('hidden');
+  dash.classList.add('hidden');
+
+  const step = state.onbStep || 1;
+  let bodyHtml = '';
+
+  if (step === 1) {
+    bodyHtml = `
+      <span class="onb-step-pill">Scheda 1 di 5 • Trasparenza</span>
+      <h2 class="card-title" style="margin-top:8px;">Cos’è questo strumento (e cosa non è)</h2>
+      <ul class="onb-list">
+        <li>Strumento personale di <strong>calcolo, calendario e gestione del budget</strong> su concessionari ADM per utenti <strong>18+</strong>.</li>
+        <li><strong>Non è un bookmaker</strong>, non piazza giocate in automatico e <strong>non promette guadagni garantiti</strong>, rendimenti certi o status VIP assicurati.</li>
+        <li>Nessuna credenziale bookmaker viene mai chiesta o salvata.</li>
+      </ul>
+    `;
+  } else if (step === 2) {
+    bodyHtml = `
+      <span class="onb-step-pill">Scheda 2 di 5 • I Due Cassetti</span>
+      <h2 class="card-title" style="margin-top:8px;">Separazione netta tra Capitale e Budget</h2>
+      <ul class="onb-list">
+        <li><strong>Fondo Coperture / Capitale Operativo:</strong> denaro che resta tuo sui conti e gira tra bookmaker ed Exchange (non è una spesa).</li>
+        <li><strong>Budget Mensile di Profilazione:</strong> tetto massimo di piccola perdita matematica accettata al mese per gestire i conti in modo ordinato. L’app non propone mai operazioni che sforano questo tetto o la liquidità libera.</li>
+      </ul>
+    `;
+  } else if (step === 3) {
+    bodyHtml = `
+      <span class="onb-step-pill">Scheda 3 di 5 • Come Funziona</span>
+      <h2 class="card-title" style="margin-top:8px;">Copertura Exchange o Punta-Punta + Zero Memoria</h2>
+      <ul class="onb-list">
+        <li>Ogni operazione abbina una puntata su un operatore ADM a una copertura opposta su <strong>Exchange (BetFlag / Betfair)</strong> oppure in <strong>Punta-Punta</strong> su un secondo operatore diverso.</li>
+        <li>L’app ricorda scadenze, partite successive delle multiple sequenziali e saldi impegnati, inviando notifiche solo nelle tue fasce libere.</li>
+      </ul>
+    `;
+  } else if (step === 4) {
+    bodyHtml = `
+      <span class="onb-step-pill">Scheda 4 di 5 • Il Tuo Piano</span>
+      <h2 class="card-title" style="margin-top:8px;">Scegli Fascia &amp; Fondo Coperture Dedicato</h2>
+      <div class="seg-row" id="onbTierRow">
+        ${Object.entries(TIER_PRESETS).map(([k, v]) => `
+          <button type="button" class="seg-btn ${state.profile.tier === k ? 'active' : ''}" data-onb-tier="${k}">
+            ${v.label} (${v.pool} € • ${v.monthlyBudget} €/m)
+          </button>
+        `).join('')}
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Fondo Coperture Dedicato (€)</span>
+          <input id="onbPoolInput" type="number" step="50" min="50" value="${state.profile.poolTotal}" />
+        </label>
+        <label class="field">
+          <span>Tetto Budget Profilazione (€/mese)</span>
+          <input id="onbBudgetInput" type="number" step="5" min="5" value="${state.profile.monthlyBudget}" />
+        </label>
+        <label class="field">
+          <span>Orizzonte fondo dedicato</span>
+          <select id="onbHorizonInput">
+            <option value="1_mese" ${state.profile.horizon === '1_mese' ? 'selected' : ''}>1 mese</option>
+            <option value="2_mesi" ${state.profile.horizon === '2_mesi' ? 'selected' : ''}>2 mesi</option>
+            <option value="continuativo" ${state.profile.horizon === 'continuativo' ? 'selected' : ''}>Continuativo</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Commissione Exchange (%)</span>
+          <input id="onbCommInput" type="number" step="0.5" min="0" max="20" value="${state.profile.defaultExchangeCommission}" />
+        </label>
+      </div>
+    `;
+  } else {
+    bodyHtml = `
+      <span class="onb-step-pill">Scheda 5 di 5 • Regole ADM &amp; Consensi</span>
+      <h2 class="card-title" style="margin-top:8px;">Controllo totale e rispetto T&amp;C ADM</h2>
+      <label class="check-row">
+        <input id="chkAdult" type="checkbox" ${state.profile.isAdult ? 'checked' : ''} />
+        <span>Confermo di essere maggiorenne (<strong>18+</strong>) e di usare lo strumento esclusivamente per calcolo e controllo del mio budget personale.</span>
+      </label>
+      <label class="check-row">
+        <input id="chkSingle" type="checkbox" ${state.profile.singleAccountAck ? 'checked' : ''} />
+        <span>Comprendo che è consentito <strong>un solo conto personale per operatore ADM</strong> e che i T&amp;C prevedono limiti su nucleo familiare, residenza e metodi di pagamento.</span>
+      </label>
+      <label class="check-row">
+        <input id="chkGdpr" type="checkbox" ${state.profile.gdprAck ? 'checked' : ''} />
+        <span>Accetto l’informativa GDPR: nessuna credenziale salvata, cancellazione immediata di eventuali testi promo grezzi dopo l’estrazione JSON.</span>
+      </label>
+      <div id="onbErr" class="feedback-line err"></div>
+    `;
+  }
+
+  view.innerHTML = `
+    <div class="onb-card">
+      ${bodyHtml}
+      <div class="action-row" style="justify-content:space-between; margin-top:18px;">
+        <button id="onbPrev" type="button" class="btn-secondary" ${step === 1 ? 'disabled' : ''}>← Indietro</button>
+        <button id="onbNext" type="button" class="btn-primary">${step === 5 ? 'Entra nella Dashboard →' : 'Avanti →'}</button>
+      </div>
+    </div>
+  `;
+
+  view.querySelectorAll('[data-onb-tier]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.onbTier;
+      state.profile.tier = k;
+      state.profile.poolTotal = TIER_PRESETS[k].pool;
+      state.profile.monthlyBudget = TIER_PRESETS[k].monthlyBudget;
+      saveState();
+      renderOnboarding();
+    });
+  });
+
+  document.getElementById('onbPrev')?.addEventListener('click', () => {
+    state.onbStep = Math.max(1, step - 1);
+    renderOnboarding();
+  });
+
+  document.getElementById('onbNext')?.addEventListener('click', () => {
+    if (step === 4) {
+      state.profile.poolTotal = Math.max(50, Number(document.getElementById('onbPoolInput').value || 200));
+      state.profile.monthlyBudget = Math.max(5, Number(document.getElementById('onbBudgetInput').value || 10));
+      state.profile.horizon = document.getElementById('onbHorizonInput').value;
+      state.profile.defaultExchangeCommission = Number(document.getElementById('onbCommInput').value || 5);
+    }
+    if (step === 5) {
+      state.profile.isAdult = document.getElementById('chkAdult').checked;
+      state.profile.singleAccountAck = document.getElementById('chkSingle').checked;
+      state.profile.gdprAck = document.getElementById('chkGdpr').checked;
+      if (!state.profile.isAdult || !state.profile.singleAccountAck || !state.profile.gdprAck) {
+        document.getElementById('onbErr').textContent = 'Conferma tutte e tre le caselle obbligatorie per continuare.';
+        return;
+      }
+      state.onboarded = true;
+      saveState();
+      renderAll();
+      return;
+    }
+    state.onbStep = step + 1;
+    saveState();
+    renderOnboarding();
+  });
+}
+
+// ==================== DASHBOARD & KPI ====================
+function renderKpis() {
+  const pool = getPoolStats();
+  const rem = round2(Math.max(0, state.profile.monthlyBudget - state.profile.monthlyUsed));
+
+  document.getElementById('kpiPoolFree').textContent = fmtEur(pool.free);
+  document.getElementById('kpiPoolTotal').textContent = fmtEur(pool.total);
+  document.getElementById('kpiPoolLocked').textContent = fmtEur(pool.locked);
+
+  document.getElementById('kpiTierBadge').textContent = TIER_PRESETS[state.profile.tier]?.label || 'Start';
+  document.getElementById('kpiMonthlyRemaining').textContent = fmtEur(rem);
+  document.getElementById('kpiMonthlyCap').textContent = fmtEur(state.profile.monthlyBudget);
+  document.getElementById('kpiMonthlyUsed').textContent = fmtEur(state.profile.monthlyUsed);
+
+  document.getElementById('kpiBookTotal').textContent = fmtEur(getBookTotal());
+  document.getElementById('kpiOpsCount').textContent = `${state.operators.length} conti`;
+
+  const pauseBtn = document.getElementById('btnGlobalPause');
+  const banner = document.getElementById('pauseBanner');
+  pauseBtn.classList.toggle('paused', state.profile.isPaused);
+  pauseBtn.textContent = state.profile.isPaused ? '▶ In Pausa' : '⏸ Pausa';
+  banner.classList.toggle('hidden', !state.profile.isPaused);
+}
+
+function populateOperatorSelects() {
+  const optsHtml = state.operators.map((op) => `<option value="${op.id}">${esc(op.name)} (${fmtEur(op.balance)})</option>`).join('');
+  ['calcOp1', 'calcOp2', 'seqOp'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const prev = el.value;
+    el.innerHTML = optsHtml;
+    if (prev && state.operators.some((o) => o.id === prev)) el.value = prev;
+    else if (id === 'calcOp2' && state.operators.length > 1) el.value = state.operators[1].id;
+  });
+}
+
+// ==================== TAB 1: CALCOLATORE ====================
+function getCurrentCalcResult() {
+  const stake = Number(document.getElementById('calcStake').value);
+  const backOdd = Number(document.getElementById('calcBackOdd').value);
+  const hedgeOdd = Number(document.getElementById('calcHedgeOdd').value);
+  const comm = Number(document.getElementById('calcComm').value);
+
+  if (hedgeMode === 'exchange') {
+    return calcExchangeHedge(stake, backOdd, hedgeOdd, comm);
+  }
+  return calcPuntaPunta(stake, backOdd, hedgeOdd, 5);
+}
+
+function renderCalculatorPreview() {
+  const box = document.getElementById('calcOutput');
+  const res = getCurrentCalcResult();
+  const pool = getPoolStats();
+  const remBudget = round2(Math.max(0, state.profile.monthlyBudget - state.profile.monthlyUsed));
+
+  if (!res) {
+    box.className = 'result-box warn';
+    box.innerHTML = 'Inserisci importo e quote valide (> 1.01) per vedere il calcolo deterministico.';
+    return;
+  }
+
+  const sameOpError = hedgeMode === 'punta_punta'
+    && document.getElementById('calcOp1').value === document.getElementById('calcOp2').value;
+  const overPool = res.liability > pool.free;
+  const overBudget = res.estimatedCost > remBudget;
+
+  box.className = `result-box ${sameOpError || overPool || overBudget ? 'err' : ''}`;
+
+  const hedgeAmt = res.mode === 'exchange' ? res.layStake : res.hedgeStake;
+  const hedgeLabel = res.mode === 'exchange' ? 'Importo Bancata Exchange' : 'Puntata Opposta (2° Operatore, step 5 €)';
+
+  box.innerHTML = `
+    <div><strong>${hedgeLabel}:</strong> <span style="color:var(--sky);font-size:15px;">${fmtEur(hedgeAmt)}</span></div>
+    <div><strong>Impegno sul Fondo Coperture:</strong> ${fmtEur(res.liability)} (Libero reale: ${fmtEur(pool.free)})</div>
+    <div><strong>Costo stimato sul Budget Mensile:</strong> ${fmtEur(res.estimatedCost)} • Rating: <strong>${res.ratingPct}%</strong></div>
+    <div><strong>Esito netto stimato:</strong> Book vince ${fmtEur(res.netIfBookWins)} | Copertura vince ${fmtEur(res.netIfHedgeWins)}</div>
+    ${sameOpError ? '<div style="color:var(--coral);margin-top:6px;">⛔ Vietato usare lo stesso operatore ADM su entrambi i lati.</div>' : ''}
+    ${overPool ? '<div style="color:var(--coral);margin-top:6px;">⛔ Impegno superiore al Fondo Coperture libero. Riduci la puntata.</div>' : ''}
+    ${overBudget ? '<div style="color:var(--coral);margin-top:6px;">⛔ Costo superiore al Budget Mensile residuo.</div>' : ''}
+  `;
+}
+
+function renderOperationsList() {
+  const list = document.getElementById('operationsList');
+  if (!state.operations.length) {
+    list.innerHTML = '<p class="muted">Nessuna operazione registrata. Usa la mini-scheda a sinistra per registrare la prima operazione.</p>';
+    return;
+  }
+  list.innerHTML = state.operations.slice().reverse().map((op) => {
+    const opObj = state.operators.find((x) => x.id === op.operatorId);
+    const statusLabel = op.status === 'open'
+      ? '🟡 Aperta (in attesa chiusura)'
+      : op.status === 'settled_hedge_win'
+        ? '🟢 Chiusa (Vinta su Copertura)'
+        : op.status === 'settled_book_win'
+          ? '🔵 Chiusa (Vinta su Book)'
+          : '⚪ Annullata';
+    return `
+      <div class="item-card">
+        <div class="item-head">
+          <span>${esc(op.matchLabel)}</span>
+          <span class="tag">${statusLabel}</span>
+        </div>
+        <div class="muted" style="margin-bottom:8px;">
+          ${esc(opObj?.name || 'ADM')} • ${esc(op.league)} • Puntata ${fmtEur(op.stake)} @ ${op.backOdd} • Copertura ${op.hedgeMode === 'exchange' ? 'Exchange' : 'Punta-Punta'} ${fmtEur(op.hedgeStake)} (Impegno ${fmtEur(op.committedLiability)})
+        </div>
+        ${op.status === 'open' ? `<button type="button" class="mini-btn" data-open-settle="${op.id}">Conferma chiusura (1 tap)</button>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  list.querySelectorAll('[data-open-settle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pendingSettleOpId = btn.dataset.openSettle;
+      const op = state.operations.find((x) => x.id === pendingSettleOpId);
+      if (!op) return;
+      document.getElementById('settleModalDesc').textContent = `${op.matchLabel} — Impegno bloccato: ${fmtEur(op.committedLiability)}. Conferma l’esito per aggiornare subito il Fondo Coperture.`;
+      document.getElementById('settleModal').classList.remove('hidden');
+    });
+  });
+}
+
+function settleOperation(outcome) {
+  const op = state.operations.find((x) => x.id === pendingSettleOpId);
+  if (!op || op.status !== 'open') return;
+  const book = state.operators.find((x) => x.id === op.operatorId);
+
+  if (outcome === 'hedge_win') {
+    op.status = 'settled_hedge_win';
+    if (book) book.balance = round2(Math.max(0, book.balance - op.stake));
+    state.profile.poolTotal = round2(state.profile.poolTotal + op.stake - op.estimatedCost);
+    state.profile.monthlyUsed = round2(state.profile.monthlyUsed + op.estimatedCost);
+  } else if (outcome === 'book_win') {
+    op.status = 'settled_book_win';
+    if (book) book.balance = round2(book.balance + op.stake * (op.backOdd - 1));
+    state.profile.poolTotal = round2(Math.max(0, state.profile.poolTotal - op.committedLiability));
+    state.profile.monthlyUsed = round2(state.profile.monthlyUsed + op.estimatedCost);
+  } else {
+    op.status = 'voided';
+  }
+
+  pendingSettleOpId = null;
+  document.getElementById('settleModal').classList.add('hidden');
+  saveState();
+  renderAll();
+}
+
+// ==================== TAB 2: MULTIPLE SEQUENZIALI ====================
+function getCurrentSeqPlan() {
+  const stake = Number(document.getElementById('seqStake').value);
+  const odds = [
+    Number(document.getElementById('seqOdd1').value),
+    Number(document.getElementById('seqOdd2').value),
+    Number(document.getElementById('seqOdd3').value),
+  ];
+  const o4 = Number(document.getElementById('seqOdd4').value);
+  if (o4 > 1.05) odds.push(o4);
+  if (odds.some((x) => !(x > 1.05))) return null;
+
+  const legs = odds.map((o, idx) => ({
+    matchLabel: `Partita ${idx + 1}`,
+    backOdd: o,
+    layOdd: round2(o * 1.04),
+  }));
+  return calcSequentialPlan(stake, legs, state.profile.defaultExchangeCommission);
+}
+
+function renderSeqPreview() {
+  const box = document.getElementById('seqPreview');
+  const plan = getCurrentSeqPlan();
+  const pool = getPoolStats();
+  if (!plan) {
+    box.className = 'result-box warn';
+    box.innerHTML = 'Inserisci almeno 3 quote valide per calcolare la sequenza partita per partita.';
+    return;
+  }
+  const enough = plan.worstCaseLiability <= pool.free;
+  box.className = `result-box ${enough ? '' : 'err'}`;
+  box.innerHTML = `
+    <div><strong>Quota totale multipla:</strong> ${plan.totalBookOdd} • Probabilità stimata di chiudersi sul bookmaker: <strong>${plan.estimatedLoseOnBookPct}%</strong></div>
+    <div><strong>Copertura massima richiesta fino all’ultima partita:</strong> <span style="color:${enough ? 'var(--green)' : 'var(--coral)'}">${fmtEur(plan.worstCaseLiability)}</span> (Libero: ${fmtEur(pool.free)})</div>
+    <div style="margin-top:8px;">
+      ${plan.breakdown.map((b) => `
+        <div>• <strong>${b.matchLabel}</strong> (@ ${b.backOdd} / Banca ~${b.layOdd}): Bancata <strong>${fmtEur(b.layStake)}</strong> • Impegno partita: ${fmtEur(b.legLiability)} (Cumulato: ${fmtEur(b.cumulativeLiability)})</div>
+      `).join('')}
+    </div>
+    ${!enough ? '<div style="color:var(--coral);margin-top:8px;">⛔ Fondo Coperture libero insufficiente per arrivare all’ultima partita. Riduci la puntata o usa 3 partite.</div>' : ''}
+  `;
+}
+
+function renderSeqList() {
+  const box = document.getElementById('seqList');
+  if (!state.sequences.length) {
+    box.innerHTML = '<p class="muted">Nessuna sequenza attiva. Avviane una a sinistra per testare la macchina a stati partita per partita.</p>';
+    return;
+  }
+  box.innerHTML = state.sequences.slice().reverse().map((s) => {
+    const leg = s.breakdown[s.currentLeg - 1];
+    const badge = s.state === 'leg_covered'
+      ? `🟡 Partita ${s.currentLeg}/${s.totalLegs} in corso`
+      : s.state === 'lost_stopped'
+        ? `🟢 Chiusa alla Partita ${s.currentLeg} (Persa su Book — stop coperture)`
+        : '🔵 Completata (tutte vinte su Book)';
+    return `
+      <div class="item-card">
+        <div class="item-head">
+          <span>Multipla ${s.totalLegs} partite • ${fmtEur(s.stake)} (@ ${s.totalBookOdd})</span>
+          <span class="tag">${badge}</span>
+        </div>
+        ${s.state === 'leg_covered' && leg ? `
+          <div class="muted" style="margin-bottom:8px;">
+            Attiva: <strong>${leg.matchLabel}</strong> • Bancata ${fmtEur(leg.layStake)} • Impegno ${fmtEur(leg.legLiability)}
+          </div>
+          <div class="action-row">
+            <button type="button" class="mini-btn" data-seq-lose="${s.id}">Partita ${s.currentLeg} Persa su Book (Chiudi subito)</button>
+            <button type="button" class="btn-secondary" style="padding:6px 10px;font-size:12px;" data-seq-win="${s.id}">Partita ${s.currentLeg} Vinta su Book → Avanti</button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+
+  box.querySelectorAll('[data-seq-lose]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const s = state.sequences.find((x) => x.id === btn.dataset.seqLose);
+      if (!s) return;
+      s.state = 'lost_stopped';
+      s.activeLegLiability = 0;
+      saveState();
+      renderAll();
+    });
+  });
+
+  box.querySelectorAll('[data-seq-win]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const s = state.sequences.find((x) => x.id === btn.dataset.seqWin);
+      if (!s) return;
+      if (s.currentLeg >= s.totalLegs) {
+        s.state = 'completed';
+        s.activeLegLiability = 0;
+      } else {
+        s.currentLeg += 1;
+        s.activeLegLiability = s.breakdown[s.currentLeg - 1].legLiability;
+      }
+      saveState();
+      renderAll();
+    });
+  });
+}
+
+// ==================== TAB 3: CONTI ADM ====================
+function renderOperators() {
+  const box = document.getElementById('operatorsList');
+  box.innerHTML = state.operators.map((op) => {
+    const m = getWarmupInfo(op);
+    return `
+      <div class="item-card">
+        <div class="item-head">
+          <span>${esc(op.name)}</span>
+          <span class="tag">${m.stage}</span>
+        </div>
+        <div class="muted" style="margin-bottom:6px;">
+          Saldo conto: <strong>${fmtEur(op.balance)}</strong> • Tetto profilo: ${fmtEur(op.monthlyCap)}/mese
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${m.pct}%"></div></div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">${m.label}</div>
+        <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:11px;" data-pause-op="${op.id}">
+          ${op.isPaused ? '▶ Riattiva operatore' : '⏸ Pausa operatore'}
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  box.querySelectorAll('[data-pause-op]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const op = state.operators.find((x) => x.id === btn.dataset.pauseOp);
+      if (!op) return;
+      op.isPaused = !op.isPaused;
+      saveState();
+      renderAll();
+    });
+  });
+}
+
+// ==================== TAB 4: PROMO & ALIAS EMAIL ====================
+function renderPromos() {
+  const aliasText = document.getElementById('promoAliasText');
+  const toggleBtn = document.getElementById('btnToggleAlias');
+  if (state.profile.promoAliasEnabled && state.profile.promoAlias) {
+    aliasText.textContent = state.profile.promoAlias;
+    toggleBtn.textContent = 'Disattiva Alias';
+  } else {
+    aliasText.textContent = 'Alias disattivato (nessun inoltro attivo)';
+    toggleBtn.textContent = 'Attiva Alias Dedicato';
+  }
+
+  const list = document.getElementById('promosList');
+  if (!state.promos.length) {
+    list.innerHTML = '<p class="muted">Nessuna promozione salvata.</p>';
+    return;
+  }
+  list.innerHTML = state.promos.slice().reverse().map((p) => {
+    const warn = p.clausole_dubbie?.length > 0;
+    return `
+      <div class="item-card">
+        <div class="item-head">
+          <span>${esc(p.operatore)} • ${esc(p.tipo_promo)}</span>
+          <span class="tag" style="color:${warn ? 'var(--amber)' : 'var(--green)'}">
+            ${warn ? '⚠ Da verificare nei T&C' : '✓ Regole chiare'}
+          </span>
+        </div>
+        <div class="muted" style="margin-bottom:4px;">
+          <strong>Requisiti:</strong> Opt-in: ${p.opt_in_richiesto ? 'Sì' : 'No'} • Min: ${p.importo_min ?? '-'} € • Quota min: ${p.quota_min_singola ?? '-'} • Eventi min: ${p.num_eventi_min ?? '-'} • Rollover: ${p.rollover ?? '-'}x
+        </div>
+        ${p.mercati_esclusi?.length ? `<div style="font-size:12px;color:var(--coral);"><strong>Esclusioni:</strong> ${esc(p.mercati_esclusi.join(', '))}</div>` : ''}
+        ${warn ? `<div style="font-size:12px;color:var(--amber);margin-top:4px;"><strong>Clausole dubbie:</strong> ${esc(p.clausole_dubbie.join(' • '))}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderSettings() {
+  document.getElementById('setQuietStart').value = state.profile.quietStart;
+  document.getElementById('setQuietEnd').value = state.profile.quietEnd;
+  document.getElementById('setSlot1').value = state.profile.slot1;
+  document.getElementById('setSlot2').value = state.profile.slot2;
+  document.getElementById('setPushLimit').value = state.profile.weeklyPushLimit;
+  document.getElementById('setHorizon').value = state.profile.horizon;
+  document.getElementById('calcComm').value = state.profile.defaultExchangeCommission;
+}
+
+function renderAll() {
+  renderOnboarding();
+  if (!state.onboarded) return;
+  renderKpis();
+  populateOperatorSelects();
+  renderCalculatorPreview();
+  renderOperationsList();
+  renderSeqPreview();
+  renderSeqList();
+  renderOperators();
+  renderPromos();
+  renderSettings();
+}
+
+// ==================== EVENT BINDINGS ====================
+function initEvents() {
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+      document.getElementById(`tab-${btn.dataset.tab}`)?.classList.remove('hidden');
+    });
+  });
+
+  // Global Pause
+  const togglePause = () => {
+    state.profile.isPaused = !state.profile.isPaused;
+    saveState();
+    renderAll();
+  };
+  document.getElementById('btnGlobalPause').addEventListener('click', togglePause);
+  document.getElementById('btnResumeGlobal').addEventListener('click', togglePause);
+
+  // Reopen Onboarding
+  document.getElementById('btnReopenOnboarding').addEventListener('click', () => {
+    state.onboarded = false;
+    state.onbStep = 1;
+    renderOnboarding();
+  });
+
+  // Edit Pool
+  document.getElementById('btnEditPool').addEventListener('click', () => {
+    const val = prompt('Inserisci il nuovo Fondo Coperture Dedicato totale (€):', String(state.profile.poolTotal));
+    if (val === null) return;
+    const num = Number(val.replace(',', '.'));
+    if (Number.isFinite(num) && num >= 0) {
+      state.profile.poolTotal = round2(num);
+      saveState();
+      renderAll();
+    }
+  });
+
+  // Hedge mode switch
+  document.querySelectorAll('#hedgeModeSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      hedgeMode = btn.dataset.mode;
+      document.querySelectorAll('#hedgeModeSwitch .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      document.getElementById('calcOp2Wrap').classList.toggle('hidden', hedgeMode !== 'punta_punta');
+      document.getElementById('calcCommWrap').classList.toggle('hidden', hedgeMode !== 'exchange');
+      document.getElementById('calcHedgeOddLabel').textContent = hedgeMode === 'exchange' ? 'Quota Banca Exchange' : 'Quota Opposta (2° Operatore)';
+      renderCalculatorPreview();
+    });
+  });
+
+  ['calcOp1', 'calcOp2', 'calcComm', 'calcStake', 'calcBackOdd', 'calcHedgeOdd'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', renderCalculatorPreview);
+    document.getElementById(id).addEventListener('change', renderCalculatorPreview);
+  });
+
+  // Copy hedge stake
+  document.getElementById('btnCopyHedge').addEventListener('click', async () => {
+    const res = getCurrentCalcResult();
+    if (!res) return;
+    const amt = res.mode === 'exchange' ? res.layStake : res.hedgeStake;
+    try {
+      await navigator.clipboard.writeText(String(amt));
+      document.getElementById('calcFeedback').textContent = `Importo copertura copiato: ${fmtEur(amt)}`;
+    } catch {
+      document.getElementById('calcFeedback').textContent = `Copia manuale importo: ${fmtEur(amt)}`;
+    }
+  });
+
+  // Confirm operation
+  document.getElementById('btnConfirmOp').addEventListener('click', () => {
+    const fb = document.getElementById('calcFeedback');
+    fb.className = 'feedback-line';
+    if (state.profile.isPaused) {
+      fb.className = 'feedback-line err';
+      fb.textContent = 'Modalità Pausa attiva: riprendi il piano prima di registrare operazioni.';
+      return;
+    }
+    const res = getCurrentCalcResult();
+    const pool = getPoolStats();
+    const remBudget = round2(Math.max(0, state.profile.monthlyBudget - state.profile.monthlyUsed));
+    const op1 = document.getElementById('calcOp1').value;
+    const op2 = document.getElementById('calcOp2').value;
+    if (!res) return;
+    if (hedgeMode === 'punta_punta' && op1 === op2) {
+      fb.className = 'feedback-line err';
+      fb.textContent = 'Scegli due operatori ADM diversi per il Punta-Punta.';
+      return;
+    }
+    if (res.liability > pool.free || res.estimatedCost > remBudget) {
+      fb.className = 'feedback-line err';
+      fb.textContent = 'Operazione bloccata: supera il Fondo Coperture libero o il Budget mensile residuo.';
+      return;
+    }
+
+    state.operations.push({
+      id: `op_${Date.now()}`,
+      operatorId: op1,
+      hedgeOperatorId: hedgeMode === 'punta_punta' ? op2 : null,
+      sport: document.getElementById('calcSport').value,
+      league: document.getElementById('calcLeague').value.trim() || 'Serie A',
+      matchLabel: document.getElementById('calcMatch').value.trim() || 'Incontro senza titolo',
+      hedgeMode,
+      stake: res.backStake,
+      backOdd: Number(document.getElementById('calcBackOdd').value),
+      hedgeOdd: Number(document.getElementById('calcHedgeOdd').value),
+      hedgeStake: res.mode === 'exchange' ? res.layStake : res.hedgeStake,
+      committedLiability: res.liability,
+      estimatedCost: res.estimatedCost,
+      isPromo: document.getElementById('calcIsPromo').value === '1',
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    });
+    saveState();
+    fb.textContent = 'Operazione registrata nel diario. Responsabilità impegnata sul Fondo Coperture.';
+    renderAll();
+  });
+
+  // Settle modal buttons
+  document.getElementById('btnSettleHedgeWin').addEventListener('click', () => settleOperation('hedge_win'));
+  document.getElementById('btnSettleBookWin').addEventListener('click', () => settleOperation('book_win'));
+  document.getElementById('btnSettleVoid').addEventListener('click', () => settleOperation('void'));
+  document.getElementById('btnSettleCancel').addEventListener('click', () => {
+    pendingSettleOpId = null;
+    document.getElementById('settleModal').classList.add('hidden');
+  });
+
+  // Sequential preview & start
+  ['seqStake', 'seqOdd1', 'seqOdd2', 'seqOdd3', 'seqOdd4'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', renderSeqPreview);
+  });
+
+  document.getElementById('btnStartSeq').addEventListener('click', () => {
+    const fb = document.getElementById('seqFeedback');
+    fb.className = 'feedback-line';
+    const plan = getCurrentSeqPlan();
+    const pool = getPoolStats();
+    if (!plan) return;
+    if (plan.worstCaseLiability > pool.free) {
+      fb.className = 'feedback-line err';
+      fb.textContent = 'Impossibile avviare: il Fondo Coperture libero non copre fino all’ultima partita.';
+      return;
+    }
+    state.sequences.push({
+      id: `seq_${Date.now()}`,
+      operatorId: document.getElementById('seqOp').value,
+      stake: plan.stake,
+      totalBookOdd: plan.totalBookOdd,
+      totalLegs: plan.breakdown.length,
+      currentLeg: 1,
+      activeLegLiability: plan.breakdown[0].legLiability,
+      worstCaseLiability: plan.worstCaseLiability,
+      breakdown: plan.breakdown,
+      state: 'leg_covered',
+      createdAt: new Date().toISOString(),
+    });
+    saveState();
+    fb.textContent = 'Sequenza avviata: Partita 1 coperta. Conferma l’esito a fine incontro.';
+    renderAll();
+  });
+
+  // Add ADM operator (strict 1 per operator)
+  document.getElementById('btnAddOp').addEventListener('click', () => {
+    const fb = document.getElementById('opFeedback');
+    fb.className = 'feedback-line';
+    const slug = document.getElementById('newOpSelect').value;
+    if (state.operators.some((o) => o.slug === slug)) {
+      fb.className = 'feedback-line err';
+      fb.textContent = 'Operatore già presente: è consentito un solo conto personale per concessionario ADM.';
+      return;
+    }
+    const balance = Math.max(0, Number(document.getElementById('newOpBalance').value || 0));
+    const cap = Math.max(5, Number(document.getElementById('newOpCap').value || 15));
+    state.operators.push({
+      id: `op_${slug}`,
+      slug,
+      name: OPERATOR_NAMES[slug] || slug,
+      balance,
+      monthlyCap: cap,
+      monthlyUsed: 0,
+      warmupStartedAt: new Date().toISOString(),
+      warmupTargetDays: 14,
+      isPaused: false,
+    });
+    saveState();
+    fb.textContent = `${OPERATOR_NAMES[slug]} aggiunto in fase Riscaldamento (14 giorni).`;
+    renderAll();
+  });
+
+  // Promo paste + GDPR pre-filter
+  document.getElementById('btnParsePromo').addEventListener('click', () => {
+    const raw = document.getElementById('promoPasteInput').value;
+    const fb = document.getElementById('promoParseFeedback');
+    const preview = document.getElementById('promoParsedPreview');
+    const check = checkAndSanitizePromoText(raw);
+    if (!check.ok) {
+      fb.className = 'feedback-line err';
+      fb.textContent = check.reason;
+      preview.classList.add('hidden');
+      document.getElementById('promoPasteInput').value = '';
+      return;
+    }
+    const parsed = parsePromoHeuristic(check.sanitizedText);
+    // Cancellazione immediata del testo grezzo
+    document.getElementById('promoPasteInput').value = '';
+    state.promos.push(parsed);
+    saveState();
+    fb.className = 'feedback-line';
+    fb.textContent = 'JSON estratto e testo grezzo eliminato immediatamente.';
+    preview.classList.remove('hidden');
+    preview.innerHTML = `<pre style="margin:0;white-space:pre-wrap;font-size:12px;">${esc(JSON.stringify(parsed, null, 2))}</pre>`;
+    renderPromos();
+  });
+
+  // Promo email alias
+  const genAlias = () => `u-${Math.random().toString(36).slice(2, 10)}@promo.tuodominio.it`;
+  document.getElementById('btnToggleAlias').addEventListener('click', () => {
+    state.profile.promoAliasEnabled = !state.profile.promoAliasEnabled;
+    if (state.profile.promoAliasEnabled && !state.profile.promoAlias) {
+      state.profile.promoAlias = genAlias();
+    }
+    saveState();
+    renderPromos();
+  });
+  document.getElementById('btnRegenAlias').addEventListener('click', () => {
+    state.profile.promoAlias = genAlias();
+    state.profile.promoAliasEnabled = true;
+    saveState();
+    renderPromos();
+  });
+
+  // Settings
+  document.getElementById('btnSaveSettings').addEventListener('click', () => {
+    state.profile.quietStart = document.getElementById('setQuietStart').value;
+    state.profile.quietEnd = document.getElementById('setQuietEnd').value;
+    state.profile.slot1 = document.getElementById('setSlot1').value;
+    state.profile.slot2 = document.getElementById('setSlot2').value;
+    state.profile.weeklyPushLimit = Number(document.getElementById('setPushLimit').value || 10);
+    state.profile.horizon = document.getElementById('setHorizon').value;
+    saveState();
+    document.getElementById('settingsFeedback').textContent = 'Preferenze salvate.';
+  });
+
+  document.getElementById('btnResetDemo').addEventListener('click', () => {
+    if (!confirm('Vuoi azzerare il piano locale e ripartire dall’onboarding?')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state = defaultState();
+    renderAll();
+  });
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+initEvents();
+renderAll();

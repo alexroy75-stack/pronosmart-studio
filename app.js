@@ -5979,15 +5979,37 @@ async function refreshFeedAndAutoSettle(force = false) {
   }
 }
 
+function hasMatchedBettingAccess() {
+  const p = state.profile;
+  if (!p) return false;
+  if (p.is_admin || p.role === 'admin') return true;
+  const tier = String(p.plan_tier || p.tier || '').toLowerCase();
+  return Boolean(p.matched_betting_enabled || tier === 'vip' || tier === 'all_in' || tier === 'matched_betting');
+}
+
+function renderMatchedBettingTab() {
+  const paywall = document.getElementById('mbPaywallBox');
+  const frameWrap = document.getElementById('mbFrameWrap');
+  const iframe = document.getElementById('mbIframe');
+  const fullBtn = document.getElementById('btnOpenMbFullscreen');
+  const allowed = hasMatchedBettingAccess();
+  if (paywall) paywall.classList.toggle('hidden', allowed);
+  if (frameWrap) frameWrap.classList.toggle('hidden', !allowed);
+  if (fullBtn) fullBtn.classList.toggle('hidden', !allowed);
+  if (allowed && iframe && !iframe.getAttribute('src')) {
+    iframe.setAttribute('src', './matched-betting/index.html?v=20261220_0615');
+  }
+}
+
 function switchMainTab(tab, activeNavId = null) {
-  const isHistory = tab === 'history';
-  document.querySelector('.ps-hero-banner')?.classList.toggle('hidden', isHistory);
-  document.getElementById('mainNavGrid')?.classList.toggle('hidden', isHistory);
-  if (isHistory) {
+  const isStandaloneView = tab === 'history' || tab === 'matched-betting';
+  document.querySelector('.ps-hero-banner')?.classList.toggle('hidden', isStandaloneView);
+  document.getElementById('mainNavGrid')?.classList.toggle('hidden', isStandaloneView);
+  if (isStandaloneView) {
     document.getElementById('inAppNotifBanner')?.classList.add('hidden');
   }
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
-  ['generator', 'masaniello', 'rankings', 'sessions', 'history'].forEach((t) => {
+  ['generator', 'masaniello', 'rankings', 'sessions', 'history', 'matched-betting'].forEach((t) => {
     document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
     const navEl = document.getElementById(`nav-${t}`);
     if (navEl) {
@@ -6005,6 +6027,12 @@ function switchMainTab(tab, activeNavId = null) {
     renderHistoryAndPassTab();
     requestAnimationFrame(() => {
       document.getElementById('tab-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+  if (tab === 'matched-betting') {
+    renderMatchedBettingTab();
+    requestAnimationFrame(() => {
+      document.getElementById('tab-matched-betting')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
   if (tab === 'masaniello') {
@@ -6723,6 +6751,11 @@ async function automatizeActiveDalPlan() {
   renderSavedPlans();
 }
 
+  document.getElementById('btnBackFromMb')?.addEventListener('click', () => switchMainTab('generator'));
+  document.getElementById('btnBackFromMbPaywall')?.addEventListener('click', () => switchMainTab('generator'));
+  document.getElementById('btnUnlockMbVip')?.addEventListener('click', () => {
+    document.getElementById('btnPassAccess')?.click();
+  });
   document.getElementById('btnAutomatizzaMasa')?.addEventListener('click', automatizeActiveMasaPlan);
   document.getElementById('btnAutomatizzaDal')?.addEventListener('click', automatizeActiveDalPlan);
   document.getElementById('btnToggleMasaAutoSettle')?.addEventListener('click', () => {

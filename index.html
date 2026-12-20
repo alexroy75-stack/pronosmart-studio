@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261220_0130" />
+  <link rel="stylesheet" href="./styles.css?v=20261220_0615" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -113,6 +113,11 @@
         <div class="kicker">Analisi Complete</div>
         <div class="title">Sessioni &amp; Top 4</div>
         <div class="desc">Capoliste, Testa-Coda &amp; Mercati</div>
+      </button>
+      <button id="nav-matched-betting" class="lunar-card interactive t-green nav-card" data-tab="matched-betting">
+        <div class="kicker">Area VIP • A Pagamento</div>
+        <div class="title">💎 Matched Betting PRO</div>
+        <div class="desc">Exchange, Punta-Punta, Sequenziali &amp; Conti ADM</div>
       </button>
     </nav>
 
@@ -816,6 +821,44 @@
         <div id="sessionsContainer" style="display:flex; flex-direction:column; gap:18px;"></div>
       </section>
 
+      <!-- ==================== TAB 5: MATCHED BETTING PRO (AREA VIP) ==================== -->
+      <section id="tab-matched-betting" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="lunar-card t-green panel" style="padding:14px 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div>
+              <h2 style="margin:0; font-size:18px; color:#4ade80;">💎 Matched Betting PRO — Area Operativa ADM</h2>
+              <p class="subline" style="margin:3px 0 0;">Calcolatore Exchange &amp; Punta-Punta, Multiple Sequenziali, Gestione Conti ADM e Parser Promo (18+).</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <a id="btnOpenMbFullscreen" href="./matched-betting/index.html" target="_blank" rel="noopener" class="glow-btn t-sky hidden" style="text-decoration:none; font-size:12px; padding:7px 12px;">↗ Schermo Intero</a>
+              <button id="btnBackFromMb" type="button" class="glow-btn t-slate" style="font-size:12px; padding:7px 12px;">← Torna alla Dashboard</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="mbPaywallBox" class="lunar-card t-amber panel hidden" style="padding:20px;">
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div style="font-size:11px; font-weight:800; letter-spacing:0.6px; color:#fbbf24; text-transform:uppercase;">SEZIONE VIP A PAGAMENTO</div>
+            <h3 style="margin:0; font-size:19px; color:#f8fafc;">Sblocca l'Area Matched Betting PRO dentro PronoSmart Studio</h3>
+            <p class="subline" style="margin:0;">Strumento matematico deterministico dedicato alla gestione dei bonus ADM con separazione totale tra Fondo Coperture, Budget di Profilazione e Capitale Conti ADM.</p>
+            <div class="mb-preview-grid">
+              <div class="sub-box"><div class="lbl">EXCHANGE &amp; PUNTA-PUNTA</div><div class="val" style="font-size:12.5px;">Bancata BetFlag/Betfair e copertura Dutching su 2° operatore ADM diverso</div></div>
+              <div class="sub-box"><div class="lbl">MULTIPLE SEQUENZIALI</div><div class="val" style="font-size:12.5px;">Piano cumulativo 3–4 partite con blocco sicurezza sul Fondo Coperture Libero</div></div>
+              <div class="sub-box"><div class="lbl">CONTI ADM &amp; MATURITÀ</div><div class="val" style="font-size:12.5px;">1 conto per operatore, fase riscaldamento 14–21 gg e pausa globale/singola</div></div>
+              <div class="sub-box"><div class="lbl">PARSER PROMO GDPR</div><div class="val" style="font-size:12.5px;">Estrazione automatica promo con filtro privacy anti-credenziali</div></div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
+              <button id="btnUnlockMbVip" type="button" class="glow-btn t-green" style="font-weight:800;">💎 Attiva / Gestisci Accesso VIP</button>
+              <button id="btnBackFromMbPaywall" type="button" class="glow-btn t-slate">← Torna a PronoSmart</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="mbFrameWrap" class="mb-frame-wrap hidden">
+          <iframe id="mbIframe" title="Matched Betting PRO — ADM Budget &amp; Profilazione" class="mb-iframe" loading="lazy"></iframe>
+        </div>
+      </section>
+
       <!-- ==================== TAB 4: STORICO & PASS ACCESSO PRO ==================== -->
       <section id="tab-history" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
         <div class="lunar-card t-green panel">
@@ -1161,6 +1204,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261220_0130"></script>
+  <script type="module" src="./app.js?v=20261220_0615"></script>
 </body>
 </html>

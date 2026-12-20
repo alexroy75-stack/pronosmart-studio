@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070b14" />
+  <title>ADM Budget &amp; Profilazione — Strumento di Calcolo e Gestione (18+)</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1 class="brand-title">ADM Budget &amp; Diario</h1>
+          <p class="brand-sub">Calcolo, calendario e controllo budget personale • 18+</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnGlobalPause" type="button" class="pill-btn">⏸ Pausa</button>
+        <button id="btnReopenOnboarding" type="button" class="pill-btn subtle">ℹ Guida</button>
+      </div>
+    </header>
+
+    <!-- Onboarding View (5 Schede + Configurazione Fondo) -->
+    <section id="onboardingView" class="onboarding-view hidden"></section>
+
+    <!-- Main App View -->
+    <main id="dashboardView" class="main-wrap hidden">
+      <!-- Pause Banner -->
+      <div id="pauseBanner" class="alert-banner hidden">
+        <span>⏸ <strong>Modalità Pausa attiva.</strong> Nessuna nuova operazione o notifica verrà proposta finché non riattivi il piano.</span>
+        <button id="btnResumeGlobal" type="button" class="mini-btn">Riprendi</button>
+      </div>
+
+      <!-- Fixed Budget Separation Bar -->
+      <section class="metrics-grid">
+        <article class="metric-card accent-sky">
+          <div class="metric-head">
+            <span>Fondo Coperture Dedicato</span>
+            <button id="btnEditPool" type="button" class="link-btn">Aggiorna</button>
+          </div>
+          <div class="metric-big" id="kpiPoolFree">0,00 €</div>
+          <div class="metric-sub">
+            Libero reale • Totale <strong id="kpiPoolTotal">0 €</strong> • Impegnato <strong id="kpiPoolLocked">0 €</strong>
+          </div>
+        </article>
+
+        <article class="metric-card accent-amber">
+          <div class="metric-head">
+            <span>Budget Mensile Profilazione</span>
+            <span class="tag" id="kpiTierBadge">Start</span>
+          </div>
+          <div class="metric-big" id="kpiMonthlyRemaining">0,00 €</div>
+          <div class="metric-sub">
+            Residuo mese • Tetto <strong id="kpiMonthlyCap">0 €</strong> • Usato <strong id="kpiMonthlyUsed">0 €</strong>
+          </div>
+        </article>
+
+        <article class="metric-card accent-teal">
+          <div class="metric-head">
+            <span>Capitale sui Conti ADM</span>
+            <span class="tag" id="kpiOpsCount">0 conti</span>
+          </div>
+          <div class="metric-big" id="kpiBookTotal">0,00 €</div>
+          <div class="metric-sub">
+            Denaro operativo sui tuoi conti personali (non è una spesa)
+          </div>
+        </article>
+      </section>
+
+      <!-- Navigation Tabs -->
+      <nav class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="calc">1. Calcola &amp; Registra</button>
+        <button class="tab-btn" data-tab="seq">2. Multiple Sequenziali</button>
+        <button class="tab-btn" data-tab="ops">3. Conti ADM</button>
+        <button class="tab-btn" data-tab="promos">4. Promo &amp; Alias Email</button>
+        <button class="tab-btn" data-tab="settings">5. Notifiche &amp; Orari</button>
+      </nav>
+
+      <!-- TAB 1: Calcolatore & Diario -->
+      <section id="tab-calc" class="tab-panel">
+        <div class="two-col">
+          <div class="card t-sky">
+            <h2 class="card-title">Mini-Scheda Operativa (Calcolo Deterministico)</h2>
+            <p class="muted">Nessuna puntata viene piazzata in automatico. Verifica sempre la quota reale sul tuo conto prima di confermare.</p>
+
+            <div class="seg-row" id="hedgeModeSwitch">
+              <button type="button" class="seg-btn active" data-mode="exchange">Copertura Exchange (BetFlag / Betfair)</button>
+              <button type="button" class="seg-btn" data-mode="punta_punta">Punta-Punta (2° Operatore ADM)</button>
+            </div>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>Operatore ADM (Puntata 1)</span>
+                <select id="calcOp1"></select>
+              </label>
+              <label class="field hidden" id="calcOp2Wrap">
+                <span>2° Operatore ADM (Copertura opposta)</span>
+                <select id="calcOp2"></select>
+              </label>
+              <label class="field" id="calcCommWrap">
+                <span>Commissione Exchange (%)</span>
+                <input id="calcComm" type="number" step="0.5" min="0" max="20" value="5" />
+              </label>
+              <label class="field">
+                <span>Sport</span>
+                <select id="calcSport">
+                  <option value="calcio">Calcio</option>
+                  <option value="basket">Basket / NBA</option>
+                  <option value="tennis">Tennis (ATP/WTA)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Campionato / Torneo</span>
+                <input id="calcLeague" type="text" placeholder="es. Serie A, Champions League, NBA" value="Serie A" />
+              </label>
+              <label class="field span-2">
+                <span>Incontro &amp; Mercato (solo informativo, nessun link esterno)</span>
+                <input id="calcMatch" type="text" placeholder="es. Inter - Milan • Over 2.5" />
+              </label>
+              <label class="field">
+                <span>Importo Puntata (step 5 €)</span>
+                <input id="calcStake" type="number" step="5" min="5" value="20" />
+              </label>
+              <label class="field">
+                <span>Quota Operatore 1</span>
+                <input id="calcBackOdd" type="number" step="0.01" min="1.05" value="2.10" />
+              </label>
+              <label class="field">
+                <span id="calcHedgeOddLabel">Quota Banca Exchange</span>
+                <input id="calcHedgeOdd" type="number" step="0.01" min="1.05" value="2.14" />
+              </label>
+              <label class="field">
+                <span>Tipo attività</span>
+                <select id="calcIsPromo">
+                  <option value="0">Attività ordinaria / profilazione</option>
+                  <option value="1">Qualificante / Promozione</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="calcOutput" class="result-box"></div>
+
+            <div class="action-row">
+              <button id="btnCopyHedge" type="button" class="btn-secondary">📋 Copia importo copertura</button>
+              <button id="btnConfirmOp" type="button" class="btn-primary">✓ Segna come fatto</button>
+            </div>
+            <div id="calcFeedback" class="feedback-line"></div>
+          </div>
+
+          <div class="card t-teal">
+            <h2 class="card-title">Operazioni Aperte &amp; Diario</h2>
+            <p class="muted">A fine incontro conferma l’esito in 1 tap: il software sblocca subito la disponibilità sul Fondo Coperture.</p>
+            <div id="operationsList" class="stack-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Multiple Sequenziali -->
+      <section id="tab-seq" class="tab-panel hidden">
+        <div class="two-col">
+          <div class="card t-violet">
+            <h2 class="card-title">Pianificatore Multipla Sequenziale (3–4 Partite Sfalsate)</h2>
+            <p class="muted">Si copre solo la Partita 1. Se vince sul bookmaker, parte l’avviso per la Partita 2; se perde sul bookmaker, la sequenza si chiude subito senza bancare le partite successive.</p>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>Operatore ADM</span>
+                <select id="seqOp"></select>
+              </label>
+              <label class="field">
+                <span>Puntata arrotondata (€)</span>
+                <input id="seqStake" type="number" step="5" min="5" value="20" />
+              </label>
+              <label class="field">
+                <span>Partita 1 (Quota Book)</span>
+                <input id="seqOdd1" type="number" step="0.05" min="1.20" value="2.40" />
+              </label>
+              <label class="field">
+                <span>Partita 2 (Quota Book)</span>
+                <input id="seqOdd2" type="number" step="0.05" min="1.20" value="2.50" />
+              </label>
+              <label class="field">
+                <span>Partita 3 (Quota Book)</span>
+                <input id="seqOdd3" type="number" step="0.05" min="1.20" value="2.30" />
+              </label>
+              <label class="field">
+                <span>Partita 4 (opzionale)</span>
+                <input id="seqOdd4" type="number" step="0.05" min="0" placeholder="Lascia vuoto per 3 partite" />
+              </label>
+            </div>
+
+            <div id="seqPreview" class="result-box"></div>
+            <div class="action-row">
+              <button id="btnStartSeq" type="button" class="btn-primary">▶ Avvia Sequenza (Copri Partita 1)</button>
+            </div>
+            <div id="seqFeedback" class="feedback-line"></div>
+          </div>
+
+          <div class="card t-amber">
+            <h2 class="card-title">Sequenze Attive (Macchina a Stati)</h2>
+            <div id="seqList" class="stack-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Conti ADM -->
+      <section id="tab-ops" class="tab-panel hidden">
+        <div class="card t-green">
+          <div class="card-head-row">
+            <div>
+              <h2 class="card-title">I Tuoi Conti Personali ADM</h2>
+              <p class="muted">Vincolo obbligatorio: massimo 1 conto personale per ciascun concessionario ADM. Nessuna credenziale richiesta o salvata.</p>
+            </div>
+          </div>
+
+          <div class="inline-form">
+            <select id="newOpSelect">
+              <option value="eurobet">Eurobet</option>
+              <option value="sisal">Sisal</option>
+              <option value="snai">Snai</option>
+              <option value="lottomatica">Lottomatica (Better)</option>
+              <option value="goldbet">GoldBet</option>
+              <option value="bet365">Bet365</option>
+              <option value="betflag">BetFlag</option>
+              <option value="planetwin365">Planetwin365</option>
+              <option value="betsson">Betsson</option>
+            </select>
+            <input id="newOpBalance" type="number" min="0" step="5" placeholder="Saldo iniziale € (es. 100)" />
+            <input id="newOpCap" type="number" min="5" step="5" placeholder="Tetto profilo €/mese (es. 15)" />
+            <button id="btnAddOp" type="button" class="btn-primary">+ Aggiungi Conto</button>
+          </div>
+          <div id="opFeedback" class="feedback-line"></div>
+
+          <div id="operatorsList" class="ops-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Promo & Alias Email -->
+      <section id="tab-promos" class="tab-panel hidden">
+        <div class="two-col">
+          <div class="card t-amber">
+            <h2 class="card-title">Lettura Promozione Personale (Incolla Testo)</h2>
+            <p class="muted">Filtro GDPR automatico: qualsiasi testo contenente password, 2FA, documenti, KYC o prelievi viene scartato senza salvare nulla. Il testo grezzo viene eliminato subito dopo l’estrazione JSON.</p>
+            <textarea id="promoPasteInput" rows="5" placeholder="Incolla qui il testo della promozione (es. Eurobet: aderisci entro 7 giorni, punta almeno 20€ su multipla di almeno 3 eventi con quota minima 1.50...)"></textarea>
+            <div class="action-row">
+              <button id="btnParsePromo" type="button" class="btn-primary">Analizza Regole &amp; T&amp;C</button>
+            </div>
+            <div id="promoParseFeedback" class="feedback-line"></div>
+            <div id="promoParsedPreview" class="result-box hidden"></div>
+          </div>
+
+          <div class="card t-sky">
+            <h2 class="card-title">Alias Email Dedicato (Inoltro Selettivo)</h2>
+            <p class="muted">Nessun accesso OAuth alla tua casella privata: imposta un filtro di inoltro solo sui mittenti promozionali verso il tuo alias dedicato.</p>
+            <div class="alias-box">
+              <code id="promoAliasText">Non ancora attivato</code>
+              <div class="action-row">
+                <button id="btnToggleAlias" type="button" class="btn-secondary">Attiva Alias</button>
+                <button id="btnRegenAlias" type="button" class="btn-secondary">↻ Rigenera</button>
+              </div>
+            </div>
+            <h3 class="sub-title">Promozioni Estratte</h3>
+            <div id="promosList" class="stack-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: Notifiche & Orari -->
+      <section id="tab-settings" class="tab-panel hidden">
+        <div class="card t-teal">
+          <h2 class="card-title">Notifiche Web Push, Fasce Orarie &amp; Controlli</h2>
+          <p class="muted">Notifiche sobrie e controllate: silenzio notturno obbligatorio, limite settimanale e sostituzione automatica delle partite scadute mentre lavori.</p>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Silenzio notturno (da)</span>
+              <input id="setQuietStart" type="time" value="23:00" />
+            </label>
+            <label class="field">
+              <span>Silenzio notturno (a)</span>
+              <input id="setQuietEnd" type="time" value="08:00" />
+            </label>
+            <label class="field">
+              <span>Fascia libera 1 (es. pausa pranzo)</span>
+              <input id="setSlot1" type="text" value="13:00-14:00" />
+            </label>
+            <label class="field">
+              <span>Fascia libera 2 (es. sera)</span>
+              <input id="setSlot2" type="text" value="18:30-22:30" />
+            </label>
+            <label class="field">
+              <span>Limite massimo notifiche/settimana</span>
+              <input id="setPushLimit" type="number" min="1" max="40" value="10" />
+            </label>
+            <label class="field">
+              <span>Orizzonte Fondo Coperture</span>
+              <select id="setHorizon">
+                <option value="1_mese">1 mese</option>
+                <option value="2_mesi">2 mesi</option>
+                <option value="continuativo">Continuativo</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="action-row">
+            <button id="btnSaveSettings" type="button" class="btn-primary">Salva Preferenze</button>
+            <button id="btnResetDemo" type="button" class="btn-danger">Azzera Piano Locale</button>
+          </div>
+          <div id="settingsFeedback" class="feedback-line"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 1-Tap Settlement Confirmation Modal -->
+    <div id="settleModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h3 class="card-title">Conferma Chiusura Copertura</h3>
+        <p id="settleModalDesc" class="muted"></p>
+        <div class="modal-actions">
+          <button id="btnSettleHedgeWin" type="button" class="btn-primary">✓ Vinta su Copertura (Persa su Book)</button>
+          <button id="btnSettleBookWin" type="button" class="btn-secondary">✓ Vinta su Bookmaker</button>
+          <button id="btnSettleVoid" type="button" class="btn-secondary">↺ Annullata / Rimborsata</button>
+          <button id="btnSettleCancel" type="button" class="link-btn">Chiudi</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer-note">
+      Strumento esclusivamente informativo, tecnico e di gestione personale del budget (18+). Nessun legame con concessionari, nessuna promessa di guadagni o status VIP. Rispetta i T&amp;C ADM (1 conto personale per operatore).
+    </footer>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
