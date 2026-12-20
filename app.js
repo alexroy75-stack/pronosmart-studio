@@ -90,6 +90,17 @@ const MARKET_FILTERS = [
       { id: 'htft_2_2', label: '2/2', filterKey: 'htft_2_2', ruleCode: 'HTFT_2_2' },
     ],
   },
+  {
+    key: 'ht_1t', label: '1° Tempo', theme: 't-sky', on: false, requiresHtData: true, selectedOpts: [],
+    dropdownOptions: [
+      { id: 'ht_1', label: '1 (Casa 1T)', filterKey: 'ht_1', ruleCode: 'HT_1' },
+      { id: 'ht_x', label: 'X (Pareggio 1T)', filterKey: 'ht_x', ruleCode: 'HT_X' },
+      { id: 'ht_2', label: '2 (Trasf. 1T)', filterKey: 'ht_2', ruleCode: 'HT_2' },
+      { id: 'ht_over_0_5', label: 'Over 0.5 1T', filterKey: 'ht_over_0_5', ruleCode: 'HT_OVER_0.5' },
+      { id: 'ht_over_1_5', label: 'Over 1.5 1T', filterKey: 'ht_over_1_5', ruleCode: 'HT_OVER_1.5' },
+      { id: 'ht_gg', label: 'Goal GG 1T', filterKey: 'ht_gg', ruleCode: 'HT_GG' },
+    ],
+  },
   // 4. Card dedicate invariate (Combo, Goal, NoGoal, Corner, Cartellini)
   { key: 'combo', label: 'Combo 1X/X2 + MG', theme: 't-violet', on: true, core: true },
   { key: 'combo_uo', label: 'Combo Favorita + Over/Under', theme: 't-violet', on: true, core: true },
@@ -595,6 +606,7 @@ function optionMatchesMarketForMatch(m, opt, marketKey) {
   if (marketKey === 'corner' && !hasMatchCornerStats(m) && !m?.cornerDataAvailable) return false;
   if (marketKey === 'cards' && !hasMatchCardsStats(m)) return false;
   if (marketKey === 'htft' && !hasMatchHtStats(m)) return false;
+  if (marketKey === 'ht_1t' && !hasMatchHtStats(m)) return false;
   return matchBelongsToMarket(opt?.sessionId, marketKey, opt?.ruleCode);
 }
 
@@ -638,6 +650,7 @@ function matchBelongsToMarket(sessionId, marketKey, ruleCode = '', filterList = 
   if (marketKey === 'segno_x') return sid === 'segno_x' || rc === 'X';
   if (marketKey === 'handicap') return sid.startsWith('hcp_') || rc.startsWith('HCP_');
   if (marketKey === 'htft') return sid.startsWith('htft_') || rc.startsWith('HTFT_');
+  if (marketKey === 'ht_1t') return (sid.startsWith('ht_') && !sid.startsWith('htft_')) || rc.startsWith('HT_');
   if (marketKey === 'mg_casa') return sid.startsWith('mg_casa_') || rc.startsWith('MG_CASA_');
   if (marketKey === 'mg_trasf') return sid.startsWith('mg_trasf_') || rc.startsWith('MG_AWAY_');
   if (marketKey === 'combo') return (sid.startsWith('combo_1x_') && !sid.includes('over') && !sid.includes('under')) || (sid.startsWith('combo_x2_') && !sid.includes('over') && !sid.includes('under')) || rc.startsWith('COMBO_');
@@ -3072,7 +3085,7 @@ function matchOptionBelongsToAutoMarkets(match, opt, marketsList, selectedMarket
     const map = getAllowedRuleCodesForSelectedKeys(selectedMarketKeys);
     const rc = String(opt?.ruleCode || '');
     if (map.rules.has(rc)) {
-      if (rc.startsWith('HTFT_') && !hasMatchHtStats(match)) return false;
+      if ((rc.startsWith('HTFT_') || rc.startsWith('HT_')) && !hasMatchHtStats(match)) return false;
       return true;
     }
     // Check dedicated non-dropdown keys (combo, combo_uo, goal_gg, goal_ng, corner, cards)
