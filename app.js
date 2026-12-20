@@ -2967,6 +2967,9 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
   const combos = [];
 
   const pushCombo = (items) => {
+    const minGlobalOdd = Number(state.data?.filterConfig?.global?.minOdds || 1.22);
+    // Quota minima globale configurabile (default 1.22) per proposte giocabili
+    if (items.some((it) => Number(it.odd || 0) < minGlobalOdd)) return;
     // Divieto assoluto di accoppiare 2 gare dello stesso league.id nella stessa doppia/multipla
     if (items.length > 1) {
       const leagueKeys = new Set();
@@ -5299,7 +5302,9 @@ function renderOver75PlusPanel(isFocusedOnly = false) {
   if (!panel) return;
   const topO15 = Array.isArray(state.data?.topOver15) ? state.data.topOver15 : [];
   const topO25 = Array.isArray(state.data?.topOver25) ? state.data.topOver25 : [];
-  const comboDc = Array.isArray(state.data?.comboDcPicks) ? state.data.comboDcPicks : [];
+  const comboDc = Array.isArray(state.data?.bestComboPicks) && state.data.bestComboPicks.length
+    ? state.data.bestComboPicks
+    : (Array.isArray(state.data?.comboDcPicks) ? state.data.comboDcPicks.filter((c) => c.playable !== false) : []);
   const obsO75 = Array.isArray(state.data?.over75PlusPicks) ? state.data.over75PlusPicks : [];
   const inv = state.data?.seasonInvariants || null;
 
@@ -5419,7 +5424,7 @@ function renderOver75PlusPanel(isFocusedOnly = false) {
       <div class="seg-group" id="over75SubFilter">
         <button type="button" class="seg-btn ${over75MarketSubFilter === 'top_o15' ? 'active' : ''}" data-o75="top_o15">Over 1.5 Top (${topO15.length})</button>
         <button type="button" class="seg-btn ${over75MarketSubFilter === 'top_o25' ? 'active' : ''}" data-o75="top_o25">Over 2.5 Top (${topO25.length})</button>
-        <button type="button" class="seg-btn ${over75MarketSubFilter === 'combo_dc' ? 'active' : ''}" data-o75="combo_dc">Combo DC (${comboDc.length})</button>
+        <button type="button" class="seg-btn ${over75MarketSubFilter === 'combo_dc' ? 'active' : ''}" data-o75="combo_dc">Migliore Combo (${comboDc.length})</button>
         <button type="button" class="seg-btn ${over75MarketSubFilter === 'obs_o75' ? 'active' : ''}" data-o75="obs_o75">Over 75%+ (${obsO75.length})</button>
       </div>
     </div>
@@ -5822,9 +5827,11 @@ function getFilteredSortedRankingRows() {
   const q = String(document.getElementById('rkSearchInput')?.value || '').trim().toLowerCase();
   const region = document.getElementById('rkRegionSelect')?.value || 'world';
   const country = document.getElementById('rkCountrySelect')?.value || 'all';
-  const minG = Number(document.getElementById('rkMinGamesSelect')?.value || 8);
+  const minG = Number(document.getElementById('rkMinGamesSelect')?.value || 10);
   const minPct = Number(document.getElementById('rkMinPctSelect')?.value || 0);
   const limit = Number(document.getElementById('rkLimitSelect')?.value || 50);
+  const includeSmallSample = Boolean(document.getElementById('rkIncludeSmallSample')?.checked);
+  const gCfg = state.data?.filterConfig?.global || { minPlayed: 10, minHomePlayed: 5, minAwayPlayed: 5 };
 
   const effMinG = (sideMode === 'home' || sideMode === 'away' || sideMode === 'context')
     ? Math.max(3, Math.floor(minG / 2))
@@ -5832,6 +5839,13 @@ function getFilteredSortedRankingRows() {
 
   const rows = [];
   for (const r of getEffectiveSeasonRankings()) {
+    if (!includeSmallSample) {
+      const okSample =
+        Number(r.playedTotal || 0) >= (gCfg.minPlayed || 10) &&
+        Number(r.playedHome || 0) >= (gCfg.minHomePlayed || 5) &&
+        Number(r.playedAway || 0) >= (gCfg.minAwayPlayed || 5);
+      if (!okSample) continue;
+    }
     if (region === 'europa' && r.region === 'world') continue;
     if (country !== 'all' && r.country !== country) continue;
     if (q) {
@@ -6144,7 +6158,7 @@ function autoBuildTopRankingMultiple(legsCount = 2) {
 function initRankingsTabEvents() {
   document.getElementById('rkSearchInput')?.addEventListener('input', () => renderRankingsTab());
   enhanceAllLunarSelects();
-  ['rkRegionSelect', 'rkCountrySelect', 'rkMinGamesSelect', 'rkMinPctSelect', 'rkLimitSelect'].forEach((id) => {
+  ['rkRegionSelect', 'rkCountrySelect', 'rkMinGamesSelect', 'rkMinPctSelect', 'rkLimitSelect', 'rkIncludeSmallSample'].forEach((id) => {
     document.getElementById(id)?.addEventListener('change', () => renderRankingsTab());
   });
   document.querySelectorAll('#rkSideSwitch .seg-btn').forEach((btn) => {
