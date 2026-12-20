@@ -2967,6 +2967,15 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
   const combos = [];
 
   const pushCombo = (items) => {
+    // Divieto assoluto di accoppiare 2 gare dello stesso league.id nella stessa doppia/multipla
+    if (items.length > 1) {
+      const leagueKeys = new Set();
+      for (const it of items) {
+        const lk = it.match?.leagueId ? `id:${it.match.leagueId}` : `${it.match?.country || ''}|${it.match?.leagueName || ''}`;
+        if (leagueKeys.has(lk)) return;
+        leagueKeys.add(lk);
+      }
+    }
     const prod = items.reduce((a, b) => a * b.odd, 1);
     const avgProb = items.reduce((a, b) => a + (b.opt.probPct || 72), 0) / items.length;
     const minOdd = Math.max(1.12, targetQ * 0.85);
@@ -5283,10 +5292,166 @@ async function markAllNotificationsRead() {
 }
 
 // ==================== SESSIONS & HISTORY ====================
+let over75MarketSubFilter = 'top_o15';
+
+function renderOver75PlusPanel(isFocusedOnly = false) {
+  const panel = document.getElementById('over75PlusPanel');
+  if (!panel) return;
+  const topO15 = Array.isArray(state.data?.topOver15) ? state.data.topOver15 : [];
+  const topO25 = Array.isArray(state.data?.topOver25) ? state.data.topOver25 : [];
+  const comboDc = Array.isArray(state.data?.comboDcPicks) ? state.data.comboDcPicks : [];
+  const obsO75 = Array.isArray(state.data?.over75PlusPicks) ? state.data.over75PlusPicks : [];
+  const inv = state.data?.seasonInvariants || null;
+
+  const hasAny = topO15.length || topO25.length || comboDc.length || obsO75.length;
+  const showPanel = isFocusedOnly || hasAny;
+  panel.classList.toggle('hidden', !showPanel);
+  if (!showPanel) return;
+
+  const outcomes = state.data?.settledOutcomes || {};
+  const evalOutcome = (p) => {
+    const out = outcomes[String(p.fixtureId)];
+    if (out?.voided) return { status: 'VOID', score: 'Rinv.' };
+    if (out?.finished && out.gh != null && out.ga != null) {
+      const score = `${out.gh}-${out.ga}`;
+      const v = evaluateRuleAgainstOutcome(p.ruleCode, out);
+      return { status: v || 'PENDING', score };
+    }
+    return { status: 'PENDING', score: '' };
+  };
+
+  let activeList = [];
+  if (over75MarketSubFilter === 'top_o15') activeList = topO15;
+  else if (over75MarketSubFilter === 'top_o25') activeList = topO25;
+  else if (over75MarketSubFilter === 'combo_dc') activeList = comboDc;
+  else activeList = obsO75;
+
+  const enriched = activeList.map((p) => ({ ...p, ...evalOutcome(p) }));
+  const closed = enriched.filter((x) => x.status === 'WIN' || x.status === 'LOSS');
+  const wins = closed.filter((x) => x.status === 'WIN');
+  const losses = closed.filter((x) => x.status === 'LOSS');
+  const pending = enriched.filter((x) => x.status === 'PENDING');
+  const oddOf = (x) => Number(x.openingOdd || x.odd || 1);
+  const profit = wins.reduce((s, x) => s + (oddOf(x) - 1), 0) - losses.length;
+  const roi = closed.length ? (profit / closed.length) * 100 : 0;
+  const hitPct = closed.length ? (wins.length / closed.length) * 100 : 0;
+  const avgOdd = enriched.length ? enriched.reduce((s, x) => s + oddOf(x), 0) / enriched.length : 0;
+
+  const cardsHtml = enriched.length
+    ? `<div class="matches-grid">${enriched.map((x) => {
+        const statusBadge = x.status === 'WIN'
+          ? `<span class="leg-status-pill win">✓ VINTA ${esc(x.score)}</span>`
+          : x.status === 'LOSS'
+          ? `<span class="leg-status-pill loss">✕ PERSA ${esc(x.score)}</span>`
+          : x.status === 'VOID'
+          ? '<span class="leg-status-pill void">RINV.</span>'
+          : '<span class="leg-status-pill pending">⏳ In attesa</span>';
+
+        if (over75MarketSubFilter === 'combo_dc') {
+          const js = x.jointStats || {};
+          const oc = x.oppCompat || {};
+          return `
+            <div class="lunar-card interactive t-violet match-card" style="padding:12px 14px; display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span style="font-size:11px; color:#94a3b8;">${esc(x.matchDate || '')} • ${esc(x.timeHHMM || '')}</span>
+                ${statusBadge}
+              </div>
+              <div style="font-size:11px; color:#c084fc; font-weight:700;">${esc(x.country || '')} • ${esc(x.leagueName || '')}</div>
+              <div style="font-size:14px; font-weight:800; color:#f8fafc;">${esc(x.homeName)} <span style="color:#64748b;">vs</span> ${esc(x.awayName)}</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 9px; border-radius:8px; background:rgba(15,23,42,0.75); border:1px solid rgba(192,132,252,0.35);">
+                <strong style="color:#e9d5ff; font-size:12.5px;">${esc(x.marketLabel || x.label)}</strong>
+                <span style="font-size:12px; color:#fde047; font-weight:800;">@${oddOf(x).toFixed(2)}</span>
+              </div>
+              <div style="font-size:11.5px; color:#cbd5e1; display:flex; flex-direction:column; gap:3px;">
+                <div>Congiunta reale (${esc(x.favTeamName)}): Gen. <strong>${js.hits}/${js.played} (${js.pct}%)</strong> • Split <strong>${js.splitHits}/${js.splitPlayed} (${js.splitPct}%)</strong></div>
+                <div>Compatibilità gol avv.: <strong>${oc.compatScore}%</strong> (Gen ${oc.pct}% / Split ${oc.splitPct}%) • Score <strong style="color:#38bdf8;">${x.score}</strong></div>
+              </div>
+            </div>
+          `;
+        }
+
+        const isElite = Boolean(x.isEliteOver75Plus);
+        const hs = x.homeStats || x.splitStats || {};
+        const as = x.awayStats || x.splitStats || {};
+        const mktColor = x.ruleCode === 'OVER_2.5' ? '#fbbf24' : '#38bdf8';
+        return `
+          <div class="lunar-card interactive ${isElite ? 't-amber' : 't-sky'} match-card" style="padding:12px 14px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="font-size:11px; color:#94a3b8;">${esc(x.matchDate || '')} • ${esc(x.timeHHMM || '')}</span>
+              <div style="display:flex; gap:5px; align-items:center;">
+                ${isElite ? '<span class="tag-pill" style="border-color:#fbbf24; color:#fde047; background:rgba(251,191,36,0.16);">⭐ OVER 75%+ ÉLITE</span>' : ''}
+                ${statusBadge}
+              </div>
+            </div>
+            <div style="font-size:11px; color:#7dd3fc; font-weight:700;">${esc(x.country || '')} • ${esc(x.leagueName || '')}</div>
+            <div style="font-size:14px; font-weight:800; color:#f8fafc;">${esc(x.homeName)} <span style="color:#64748b;">vs</span> ${esc(x.awayName)}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 9px; border-radius:8px; background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.28);">
+              <strong style="color:${mktColor}; font-size:12.5px;">${esc(x.marketType || 'Over 1.5')}</strong>
+              <span style="font-size:12px; color:#fde047; font-weight:800;">Q. Apertura @${oddOf(x).toFixed(2)}</span>
+            </div>
+            <div style="font-size:11.5px; color:#cbd5e1; display:flex; flex-direction:column; gap:3px;">
+              ${x.homeStats ? `
+                <div>Casa: <strong>${hs.hits}/${hs.played} (${hs.pct}%)</strong> • Split H <strong>${hs.splitHits}/${hs.splitPlayed} (${hs.splitPct}%)</strong></div>
+                <div>Trasf: <strong>${as.hits}/${as.played} (${as.pct}%)</strong> • Split A <strong>${as.splitHits}/${as.splitPlayed} (${as.splitPct}%)</strong> • Comb. Split <strong style="color:#38bdf8;">${x.combinedSplitPct}%</strong></div>
+              ` : `
+                <div>Split: <strong>${hs.homePlayed || 0}H / ${hs.awayPlayed || 0}A</strong> • Comb. <strong style="color:#38bdf8;">${hs.combinedOverPct ?? '-'}%</strong></div>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('')}</div>`
+    : `<div class="subline" style="padding:10px 0;">Nessuna gara qualificata in questa categoria sul palinsesto corrente (filtri attivi dal 21-12-2026 in modalità osservazione).</div>`;
+
+  const invBadge = inv
+    ? `<span style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; background:rgba(34,197,94,0.14); border:1px solid rgba(74,222,128,0.45); color:#86efac;">Invarianti: ${inv.errorCount === 0 ? `0 errori (${inv.checkedTeams} sq.)` : `${inv.errorCount} errori`}</span>`
+    : '';
+
+  panel.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h3 style="margin:0; color:#38bdf8;">🎯 Motore Stagionale Pulito — Top Over &amp; Combo DC</h3>
+          <span style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; background:rgba(56,189,248,0.16); border:1px solid rgba(56,189,248,0.5); color:#7dd3fc;">SOLO CAMPIONATO FT • OSSERVAZIONE</span>
+          ${invBadge}
+        </div>
+        <p class="subline" style="margin-top:4px;">Dataset pulito per league.id + season (zero amichevoli/coppe). Over 1.5 Top (≥80% gen+split, Q≥1.22), Over 2.5 Top (≥65% gen+split, xG≥2.8, Q≥1.55 + ⭐ Over 75%+ Élite), Combo DC Imbattuta congiunta reale (≥70% gen+split, avv. ≥65%).</p>
+      </div>
+      <div class="seg-group" id="over75SubFilter">
+        <button type="button" class="seg-btn ${over75MarketSubFilter === 'top_o15' ? 'active' : ''}" data-o75="top_o15">Over 1.5 Top (${topO15.length})</button>
+        <button type="button" class="seg-btn ${over75MarketSubFilter === 'top_o25' ? 'active' : ''}" data-o75="top_o25">Over 2.5 Top (${topO25.length})</button>
+        <button type="button" class="seg-btn ${over75MarketSubFilter === 'combo_dc' ? 'active' : ''}" data-o75="combo_dc">Combo DC (${comboDc.length})</button>
+        <button type="button" class="seg-btn ${over75MarketSubFilter === 'obs_o75' ? 'active' : ''}" data-o75="obs_o75">Over 75%+ (${obsO75.length})</button>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; font-size:12px; padding:8px 12px; border-radius:10px; background:rgba(7,10,17,0.75); border:1px solid rgba(56,189,248,0.22);">
+      <span>Rilevate: <strong>${enriched.length}</strong></span>
+      <span>Chiuse: <strong>${closed.length}</strong> (<strong style="color:#4ade80;">${wins.length}✓</strong> / <strong style="color:#f87171;">${losses.length}✕</strong>)</span>
+      <span>In attesa: <strong>${pending.length}</strong></span>
+      <span>Hit%: <strong style="color:#38bdf8;">${hitPct.toFixed(1)}%</strong></span>
+      <span>Q. Media: <strong style="color:#fbbf24;">@${avgOdd.toFixed(2)}</strong></span>
+      <span>Profitto (1u): <strong style="color:${profit >= 0 ? '#4ade80' : '#f87171'};">${profit >= 0 ? '+' : ''}${profit.toFixed(2)}u</strong></span>
+      <span>ROI: <strong style="color:${roi >= 0 ? '#4ade80' : '#f87171'};">${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%</strong></span>
+    </div>
+    ${cardsHtml}
+  `;
+
+  panel.querySelectorAll('[data-o75]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      over75MarketSubFilter = btn.dataset.o75 || 'top_o15';
+      renderOver75PlusPanel(isFocusedOnly);
+    });
+  });
+}
+
 function renderSessionsTab() {
   const container = document.getElementById('sessionsContainer');
   const sessions = state.data?.sessions || [];
   const f = state.sessionQuickFilter;
+  renderOver75PlusPanel(f === 'over_75_plus');
+  if (f === 'over_75_plus') {
+    if (container) container.innerHTML = '';
+    return;
+  }
   const matchByFid = new Map((state.data?.matches || []).map((m) => [Number(m.fixtureId), m]));
   const getMinRank = (p) => {
     const m = p.fixtureId ? matchByFid.get(Number(p.fixtureId)) : null;
@@ -5478,7 +5643,9 @@ const RANKING_MARKET_TABS = [
   { id: 'mg_16', label: 'Multigol 1-6', title: 'Classifica Multigol 1-6', desc: 'Squadre in campo oggi che chiudono più spesso tra 1 e 6 gol totali nella stagione in corso.' },
   { id: 'mg_team_25', label: 'MG Casa/Trasf. 2-5 🛡️', title: 'Classifica Multigol Squadra 2-5 (Casa/Trasf.)', desc: 'Gol segnati dalla singola squadra (2-5 Casa o 2-5 Trasferta) nella stagione in corso: scudo perfetto anche per big da goleada.', uo: true },
   { id: 'over_15', label: 'Over 1.5', title: 'Classifica Over 1.5 & Value Bet', desc: 'Squadre in campo oggi con la più alta frequenza stagionale di Over 1.5 (2+ gol totali) e incrocio con l\'avversaria.', uo: true },
-  { id: 'over_25', label: 'Over 2.5', title: 'Classifica Over 2.5', desc: 'Squadre in campo oggi con la più alta frequenza stagionale di Over 2.5 (3+ gol totali, senza tetto massimo).', uo: true },
+  { id: 'over_25', label: 'Over 2.5', title: 'Classifica Over 2.5', desc: 'Squadre in campo oggi con la più alta frequenza stagionale di Over 2.5 (3+ gol totali, solo campionato FT).', uo: true },
+  { id: 'dc_unbeaten', label: '1X / X2 Imbattuta', title: 'Classifica Imbattuta (1X / X2)', desc: 'Squadre in campo oggi rimaste imbattute (Vittoria o Pareggio) più spesso nel campionato corrente.', uo: true },
+  { id: 'dc_12', label: '12 No Pareggio', title: 'Classifica 12 (Nessun Pareggio)', desc: 'Squadre in campo oggi che chiudono più spesso senza pareggio (Vittoria o Sconfitta) nel campionato corrente.', uo: true },
   { id: 'under_35', label: 'Under 3.5', title: 'Classifica Under 3.5', desc: 'Squadre in campo oggi che restano più spesso sotto i 4 gol totali nella stagione in corso.', uo: true },
   { id: 'under_25', label: 'Under 2.5', title: 'Classifica Under 2.5', desc: 'Squadre in campo oggi che restano più spesso sotto i 3 gol totali nella stagione in corso.', uo: true },
 ];
@@ -5679,7 +5846,7 @@ function getFilteredSortedRankingRows() {
 
   rows.sort((a, b) =>
     b.met.pct - a.met.pct ||
-    (b.mk.matchPct || 0) - (a.mk.matchPct || 0) ||
+    b.met.hits - a.met.hits ||
     b.met.games - a.met.games ||
     a.row.timestamp - b.row.timestamp
   );
@@ -5848,7 +6015,7 @@ function renderRankingsTab() {
           </div>
         </td>
         <td style="text-align:center; font-size:11.5px; color:#cbd5e1; white-space:nowrap;">
-          <span title="Centri in Casa">🏠 ${mk.hh}</span> <span style="color:#475569;">/</span> <span title="Centri Fuori">✈️ ${mk.ah}</span>
+          <span title="Centri / Giocate in Casa">🏠 ${mk.hh}/${row.playedHome ?? '-'}</span> <span style="color:#475569;">•</span> <span title="Centri / Giocate Fuori">✈️ ${mk.ah}/${row.playedAway ?? '-'}</span>
         </td>
         <td>
           <div class="rk-pct-wrap">
