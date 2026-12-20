@@ -1038,20 +1038,16 @@ function openTeamSheetModal(teamName) {
   if (primaryMatch) {
     const hr = Number(primaryMatch.homeRank || 0) || null;
     const ar = Number(primaryMatch.awayRank || 0) || null;
-    const hNameLow = String(primaryMatch.homeName || '').trim().toLowerCase();
-    const aNameLow = String(primaryMatch.awayName || '').trim().toLowerCase();
-    const hRankRow = (state.data?.teamSeasonRankings || []).find((r) => String(r.teamName || '').trim().toLowerCase() === hNameLow) || null;
-    const aRankRow = (state.data?.teamSeasonRankings || []).find((r) => String(r.teamName || '').trim().toLowerCase() === aNameLow) || null;
     const hPts = primaryMatch.homePoints != null ? Number(primaryMatch.homePoints) : null;
     const aPts = primaryMatch.awayPoints != null ? Number(primaryMatch.awayPoints) : null;
-    const hPl = primaryMatch.homePlayed != null ? Number(primaryMatch.homePlayed) : (hRankRow?.playedTotal ? Number(hRankRow.playedTotal) : null);
-    const aPl = primaryMatch.awayPlayed != null ? Number(primaryMatch.awayPlayed) : (aRankRow?.playedTotal ? Number(aRankRow.playedTotal) : null);
+    const hPl = primaryMatch.homePlayed != null ? Number(primaryMatch.homePlayed) : null;
+    const aPl = primaryMatch.awayPlayed != null ? Number(primaryMatch.awayPlayed) : null;
     const maxPl = Math.max(hPl || 0, aPl || 0);
     const giornataTxt = maxPl > 0 ? ` • ${maxPl + 1}ª GIORNATA` : '';
     const fmtTeamMeta = (pts, pl) => {
       if (pts != null && pl != null) return `${pts} pt • ${pl}G`;
       if (pts != null) return `${pts} pt`;
-      if (pl != null) return `${pl} giocate`;
+      if (pl != null) return `${pl}G`;
       return '';
     };
     const hMeta = fmtTeamMeta(hPts, hPl);
