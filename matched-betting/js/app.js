@@ -249,6 +249,148 @@ function getBookTotal() {
   return round2(state.operators.reduce((sum, op) => sum + Number(op.balance || 0), 0));
 }
 
+const PROFILING_LEVELS = {
+  1: { label: 'Liv. 1 — Riscaldamento (1–21 gg)', pct: 25 },
+  2: { label: 'Liv. 2 — Attivo / Ricorrenti Base', pct: 50 },
+  3: { label: 'Liv. 3 — Ricorrenti Avanzate', pct: 75 },
+  4: { label: 'Liv. 4 — Fascia Alta / Esclusive', pct: 100 },
+};
+
+const VIP_BOOK_NOTES = {
+  bet365: 'Profilo maturo: solo mercati primari, cifre tonde (step 5 €) e zero surebet evidenti per preservare le promo NBA/Calcio.',
+  snai: 'Ottima continuità sulle ricorrenti settimanali: alterna sempre 1–2 giocate ordinarie/multiple alle promo e non svuotare il conto.',
+  sisal: 'Molto generoso sulle missioni/multiple: mantieni storico attivo su Serie A/Champions e preleva con moderazione.',
+  goldbet: 'Attenzione all’algoritmo di rischio: alterna giocate ricreative alle promo cashback e lascia sempre saldo residuo.',
+  lottomatica: 'Stesso gruppo GBO di GoldBet: evita pattern ripetitivi, usa solo importi tondi e varia sport/mercati.',
+  eurobet: 'Mantieni saldo residuo attivo per favorire bonus ricarica/multiple personalizzati e varia le puntate.',
+};
+
+let realMatchPool = null;
+let realMatchCursor = 0;
+
+function getOperatorHealth(op) {
+  const ops = state.operations.filter((o) => o.operatorId === op.id && o.status !== 'voided');
+  const promoCount = ops.filter((o) => o.isPromo).length;
+  const mugCount = ops.length - promoCount;
+  let badge = '🟢 Sano';
+  let color = '#4ade80';
+  if (promoCount >= 2 && mugCount === 0) {
+    badge = '🔴 Troppe promo';
+    color = '#fb7185';
+  } else if (promoCount > mugCount) {
+    badge = '🟡 Fai 1 contorno';
+    color = '#fbbf24';
+  }
+  const days = Math.floor((Date.now() - new Date(op.warmupStartedAt || Date.now()).getTime()) / (1000 * 60 * 60 * 24));
+  const target = op.warmupTargetDays || 14;
+  const level = PROFILING_LEVELS[op.level] ? Number(op.level) : (days >= target ? 2 : 1);
+  return { badge, color, promoCount, mugCount, level, days, target };
+}
+
+function loadAlessandroStarterSetup() {
+  const now = Date.now();
+  const daysAgoIso = (d) => new Date(now - d * 86400000).toISOString();
+  state.profile.tier = 'avanzata';
+  state.profile.poolTotal = Math.max(Number(state.profile.poolTotal || 0), 1200);
+  state.profile.monthlyBudget = Math.max(Number(state.profile.monthlyBudget || 0), 40);
+
+  const presets = [
+    { slug: 'bet365', defaultBalance: 200, cap: 40, warmupDaysAgo: 45, targetDays: 14, level: 4 },
+    { slug: 'snai', defaultBalance: 150, cap: 25, warmupDaysAgo: 14, targetDays: 14, level: 2 },
+    { slug: 'sisal', defaultBalance: 150, cap: 25, warmupDaysAgo: 14, targetDays: 14, level: 2 },
+  ];
+
+  for (const p of presets) {
+    const existing = state.operators.find((o) => o.slug === p.slug);
+    if (existing) {
+      existing.level = p.level;
+      existing.warmupStartedAt = daysAgoIso(p.warmupDaysAgo);
+      existing.warmupTargetDays = p.targetDays;
+      existing.monthlyCap = Math.max(Number(existing.monthlyCap || 0), p.cap);
+      existing.isPaused = false;
+    } else {
+      state.operators.push({
+        id: `op_${p.slug}`,
+        slug: p.slug,
+        name: OPERATOR_NAMES[p.slug] || p.slug,
+        balance: p.defaultBalance,
+        monthlyCap: p.cap,
+        monthlyUsed: 0,
+        warmupStartedAt: daysAgoIso(p.warmupDaysAgo),
+        warmupTargetDays: p.targetDays,
+        level: p.level,
+        isPaused: false,
+      });
+    }
+  }
+  saveState();
+  renderAll();
+  const fb = document.getElementById('opFeedback');
+  if (fb) {
+    fb.className = 'feedback-line';
+    fb.textContent = 'Setup attivo: bet365 (Liv. 4), SNAI (14gg • Liv. 2) e Sisal (14gg • Liv. 2) pronti.';
+  }
+}
+
+async function loadPronoSmartTopMatches() {
+  if (Array.isArray(realMatchPool) && realMatchPool.length) return realMatchPool;
+  const topLeagues = [
+    'serie a', 'premier league', 'la liga', 'bundesliga', 'ligue 1',
+    'eredivisie', 'primeira liga', 'championship', 'serie b', 'super lig', 'jupiler pro league',
+  ];
+  try {
+    const res = await fetch(`../data/latest.json?t=${Date.now()}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const nowMs = Date.now() + 60000;
+    const candidates = [];
+    for (const m of (data?.matches || [])) {
+      if (Number(m.timestamp || 0) * 1000 <= nowMs) continue;
+      const lg = String(m.leagueName || '').trim().toLowerCase();
+      if (!topLeagues.some((t) => lg === t || lg.includes(t))) continue;
+      const opts = (m.options || []).filter((o) => {
+        const rc = String(o.ruleCode || '').toUpperCase();
+        const odd = Number(o.numericOdd || 0);
+        return (rc === '1' || rc === 'X' || rc === '2' || rc === 'OVER_1.5' || rc === 'OVER_2.5') && odd >= 1.55 && odd <= 3.60;
+      });
+      if (!opts.length) continue;
+      opts.sort((a, b) => Math.abs(Number(a.numericOdd) - 2.15) - Math.abs(Number(b.numericOdd) - 2.15));
+      const chosen = opts[0];
+      candidates.push({
+        league: m.leagueName,
+        match: `${m.homeName} - ${m.awayName} • ${String(chosen.label || chosen.ruleCode).split('•')[0].trim()}`,
+        backOdd: Number(chosen.numericOdd),
+        timeHHMM: m.timeHHMM || '',
+      });
+    }
+    realMatchPool = candidates;
+    return candidates;
+  } catch {
+    return [];
+  }
+}
+
+async function pickNextRealTopMatch() {
+  const hint = document.getElementById('pickRealMatchHint');
+  if (hint) hint.textContent = 'Caricamento partite reali...';
+  const pool = await loadPronoSmartTopMatches();
+  if (!pool.length) {
+    if (hint) hint.textContent = 'Nessuna partita Top League imminente nel feed attuale.';
+    return;
+  }
+  const picked = pool[realMatchCursor % pool.length];
+  realMatchCursor += 1;
+  document.getElementById('calcSport').value = 'calcio';
+  document.getElementById('calcLeague').value = picked.league;
+  document.getElementById('calcMatch').value = picked.match;
+  document.getElementById('calcBackOdd').value = picked.backOdd.toFixed(2);
+  document.getElementById('calcHedgeOdd').value = round2(picked.backOdd * 1.03).toFixed(2);
+  if (hint) {
+    hint.textContent = `Caricata ${realMatchCursor > pool.length ? ((realMatchCursor - 1) % pool.length) + 1 : realMatchCursor}/${pool.length}: ${picked.league}${picked.timeHHMM ? ` (${picked.timeHHMM})` : ''}`;
+  }
+  renderCalculatorPreview();
+}
+
 function getWarmupInfo(op) {
   const days = Math.floor((Date.now() - new Date(op.warmupStartedAt).getTime()) / (1000 * 60 * 60 * 24));
   const target = op.warmupTargetDays || 14;
@@ -672,25 +814,48 @@ function renderOperators() {
     if (prevVal && OPERATOR_NAMES[prevVal]) newOpSel.value = prevVal;
   }
   const box = document.getElementById('operatorsList');
+  const isVipTier = state.profile.tier === 'avanzata';
   box.innerHTML = state.operators.map((op) => {
     const m = getWarmupInfo(op);
+    const h = getOperatorHealth(op);
+    const lvlInfo = PROFILING_LEVELS[h.level] || PROFILING_LEVELS[1];
+    const noteText = isVipTier && VIP_BOOK_NOTES[op.slug]
+      ? VIP_BOOK_NOTES[op.slug]
+      : 'Segui esattamente le operazioni indicate passo dopo passo rispettando cifre tonde e tempi.';
     return `
       <div class="item-card">
-        <div class="item-head">
+        <div class="item-head" style="gap:6px; flex-wrap:wrap;">
           <span>${esc(op.name)}</span>
-          <span class="tag">${m.stage}</span>
+          <span class="tag" style="color:${h.color}; border-color:${h.color}55;">${h.badge}</span>
         </div>
         <div class="muted" style="margin-bottom:6px;">
-          Saldo conto: <strong>${fmtEur(op.balance)}</strong> • Tetto profilo: ${fmtEur(op.monthlyCap)}/mese
+          Saldo conto: <strong>${fmtEur(op.balance)}</strong> • Tetto profilo: ${fmtEur(op.monthlyCap)}/mese • Promo/Contorno: ${h.promoCount}/${h.mugCount}
         </div>
-        <div class="progress-bar"><div class="progress-fill" style="width:${m.pct}%"></div></div>
-        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">${m.label}</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${lvlInfo.pct}%"></div></div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">${esc(lvlInfo.label)} • ${esc(m.label)}</div>
+        <label class="field" style="margin-bottom:8px;">
+          <span style="font-size:10.5px;">Livello di Profilazione</span>
+          <select data-op-level="${op.id}">
+            ${Object.entries(PROFILING_LEVELS).map(([k, v]) => `<option value="${k}" ${Number(k) === h.level ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}
+          </select>
+        </label>
+        <div style="font-size:11px;color:${isVipTier && VIP_BOOK_NOTES[op.slug] ? '#7dd3fc' : 'var(--muted)'};margin-bottom:8px;line-height:1.35;">${esc(noteText)}</div>
         <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:11px;" data-pause-op="${op.id}">
           ${op.isPaused ? '▶ Riattiva operatore' : '⏸ Pausa operatore'}
         </button>
       </div>
     `;
   }).join('');
+
+  box.querySelectorAll('[data-op-level]').forEach((sel) => {
+    sel.addEventListener('change', () => {
+      const op = state.operators.find((x) => x.id === sel.dataset.opLevel);
+      if (!op) return;
+      op.level = Number(sel.value) || 1;
+      saveState();
+      renderAll();
+    });
+  });
 
   box.querySelectorAll('[data-pause-op]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -994,6 +1159,9 @@ function initEvents() {
     saveState();
     renderPromos();
   });
+
+  document.getElementById('btnLoadMySetup')?.addEventListener('click', loadAlessandroStarterSetup);
+  document.getElementById('btnPickRealMatch')?.addEventListener('click', pickNextRealTopMatch);
 
   // Settings
   document.getElementById('btnSaveSettings').addEventListener('click', () => {

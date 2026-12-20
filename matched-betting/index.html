@@ -96,6 +96,11 @@
               <button type="button" class="seg-btn" data-mode="punta_punta">Punta-Punta (2° Operatore ADM)</button>
             </div>
 
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <button id="btnPickRealMatch" type="button" class="pill-btn">⚡ Pesca Partita Reale Top League (da PronoSmart)</button>
+              <span id="pickRealMatchHint" class="muted" style="font-size:11px;"></span>
+            </div>
+
             <div class="form-grid">
               <label class="field">
                 <span>Operatore ADM (Puntata 1)</span>
@@ -170,6 +175,11 @@
             <h2 class="card-title">Pianificatore Multipla Sequenziale (3–4 Partite Sfalsate)</h2>
             <p class="muted">Si copre solo la Partita 1. Se vince sul bookmaker, parte l’avviso per la Partita 2; se perde sul bookmaker, la sequenza si chiude subito senza bancare le partite successive.</p>
 
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <button id="btnPickRealMatch" type="button" class="pill-btn">⚡ Pesca Partita Reale Top League (da PronoSmart)</button>
+              <span id="pickRealMatchHint" class="muted" style="font-size:11px;"></span>
+            </div>
+
             <div class="form-grid">
               <label class="field">
                 <span>Operatore ADM</span>
@@ -214,11 +224,12 @@
       <!-- TAB 3: Conti ADM -->
       <section id="tab-ops" class="tab-panel hidden">
         <div class="card t-green">
-          <div class="card-head-row">
+          <div class="card-head-row" style="flex-wrap:wrap; gap:10px;">
             <div>
               <h2 class="card-title">I Tuoi Conti Personali ADM</h2>
               <p class="muted">Vincolo obbligatorio: massimo 1 conto personale per ciascun concessionario ADM. Nessuna credenziale richiesta o salvata.</p>
             </div>
+            <button id="btnLoadMySetup" type="button" class="pill-btn">⚡ Imposta bet365 (Liv.4) + SNAI &amp; Sisal (14gg)</button>
           </div>
 
           <div class="inline-form">
@@ -338,6 +349,6 @@
     </footer>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261220_0634"></script>
+  <script type="module" src="./js/app.js?v=20261220_0700"></script>
 </body>
 </html>
