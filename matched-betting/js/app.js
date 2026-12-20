@@ -129,6 +129,36 @@ function loadState() {
 
 let cloudSyncTimer = null;
 let cloudUser = null;
+let cloudWebhookToken = '';
+let cloudPromos = [];
+
+function getWebhookUrl() {
+  if (!cloudWebhookToken || !PRONOSMART_CONFIG?.SUPABASE_URL) return '';
+  return `${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/mb-inbound-promo?token=${cloudWebhookToken}`;
+}
+
+async function fetchCloudPromos() {
+  const sess = getSupabaseSessionFromStorage();
+  if (!sess || !PRONOSMART_CONFIG?.SUPABASE_URL) return;
+  try {
+    const res = await fetch(
+      `${PRONOSMART_CONFIG.SUPABASE_URL}/rest/v1/mb_promotions?user_id=eq.${encodeURIComponent(sess.userId)}&order=created_at.desc&limit=30`,
+      {
+        headers: {
+          apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${sess.token}`,
+        },
+      }
+    );
+    if (res.ok) {
+      const rows = await res.json();
+      cloudPromos = Array.isArray(rows) ? rows : [];
+      renderPromos();
+    }
+  } catch {
+    // Keep existing list on transient error
+  }
+}
 
 function getSupabaseSessionFromStorage() {
   try {
@@ -169,7 +199,20 @@ async function pushStateToCloud() {
         updated_at: new Date().toISOString(),
       }),
     });
-    if (res.ok) updateCloudBadge('☁️ Cloud Sync Attivo', true);
+    if (res.ok) {
+      updateCloudBadge('☁️ Cloud Sync Attivo', true);
+      if (!cloudWebhookToken) {
+        const tokRes = await fetch(
+          `${PRONOSMART_CONFIG.SUPABASE_URL}/rest/v1/mb_user_states?user_id=eq.${encodeURIComponent(sess.userId)}&select=promo_webhook_token`,
+          { headers: { apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY, Authorization: `Bearer ${sess.token}` } }
+        );
+        if (tokRes.ok) {
+          const tokRows = await tokRes.json();
+          cloudWebhookToken = tokRows?.[0]?.promo_webhook_token || '';
+          renderPromos();
+        }
+      }
+    }
   } catch {
     updateCloudBadge('☁️ Salvato in Locale', false);
   }
@@ -184,7 +227,7 @@ async function initCloudSync() {
   cloudUser = sess;
   try {
     const res = await fetch(
-      `${PRONOSMART_CONFIG.SUPABASE_URL}/rest/v1/mb_user_states?user_id=eq.${encodeURIComponent(sess.userId)}&select=state_json,updated_at`,
+      `${PRONOSMART_CONFIG.SUPABASE_URL}/rest/v1/mb_user_states?user_id=eq.${encodeURIComponent(sess.userId)}&select=state_json,updated_at,promo_webhook_token`,
       {
         headers: {
           apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
@@ -197,6 +240,7 @@ async function initCloudSync() {
       return;
     }
     const rows = await res.json();
+    cloudWebhookToken = rows?.[0]?.promo_webhook_token || '';
     const cloudState = rows?.[0]?.state_json;
     if (cloudState && typeof cloudState === 'object' && Object.keys(cloudState).length > 0) {
       state = { ...defaultState(), ...cloudState };
@@ -206,6 +250,7 @@ async function initCloudSync() {
     } else {
       await pushStateToCloud();
     }
+    await fetchCloudPromos();
   } catch {
     updateCloudBadge('☁️ Salvato in Locale', false);
   }
@@ -871,28 +916,33 @@ function renderOperators() {
 // ==================== TAB 4: PROMO & ALIAS EMAIL ====================
 function renderPromos() {
   const aliasText = document.getElementById('promoAliasText');
-  const toggleBtn = document.getElementById('btnToggleAlias');
-  if (state.profile.promoAliasEnabled && state.profile.promoAlias) {
-    aliasText.textContent = state.profile.promoAlias;
-    toggleBtn.textContent = 'Disattiva Alias';
-  } else {
-    aliasText.textContent = 'Alias disattivato (nessun inoltro attivo)';
-    toggleBtn.textContent = 'Attiva Alias Dedicato';
+  const webhookUrl = getWebhookUrl();
+  if (aliasText) {
+    aliasText.textContent = webhookUrl || 'Accedi a PronoSmart per generare il tuo Webhook';
   }
 
   const list = document.getElementById('promosList');
-  if (!state.promos.length) {
+  if (!list) return;
+  const combined = [
+    ...cloudPromos.map((p) => ({ ...p, _isCloud: true })),
+    ...(state.promos || []).slice().reverse().map((p) => ({ ...p, _isCloud: false })),
+  ];
+  if (!combined.length) {
     list.innerHTML = '<p class="muted">Nessuna promozione salvata.</p>';
     return;
   }
-  list.innerHTML = state.promos.slice().reverse().map((p) => {
+  list.innerHTML = combined.map((p) => {
     const warn = p.clausole_dubbie?.length > 0;
+    const srcBadge = p._isCloud ? '📩 Email Auto' : '📋 Manuale';
     return `
       <div class="item-card">
-        <div class="item-head">
+        <div class="item-head" style="gap:6px; flex-wrap:wrap;">
           <span>${esc(p.operatore)} • ${esc(p.tipo_promo)}</span>
-          <span class="tag" style="color:${warn ? 'var(--amber)' : 'var(--green)'}">
-            ${warn ? '⚠ Da verificare nei T&C' : '✓ Regole chiare'}
+          <span style="display:inline-flex; gap:6px; flex-wrap:wrap;">
+            <span class="tag" style="color:#7dd3fc; border-color:rgba(56,189,248,0.45);">${srcBadge}</span>
+            <span class="tag" style="color:${warn ? 'var(--amber)' : 'var(--green)'}">
+              ${warn ? '⚠ Da verificare nei T&C' : '✓ Regole chiare'}
+            </span>
           </span>
         </div>
         <div class="muted" style="margin-bottom:4px;">
@@ -1143,21 +1193,60 @@ function initEvents() {
     renderPromos();
   });
 
-  // Promo email alias
-  const genAlias = () => `u-${Math.random().toString(36).slice(2, 10)}@promo.tuodominio.it`;
-  document.getElementById('btnToggleAlias').addEventListener('click', () => {
-    state.profile.promoAliasEnabled = !state.profile.promoAliasEnabled;
-    if (state.profile.promoAliasEnabled && !state.profile.promoAlias) {
-      state.profile.promoAlias = genAlias();
+  // Promo email webhook actions
+  document.getElementById('btnCopyWebhook')?.addEventListener('click', async () => {
+    const url = getWebhookUrl();
+    const fb = document.getElementById('promoWebhookFb');
+    if (!url) {
+      if (fb) { fb.className = 'feedback-line err'; fb.textContent = 'Accedi prima a PronoSmart per ottenere il tuo Webhook.'; }
+      return;
     }
-    saveState();
-    renderPromos();
+    try {
+      await navigator.clipboard.writeText(url);
+      if (fb) { fb.className = 'feedback-line'; fb.textContent = 'Webhook URL copiato negli appunti!'; }
+    } catch {
+      if (fb) { fb.className = 'feedback-line'; fb.textContent = 'Seleziona e copia il link qui sopra.'; }
+    }
   });
-  document.getElementById('btnRegenAlias').addEventListener('click', () => {
-    state.profile.promoAlias = genAlias();
-    state.profile.promoAliasEnabled = true;
-    saveState();
-    renderPromos();
+
+  document.getElementById('btnRefreshCloudPromos')?.addEventListener('click', async () => {
+    const fb = document.getElementById('promoWebhookFb');
+    if (fb) { fb.className = 'feedback-line'; fb.textContent = 'Aggiornamento promozioni dal cloud...'; }
+    await fetchCloudPromos();
+    if (fb) { fb.className = 'feedback-line'; fb.textContent = `Promozioni cloud aggiornate (${cloudPromos.length}).`; }
+  });
+
+  document.getElementById('btnRegenAlias')?.addEventListener('click', async () => {
+    const sess = getSupabaseSessionFromStorage();
+    const fb = document.getElementById('promoWebhookFb');
+    if (!sess || !PRONOSMART_CONFIG?.SUPABASE_URL) {
+      if (fb) { fb.className = 'feedback-line err'; fb.textContent = 'Accedi prima a PronoSmart per rigenerare il token.'; }
+      return;
+    }
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    const newToken = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+    try {
+      const res = await fetch(
+        `${PRONOSMART_CONFIG.SUPABASE_URL}/rest/v1/mb_user_states?user_id=eq.${encodeURIComponent(sess.userId)}`,
+        {
+          method: 'PATCH',
+          headers: {
+            apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${sess.token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ promo_webhook_token: newToken, updated_at: new Date().toISOString() }),
+        }
+      );
+      if (res.ok) {
+        cloudWebhookToken = newToken;
+        renderPromos();
+        if (fb) { fb.className = 'feedback-line'; fb.textContent = 'Token rigenerato! Ricordati di aggiornare l\'URL su Make.com.'; }
+      }
+    } catch {
+      if (fb) { fb.className = 'feedback-line err'; fb.textContent = 'Errore durante la rigenerazione del token.'; }
+    }
   });
 
   document.getElementById('btnLoadMySetup')?.addEventListener('click', loadAlessandroStarterSetup);
