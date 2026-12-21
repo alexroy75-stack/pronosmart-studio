@@ -3261,7 +3261,22 @@ tr.masa-future-row:hover {
 .mg-range-opt:hover,
 .mg-dropdown-all:hover,
 .mg-dropdown-off:hover,
-.glow-btn:hover,
-.auto-masa-opt-card:hover {
+.glow-btn:hover {
   transform: translateY(-2px);
+}
+
+/* Impedisce che una card affiancata (es. Prospetto Ciclo Automatico) copra o faccia vibrare una tendina aperta */
+.mg-chip-wrap.is-open,
+.mg-chip-wrap.is-open .mg-dropdown {
+  z-index: 600;
+}
+.mg-chip-wrap.is-open .filter-chip:hover {
+  transform: none;
+}
+.lunar-card:has(.mg-chip-wrap.is-open),
+.auto-masa-opt-card:has(.mg-chip-wrap.is-open),
+.panel:has(.mg-chip-wrap.is-open) {
+  position: relative;
+  z-index: 500;
+  transform: none !important;
 }
