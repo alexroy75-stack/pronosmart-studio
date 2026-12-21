@@ -107,9 +107,37 @@ const MARKET_FILTERS = [
       { id: 'ht_gg', label: 'Goal GG 1T', filterKey: 'ht_gg', ruleCode: 'HT_GG' },
     ],
   },
-  // 4. Card dedicate invariate (Combo, Goal, NoGoal, Corner, Cartellini)
-  { key: 'combo', label: 'Combo 1X/X2 + MG', theme: 't-violet', on: true, core: true },
-  { key: 'combo_uo', label: 'Combo Favorita + Over/Under', theme: 't-violet', on: true, core: true },
+  // 4. Card Combo con tendina multi-selezione + Goal / NoGoal / Corner / Cartellini
+  {
+    key: 'combo', label: 'Combo 1X/X2 + MG', theme: 't-violet', on: true, core: true, selectedOpts: [],
+    dropdownOptions: [
+      { id: 'combo_1x_all', label: 'Tutte 1X + MG', filterKey: 'combo_1x_all', ruleCode: 'COMBO_1X_ALL' },
+      { id: 'combo_x2_all', label: 'Tutte X2 + MG', filterKey: 'combo_x2_all', ruleCode: 'COMBO_X2_ALL' },
+      { id: 'combo_1x_1_5', label: '1X + MG 1-5', filterKey: 'combo_1x_1_5', ruleCode: 'COMBO_1X_MG_1_5' },
+      { id: 'combo_1x_2_4', label: '1X + MG 2-4', filterKey: 'combo_1x_2_4', ruleCode: 'COMBO_1X_MG_2_4' },
+      { id: 'combo_1x_2_5', label: '1X + MG 2-5', filterKey: 'combo_1x_2_5', ruleCode: 'COMBO_1X_MG_2_5' },
+      { id: 'combo_1x_2_6', label: '1X + MG 2-6', filterKey: 'combo_1x_2_6', ruleCode: 'COMBO_1X_MG_2_6' },
+      { id: 'combo_x2_1_5', label: 'X2 + MG 1-5', filterKey: 'combo_x2_1_5', ruleCode: 'COMBO_X2_MG_1_5' },
+      { id: 'combo_x2_2_4', label: 'X2 + MG 2-4', filterKey: 'combo_x2_2_4', ruleCode: 'COMBO_X2_MG_2_4' },
+      { id: 'combo_x2_2_5', label: 'X2 + MG 2-5', filterKey: 'combo_x2_2_5', ruleCode: 'COMBO_X2_MG_2_5' },
+      { id: 'combo_x2_2_6', label: 'X2 + MG 2-6', filterKey: 'combo_x2_2_6', ruleCode: 'COMBO_X2_MG_2_6' },
+    ],
+  },
+  {
+    key: 'combo_uo', label: 'Combo Fav + U/O', theme: 't-violet', on: true, core: true, selectedOpts: [],
+    dropdownOptions: [
+      { id: 'c_1x_o15', label: '1X + Ov 1.5', filterKey: 'c_1x_o15', ruleCode: '1X_OVER_1.5' },
+      { id: 'c_x2_o15', label: 'X2 + Ov 1.5', filterKey: 'c_x2_o15', ruleCode: 'X2_OVER_1.5' },
+      { id: 'c_1x_o25', label: '1X + Ov 2.5', filterKey: 'c_1x_o25', ruleCode: '1X_OVER_2.5' },
+      { id: 'c_x2_o25', label: 'X2 + Ov 2.5', filterKey: 'c_x2_o25', ruleCode: 'X2_OVER_2.5' },
+      { id: 'c_1_o15', label: '1 + Ov 1.5', filterKey: 'c_1_o15', ruleCode: '1_OVER_1.5' },
+      { id: 'c_2_o15', label: '2 + Ov 1.5', filterKey: 'c_2_o15', ruleCode: '2_OVER_1.5' },
+      { id: 'c_1_o25', label: '1 + Ov 2.5', filterKey: 'c_1_o25', ruleCode: '1_OVER_2.5' },
+      { id: 'c_2_o25', label: '2 + Ov 2.5', filterKey: 'c_2_o25', ruleCode: '2_OVER_2.5' },
+      { id: 'c_1x_u35', label: '1X + Un 3.5', filterKey: 'c_1x_u35', ruleCode: '1X_UNDER_3.5' },
+      { id: 'c_x2_u35', label: 'X2 + Un 3.5', filterKey: 'c_x2_u35', ruleCode: 'X2_UNDER_3.5' },
+    ],
+  },
   { key: 'goal_gg', label: 'Goal (GG)', theme: 't-green', on: false },
   { key: 'goal_ng', label: 'NoGoal (NG)', theme: 't-slate', on: false },
   {
@@ -664,12 +692,20 @@ function matchBelongsToMarket(sessionId, marketKey, ruleCode = '', filterList = 
   const filterDef = filterList.find((x) => x.key === marketKey);
   const selOpts = getActiveDropdownSelection(marketKey, filterList);
   if (filterDef?.dropdownOptions?.length && selOpts.length) {
+    if (marketKey === 'combo') {
+      const is1xCombo = (sid.startsWith('combo_1x_') && !sid.includes('over') && !sid.includes('under')) || rc.startsWith('COMBO_1X_MG_') || rc.startsWith('1X_MG_');
+      const isX2Combo = (sid.startsWith('combo_x2_') && !sid.includes('over') && !sid.includes('under')) || rc.startsWith('COMBO_X2_MG_') || rc.startsWith('X2_MG_');
+      if (selOpts.includes('combo_1x_all') && is1xCombo) return true;
+      if (selOpts.includes('combo_x2_all') && isX2Combo) return true;
+    }
     const allowedRules = new Set(
       filterDef.dropdownOptions
         .filter((o) => selOpts.includes(o.id) || selOpts.includes(o.filterKey))
         .map((o) => o.ruleCode)
     );
-    return allowedRules.has(rc);
+    if (allowedRules.has(rc)) return true;
+    if (marketKey === 'combo' && allowedRules.has(`COMBO_${rc}`)) return true;
+    return false;
   }
   if (marketKey === 'mg_match') return sid === 'mg_match' || sid.startsWith('mg_match_') || rc.startsWith('MG_MATCH_');
   if (marketKey === 'mg_25_only') return sid === 'mg_match_25' || rc === 'MG_MATCH_2_5';
@@ -3203,10 +3239,12 @@ function matchOptionBelongsToAutoMarkets(match, opt, marketsList, selectedMarket
   if (Array.isArray(selectedMarketKeys) && selectedMarketKeys.length) {
     const map = getAllowedRuleCodesForSelectedKeys(selectedMarketKeys);
     const rc = String(opt?.ruleCode || '');
-    if (map.rules.has(rc)) {
+    if (map.rules.has(rc) || map.rules.has(`COMBO_${rc}`)) {
       if ((rc.startsWith('HTFT_') || rc.startsWith('HT_')) && !hasMatchHtStats(match)) return false;
       return true;
     }
+    if (map.keySet.has('combo_1x_all') && (rc.startsWith('COMBO_1X_MG_') || rc.startsWith('1X_MG_'))) return true;
+    if (map.keySet.has('combo_x2_all') && (rc.startsWith('COMBO_X2_MG_') || rc.startsWith('X2_MG_'))) return true;
     // Check dedicated non-dropdown keys (combo, combo_uo, goal_gg, goal_ng, corner, cards)
     const nonDd = selectedMarketKeys.filter((k) => ['combo', 'combo_uo', 'goal_gg', 'goal_ng', 'corner', 'cards'].includes(k));
     if (nonDd.length && nonDd.some((k) => optionMatchesMarketForMatch(match, opt, k))) return true;
