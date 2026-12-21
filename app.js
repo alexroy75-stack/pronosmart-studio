@@ -2828,10 +2828,92 @@ function runGenerator(rotate = false) {
   }
 
   // Classic Multipla Mode (2 / 3 / 4 distinct matches)
+  // Se l'utente ha spuntato 2-4 mercati di famiglie diverse e compatibili (es. 1X2 '1' + Over '1.5' o '3.5',
+  // oppure Handicap '+1' + Under '3.5', oppure DC + Multigol), li ASSOCIA INSIEME sulla stessa partita!
+  const getMarketFamily = (mk) => {
+    if (['esito_1x2', 'dc', 'handicap'].includes(mk)) return 'outcome';
+    if (['over', 'under', 'mg_match', 'mg_casa', 'mg_trasf', 'goal_gg', 'goal_ng'].includes(mk)) return 'goals';
+    if (mk === 'corner') return 'corner';
+    if (mk === 'cards') return 'cards';
+    if (['ht_1t', 'htft'].includes(mk)) return 'ht';
+    return mk;
+  };
+  const distinctFamilies = new Set(activeMarkets.map(getMarketFamily));
+  const shouldPairOnSameMatch =
+    activeMarkets.length >= 2 &&
+    activeMarkets.length <= 4 &&
+    distinctFamilies.size === activeMarkets.length;
+
   const pool = [];
   for (const m of matches) {
     if (!passesBase(m)) continue;
     const matchOptions = enrichMatchBookmakerOptions(m);
+
+    if (shouldPairOnSameMatch) {
+      const paired = [];
+      for (const mk of activeMarkets) {
+        const cands = matchOptions
+          .filter((o) => optionMatchesMarketForMatch(m, o, mk) && areOptionsCompatible(paired, o))
+          .sort((a, b) => getStatisticalOptionScore(b, activeMarkets) - getStatisticalOptionScore(a, activeMarkets));
+        if (cands.length) paired.push(cands[0]);
+      }
+      if (paired.length === activeMarkets.length) {
+        const cleanLbls = paired.map((x) => String(x.label || x.ruleCode || '').split(' •')[0].trim());
+        const rawProd = paired.reduce((acc, x) => acc * Number(estimateLegOdd(x).odd || 1.25), 1);
+        const maxOdd = Math.max(...paired.map((x) => Number(estimateLegOdd(x).odd || 1.25)));
+        const combOdd = Number(Math.max(maxOdd * 1.06, rawProd * 0.96).toFixed(2));
+        const combProb = Math.max(
+          18,
+          Math.min(92, Math.round(paired.reduce((acc, x) => acc * (Number(x.probPct || 70) / 100), 1) * 100 * 1.08))
+        );
+        const combLabel = `${cleanLbls.join(' + ')} • Quota ${combOdd.toFixed(2)}`;
+        const lead = paired[0];
+        pool.push({
+          fixtureId: m.fixtureId,
+          leagueId: m.leagueId || null,
+          timeHHMM: m.timeHHMM,
+          country: m.country,
+          leagueName: m.leagueName,
+          homeName: m.homeName,
+          awayName: m.awayName,
+          cardsMeta: m.cardsMeta || null,
+          cornerSummary: m.cornerSummary || null,
+          cornerDataAvailable: Boolean(m.cornerDataAvailable),
+          htDataAvailable: Boolean(m.htDataAvailable),
+          uoAdvice: m.uoAdvice,
+          multigolAdvice: m.multigolAdvice,
+          exactScores: m.exactScores,
+          goalHomeAvg: m.goalHomeAvg,
+          goalHomeConcededAvg: m.goalHomeConcededAvg,
+          goalAwayAvg: m.goalAwayAvg,
+          goalAwayConcededAvg: m.goalAwayConcededAvg,
+          homeRank: m.homeRank,
+          awayRank: m.awayRank,
+          matchDate: m.matchDate || null,
+          timestamp: m.timestamp || null,
+          goalRoleLabel: lead.roleSide === 'away' ? 'MEDIA GOL TRASF.' : 'MEDIA GOL CASA',
+          goalRoleAvg: (lead.roleSide === 'away' ? m.goalAwayAvg : m.goalHomeAvg).toFixed(2),
+          showEstOdd: true,
+          sessionId: 'combo_custom_pair',
+          sessionTheme: 'violet',
+          market: 'Combo Associata',
+          ruleCode: paired.map((x) => x.ruleCode).join('+'),
+          ruleCodes: paired.map((x) => x.ruleCode),
+          label: combLabel,
+          numericOdd: combOdd,
+          probPct: combProb,
+          isLeader: Boolean(m.isLeaderMatch),
+          isTop4TestaCoda: Boolean(m.isTop4TestaCoda),
+          isValueBet: false,
+          tagLabel: 'COMBO ASSOCIATA',
+          roleSide: lead.roleSide || 'home',
+          statScore: combProb + 10,
+          predictionText: combLabel,
+        });
+      }
+      continue;
+    }
+
     for (const o of matchOptions) {
       if (activeBases.length === 1 && activeBases[0] === 'valuebet' && !o.isValueBet) continue;
       const basePickAllowed =
@@ -2938,7 +3020,7 @@ function runGenerator(rotate = false) {
       return true;
     };
 
-    if (activeMarkets.length >= 2) {
+    if (activeMarkets.length >= 2 && !shouldPairOnSameMatch) {
       let round = 0;
       while (picked.length < state.count && round < 4) {
         let addedThisRound = false;
@@ -3013,7 +3095,7 @@ function runGenerator(rotate = false) {
     leagueName: c.leagueName,
     timeHHMM: c.timeHHMM,
     ruleCode: c.ruleCode,
-    ruleCodes: c.ruleCode ? [c.ruleCode] : [],
+    ruleCodes: Array.isArray(c.ruleCodes) && c.ruleCodes.length ? c.ruleCodes : (c.ruleCode ? [c.ruleCode] : []),
     matchDate: state.data?.targetDate || null,
     meta: `${getCountryFlag(c.country)} ${c.country} • ${c.leagueName} • ${getDayTimeLabel(c.timeHHMM, c)}`,
     match: `${c.homeName} vs ${c.awayName}`,
