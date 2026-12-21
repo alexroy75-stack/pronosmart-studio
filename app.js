@@ -6414,39 +6414,127 @@ function renderHistoryAndPassTab() {
   const agg = {};
   for (const dayObj of Object.values(days)) {
     for (const [sid, sRec] of Object.entries(dayObj.sessions || {})) {
-      if (!agg[sid]) agg[sid] = { name: sRec.name || sid, wins: 0, losses: 0 };
+      if (!agg[sid]) agg[sid] = { id: sid, name: sRec.name || sid, wins: 0, losses: 0 };
       agg[sid].wins += Number(sRec.wins || 0);
       agg[sid].losses += Number(sRec.losses || 0);
     }
   }
-  const items = Object.values(agg).sort((a, b) => {
-    const ta = a.wins + a.losses;
-    const tb = b.wins + b.losses;
-    if ((ta > 0) !== (tb > 0)) return tb > 0 ? 1 : -1;
-    const pa = ta > 0 ? a.wins / ta : -1;
-    const pb = tb > 0 ? b.wins / tb : -1;
-    return pb - pa || tb - ta;
-  });
-  document.getElementById('historyStatsGrid').innerHTML = items.length
-    ? items
-        .map((a) => {
-          const tot = a.wins + a.losses;
-          const pct = tot > 0 ? Math.round((a.wins / tot) * 100) : 0;
-          const valHtml = tot > 0
-            ? `<span style="color:#4ade80;">${pct}% (${a.wins}/${tot})</span>`
-            : `<span style="color:#94a3b8;">0% (0/0) • Da oggi</span>`;
-          return `
-            <div class="lunar-card interactive t-sky" style="padding:14px;">
-              <div style="display:flex; justify-content:space-between; font-weight:800; gap:8px;">
-                <span>${esc(a.name)}</span>
-                ${valHtml}
-              </div>
-              <div class="bar45-track" style="margin-top:8px;"><div class="bar45-fill t-green" style="width:${pct}%;"></div></div>
-            </div>
-          `;
-        })
-        .join('')
-    : '<div class="subline">Lo storico per sessione si popola automaticamente ogni sera alle 23:00 dopo la chiusura delle partite.</div>';
+
+  // Catalogo ordinato dei mercati REALI attivi (raggruppati per famiglia e in ordine alfabetico)
+  const HISTORY_CATALOG = [
+    {
+      group: 'Multigol Partita',
+      items: [
+        ['mg_match_13', 'Multigol Partita 1-3'],
+        ['mg_match_14', 'Multigol Partita 1-4'],
+        ['mg_match_25', 'Multigol Partita 2-5'],
+        ['mg_match_26', 'Multigol Partita 2-6'],
+      ],
+    },
+    {
+      group: 'Multigol Casa',
+      items: [
+        ['mg_casa_13', 'Multigol Casa 1-3'],
+        ['mg_casa_24', 'Multigol Casa 2-4'],
+        ['mg_casa_25', 'Multigol Casa 2-5'],
+        ['mg_casa_26', 'Multigol Casa 2-6'],
+      ],
+    },
+    {
+      group: 'Multigol Trasferta',
+      items: [
+        ['mg_trasf_13', 'Multigol Trasferta 1-3'],
+        ['mg_trasf_24', 'Multigol Trasferta 2-4'],
+        ['mg_trasf_25', 'Multigol Trasferta 2-5'],
+        ['mg_trasf_26', 'Multigol Trasferta 2-6'],
+      ],
+    },
+    {
+      group: 'Over & Under',
+      items: [
+        ['over_15', 'Over 1.5'],
+        ['over_25', 'Over 2.5'],
+        ['under_25', 'Under 2.5'],
+        ['under_35', 'Under 3.5'],
+      ],
+    },
+    {
+      group: 'Doppia Chance & Classifica',
+      items: [
+        ['capolista', 'Capolista del Giorno'],
+        ['1x', 'Doppia Chance 1X'],
+        ['x2', 'Doppia Chance X2'],
+        ['top4_testacoda', 'Top 4 • Testa-Coda'],
+      ],
+    },
+    {
+      group: 'Combo',
+      items: [
+        ['fissa_over15', 'Big Favorite + Over 1.5'],
+        ['fissa_over25', 'Big Favorite + Over 2.5'],
+        ['combo_1x_13', 'Combo 1X + Multigol 1-3'],
+        ['combo_1x_14', 'Combo 1X + Multigol 1-4'],
+        ['combo_1x_15', 'Combo 1X + Multigol 1-5'],
+        ['combo_1x_16', 'Combo 1X + Multigol 1-6'],
+        ['combo_1x_24', 'Combo 1X + Multigol 2-4'],
+        ['combo_1x_25', 'Combo 1X + Multigol 2-5'],
+        ['combo_1x_26', 'Combo 1X + Multigol 2-6'],
+        ['combo_x2_13', 'Combo X2 + Multigol 1-3'],
+        ['combo_x2_14', 'Combo X2 + Multigol 1-4'],
+        ['combo_x2_15', 'Combo X2 + Multigol 1-5'],
+        ['combo_x2_16', 'Combo X2 + Multigol 1-6'],
+        ['combo_x2_24', 'Combo X2 + Multigol 2-4'],
+        ['combo_x2_25', 'Combo X2 + Multigol 2-5'],
+        ['combo_x2_26', 'Combo X2 + Multigol 2-6'],
+      ],
+    },
+    {
+      group: 'Corner',
+      items: [
+        ['corner_match', 'Corner Partita'],
+        ['corner_team', 'Corner Singola Squadra'],
+      ],
+    },
+  ];
+
+  const htmlBlocks = [];
+  for (const grp of HISTORY_CATALOG) {
+    const groupRows = grp.items
+      .map(([sid, cleanLabel]) => {
+        const rec = agg[sid];
+        if (!rec) return null;
+        const tot = rec.wins + rec.losses;
+        if (tot <= 0) return null;
+        return { label: cleanLabel, wins: rec.wins, tot, pct: Math.round((rec.wins / tot) * 100) };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.label.localeCompare(b.label, 'it', { numeric: true }));
+
+    if (!groupRows.length) continue;
+
+    htmlBlocks.push(`
+      <div style="grid-column:1 / -1; margin-top:8px; padding-bottom:4px; border-bottom:1px solid rgba(148,163,184,0.18); font-size:12px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:#38bdf8;">
+        ${esc(grp.group)}
+      </div>
+    `);
+
+    for (const r of groupRows) {
+      const valColor = r.pct >= 75 ? '#4ade80' : r.pct >= 60 ? '#fbbf24' : '#f87171';
+      htmlBlocks.push(`
+        <div class="lunar-card interactive t-sky" style="padding:14px;">
+          <div style="display:flex; justify-content:space-between; font-weight:800; gap:8px;">
+            <span>${esc(r.label)}</span>
+            <span style="color:${valColor};">${r.pct}% (${r.wins}/${r.tot})</span>
+          </div>
+          <div class="bar45-track" style="margin-top:8px;"><div class="bar45-fill t-green" style="width:${r.pct}%;"></div></div>
+        </div>
+      `);
+    }
+  }
+
+  document.getElementById('historyStatsGrid').innerHTML = htmlBlocks.length
+    ? htmlBlocks.join('')
+    : '<div class="subline">Lo storico per sessione si popola automaticamente dopo la chiusura delle partite.</div>';
 
   renderAutoMasaHistorySection();
 }
