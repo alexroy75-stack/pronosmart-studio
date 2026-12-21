@@ -1959,11 +1959,8 @@ function renderMarketChipHtml(f, i, scope) {
   const isAuto = scope === 'auto';
   const idxAttr = isAuto ? 'data-amkt-idx' : 'data-mkt-idx';
   const hasDropdown = Array.isArray(f.dropdownOptions) && f.dropdownOptions.length > 0;
-  // Modulo protetto HT/FT: se nessuna gara nel feed ha htDataAvailable === true, nascondi senza falsi zeri
-  if (f.requiresHtData) {
-    const anyHt = (state.data?.matches || []).some((m) => m?.htDataAvailable);
-    if (!anyHt) return '';
-  }
+  // Le card 1° Tempo e Parziale/Finale restano sempre visibili nel Generatore;
+  // la protezione htDataAvailable continua a filtrare le singole gare prive di dati reali del 1° tempo (zero falsi zeri).
   if (!hasDropdown) {
     return `
       <span class="filter-chip ${f.theme} ${f.on ? 'on' : ''}" ${idxAttr}="${i}">
