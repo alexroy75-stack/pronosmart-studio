@@ -3136,3 +3136,108 @@ tr.masa-future-row:hover {
     height: 88vh;
   }
 }
+
+/* ==================== HERO GENERA GIOCATA + 3 INDICATORI LIVE ==================== */
+.btn-hero-generate {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 228px;
+  padding: 13px 30px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(125, 211, 252, 0.72);
+  background: linear-gradient(95deg, #2dd4bf 0%, #38bdf8 50%, #c084fc 100%);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 6px rgba(4, 8, 17, 0.55);
+  cursor: pointer;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.45), 0 0 38px rgba(192, 132, 252, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.22s ease, filter 0.2s ease;
+}
+.btn-hero-generate::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -80%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+.btn-hero-generate:hover {
+  transform: translateY(-2px) scale(1.015);
+  filter: brightness(1.07);
+  box-shadow: 0 0 30px rgba(56, 189, 248, 0.72), 0 0 48px rgba(192, 132, 252, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+.btn-hero-generate:hover::after {
+  left: 130%;
+}
+.btn-hero-generate:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.summary-bars-box {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  gap: 10px 14px;
+  width: 100%;
+  padding-top: 10px;
+  margin-top: 4px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+@media (max-width: 680px) {
+  .summary-bars-box {
+    grid-template-columns: 1fr;
+  }
+  .btn-hero-generate {
+    width: 100%;
+  }
+}
+.sbar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sbar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+.sbar-head strong {
+  font-weight: 800;
+  color: #f8fafc;
+}
+.sbar-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+.sbar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sbar-fill.sky {
+  background: linear-gradient(90deg, #2dd4bf, #38bdf8);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+}
+.sbar-fill.violet {
+  background: linear-gradient(90deg, #38bdf8, #c084fc);
+  box-shadow: 0 0 10px rgba(192, 132, 252, 0.65);
+}
+.sbar-fill.amber {
+  background: linear-gradient(90deg, #2dd4bf, #fbbf24);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.55);
+}

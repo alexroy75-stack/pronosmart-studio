@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261221_0246" />
+  <link rel="stylesheet" href="./styles.css?v=20261221_0250" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -192,9 +192,9 @@
           </div>
           <div id="marketFilters" class="chips-grid chips-grid-markets"></div>
 
-          <div class="controls-row">
-            <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              <button id="btnGenerate" class="glow-btn t-sky">Genera Giocata</button>
+          <div class="controls-row" style="align-items:center;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+              <button id="btnGenerate" class="btn-hero-generate">⚡ Genera Giocata</button>
               <button id="btnVariant" class="glow-btn t-violet">Cambia Variante</button>
             </div>
             <span id="generatorMsg" class="subline"></span>
@@ -226,6 +226,20 @@
             <button id="btnToPlans" type="button" class="glow-btn t-green">📋 Vai ai Piani →</button>
             <button id="btnToMasaniello" class="glow-btn t-violet">Vai al Masaniello →</button>
             <button id="btnToDalembert" class="glow-btn t-teal">Vai a D'Alembert →</button>
+          </div>
+          <div class="summary-bars-box" id="summaryLiveBars">
+            <div class="sbar-row">
+              <div class="sbar-head"><span>Forza Media</span><strong id="barProbVal">-</strong></div>
+              <div class="sbar-track"><div id="barProbFill" class="sbar-fill sky"></div></div>
+            </div>
+            <div class="sbar-row">
+              <div class="sbar-head"><span>Copertura Filtri</span><strong id="barCovVal">-</strong></div>
+              <div class="sbar-track"><div id="barCovFill" class="sbar-fill violet"></div></div>
+            </div>
+            <div class="sbar-row">
+              <div class="sbar-head"><span>Indice Quota</span><strong id="barOddVal">-</strong></div>
+              <div class="sbar-track"><div id="barOddFill" class="sbar-fill amber"></div></div>
+            </div>
           </div>
         </div>
 
@@ -1212,6 +1226,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261221_0246"></script>
+  <script type="module" src="./app.js?v=20261221_0250"></script>
 </body>
 </html>

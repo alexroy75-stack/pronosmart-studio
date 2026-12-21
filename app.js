@@ -2171,6 +2171,25 @@ function setGeneratorReadyPrompt() {
   document.getElementById('sumOdds').textContent = '-';
   document.getElementById('sumProb').textContent = '-';
   document.getElementById('sumWin').textContent = '-';
+  updateSummaryLiveBars(0, 0, 0);
+}
+
+function updateSummaryLiveBars(avgProb = 0, totalOdd = 0, legCount = 0) {
+  const p = Math.max(0, Math.min(100, Math.round(Number(avgProb || 0))));
+  const activeMkts = MARKET_FILTERS.filter((f) => f.on).length;
+  const covPct = legCount > 0 ? Math.min(100, Math.round((activeMkts / Math.max(1, MARKET_FILTERS.length)) * 100)) : 0;
+  const oddNum = Number(totalOdd || 0);
+  const oddPct = oddNum > 1 ? Math.min(100, Math.max(12, Math.round(((oddNum - 1) / 3.5) * 100))) : 0;
+
+  const setBar = (fillId, valId, pct, lbl) => {
+    const f = document.getElementById(fillId);
+    const v = document.getElementById(valId);
+    if (f) f.style.width = `${pct}%`;
+    if (v) v.textContent = lbl;
+  };
+  setBar('barProbFill', 'barProbVal', legCount > 0 ? p : 0, legCount > 0 ? `${p}%` : '-');
+  setBar('barCovFill', 'barCovVal', covPct, legCount > 0 ? `${activeMkts}/${MARKET_FILTERS.length} mercati` : '-');
+  setBar('barOddFill', 'barOddVal', oddPct, oddNum > 1 ? `@${oddNum.toFixed(2)}` : '-');
 }
 
 let brainBurstRaf = null;
@@ -2654,6 +2673,7 @@ function runGenerator(rotate = false) {
     document.getElementById('sumOdds').textContent = `${slipOdd.toFixed(2)}${hasEst ? ' (stima)' : ''}`;
     document.getElementById('sumProb').textContent = `${avgAllProb}%`;
     document.getElementById('sumWin').textContent = `${(10 * slipOdd).toFixed(2)} €`;
+    updateSummaryLiveBars(avgAllProb, slipOdd, chosenList.length);
     msgEl.textContent = `Pronte ${chosenList.length} SuperCombo (${state.scLevel === 'safe' ? 'Più Probabilità' : 'Quota Alta'}) con esiti diversi e compatibili.`;
 
     grid.innerHTML = chosenList
@@ -2847,6 +2867,7 @@ function runGenerator(rotate = false) {
   document.getElementById('sumOdds').textContent = `${totOdd.toFixed(2)}${hasEst ? ' (stima)' : ''}`;
   document.getElementById('sumProb').textContent = `${avgProb}%`;
   document.getElementById('sumWin').textContent = `${(10 * totOdd).toFixed(2)} €`;
+  updateSummaryLiveBars(avgProb, totOdd, chosen.length);
   grid.innerHTML = chosen.map(renderCard).join('');
   const multiTicketLegs = chosen.map((c) => ({
     fixtureId: c.fixtureId,
@@ -2986,6 +3007,7 @@ function swapSingleTicketLeg(idx) {
   setText('sumOdds', state.lastOddsProduct.toFixed(2));
   setText('sumProb', `${avgProb}%`);
   setText('sumWin', `${(10 * state.lastOddsProduct).toFixed(2)} €`);
+  updateSummaryLiveBars(avgProb, state.lastOddsProduct, currentTicketLegs.length);
 }
 
 function renderSchedina(legs) {
