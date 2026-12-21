@@ -161,9 +161,41 @@
                 <button type="button" class="seg-btn active" data-gqm="auto">Più Probabile</button>
                 <button type="button" class="seg-btn" data-gqm="custom">Quota Desiderata</button>
               </div>
-              <div id="genTargetOddWrap" class="hidden quota-target-chip">
+              <div id="genTargetOddWrap" class="hidden quota-target-chip" style="position:relative;">
                 <span class="lbl">Quota</span>
-                <input id="genTargetOdd" type="text" inputmode="decimal" value="" placeholder="es. 2.20" title="Scrivi la quota totale desiderata (es. 2.00 o 3.20)" />
+                <input id="genTargetOdd" type="text" inputmode="decimal" value="" placeholder="es. 2.20" title="Scrivi la quota totale desiderata (es. 2.00 o 3.20)" autocomplete="off" />
+                <div id="genQuotaKeypad" class="hidden" style="position:absolute; top:calc(100% + 8px); right:0; width:232px; padding:10px; border-radius:14px; background:radial-gradient(circle at 50% 0%, rgba(56,189,248,0.20), rgba(10,14,23,0.99)), #0a0e17; border:1px solid #38bdf8; box-shadow:0 14px 32px rgba(0,0,0,0.85), 0 0 18px rgba(56,189,248,0.38); z-index:260;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; font-size:10.5px; font-weight:800; letter-spacing:0.5px; color:#38bdf8; text-transform:uppercase;">
+                    <span>Quota Desiderata</span>
+                    <span id="genKeypadPreview" style="color:#fbbf24; font-size:12px;">-</span>
+                  </div>
+                  <div style="display:flex; gap:4px; margin-bottom:7px; flex-wrap:wrap;">
+                    <button type="button" class="mg-range-opt" data-kp-preset="1.50" style="flex:1; font-size:10.5px; padding:4px 2px;">1.50</button>
+                    <button type="button" class="mg-range-opt" data-kp-preset="1.80" style="flex:1; font-size:10.5px; padding:4px 2px;">1.80</button>
+                    <button type="button" class="mg-range-opt" data-kp-preset="2.00" style="flex:1; font-size:10.5px; padding:4px 2px;">2.00</button>
+                    <button type="button" class="mg-range-opt" data-kp-preset="2.50" style="flex:1; font-size:10.5px; padding:4px 2px;">2.50</button>
+                    <button type="button" class="mg-range-opt" data-kp-preset="3.00" style="flex:1; font-size:10.5px; padding:4px 2px;">3.00</button>
+                  </div>
+                  <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">
+                    <button type="button" class="mg-range-opt" data-kp-key="7" style="font-size:14px; padding:8px 4px;">7</button>
+                    <button type="button" class="mg-range-opt" data-kp-key="8" style="font-size:14px; padding:8px 4px;">8</button>
+                    <button type="button" class="mg-range-opt" data-kp-key="9" style="font-size:14px; padding:8px 4px;">9</button>
+                    <button type="button" class="mg-range-opt" data-kp-key="4" style="font-size:14px; padding:8px 4px;">4</button>
+                    <button type="button" class="mg-range-opt" data-kp-key="5" style="font-size:14px; padding:8px 4px;">5</button>
+                    <button type="button" class="mg-range-opt" data-kp-key="6" style="font-size:14px; padding:8px 4px;">6</button>
+                    <button type="button" class="mg-range-opt" data-kp-key="1" style="font-size:14px; padding:8px 4px;">1</button>
+                    <button type="button" class="mg-range-opt" data-kp-key="2" style="font-size:14px; padding:8px 4px;">2</button>
+                    <button type="button" class="mg-range-opt" data-kp-key="3" style="font-size:14px; padding:8px 4px;">3</button>
+                    <button type="button" class="mg-range-opt" data-kp-key="." style="font-size:15px; padding:8px 4px;">.</button>
+                    <button type="button" class="mg-range-opt" data-kp-key="0" style="font-size:14px; padding:8px 4px;">0</button>
+                    <button type="button" class="mg-range-opt" data-kp-key="," style="font-size:15px; padding:8px 4px;">,</button>
+                  </div>
+                  <div style="display:grid; grid-template-columns:1fr 1fr 1.4fr; gap:5px; margin-top:6px;">
+                    <button type="button" class="mg-range-opt" data-kp-act="back" style="font-size:12.5px; padding:7px 4px; color:#fbbf24;">⌫</button>
+                    <button type="button" class="mg-dropdown-off" data-kp-act="clear" style="margin:0; font-size:12px; padding:7px 4px;">C</button>
+                    <button type="button" class="mg-dropdown-all active" data-kp-act="ok" style="margin:0; text-align:center; font-size:12px; padding:7px 4px;">✓ OK</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1226,6 +1258,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261221_0745"></script>
+  <script type="module" src="./app.js?v=20261221_0753"></script>
 </body>
 </html>

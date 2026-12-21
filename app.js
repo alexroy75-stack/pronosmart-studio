@@ -7620,9 +7620,85 @@ async function bootstrap() {
   document.getElementById('genTargetOdd')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
+      document.getElementById('genQuotaKeypad')?.classList.add('hidden');
       triggerGeneratorWithBrain(false);
+    } else if (e.key === 'Escape') {
+      document.getElementById('genQuotaKeypad')?.classList.add('hidden');
     }
   });
+
+  // Tastierino numerico lunare per Quota Desiderata (Generatore Multiple & SuperCombo)
+  (() => {
+    const inp = document.getElementById('genTargetOdd');
+    const pad = document.getElementById('genQuotaKeypad');
+    const wrap = document.getElementById('genTargetOddWrap');
+    const prev = document.getElementById('genKeypadPreview');
+    if (!inp || !pad || !wrap) return;
+
+    const syncPreview = () => {
+      if (prev) prev.textContent = inp.value.trim() ? `@${inp.value.trim()}` : '-';
+    };
+    const openPad = () => {
+      pad.classList.remove('hidden');
+      syncPreview();
+    };
+    const closePad = () => {
+      pad.classList.add('hidden');
+    };
+
+    inp.addEventListener('focus', openPad);
+    inp.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPad();
+    });
+    inp.addEventListener('input', syncPreview);
+
+    pad.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const presetBtn = e.target.closest('[data-kp-preset]');
+      if (presetBtn) {
+        inp.value = presetBtn.dataset.kpPreset;
+        syncPreview();
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+      const keyBtn = e.target.closest('[data-kp-key]');
+      if (keyBtn) {
+        let ch = keyBtn.dataset.kpKey;
+        const cur = String(inp.value || '');
+        if (ch === ',' || ch === '.') {
+          if (cur.includes('.') || cur.includes(',')) return;
+          inp.value = cur ? `${cur}${ch}` : `0${ch}`;
+        } else if (cur.length < 6) {
+          inp.value = `${cur}${ch}`;
+        }
+        syncPreview();
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+      const actBtn = e.target.closest('[data-kp-act]');
+      if (actBtn) {
+        const act = actBtn.dataset.kpAct;
+        if (act === 'back') {
+          inp.value = String(inp.value || '').slice(0, -1);
+          syncPreview();
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+        } else if (act === 'clear') {
+          inp.value = '';
+          syncPreview();
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+        } else if (act === 'ok') {
+          closePad();
+        }
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!pad.classList.contains('hidden') && !wrap.contains(e.target)) {
+        closePad();
+      }
+    });
+  })();
 
   document.getElementById('btnToPlans')?.addEventListener('click', () => {
     switchMainTab('masaniello');
