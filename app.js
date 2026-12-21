@@ -877,6 +877,86 @@ function enrichMatchBookmakerOptions(m) {
     }
   }
 
+  // Esiti 1 / X / 2 e Doppia Chance 1X / X2 / 12 (sempre disponibili via Poisson se non già in m.options)
+  let pHomeWin = 0;
+  let pAwayWin = 0;
+  for (let gh = 0; gh <= 6; gh += 1) {
+    const ph = psPoissonPmf(gh, lh);
+    for (let ga = 0; ga <= 6; ga += 1) {
+      const p = ph * psPoissonPmf(ga, la);
+      if (gh > ga) pHomeWin += p;
+      else if (ga > gh) pAwayWin += p;
+    }
+  }
+  const p1Pct = Math.min(88, Math.max(18, Math.round(pHomeWin * 100)));
+  const p2Pct = Math.min(88, Math.max(18, Math.round(pAwayWin * 100)));
+  if (!hasRule('1') && pHomeWin >= 0.30) {
+    const est1 = Number(Math.max(1.18, Math.min(4.80, 0.93 / Math.max(0.20, pHomeWin))).toFixed(2));
+    existing.push({
+      sessionId: 'segno_1',
+      sessionTheme: 'amber',
+      market: 'Esito Finale',
+      ruleCode: '1',
+      label: `1 (Vittoria Casa) • Quota ${est1.toFixed(2)}`,
+      probPct: p1Pct,
+      numericOdd: est1,
+      compatGroup: 'outcome_home',
+      isValueBet: false,
+      isLeader: false,
+      isTop4TestaCoda: false,
+    });
+  }
+  if (!hasRule('2') && pAwayWin >= 0.28) {
+    const est2 = Number(Math.max(1.20, Math.min(5.20, 0.93 / Math.max(0.18, pAwayWin))).toFixed(2));
+    existing.push({
+      sessionId: 'segno_2',
+      sessionTheme: 'amber',
+      market: 'Esito Finale',
+      ruleCode: '2',
+      label: `2 (Vittoria Trasf.) • Quota ${est2.toFixed(2)}`,
+      probPct: p2Pct,
+      numericOdd: est2,
+      compatGroup: 'outcome_away',
+      isValueBet: false,
+      isLeader: false,
+      isTop4TestaCoda: false,
+    });
+  }
+  if (!hasRule('1X') && (pHomeWin + drawP) >= 0.56) {
+    const p1x = Math.min(0.92, pHomeWin + drawP);
+    const est1x = Number(Math.max(1.14, Math.min(2.60, 0.93 / p1x)).toFixed(2));
+    existing.push({
+      sessionId: 'dc_1x',
+      sessionTheme: 'sky',
+      market: 'Doppia Chance',
+      ruleCode: '1X',
+      label: `1X • Quota ${est1x.toFixed(2)}`,
+      probPct: Math.round(p1x * 100),
+      numericOdd: est1x,
+      compatGroup: 'outcome_home',
+      isValueBet: false,
+      isLeader: false,
+      isTop4TestaCoda: false,
+    });
+  }
+  if (!hasRule('X2') && (pAwayWin + drawP) >= 0.52) {
+    const px2 = Math.min(0.92, pAwayWin + drawP);
+    const estx2 = Number(Math.max(1.15, Math.min(2.80, 0.93 / px2)).toFixed(2));
+    existing.push({
+      sessionId: 'dc_x2',
+      sessionTheme: 'sky',
+      market: 'Doppia Chance',
+      ruleCode: 'X2',
+      label: `X2 • Quota ${estx2.toFixed(2)}`,
+      probPct: Math.round(px2 * 100),
+      numericOdd: estx2,
+      compatGroup: 'outcome_away',
+      isValueBet: false,
+      isLeader: false,
+      isTop4TestaCoda: false,
+    });
+  }
+
   // Pareggio X (per tipster che scelgono espressamente i pareggi)
   if (!hasRule('X') && diff <= 0.65 && drawP >= 0.23) {
     const pDrawPct = Math.min(44, Math.max(26, Math.round(drawP * 100 + (0.65 - diff) * 10)));
@@ -2589,11 +2669,7 @@ function runGenerator(rotate = false) {
         }
         if (activeBases.includes('valuebet') && activeBases.length === 1 && !o.isValueBet) return false;
         if (o.sessionId.startsWith('cards_') && !hasMatchCardsStats(m)) return false;
-        if (o.sessionId.startsWith('corner_') && !hasMatchCornerStats(m)) return false;
-        if (o.sessionId === 'segno_1' || o.sessionId === 'segno_2' || o.sessionId === 'goal_gg' || o.sessionId === 'mg_match' || o.sessionId.startsWith('cards_') || o.sessionId.startsWith('corner_')) {
-          return true;
-        }
-        if (o.isLeader || o.isTop4TestaCoda) return true;
+        if (o.sessionId.startsWith('corner_') && !hasMatchCornerStats(m) && !m?.cornerDataAvailable) return false;
         if (!activeMarkets.length) return true;
         return activeMarkets.some((mk) => optionMatchesMarketForMatch(m, o, mk));
       });
@@ -2606,14 +2682,26 @@ function runGenerator(rotate = false) {
       });
 
       const comboLegs = [];
+      // Se l'utente ha selezionato 2+ mercati specifici (es. 1 + Over 3.5, o Casa +1 + Under 3.5), garantisci 1 pilastro per ogni mercato selezionato
+      if (activeMarkets.length >= 2) {
+        for (const mk of activeMarkets) {
+          const mkOpt = opts.find((o) => optionMatchesMarketForMatch(m, o, mk) && areOptionsCompatible(comboLegs, o));
+          if (mkOpt) {
+            comboLegs.push(state.scLevel === 'safe' ? softenLegForHigherProb(mkOpt) : mkOpt);
+            if (comboLegs.length >= 4) break;
+          }
+        }
+      }
       for (const o of opts) {
+        if (comboLegs.length >= 4) break;
         if (areOptionsCompatible(comboLegs, o)) {
           const finalLeg = state.scLevel === 'safe' ? softenLegForHigherProb(o) : o;
           comboLegs.push(finalLeg);
-          if (comboLegs.length >= 4) break;
         }
       }
-      if (comboLegs.length >= 3) {
+      const minScLegs = activeMarkets.length >= 2 ? Math.min(3, activeMarkets.length) : 3;
+      const coversAllExplicit = activeMarkets.length < 2 || activeMarkets.length > 4 || comboLegs.length >= activeMarkets.length;
+      if (comboLegs.length >= minScLegs && coversAllExplicit) {
         const avgProb = Math.round(comboLegs.reduce((s, x) => s + x.probPct, 0) / comboLegs.length);
         scCandidates.push({ match: m, legs: comboLegs, avgProb });
       }
@@ -2753,11 +2841,16 @@ function runGenerator(rotate = false) {
       if (!mktOk) continue;
       pool.push({
         fixtureId: m.fixtureId,
+        leagueId: m.leagueId || null,
         timeHHMM: m.timeHHMM,
         country: m.country,
         leagueName: m.leagueName,
         homeName: m.homeName,
         awayName: m.awayName,
+        cardsMeta: m.cardsMeta || null,
+        cornerSummary: m.cornerSummary || null,
+        cornerDataAvailable: Boolean(m.cornerDataAvailable),
+        htDataAvailable: Boolean(m.htDataAvailable),
         uoAdvice: m.uoAdvice,
         multigolAdvice: m.multigolAdvice,
         exactScores: m.exactScores,
@@ -2822,19 +2915,64 @@ function runGenerator(rotate = false) {
   }
 
   if (!chosen.length) {
-    const bestPerFixture = [];
+    // Se l'utente ha selezionato 2+ mercati (es. 1X2 '1' + Over '3.5', o Handicap '+1' + Under '3.5'),
+    // garantisci che TUTTI i mercati selezionati siano presenti nelle gambe della multipla (round-robin, 1 per fixtureId e leghe diverse)
     const seenFix = new Set();
-    for (const p of pool) {
-      if (seenFix.has(p.fixtureId)) continue;
-      seenFix.add(p.fixtureId);
-      bestPerFixture.push(p);
+    const seenLeagues = new Set();
+    const picked = [];
+    const shiftOffset = rotate ? state.variantOffset : 0;
+
+    const tryPickForMarket = (mkKey, skipIdx = 0) => {
+      const mktPool = pool.filter((p) => {
+        if (seenFix.has(p.fixtureId)) return false;
+        const lk = p.leagueId ? `id:${p.leagueId}` : `${p.country || ''}|${p.leagueName || ''}`;
+        if (seenLeagues.has(lk)) return false;
+        return optionMatchesMarketForMatch(p, p, mkKey);
+      });
+      if (!mktPool.length) return false;
+      const chosenItem = mktPool[skipIdx % mktPool.length];
+      seenFix.add(chosenItem.fixtureId);
+      const lk = chosenItem.leagueId ? `id:${chosenItem.leagueId}` : `${chosenItem.country || ''}|${chosenItem.leagueName || ''}`;
+      seenLeagues.add(lk);
+      picked.push(chosenItem);
+      return true;
+    };
+
+    if (activeMarkets.length >= 2) {
+      let round = 0;
+      while (picked.length < state.count && round < 4) {
+        let addedThisRound = false;
+        for (const mk of activeMarkets) {
+          if (picked.length >= state.count) break;
+          if (tryPickForMarket(mk, shiftOffset + round)) addedThisRound = true;
+        }
+        if (!addedThisRound) break;
+        round += 1;
+      }
     }
-    let orderedFixtures = bestPerFixture;
-    if (rotate && bestPerFixture.length > state.count) {
-      const shift = (state.variantOffset * state.count) % bestPerFixture.length;
-      orderedFixtures = [...bestPerFixture.slice(shift), ...bestPerFixture.slice(0, shift)];
+
+    // Riempi eventuali gambe rimanenti dal pool ordinato
+    if (picked.length < state.count) {
+      const bestPerFixture = [];
+      for (const p of pool) {
+        if (seenFix.has(p.fixtureId)) continue;
+        const lk = p.leagueId ? `id:${p.leagueId}` : `${p.country || ''}|${p.leagueName || ''}`;
+        if (seenLeagues.has(lk)) continue;
+        seenFix.add(p.fixtureId);
+        seenLeagues.add(lk);
+        bestPerFixture.push(p);
+      }
+      let orderedFixtures = bestPerFixture;
+      if (rotate && bestPerFixture.length > state.count) {
+        const shift = (state.variantOffset * state.count) % bestPerFixture.length;
+        orderedFixtures = [...bestPerFixture.slice(shift), ...bestPerFixture.slice(0, shift)];
+      }
+      for (const item of orderedFixtures) {
+        if (picked.length >= state.count) break;
+        picked.push(item);
+      }
     }
-    chosen = orderedFixtures.slice(0, state.count);
+    chosen = picked;
   }
 
   if (!chosen.length) {
