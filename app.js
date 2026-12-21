@@ -788,6 +788,51 @@ function passesStrictHighGoalsRule(m, ruleCode) {
     }
     return true;
   }
+  // REGOLA FISSA MULTIGOL CASA / TRASFERTA (2-3, 2-4, 2-5, 2-6):
+  // La squadra deve avere media gol fatti nel proprio split >= 2.10 E l'avversaria >= 1.50 gol subiti (e >= 60% reale se noto).
+  const mgTeamCasa = /^MG_CASA_(\d+)_(\d+)$/.exec(rc);
+  const mgTeamAway = /^MG_AWAY_(\d+)_(\d+)$/.exec(rc);
+  if (mgTeamCasa || mgTeamAway) {
+    const isCasa = Boolean(mgTeamCasa);
+    const minG = Number((mgTeamCasa || mgTeamAway)[1]);
+    const fidT = m?.fixtureId;
+    const ranksT = Array.isArray(state.data?.teamSeasonRankings) ? state.data.teamSeasonRankings : [];
+    let hR = null;
+    let aR = null;
+    if (fidT != null) {
+      for (let i = 0; i < ranksT.length; i += 1) {
+        const r = ranksT[i];
+        if (r.fixtureId === fidT) {
+          if (r.side === 'home') hR = r;
+          else if (r.side === 'away') aR = r;
+          if (hR && aR) break;
+        }
+      }
+    }
+    const hGfT = Number(hR?.teamGoalsAvg ?? m?.goalHomeAvg ?? 0);
+    const hGaT = Number(hR?.oppGoalsAvg ?? m?.goalHomeConcededAvg ?? 0);
+    const aGfT = Number(aR?.teamGoalsAvg ?? m?.goalAwayAvg ?? 0);
+    const aGaT = Number(aR?.oppGoalsAvg ?? m?.goalAwayConcededAvg ?? 0);
+    if (isCasa) {
+      if (minG >= 2) {
+        if (hGfT < 2.10 || aGaT < 1.50) return false;
+        const realTeamPct = hR?.markets?.mg_team_25?.hPct;
+        if (realTeamPct != null && Number(realTeamPct) < 60) return false;
+      } else if (hGfT < 1.25 && aGaT < 1.40) {
+        return false;
+      }
+    } else {
+      if (minG >= 2) {
+        if (aGfT < 2.10 || hGaT < 1.50) return false;
+        const realTeamPct = aR?.markets?.mg_team_25?.aPct;
+        if (realTeamPct != null && Number(realTeamPct) < 60) return false;
+      } else if (aGfT < 1.20 && hGaT < 1.40) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   const marketMap2PlusStrict = {
     'OVER_2.5': 'over_25',
     'MG_MATCH_2_5': 'mg_25',
@@ -1022,6 +1067,8 @@ function enrichMatchBookmakerOptions(m) {
       const pCustom = sr
         ? sr.matchPct
         : Math.min(92, Math.max(42, Math.round(psPoissonRange(spec.lambda, rMin, rMax) * 100 + 4)));
+      // Non proporre mai Multigol Casa/Trasferta con forza segnale sotto 65%
+      if ((spec.key === 'mg_casa' || spec.key === 'mg_trasf') && pCustom < 65) continue;
       existing.push({
         sessionId: `${spec.sidPrefix}_${rng.replace('-', '')}`,
         sessionTheme: spec.theme,
