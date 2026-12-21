@@ -97,9 +97,9 @@ const MARKET_FILTERS = [
     ],
   },
   {
-    key: 'ht_1t', label: '1° Tempo', theme: 't-sky', on: false, requiresHtData: true, selectedOpts: [],
+    key: 'ht_1t', label: '1° / 2° Tempo', theme: 't-sky', on: false, requiresHtData: true, selectedOpts: [],
     dropdownOptions: [
-      { id: 'ht_1', label: '1 (Casa 1T)', filterKey: 'ht_1', ruleCode: 'HT_1' },
+      { id: 'ht_1', label: '1 (Casa 1T)', filterKey: 'ht_1', ruleCode: 'HT_1', sectionHeader: '1° Tempo' },
       { id: 'ht_x', label: 'X (Pareggio 1T)', filterKey: 'ht_x', ruleCode: 'HT_X' },
       { id: 'ht_2', label: '2 (Trasf. 1T)', filterKey: 'ht_2', ruleCode: 'HT_2' },
       { id: 'ht_over_0_5', label: 'Over 0.5 1T', filterKey: 'ht_over_0_5', ruleCode: 'HT_OVER_0.5' },
@@ -110,6 +110,17 @@ const MARKET_FILTERS = [
       { id: 'ht_under_2_5', label: 'Under 2.5 1T', filterKey: 'ht_under_2_5', ruleCode: 'HT_UNDER_2.5' },
       { id: 'ht_gg', label: 'Goal GG 1T', filterKey: 'ht_gg', ruleCode: 'HT_GG' },
       { id: 'ht_ng', label: 'NoGoal NG 1T', filterKey: 'ht_ng', ruleCode: 'HT_NG' },
+      { id: 'sh_1', label: '1 (Casa 2T)', filterKey: 'sh_1', ruleCode: 'SH_1', sectionHeader: '2° Tempo' },
+      { id: 'sh_x', label: 'X (Pareggio 2T)', filterKey: 'sh_x', ruleCode: 'SH_X' },
+      { id: 'sh_2', label: '2 (Trasf. 2T)', filterKey: 'sh_2', ruleCode: 'SH_2' },
+      { id: 'sh_over_0_5', label: 'Over 0.5 2T', filterKey: 'sh_over_0_5', ruleCode: 'SH_OVER_0.5' },
+      { id: 'sh_over_1_5', label: 'Over 1.5 2T', filterKey: 'sh_over_1_5', ruleCode: 'SH_OVER_1.5' },
+      { id: 'sh_over_2_5', label: 'Over 2.5 2T', filterKey: 'sh_over_2_5', ruleCode: 'SH_OVER_2.5' },
+      { id: 'sh_under_0_5', label: 'Under 0.5 2T', filterKey: 'sh_under_0_5', ruleCode: 'SH_UNDER_0.5' },
+      { id: 'sh_under_1_5', label: 'Under 1.5 2T', filterKey: 'sh_under_1_5', ruleCode: 'SH_UNDER_1.5' },
+      { id: 'sh_under_2_5', label: 'Under 2.5 2T', filterKey: 'sh_under_2_5', ruleCode: 'SH_UNDER_2.5' },
+      { id: 'sh_gg', label: 'Goal GG 2T', filterKey: 'sh_gg', ruleCode: 'SH_GG' },
+      { id: 'sh_ng', label: 'NoGoal NG 2T', filterKey: 'sh_ng', ruleCode: 'SH_NG' },
     ],
   },
   // 4. Card Combo con tendina multi-selezione + Goal / NoGoal / Corner / Cartellini
@@ -727,7 +738,7 @@ function matchBelongsToMarket(sessionId, marketKey, ruleCode = '', filterList = 
   if (marketKey === 'segno_x') return sid === 'segno_x' || rc === 'X';
   if (marketKey === 'handicap') return sid.startsWith('hcp_') || rc.startsWith('HCP_');
   if (marketKey === 'htft') return sid.startsWith('htft_') || rc.startsWith('HTFT_');
-  if (marketKey === 'ht_1t') return (sid.startsWith('ht_') && !sid.startsWith('htft_')) || rc.startsWith('HT_');
+  if (marketKey === 'ht_1t') return (sid.startsWith('ht_') && !sid.startsWith('htft_')) || sid.startsWith('sh_') || rc.startsWith('HT_') || rc.startsWith('SH_');
   if (marketKey === 'mg_casa') return sid.startsWith('mg_casa_') || rc.startsWith('MG_CASA_');
   if (marketKey === 'mg_trasf') return sid.startsWith('mg_trasf_') || rc.startsWith('MG_AWAY_');
   if (marketKey === 'combo') return (sid.startsWith('combo_1x_') && !sid.includes('over') && !sid.includes('under')) || (sid.startsWith('combo_x2_') && !sid.includes('over') && !sid.includes('under')) || rc.startsWith('COMBO_');
@@ -1993,7 +2004,7 @@ function renderMarketChipHtml(f, i, scope) {
         <button type="button" class="mg-chip-caret-btn" data-mg-card="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" title="Scegli una o più opzioni" aria-label="Apri tendina ${esc(f.label)}">▾</button>
       </div>
       ${isOpen ? `
-        <div class="mg-dropdown ${f.theme}">
+        <div class="mg-dropdown ${f.theme}"${f.dropdownOptions.length > 14 ? ' style="max-height:70vh; overflow-y:auto;"' : ''}>
           <div class="mg-dropdown-head">
             <span>${esc(f.label)} • Multi-Selezione</span>
           </div>
@@ -2003,7 +2014,10 @@ function renderMarketChipHtml(f, i, scope) {
           <div class="mg-dropdown-grid">
             ${f.dropdownOptions.map((opt) => {
               const sel = f.on && (activeSel.includes(opt.id) || activeSel.includes(opt.filterKey));
-              return `
+              const secHtml = opt.sectionHeader
+                ? `<div style="grid-column:1 / -1; margin-top:6px; padding-bottom:2px; border-bottom:1px solid rgba(56,189,248,0.25); font-size:10.5px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:#38bdf8;">${esc(opt.sectionHeader)}</div>`
+                : '';
+              return `${secHtml}
                 <button type="button" class="mg-range-opt ${sel ? 'active' : ''}" data-mg-pick="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" data-mg-range="${esc(opt.id)}">
                   ${sel ? '✓ ' : ''}${esc(opt.label)}
                 </button>
