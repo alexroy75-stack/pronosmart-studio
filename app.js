@@ -104,6 +104,10 @@ const MARKET_FILTERS = [
       { id: 'ht_2', label: '2 (Trasf. 1T)', filterKey: 'ht_2', ruleCode: 'HT_2' },
       { id: 'ht_over_0_5', label: 'Over 0.5 1T', filterKey: 'ht_over_0_5', ruleCode: 'HT_OVER_0.5' },
       { id: 'ht_over_1_5', label: 'Over 1.5 1T', filterKey: 'ht_over_1_5', ruleCode: 'HT_OVER_1.5' },
+      { id: 'ht_over_2_5', label: 'Over 2.5 1T', filterKey: 'ht_over_2_5', ruleCode: 'HT_OVER_2.5' },
+      { id: 'ht_under_0_5', label: 'Under 0.5 1T', filterKey: 'ht_under_0_5', ruleCode: 'HT_UNDER_0.5' },
+      { id: 'ht_under_1_5', label: 'Under 1.5 1T', filterKey: 'ht_under_1_5', ruleCode: 'HT_UNDER_1.5' },
+      { id: 'ht_under_2_5', label: 'Under 2.5 1T', filterKey: 'ht_under_2_5', ruleCode: 'HT_UNDER_2.5' },
       { id: 'ht_gg', label: 'Goal GG 1T', filterKey: 'ht_gg', ruleCode: 'HT_GG' },
     ],
   },
@@ -1459,7 +1463,10 @@ function getStatisticalOptionScore(opt, selectedMarketKeys = []) {
       Math.min(4, Math.max(0, (Number(opt.srMinPlayed || 0) - 10) * 0.4))
     : 0;
 
-  return baseProb + provenBonus + srBonus;
+  // Radar Value Bet Over 1.5 / Over 2.5 (quota reale bookmaker con edge matematico >= +8% / +12%)
+  const overValueBonus = Number(opt?.overValueEvPct || 0) >= 8 ? 10 : 0;
+
+  return baseProb + provenBonus + srBonus + overValueBonus;
 }
 
 const CREST_PALETTES = [
@@ -7103,6 +7110,7 @@ function renderRankingsTab() {
             <div class="rk-bar-bg"><div class="rk-bar-fill${isMatchHigh ? ' high' : ''}" style="width:${Math.min(100, mk.matchPct)}%;"></div></div>
           </div>
           ${overflowBadge}
+          ${mk.isOverValueBet && mk.evPct > 0 ? `<div style="margin-top:4px;"><span style="display:inline-block; padding:2px 7px; border-radius:999px; font-size:10.5px; font-weight:800; color:#00FF7F; background:rgba(0,255,127,0.12); border:1px solid rgba(0,255,127,0.45);" title="Quota reale bookmaker con margine statistico positivo">💎 VALUE +${mk.evPct}% EV</span></div>` : ''}
         </td>
         <td style="color:#cbd5e1; font-size:12px;">${esc(row.leagueName)}</td>
         <td style="text-align:right; white-space:nowrap;">
