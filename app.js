@@ -6532,9 +6532,11 @@ function renderHistoryAndPassTab() {
     }
   }
 
+  const startIso = state.data?.statsHistory?.trackingStartDate || '2026-12-21';
+  const startIt = /^\d{4}-\d{2}-\d{2}$/.test(startIso) ? startIso.split('-').reverse().join('-') : startIso;
   document.getElementById('historyStatsGrid').innerHTML = htmlBlocks.length
     ? htmlBlocks.join('')
-    : '<div class="subline">Lo storico per sessione si popola automaticamente dopo la chiusura delle partite.</div>';
+    : `<div class="subline" style="grid-column:1 / -1;">Nuovo motore attivo dal <strong>${esc(startIt)}</strong> • Lo storico per sessione si popolerà automaticamente alla chiusura delle partite di oggi.</div>`;
 
   renderAutoMasaHistorySection();
 }
