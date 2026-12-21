@@ -6255,6 +6255,37 @@ function renderSessionsTab() {
   };
   const isCapolistaPick = (p) => Boolean(p.isLeader) || getMinRank(p) === 1;
 
+  // Nei filtri rapidi (Capoliste, Top 4 Testa-Coda, Solo Value Bet) deduplica per fixtureId su TUTTE le sessioni:
+  // ogni partita/squadra appare AL MASSIMO UNA SOLA VOLTA (scegliendo la sessione/pick migliore).
+  const isGlobalDedupMode = f === 'capolista' || f === 'top4_testacoda' || f === 'valuebet';
+  const bestSessionByFixture = new Map();
+  if (isGlobalDedupMode) {
+    const scorePickForFilter = (s, p) => {
+      const exactSessionBonus =
+        (f === 'capolista' && s.id === 'capolista') || (f === 'top4_testacoda' && s.id === 'top4_testacoda')
+          ? 200
+          : 0;
+      const vbBonus = p.isValueBet ? 25 : 0;
+      return exactSessionBonus + vbBonus + Number(p.probPct || 0);
+    };
+    for (const s of sessions) {
+      let picks = Array.isArray(s.picks) ? [...s.picks] : [];
+      if (state.selectedDays?.length) picks = picks.filter((p) => state.selectedDays.includes(getMatchDateKey(p)));
+      if (f === 'capolista') picks = picks.filter(isCapolistaPick);
+      else if (f === 'top4_testacoda') picks = picks.filter((p) => p.isTop4TestaCoda || s.id === 'top4_testacoda');
+      else if (f === 'valuebet') picks = picks.filter((p) => p.isValueBet);
+      for (const p of picks) {
+        const key = p.fixtureId ? String(p.fixtureId) : `${p.homeName}|${p.awayName}`;
+        const sc = scorePickForFilter(s, p);
+        const prev = bestSessionByFixture.get(key);
+        if (!prev || sc > prev.score) {
+          bestSessionByFixture.set(key, { sessionId: s.id, score: sc });
+        }
+      }
+    }
+  }
+
+  const globalSeenFixtures = new Set();
   const blocks = sessions
     .map((s) => {
       let picks = Array.isArray(s.picks) ? [...s.picks] : [];
@@ -6262,6 +6293,21 @@ function renderSessionsTab() {
       if (f === 'capolista') picks = picks.filter(isCapolistaPick);
       else if (f === 'top4_testacoda') picks = picks.filter((p) => p.isTop4TestaCoda || s.id === 'top4_testacoda');
       else if (f === 'valuebet') picks = picks.filter((p) => p.isValueBet);
+
+      // Deduplica rigorosa (sempre dentro la sessione, e globalmente nei filtri Capoliste / Top 4 / Value Bet)
+      const sessionSeen = new Set();
+      picks = picks.filter((p) => {
+        const key = p.fixtureId ? String(p.fixtureId) : `${p.homeName}|${p.awayName}`;
+        if (sessionSeen.has(key)) return false;
+        if (isGlobalDedupMode) {
+          const winner = bestSessionByFixture.get(key);
+          if (winner && winner.sessionId !== s.id) return false;
+          if (globalSeenFixtures.has(key)) return false;
+          globalSeenFixtures.add(key);
+        }
+        sessionSeen.add(key);
+        return true;
+      });
       if (!picks.length) return '';
 
       // Porta sempre tutte le capoliste (1ª) in cima prima di 2ª, 3ª, 4ª e tutte le altre
