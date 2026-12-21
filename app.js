@@ -1616,7 +1616,7 @@ function getLegDayTimeLabel(leg, srcMatch = null) {
   return m ? m[1].trim() : '';
 }
 
-function buildClickableSlipMatchHtml(leg, compact = false) {
+function buildClickableSlipMatchHtml(leg, compact = false, opts = {}) {
   const rawMatch = String(leg?.match || '').trim();
   const parts = rawMatch.split(/\s+vs\s+/i);
   const homeName = String(leg?.homeName || parts[0] || '').trim();
@@ -1641,7 +1641,7 @@ function buildClickableSlipMatchHtml(leg, compact = false) {
     const cls = `slip-team-btn${compact ? ' compact' : ''}${isL ? ' is-leader-team' : ''}`;
     return `<button type="button" class="${cls}" data-team-name="${esc(name)}" title="Apri Scheda Squadra &amp; Classifica: ${esc(name)}">${compact ? '' : buildTeamCrestSvg(name, 18)}<span>${esc(name)}</span>${rankPill}</button>`;
   };
-  const dtLbl = getLegDayTimeLabel(leg, srcMatch);
+  const dtLbl = opts?.hideKickoff ? '' : getLegDayTimeLabel(leg, srcMatch);
   const kickoffHtml = dtLbl
     ? `<span class="slip-kickoff-pill${compact ? ' compact' : ''}" title="Giorno e orario partita">🕒 ${esc(dtLbl)}</span>`
     : '';
@@ -3671,11 +3671,15 @@ function renderSchedina(legs) {
       </div>
 
       <div class="ticket-list" id="ticketList">
-        ${currentTicketLegs.map((l, idx) => `
+        ${currentTicketLegs.map((l, idx) => {
+          const dtLbl = getLegDayTimeLabel(l);
+          const kickoffRow = dtLbl ? `<div class="leg-kickoff-row"><span class="slip-kickoff-pill" title="Giorno e orario partita">🕒 ${esc(dtLbl)}</span></div>` : '';
+          return `
           <div class="ticket-leg">
-            <div>
+            <div style="min-width:0; flex:1;">
               <div class="leg-meta">${esc(l.meta)}</div>
-              <div class="leg-teams">${buildClickableSlipMatchHtml(l, false)}</div>
+              <div class="leg-teams">${buildClickableSlipMatchHtml(l, false, { hideKickoff: true })}</div>
+              ${kickoffRow}
               <span class="leg-pick">${esc(l.pick)}</span>
             </div>
             <div class="leg-right">
@@ -3686,7 +3690,8 @@ function renderSchedina(legs) {
               </div>
             </div>
           </div>
-        `).join('')}
+        `;
+        }).join('')}
       </div>
 
       <div class="ticket-footer">
@@ -4443,20 +4448,24 @@ function openTicketDetailsModal(stepLabel, legs, logMeta = null, planRef = null)
         const legCls = info.status === 'WIN' ? 'leg-won' : (info.status === 'LOSS' ? 'leg-lost' : '');
         const scoreLbl = info.scoreText ? ` (${esc(info.scoreText)})` : '';
         let pillHtml = '';
-        if (info.status === 'WIN') pillHtml = `<span class="leg-status-pill win">✓ VINTA${scoreLbl}</span>`;
-        else if (info.status === 'LOSS') pillHtml = `<span class="leg-status-pill loss">✕ PERSA${scoreLbl}</span>`;
-        else if (info.status === 'VOID') pillHtml = `<span class="leg-status-pill void">RINV.</span>`;
-        else if (info.status === 'PENDING') pillHtml = `<span class="leg-status-pill pending">In attesa</span>`;
+        if (info.status === 'WIN') pillHtml = `<span class="leg-status-pill lg win">✓ VINTA${scoreLbl}</span>`;
+        else if (info.status === 'LOSS') pillHtml = `<span class="leg-status-pill lg loss">✕ PERSA${scoreLbl}</span>`;
+        else if (info.status === 'VOID') pillHtml = `<span class="leg-status-pill lg void">RINV.</span>`;
+        else if (info.status === 'PENDING') pillHtml = `<span class="leg-status-pill lg pending">In attesa</span>`;
+        const dtLbl = getLegDayTimeLabel(l);
+        const kickoffRow = dtLbl ? `<div class="leg-kickoff-row"><span class="slip-kickoff-pill" title="Giorno e orario partita">🕒 ${esc(dtLbl)}</span></div>` : '';
 
         return `
           <div class="ticket-leg ${legCls}">
-            <div>
+            <div style="min-width:0; flex:1;">
               <div class="leg-meta">#${idx + 1} • ${esc(l.meta || `${l.country || ''} • ${l.leagueName || ''}`.trim())}</div>
-              <div class="leg-teams">${buildClickableSlipMatchHtml(l, false)}${pillHtml}</div>
+              <div class="leg-teams">${buildClickableSlipMatchHtml(l, false, { hideKickoff: true })}</div>
+              ${kickoffRow}
               <span class="leg-pick">${esc(l.pick)}</span>
             </div>
-            <div class="leg-right">
-              <span class="leg-odd">@ ${Number(l.odd || 1).toFixed(2)}</span>
+            <div class="leg-right leg-right-status">
+              <span class="leg-odd" style="white-space:nowrap;">@ ${Number(l.odd || 1).toFixed(2)}</span>
+              ${pillHtml}
             </div>
           </div>
         `;
@@ -5221,18 +5230,24 @@ function renderActiveMasa() {
           const legsHtml = m.pendingTicket.map((l, i) => {
             const info = getLegOutcomeInfo(l);
             let pill = '';
-            if (info.status === 'WIN') pill = `<span class="leg-status-pill win">✓ VINTA${info.scoreText ? ` ${esc(info.scoreText)}` : ''}</span>`;
-            else if (info.status === 'LOSS') pill = `<span class="leg-status-pill loss">✕ PERSA${info.scoreText ? ` ${esc(info.scoreText)}` : ''}</span>`;
-            else if (info.status === 'VOID') pill = '<span class="leg-status-pill void">RINV.</span>';
+            if (info.status === 'WIN') pill = `<span class="leg-status-pill lg win">✓ VINTA${info.scoreText ? ` (${esc(info.scoreText)})` : ''}</span>`;
+            else if (info.status === 'LOSS') pill = `<span class="leg-status-pill lg loss">✕ PERSA${info.scoreText ? ` (${esc(info.scoreText)})` : ''}</span>`;
+            else if (info.status === 'VOID') pill = '<span class="leg-status-pill lg void">RINV.</span>';
             const lostCls = info.status === 'LOSS' ? ' leg-lost' : (info.status === 'WIN' ? ' leg-won' : '');
+            const dtLbl = getLegDayTimeLabel(l);
+            const kickoffRow = dtLbl ? `<div class="leg-kickoff-row"><span class="slip-kickoff-pill" title="Giorno e orario partita">🕒 ${esc(dtLbl)}</span></div>` : '';
             return `
               <div class="auto-ticket-leg${lostCls}">
-                <div style="min-width:0;">
+                <div style="min-width:0; flex:1;">
                   <div style="font-size:11px; color:#94a3b8;">${esc(l.meta || `${l.country || ''} ${l.leagueName || ''}`.trim())}</div>
-                  <div class="leg-teams" style="font-size:13px; font-weight:800; color:#f8fafc;">${i + 1}. ${buildClickableSlipMatchHtml(l, false)}</div>
-                  <div class="leg-pick" style="font-size:12px; font-weight:700; color:#38bdf8;">${esc(l.pick || '-')}${pill}</div>
+                  <div class="leg-teams" style="font-size:13px; font-weight:800; color:#f8fafc;">${i + 1}. ${buildClickableSlipMatchHtml(l, false, { hideKickoff: true })}</div>
+                  ${kickoffRow}
+                  <div class="leg-pick" style="font-size:12px; font-weight:700; color:#38bdf8;">${esc(l.pick || '-')}</div>
                 </div>
-                <strong style="color:#fbbf24; font-size:14px;">@${Number(l.odd || 1).toFixed(2)}</strong>
+                <div class="leg-right leg-right-status">
+                  <strong style="color:#fbbf24; font-size:15px; white-space:nowrap;">@${Number(l.odd || 1).toFixed(2)}</strong>
+                  ${pill}
+                </div>
               </div>
             `;
           }).join('');
