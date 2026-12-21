@@ -167,11 +167,65 @@ export function parsePromoHeuristic(sanitizedText, fallbackOperator = 'Operatore
   const text = String(sanitizedText || '');
   const lower = text.toLowerCase();
 
-  const knownOps = ['Eurobet', 'Sisal', 'Snai', 'Lottomatica', 'GoldBet', 'Bet365', 'BetFlag', 'Planetwin365', 'Betsson'];
-  const operatore = knownOps.find((op) => lower.includes(op.toLowerCase())) || fallbackOperator;
+  const knownBrands = [
+    ['888sport', ['888sport', '888casino']],
+    ['AdmiralBet', ['admiralbet', 'admiral bet']],
+    ['bet365', ['bet365']],
+    ['Betfair', ['betfair']],
+    ['BetFlag', ['betflag']],
+    ['BetItaly', ['betitaly']],
+    ['Betpassion', ['betpassion']],
+    ['Betpoint', ['betpoint']],
+    ['Betsson', ['betsson']],
+    ['Betwin360', ['betwin360']],
+    ['Bgame', ['bgame']],
+    ['bwin', ['bwin']],
+    ['Casinò di Sanremo', ['casinosanremo', 'casinodisanremo']],
+    ['Casinò di Venezia', ['casinovenezia']],
+    ['Codere', ['codere']],
+    ['DAZNBET', ['daznbet', 'dazn bet', 'scommettendo']],
+    ['DomusBet', ['domusbet']],
+    ['Elabet', ['elabet']],
+    ['E-play24', ['e-play24', 'eplay24']],
+    ['Eurobet', ['eurobet']],
+    ['Fastbet', ['fastbet']],
+    ['Gioca7', ['gioca7']],
+    ['Giochi24', ['giochi24']],
+    ['Gioco Digitale', ['gioco digitale', 'giocodigitale']],
+    ['GoldBet', ['goldbet']],
+    ['LeoVegas', ['leovegas']],
+    ['Lottomatica', ['lottomatica', 'better']],
+    ['Marathonbet', ['marathonbet']],
+    ['Mylotteries', ['mylotteries']],
+    ['NetBet', ['netbet']],
+    ['Netwin', ['netwin']],
+    ['PerlaPlay', ['perlaplay']],
+    ['Planetwin365', ['planetwin365', 'planetwin']],
+    ['PokerStars', ['pokerstars']],
+    ['QuiGioco', ['quigioco']],
+    ['Sisal', ['sisal']],
+    ['SNAI', ['snai', 'snaitech']],
+    ['Sportbet', ['sportbet']],
+    ['Sportium', ['sportium']],
+    ['Stake', ['stake.it', 'stake italy']],
+    ['Stanleybet', ['stanleybet']],
+    ['StarCasinò', ['starcasino', 'starcasinò']],
+    ['StarVegas', ['starvegas']],
+    ['StarYes', ['staryes']],
+    ['Sunbet', ['sunbet', 'betpremium']],
+    ['Tombola', ['tombola']],
+    ['Totosì', ['totosi', 'totosì']],
+    ['Vincitù', ['vincitu', 'vincitù']],
+    ['William Hill', ['williamhill', 'william hill']],
+    ['Winamax', ['winamax']],
+    ['WinBet', ['winbet']],
+    ['Zona Gioco', ['zona gioco', 'zonagioco']],
+  ];
+  const matchedBrand = knownBrands.find(([, keys]) => keys.some((k) => lower.includes(k)));
+  const operatore = matchedBrand ? matchedBrand[0] : fallbackOperator;
 
   const optIn = /aderisc|opt[- ]?in|clicca su partecipa|iscriviti alla promo/i.test(text);
-  const minStakeMatch = /(?:minimo|almeno|puntata min(?:ima)?|deposito min(?:imo)?)\s*(?:di\s*)?(?:€\s*)?(\d+(?:[.,]\d+)?)/i.exec(text);
+  const minStakeMatch = /(?:minimo|almeno|puntata min(?:ima)?|deposito min(?:imo)?|fino a)\s*(?:di\s*)?(?:€\s*)?(\d+(?:[.,]\d+)?)/i.exec(text);
   const minOddSingleMatch = /quota\s*min(?:ima)?(?:\s*per\s*(?:selezione|evento))?\s*(?:di\s*)?(\d+[.,]\d+)/i.exec(text);
   const minEventsMatch = /(?:almeno|minimo)\s*(\d+)\s*(?:eventi|partite|selezioni)/i.exec(text);
   const rolloverMatch = /rollover\s*(?:di\s*)?(\d+)\s*x|rigiocat[oa]\s*(\d+)\s*volt/i.exec(text);
