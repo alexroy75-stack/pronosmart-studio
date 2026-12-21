@@ -3045,24 +3045,19 @@ function runGenerator(rotate = false) {
 
   if (!chosen.length) {
     // Se l'utente ha selezionato 2+ mercati (es. 1X2 '1' + Over '3.5', o Handicap '+1' + Under '3.5'),
-    // garantisci che TUTTI i mercati selezionati siano presenti nelle gambe della multipla (round-robin, 1 per fixtureId e leghe diverse)
+    // garantisci che TUTTI i mercati selezionati siano presenti nelle gambe della multipla (round-robin, 1 per fixtureId; stesso campionato ammesso se sono le migliori gare)
     const seenFix = new Set();
-    const seenLeagues = new Set();
     const picked = [];
     const shiftOffset = rotate ? state.variantOffset : 0;
 
     const tryPickForMarket = (mkKey, skipIdx = 0) => {
       const mktPool = pool.filter((p) => {
         if (seenFix.has(p.fixtureId)) return false;
-        const lk = p.leagueId ? `id:${p.leagueId}` : `${p.country || ''}|${p.leagueName || ''}`;
-        if (seenLeagues.has(lk)) return false;
         return optionMatchesMarketForMatch(p, p, mkKey);
       });
       if (!mktPool.length) return false;
       const chosenItem = mktPool[skipIdx % mktPool.length];
       seenFix.add(chosenItem.fixtureId);
-      const lk = chosenItem.leagueId ? `id:${chosenItem.leagueId}` : `${chosenItem.country || ''}|${chosenItem.leagueName || ''}`;
-      seenLeagues.add(lk);
       picked.push(chosenItem);
       return true;
     };
@@ -3085,10 +3080,7 @@ function runGenerator(rotate = false) {
       const bestPerFixture = [];
       for (const p of pool) {
         if (seenFix.has(p.fixtureId)) continue;
-        const lk = p.leagueId ? `id:${p.leagueId}` : `${p.country || ''}|${p.leagueName || ''}`;
-        if (seenLeagues.has(lk)) continue;
         seenFix.add(p.fixtureId);
-        seenLeagues.add(lk);
         bestPerFixture.push(p);
       }
       let orderedFixtures = bestPerFixture;
@@ -3759,15 +3751,7 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
     const minGlobalOdd = Number(state.data?.filterConfig?.global?.minOdds || 1.22);
     // Quota minima globale configurabile (default 1.22) per proposte giocabili
     if (items.some((it) => Number(it.odd || 0) < minGlobalOdd)) return;
-    // Divieto assoluto di accoppiare 2 gare dello stesso league.id nella stessa doppia/multipla
-    if (items.length > 1) {
-      const leagueKeys = new Set();
-      for (const it of items) {
-        const lk = it.match?.leagueId ? `id:${it.match.leagueId}` : `${it.match?.country || ''}|${it.match?.leagueName || ''}`;
-        if (leagueKeys.has(lk)) return;
-        leagueKeys.add(lk);
-      }
-    }
+    // Stesso campionato ammesso se sono partite diverse (fixtureId distinti) e realmente le migliori del giorno
     const prod = items.reduce((a, b) => a * b.odd, 1);
     const avgProb = items.reduce((a, b) => a + (b.opt.probPct || 72), 0) / items.length;
     const minOdd = Math.max(1.12, targetQ * 0.85);
