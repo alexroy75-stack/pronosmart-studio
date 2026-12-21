@@ -751,6 +751,20 @@ function psPoissonRange(lambda, min, max) {
 // Entrambe le squadre devono avere almeno il 75% stagionale sul mercato + controllo incrociato gol fatti/subiti.
 function passesStrictHighGoalsRule(m, ruleCode) {
   const rc = String(ruleCode || '').toUpperCase();
+  // REGOLA FISSA CORNER PARTITA OVER: la somma dei corner FATTI (Casa + Trasf.) deve superare la linea + 1.0 e max >= 4.5
+  const cmOver = /^CORNER_MATCH_(\d+(?:\.\d+)?)$/.exec(rc);
+  if (cmOver) {
+    const line = Number(cmOver[1]);
+    const cs = m?.cornerSummary;
+    if (cs && cs.homeFor != null && cs.awayFor != null) {
+      const hFor = Number(cs.homeFor);
+      const aFor = Number(cs.awayFor);
+      if (Number.isFinite(hFor) && Number.isFinite(aFor)) {
+        if (hFor + aFor < line + 1.0 || Math.max(hFor, aFor) < 4.5) return false;
+      }
+    }
+    return true;
+  }
   const marketMap = {
     'OVER_2.5': 'over_25',
     'MG_MATCH_2_5': 'mg_25',
@@ -1105,13 +1119,15 @@ function enrichMatchBookmakerOptions(m) {
   if (hasMatchCornerStats(m) || m?.cornerDataAvailable) {
     const cs = m.cornerSummary || {};
     const avgTotC = Number(cs.matchAvg || cs.totalAvg || 0);
-    const avgHomeC = Number(cs.homeAvg || (avgTotC ? avgTotC * 0.54 : 0));
-    const avgAwayC = Number(cs.awayAvg || (avgTotC ? avgTotC * 0.46 : 0));
+    const avgHomeC = Number(cs.homeFor ?? cs.homeAvg ?? (avgTotC ? avgTotC * 0.54 : 0));
+    const avgAwayC = Number(cs.awayFor ?? cs.awayAvg ?? (avgTotC ? avgTotC * 0.46 : 0));
+    const sumForC = (cs.homeFor != null && cs.awayFor != null) ? (Number(cs.homeFor) + Number(cs.awayFor)) : avgTotC;
+    const maxForC = (cs.homeFor != null && cs.awayFor != null) ? Math.max(Number(cs.homeFor), Number(cs.awayFor)) : Math.max(avgHomeC, avgAwayC);
     if (avgTotC > 0) {
       for (const l of [7.5, 8.5, 9.5, 10.5]) {
         const rc = `CORNER_MATCH_${l}`;
-        if (!hasRule(rc)) {
-          const p = psPoissonRange(avgTotC, Math.ceil(l), 24);
+        if (!hasRule(rc) && sumForC >= l + 1.0 && maxForC >= 4.5) {
+          const p = psPoissonRange(Math.min(avgTotC, sumForC * 1.05), Math.ceil(l), 24);
           if (p >= 0.45) {
             const odd = Number(Math.max(1.22, Math.min(3.40, 0.92 / Math.max(0.28, p))).toFixed(2));
             existing.push({ sessionId: `corner_match_${String(l).replace('.', '')}`, sessionTheme: 'teal', market: 'Corner Partita', ruleCode: rc, label: `Corner Match Over ${l} • Quota ${odd.toFixed(2)}`, probPct: Math.min(92, Math.round(p * 100)), numericOdd: odd, compatGroup: 'corner_total', isValueBet: false, isLeader: false, isTop4TestaCoda: false });
