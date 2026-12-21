@@ -3124,6 +3124,7 @@ function runGenerator(rotate = false) {
       country: chosen.match.country,
       leagueName: chosen.match.leagueName,
       timeHHMM: chosen.match.timeHHMM,
+      isSuperCombo: true,
       ruleCodes: chosen.legs.map((l) => l.ruleCode).filter(Boolean),
       matchDate: state.data?.targetDate || null,
       meta: `${getCountryFlag(chosen.match.country)} ${chosen.match.country} • ${chosen.match.leagueName} • ${getDayTimeLabel(chosen.match.timeHHMM, chosen.match)}`,
@@ -3379,6 +3380,90 @@ let currentTicketLegs = [];
 
 const swappedOutFixtureIds = new Set();
 
+function buildSuperComboCandidateForMatch(m, activeBases, activeMarkets) {
+  const sourceOptions = enrichMatchBookmakerOptions(m);
+  const opts = sourceOptions.filter((o) => {
+    if (o.sessionId.startsWith('mg_casa_') || o.sessionId.startsWith('mg_trasf_') || o.sessionId.startsWith('combo_')) return false;
+    if (o.ruleCode === 'MG_MATCH_1_6') return false;
+    if (o.ruleCode === '1X' || o.ruleCode === 'X2' || o.ruleCode === '12') {
+      const dcOdd = Number(o.numericOdd || estimateLegOdd(o).odd || 1);
+      if (dcOdd < 1.12) return false;
+    }
+    if (activeBases.includes('valuebet') && activeBases.length === 1 && !o.isValueBet) return false;
+    if (o.sessionId.startsWith('cards_') && !hasMatchCardsStats(m)) return false;
+    if (o.sessionId.startsWith('corner_') && !hasMatchCornerStats(m) && !m?.cornerDataAvailable) return false;
+    if (!activeMarkets.length) return true;
+    return activeMarkets.some((mk) => optionMatchesMarketForMatch(m, o, mk));
+  });
+
+  opts.sort((a, b) => {
+    const aBoost = (a.ruleCode === '1' || a.ruleCode === '2' ? 6 : 0) + (a.isValueBet ? 4 : 0);
+    const bBoost = (b.ruleCode === '1' || b.ruleCode === '2' ? 6 : 0) + (b.isValueBet ? 4 : 0);
+    return (b.probPct + bBoost) - (a.probPct + aBoost);
+  });
+
+  const comboLegs = [];
+  if (activeMarkets.length >= 2) {
+    for (const mk of activeMarkets) {
+      const mkOpt = opts.find((o) => optionMatchesMarketForMatch(m, o, mk) && areOptionsCompatible(comboLegs, o));
+      if (mkOpt) {
+        comboLegs.push(state.scLevel === 'safe' ? softenLegForHigherProb(mkOpt) : mkOpt);
+        if (comboLegs.length >= 4) break;
+      }
+    }
+  }
+  for (const o of opts) {
+    if (comboLegs.length >= 4) break;
+    if (areOptionsCompatible(comboLegs, o)) {
+      const finalLeg = state.scLevel === 'safe' ? softenLegForHigherProb(o) : o;
+      comboLegs.push(finalLeg);
+    }
+  }
+  const minScLegs = activeMarkets.length >= 2 ? Math.min(3, activeMarkets.length) : 3;
+  const coversAllExplicit = activeMarkets.length < 2 || activeMarkets.length > 4 || comboLegs.length >= activeMarkets.length;
+  if (comboLegs.length < minScLegs || !coversAllExplicit) return null;
+
+  comboLegs.sort((a, b) => getPickDisplayPriority(a.ruleCode) - getPickDisplayPriority(b.ruleCode));
+  const avgProb = Math.round(comboLegs.reduce((s, x) => s + x.probPct, 0) / comboLegs.length);
+  const matchOdd = comboLegs.reduce((p, l) => p * Number(estimateLegOdd(l).odd || 1), 1);
+  return { match: m, legs: comboLegs, avgProb, matchOdd };
+}
+
+function renderSuperComboCardHtml(chosen) {
+  const themeCls = chosen.legs.some((l) => l.isValueBet) ? 't-green' : 't-violet';
+  return `
+    <article class="lunar-card interactive ${themeCls} match-card">
+      <div class="card-top">
+        <span class="time-pill">${esc(getDayTimeLabel(chosen.match.timeHHMM))}</span>
+        <div class="badge-group">
+          ${chosen.match.isLeaderMatch ? '<span class="tag-pill leader">1ª IN CLASSIFICA</span>' : ''}
+          ${chosen.match.isTop4TestaCoda ? '<span class="tag-pill leader">TOP 4 • TESTA-CODA</span>' : ''}
+          <span class="tag-pill">SUPERCOMBO • Q. ~${chosen.matchOdd.toFixed(2)}</span>
+        </div>
+      </div>
+      <div>
+        <div class="league-line">${esc(chosen.match.country)} • ${esc(chosen.match.leagueName)}</div>
+        ${buildTeamsPairHtml(chosen.match.homeName, chosen.match.awayName, { homeRank: chosen.match.homeRank, awayRank: chosen.match.awayRank })}
+      </div>
+      <div class="two-boxes" style="grid-template-columns:1fr;">
+        ${chosen.legs.map((l) => `
+          <div class="sub-box" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div>
+              <div class="lbl">${esc(l.market)}</div>
+              <div class="val">${esc(l.label)}</div>
+            </div>
+            <strong style="color:var(--accent); font-size:13px;">${l.probPct}%</strong>
+          </div>
+        `).join('')}
+      </div>
+      <div class="mg-row">
+        <span style="color:var(--text-muted); font-weight:700;">FORZA MEDIA COMBO</span>
+        <strong style="color:var(--accent);">${chosen.avgProb}%</strong>
+      </div>
+    </article>
+  `;
+}
+
 function swapSingleTicketLeg(idx) {
   if (idx < 0 || idx >= currentTicketLegs.length) return;
   const oldLeg = currentTicketLegs[idx];
@@ -3390,7 +3475,8 @@ function swapSingleTicketLeg(idx) {
   const geoEuropaOnly = BASE_FILTERS.find((f) => f.key === 'geo_europa')?.on;
   const activeBases = BASE_FILTERS.filter((f) => f.on && !f.geo).map((f) => f.key);
   const activeMarkets = MARKET_FILTERS.filter((f) => f.on).map((f) => f.key);
-  const targetOdd = Math.max(1.12, Number(oldLeg?.odd || 1.35));
+  const isSuperComboMode = state.mode === 'supercombo' || Boolean(oldLeg?.isSuperCombo);
+  const targetOdd = Math.max(1.12, Number(oldLeg?.odd || (isSuperComboMode ? 2.20 : 1.35)));
 
   const candidates = [];
   const matches = (state.data?.matches || []).filter(isMatchUpcomingForBetting);
@@ -3410,6 +3496,16 @@ function swapSingleTicketLeg(idx) {
         return true;
       });
       if (!baseOk) continue;
+    }
+
+    // Se la schedina e' in modalita' SuperCombo, sostituisci SEMPRE con un'altra SuperCombo (mai un mercato singolo)
+    if (isSuperComboMode) {
+      const sc = buildSuperComboCandidateForMatch(m, activeBases, activeMarkets);
+      if (sc) {
+        const oddDiff = Math.abs(sc.matchOdd - targetOdd) / targetOdd;
+        candidates.push({ match: m, sc, odd: Number(sc.matchOdd.toFixed(2)), rank: sc.avgProb + sc.legs.length * 4 - oddDiff * 18 });
+      }
+      continue;
     }
 
     const allMatchOpts = enrichMatchBookmakerOptions(m);
@@ -3450,7 +3546,9 @@ function swapSingleTicketLeg(idx) {
   if (!candidates.length) {
     const toast = document.getElementById('ticketCopyToast');
     if (toast) {
-      toast.textContent = 'Nessun\'altra partita compatibile trovata con questi filtri.';
+      toast.textContent = isSuperComboMode
+        ? 'Nessun\'altra SuperCombo compatibile trovata con questi filtri.'
+        : 'Nessun\'altra partita compatibile trovata con questi filtri.';
       setTimeout(() => { toast.textContent = ''; }, 2400);
     }
     return;
@@ -3459,37 +3557,61 @@ function swapSingleTicketLeg(idx) {
   candidates.sort((a, b) => b.rank - a.rank);
   const chosen = candidates[0];
   const m = chosen.match;
-  const o = chosen.opt;
-  const newLeg = {
-    fixtureId: m.fixtureId,
-    country: m.country,
-    leagueName: m.leagueName,
-    timeHHMM: m.timeHHMM,
-    ruleCode: o.ruleCode,
-    ruleCodes: Array.isArray(o.ruleCodes) && o.ruleCodes.length ? o.ruleCodes : (o.ruleCode ? [o.ruleCode] : []),
-    matchDate: state.data?.targetDate || null,
-    meta: `${getCountryFlag(m.country)} ${m.country} • ${m.leagueName} • ${getDayTimeLabel(m.timeHHMM, m)}`,
-    match: `${m.homeName} vs ${m.awayName}`,
-    pick: o.label,
-    odd: chosen.odd,
-    probPct: o.probPct,
-  };
-
-  currentTicketLegs[idx] = newLeg;
-
-  // Update corresponding card in grid if in Multipla mode
   const grid = document.getElementById('generatedCardsGrid');
-  if (state.mode !== 'supercombo' && grid && grid.children[idx]) {
-    const cardItem = {
-      ...m,
-      ...o,
-      predictionText: o.label,
-      showEstOdd: !o.numericOdd,
+
+  if (isSuperComboMode && chosen.sc) {
+    const sc = chosen.sc;
+    const newLeg = {
+      fixtureId: m.fixtureId,
+      country: m.country,
+      leagueName: m.leagueName,
+      timeHHMM: m.timeHHMM,
+      isSuperCombo: true,
+      ruleCodes: sc.legs.map((l) => l.ruleCode).filter(Boolean),
+      matchDate: state.data?.targetDate || null,
+      meta: `${getCountryFlag(m.country)} ${m.country} • ${m.leagueName} • ${getDayTimeLabel(m.timeHHMM, m)}`,
+      match: `${m.homeName} vs ${m.awayName}`,
+      pick: sc.legs.map((l) => l.label).join(' + '),
+      odd: Number(sc.matchOdd.toFixed(2)),
+      probPct: sc.avgProb,
     };
-    const tmp = document.createElement('div');
-    tmp.innerHTML = renderCard(cardItem).trim();
-    if (tmp.firstElementChild) {
-      grid.replaceChild(tmp.firstElementChild, grid.children[idx]);
+    currentTicketLegs[idx] = newLeg;
+    if (grid && grid.children[idx]) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = renderSuperComboCardHtml(sc).trim();
+      if (tmp.firstElementChild) {
+        grid.replaceChild(tmp.firstElementChild, grid.children[idx]);
+      }
+    }
+  } else {
+    const o = chosen.opt;
+    const newLeg = {
+      fixtureId: m.fixtureId,
+      country: m.country,
+      leagueName: m.leagueName,
+      timeHHMM: m.timeHHMM,
+      ruleCode: o.ruleCode,
+      ruleCodes: Array.isArray(o.ruleCodes) && o.ruleCodes.length ? o.ruleCodes : (o.ruleCode ? [o.ruleCode] : []),
+      matchDate: state.data?.targetDate || null,
+      meta: `${getCountryFlag(m.country)} ${m.country} • ${m.leagueName} • ${getDayTimeLabel(m.timeHHMM, m)}`,
+      match: `${m.homeName} vs ${m.awayName}`,
+      pick: o.label,
+      odd: chosen.odd,
+      probPct: o.probPct,
+    };
+    currentTicketLegs[idx] = newLeg;
+    if (grid && grid.children[idx]) {
+      const cardItem = {
+        ...m,
+        ...o,
+        predictionText: o.label,
+        showEstOdd: !o.numericOdd,
+      };
+      const tmp = document.createElement('div');
+      tmp.innerHTML = renderCard(cardItem).trim();
+      if (tmp.firstElementChild) {
+        grid.replaceChild(tmp.firstElementChild, grid.children[idx]);
+      }
     }
   }
 
