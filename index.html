@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261221_2210" />
+  <link rel="stylesheet" href="./styles.css?v=20261221_2240" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -588,7 +588,59 @@
               <div style="font-size:12px; font-weight:800; color:#38bdf8;">⚡ MODALITÀ MASANIELLO AUTOMATICO</div>
               <div id="autoMasaBarInfo" class="subline" style="font-size:12px; color:#e2e8f0; margin-top:2px;">-</div>
             </div>
-            <button id="btnAutoMasaRegen" type="button" class="glow-btn t-sky" style="font-size:12px; padding:7px 12px;">⚡ Genera / Alternativa Oggi</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button id="btnAutoMasaEditMarkets" type="button" class="glow-btn t-amber" style="font-size:12px; padding:7px 12px;">⚙️ Modifica Mercati</button>
+              <button id="btnAutoMasaRegen" type="button" class="glow-btn t-sky" style="font-size:12px; padding:7px 12px;">⚡ Genera / Alternativa Oggi</button>
+            </div>
+          </div>
+
+          <div id="autoMasaInlineEditor" class="hidden" style="display:flex; flex-direction:column; gap:12px; padding:14px; border-radius:12px; background:rgba(15,23,42,0.88); border:1px solid rgba(251,191,36,0.45);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong style="font-size:13px; color:#fde047;">⚙️ MODIFICA MERCATI &amp; AREA IN CORSA</strong>
+              <button id="btnCloseAutoMasaEdit" type="button" class="glow-btn t-slate" style="font-size:11.5px; padding:4px 10px;">✕ Chiudi</button>
+            </div>
+
+            <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
+              <div>
+                <div style="font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">AREA GEOGRAFICA</div>
+                <div class="seg-group" id="editAutoAreaSwitch">
+                  <button type="button" class="seg-btn" data-earea="europa">Europa</button>
+                  <button type="button" class="seg-btn" data-earea="world">World (Tutto il Mondo)</button>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">STILE GIOCATA</div>
+                <div class="seg-group" id="editAutoStyleSwitch">
+                  <button type="button" class="seg-btn" data-estyle="safe">Alta Probabilità</button>
+                  <button type="button" class="seg-btn" data-estyle="multi">Multipla 2-3 gare</button>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">MERCATI</div>
+                <div class="seg-group" id="editAutoMarketSwitch">
+                  <button type="button" class="seg-btn" data-emkt="all">Tutte (Alta Resa)</button>
+                  <button type="button" class="seg-btn" data-emkt="pick">Scegli Mercati</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="editAutoMarketPicker" style="display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:10px; background:rgba(2,6,23,0.55); border:1px solid rgba(148,163,184,0.2);">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:11.5px; color:#cbd5e1; font-weight:700;">Seleziona i mercati da usare per le prossime giocate:</span>
+                <div style="display:flex; gap:6px;">
+                  <button id="btnEditAutoMktAll" type="button" class="glow-btn t-sky" style="font-size:11px; padding:4px 9px;">✓ Tutti ON</button>
+                  <button id="btnEditAutoMktNone" type="button" class="glow-btn t-slate" style="font-size:11px; padding:4px 9px;">Svuota</button>
+                </div>
+              </div>
+              <div class="chips" id="editAutoMarketChips"></div>
+            </div>
+
+            <div id="editAutoMasaMsg" class="subline" style="font-size:12px; color:#fbbf24; min-height:14px;"></div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+              <button id="btnSaveAutoMasaMarkets" type="button" class="glow-btn t-green" style="font-size:12px; padding:7px 14px;">✓ Salva Mercati</button>
+              <button id="btnSaveAndRegenAutoMasa" type="button" class="glow-btn t-sky" style="font-size:12px; padding:7px 14px;">⚡ Salva &amp; Rigenera Giocata</button>
+            </div>
           </div>
 
           <div id="autoMasaTodayTicketCard" class="hidden auto-ticket-box"></div>
@@ -1258,6 +1310,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261221_2210"></script>
+  <script type="module" src="./app.js?v=20261221_2240"></script>
 </body>
 </html>

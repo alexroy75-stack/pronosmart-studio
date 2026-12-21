@@ -2199,6 +2199,7 @@ if (!window.__mgDropdownOutsideBound) {
     openMgDropdown = null;
     renderFilterChips();
     renderAutoMarketChips();
+    if (typeof renderEditAutoMarketChips === 'function') renderEditAutoMarketChips();
   });
 }
 
@@ -4971,6 +4972,11 @@ function refreshMasaDifferentialPreview(source = 'top', commitFormat = false) {
 }
 
 function formatStepDateLabel(playedAt, legs = null) {
+  const firstDate = Array.isArray(legs) && legs.length ? String(legs[0]?.matchDate || '').trim() : '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(firstDate)) {
+    const [y, mo, da] = firstDate.split('-');
+    return `${da}/${mo}/${y}`;
+  }
   if (playedAt) {
     const d = new Date(playedAt);
     if (!Number.isNaN(d.getTime())) {
@@ -4983,12 +4989,154 @@ function formatStepDateLabel(playedAt, legs = null) {
       if (parts) return parts;
     }
   }
-  const firstDate = Array.isArray(legs) && legs.length ? String(legs[0]?.matchDate || '').trim() : '';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(firstDate)) {
-    const [y, mo, da] = firstDate.split('-');
-    return `${da}/${mo}/${y}`;
-  }
   return '';
+}
+
+let editAutoFiltersDraft = null;
+
+function cloneAutoFiltersForEdit(autoCfg) {
+  const draft = AUTO_MARKET_FILTERS.map((f) => ({
+    ...f,
+    on: false,
+    selectedOpts: [],
+    mgRanges: [],
+    dropdownOptions: Array.isArray(f.dropdownOptions) ? f.dropdownOptions.map((o) => ({ ...o })) : undefined,
+  }));
+  const legacyList = getAutoMarketsList(autoCfg);
+  const selKeys = Array.isArray(autoCfg?.selectedMarketKeys) ? autoCfg.selectedMarketKeys : [];
+  const legacyMap = {
+    over_25_only: { key: 'over', opt: 'over_25' },
+    over_15_only: { key: 'over', opt: 'over_15' },
+    under_35_only: { key: 'under', opt: 'under_35' },
+    mg_25_only: { key: 'mg_match', opt: '2-5' },
+    mg_26_only: { key: 'mg_match', opt: '2-6' },
+  };
+  for (const mk of legacyList) {
+    if (legacyMap[mk]) {
+      const target = draft.find((d) => d.key === legacyMap[mk].key);
+      if (target) {
+        target.on = true;
+        if (!target.selectedOpts.includes(legacyMap[mk].opt)) target.selectedOpts.push(legacyMap[mk].opt);
+        if (target.isMultigol && !target.mgRanges.includes(legacyMap[mk].opt)) target.mgRanges.push(legacyMap[mk].opt);
+      }
+      continue;
+    }
+    const direct = draft.find((d) => d.key === mk);
+    if (direct) direct.on = true;
+  }
+  if (selKeys.length) {
+    const keySet = new Set(selKeys);
+    for (const f of draft) {
+      if (Array.isArray(f.dropdownOptions) && f.dropdownOptions.length) {
+        const matched = f.dropdownOptions.filter((o) => keySet.has(o.filterKey) || keySet.has(o.id)).map((o) => o.id);
+        if (matched.length) {
+          f.on = true;
+          f.selectedOpts = matched;
+          if (f.isMultigol) f.mgRanges = matched;
+        }
+      } else if (keySet.has(f.key)) {
+        f.on = true;
+      }
+    }
+  }
+  return draft;
+}
+
+function renderEditAutoMarketChips() {
+  const box = document.getElementById('editAutoMarketChips');
+  if (!box || !Array.isArray(editAutoFiltersDraft)) return;
+  box.innerHTML = renderMarketListHtml(editAutoFiltersDraft, 'auto');
+
+  const refreshEdit = () => {
+    document.querySelectorAll('#editAutoMarketSwitch .seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.emkt === 'pick');
+    });
+    renderEditAutoMarketChips();
+  };
+
+  bindMultigolDropdownEvents(box, editAutoFiltersDraft, refreshEdit);
+  box.querySelectorAll('[data-amkt-idx]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const idx = Number(el.dataset.amktIdx);
+      editAutoFiltersDraft[idx].on = !editAutoFiltersDraft[idx].on;
+      openMgDropdown = null;
+      refreshEdit();
+    });
+  });
+}
+
+function openInlineAutoMarketsEditor() {
+  const m = state.activeMasa;
+  const panel = document.getElementById('autoMasaInlineEditor');
+  if (!m || !m.autoConfig || !panel) return;
+  if (!panel.classList.contains('hidden')) {
+    panel.classList.add('hidden');
+    return;
+  }
+  const cfg = m.autoConfig;
+  const isAll = cfg.market === 'all' && (!Array.isArray(cfg.markets) || !cfg.markets.length) && (!Array.isArray(cfg.selectedMarketKeys) || !cfg.selectedMarketKeys.length);
+  editAutoFiltersDraft = cloneAutoFiltersForEdit(cfg);
+
+  document.querySelectorAll('#editAutoAreaSwitch .seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.earea === (cfg.area === 'world' ? 'world' : 'europa'));
+  });
+  document.querySelectorAll('#editAutoStyleSwitch .seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.estyle === (cfg.style === 'multi' ? 'multi' : 'safe'));
+  });
+  document.querySelectorAll('#editAutoMarketSwitch .seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.emkt === (isAll ? 'all' : 'pick'));
+  });
+  document.getElementById('editAutoMarketPicker')?.classList.toggle('hidden', isAll);
+  const msgEl = document.getElementById('editAutoMasaMsg');
+  if (msgEl) msgEl.textContent = '';
+
+  renderEditAutoMarketChips();
+  panel.classList.remove('hidden');
+}
+
+function saveInlineAutoMarkets(regenAfter = false) {
+  const m = state.activeMasa;
+  const panel = document.getElementById('autoMasaInlineEditor');
+  const msgEl = document.getElementById('editAutoMasaMsg');
+  if (!m || !m.autoConfig || !panel) return;
+
+  const area = document.querySelector('#editAutoAreaSwitch .seg-btn.active')?.dataset.earea || 'europa';
+  const style = document.querySelector('#editAutoStyleSwitch .seg-btn.active')?.dataset.estyle || 'safe';
+  const mktMode = document.querySelector('#editAutoMarketSwitch .seg-btn.active')?.dataset.emkt || 'all';
+  const pickedObjs = mktMode === 'pick' && Array.isArray(editAutoFiltersDraft) ? editAutoFiltersDraft.filter((f) => f.on) : [];
+  const pickedMarkets = mktMode === 'pick' ? pickedObjs.map((f) => f.key) : null;
+  const selectedMarketKeys = mktMode === 'pick'
+    ? pickedObjs.flatMap((f) => {
+        if (Array.isArray(f.dropdownOptions) && f.dropdownOptions.length) {
+          const sel = Array.isArray(f.selectedOpts) && f.selectedOpts.length ? f.selectedOpts : f.dropdownOptions.map((o) => o.id);
+          return f.dropdownOptions.filter((o) => sel.includes(o.id) || sel.includes(o.filterKey)).map((o) => o.filterKey);
+        }
+        return [f.key];
+      })
+    : null;
+
+  if (mktMode === 'pick' && (!pickedMarkets || !pickedMarkets.length)) {
+    if (msgEl) {
+      msgEl.style.color = '#fbbf24';
+      msgEl.textContent = 'Seleziona almeno un mercato (oppure passa su «Tutte (Alta Resa)»).';
+    }
+    return;
+  }
+
+  m.autoConfig = {
+    ...m.autoConfig,
+    area,
+    style,
+    market: mktMode === 'pick' ? (pickedMarkets.length === 1 ? pickedMarkets[0] : 'custom') : 'all',
+    markets: pickedMarkets,
+    selectedMarketKeys,
+  };
+  persistPlan(m);
+  renderActiveMasa();
+  panel.classList.add('hidden');
+  if (regenAfter) {
+    applyAutoTicketToActiveMasa(false, true);
+  }
 }
 
 function renderActiveMasa() {
@@ -8013,6 +8161,40 @@ async function bootstrap() {
   });
   document.getElementById('btnCreateAutoMasa').addEventListener('click', createAutoMasaPlan);
   document.getElementById('btnAutoMasaRegen').addEventListener('click', () => applyAutoTicketToActiveMasa(true, true));
+  document.getElementById('btnAutoMasaEditMarkets')?.addEventListener('click', openInlineAutoMarketsEditor);
+  document.getElementById('btnCloseAutoMasaEdit')?.addEventListener('click', () => {
+    document.getElementById('autoMasaInlineEditor')?.classList.add('hidden');
+  });
+  document.querySelectorAll('#editAutoAreaSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#editAutoAreaSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+    });
+  });
+  document.querySelectorAll('#editAutoStyleSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#editAutoStyleSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+    });
+  });
+  document.querySelectorAll('#editAutoMarketSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#editAutoMarketSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+      const isPick = btn.dataset.emkt === 'pick';
+      document.getElementById('editAutoMarketPicker')?.classList.toggle('hidden', !isPick);
+      if (isPick) renderEditAutoMarketChips();
+    });
+  });
+  document.getElementById('btnEditAutoMktAll')?.addEventListener('click', () => {
+    if (!Array.isArray(editAutoFiltersDraft)) return;
+    editAutoFiltersDraft.forEach((f) => { f.on = true; });
+    renderEditAutoMarketChips();
+  });
+  document.getElementById('btnEditAutoMktNone')?.addEventListener('click', () => {
+    if (!Array.isArray(editAutoFiltersDraft)) return;
+    editAutoFiltersDraft.forEach((f) => { f.on = false; f.selectedOpts = []; f.mgRanges = []; });
+    renderEditAutoMarketChips();
+  });
+  document.getElementById('btnSaveAutoMasaMarkets')?.addEventListener('click', () => saveInlineAutoMarkets(false));
+  document.getElementById('btnSaveAndRegenAutoMasa')?.addEventListener('click', () => saveInlineAutoMarkets(true));
   document.getElementById('btnReplayVictory').addEventListener('click', () => {
     if (state.activeMasa) launchMasaVictoryCelebration(state.activeMasa);
   });
