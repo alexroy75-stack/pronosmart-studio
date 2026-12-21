@@ -3464,7 +3464,7 @@ function renderSuperComboCardHtml(chosen) {
   `;
 }
 
-function swapSingleTicketLeg(idx) {
+function swapSingleTicketLeg(idx, retried = false) {
   if (idx < 0 || idx >= currentTicketLegs.length) return;
   const oldLeg = currentTicketLegs[idx];
   if (oldLeg?.fixtureId) swappedOutFixtureIds.add(String(oldLeg.fixtureId));
@@ -3537,11 +3537,11 @@ function swapSingleTicketLeg(idx) {
     }
   }
 
-  if (!candidates.length && swappedOutFixtureIds.size > 0) {
-    // Allow cycling again if all alternatives were already tried
+  if (!candidates.length && !retried && swappedOutFixtureIds.size > 1) {
+    // Allow cycling again at most once if previous alternatives were already tried
     swappedOutFixtureIds.clear();
     if (oldLeg?.fixtureId) swappedOutFixtureIds.add(String(oldLeg.fixtureId));
-    return swapSingleTicketLeg(idx);
+    return swapSingleTicketLeg(idx, true);
   }
   if (!candidates.length) {
     const toast = document.getElementById('ticketCopyToast');
