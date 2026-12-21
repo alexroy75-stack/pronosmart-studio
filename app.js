@@ -5879,23 +5879,25 @@ function renderSavedPlans() {
               </div>
               <span class="tag-pill" style="color:#2dd4bf;">D'Alembert • Liv. ${p.level}</span>
             </div>
-            <div class="two-boxes">
-              <div class="sub-box">
-                <div class="lbl">Cassa Attuale / Iniziale</div>
-                <div class="val">${curB.toFixed(2)} € <span style="font-size:11px; color:#94a3b8;">/ ${initB.toFixed(0)} €</span></div>
-              </div>
-              <div class="sub-box">
-                <div class="lbl">P/L &amp; Rendimento</div>
-                <div class="val" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                  <span class="pl-pill ${plCls}">${Number(p.profit) >= 0 ? '+' : ''}${Number(p.profit).toFixed(2)} €</span>
-                  <span style="font-size:12px; color:#2dd4bf;">(${yPct >= 0 ? '+' : ''}${yPct.toFixed(1)}%)</span>
+            <div style="margin-top:auto; display:flex; flex-direction:column; gap:10px;">
+              <div class="two-boxes">
+                <div class="sub-box">
+                  <div class="lbl">Cassa Attuale / Iniziale</div>
+                  <div class="val">${curB.toFixed(2)} € <span style="font-size:11px; color:#94a3b8;">/ ${initB.toFixed(0)} €</span></div>
+                </div>
+                <div class="sub-box">
+                  <div class="lbl">P/L &amp; Rendimento</div>
+                  <div class="val" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span class="pl-pill ${plCls}">${Number(p.profit) >= 0 ? '+' : ''}${Number(p.profit).toFixed(2)} €</span>
+                    <span style="font-size:12px; color:#2dd4bf;">(${yPct >= 0 ? '+' : ''}${yPct.toFixed(1)}%)</span>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
-              <button class="glow-btn t-teal" data-open-plan="${i}">Entra nel Piano →</button>
-              <button class="glow-btn t-amber" data-reset-plan="${i}" style="padding:8px 11px;">Resetta</button>
-              <button class="glow-btn t-coral" data-del-plan="${i}" style="padding:8px 10px;">✕</button>
+              <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
+                <button class="glow-btn t-teal" data-open-plan="${i}">Entra nel Piano →</button>
+                <button class="glow-btn t-amber" data-reset-plan="${i}" style="padding:8px 11px;">Resetta</button>
+                <button class="glow-btn t-coral" data-del-plan="${i}" style="padding:8px 10px;">✕</button>
+              </div>
             </div>
           </div>
         `;
@@ -5941,35 +5943,37 @@ function renderSavedPlans() {
           </div>
           ${pendingSummaryHtml}
 
-          <div class="two-boxes">
-            <div class="sub-box">
-              <div class="lbl">Cassa Attuale / Iniziale</div>
-              <div class="val">${st.curBank.toFixed(2)} € <span style="font-size:11px; color:#94a3b8;">/ ${st.initBank.toFixed(0)} €</span></div>
-            </div>
-            <div class="sub-box">
-              <div class="lbl">P/L &amp; Rendimento Attuale</div>
-              <div class="val" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <span class="pl-pill ${plCls}">${st.pl >= 0 ? '+' : ''}${st.pl.toFixed(2)} €</span>
-                <span style="font-size:12px; color:#38bdf8;">(${st.yieldPct >= 0 ? '+' : ''}${st.yieldPct.toFixed(1)}%)</span>
+          <div style="margin-top:auto; display:flex; flex-direction:column; gap:10px;">
+            <div class="two-boxes">
+              <div class="sub-box">
+                <div class="lbl">Cassa Attuale / Iniziale</div>
+                <div class="val">${st.curBank.toFixed(2)} € <span style="font-size:11px; color:#94a3b8;">/ ${st.initBank.toFixed(0)} €</span></div>
+              </div>
+              <div class="sub-box">
+                <div class="lbl">P/L &amp; Rendimento Attuale</div>
+                <div class="val" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span class="pl-pill ${plCls}">${st.pl >= 0 ? '+' : ''}${st.pl.toFixed(2)} €</span>
+                  <span style="font-size:12px; color:#38bdf8;">(${st.yieldPct >= 0 ? '+' : ''}${st.yieldPct.toFixed(1)}%)</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="two-boxes">
-            <div class="sub-box">
-              <div class="lbl">Prospetto Profitto / Resa</div>
-              <div class="val" style="font-size:13px; color:#4ade80;">${st.targetProfit >= 0 ? '+' : ''}${st.targetProfit.toFixed(2)} € (${st.targetYieldPct >= 0 ? '+' : ''}${st.targetYieldPct.toFixed(1)}%)</div>
+            <div class="two-boxes">
+              <div class="sub-box">
+                <div class="lbl">Prospetto Profitto / Resa</div>
+                <div class="val" style="font-size:13px; color:#4ade80;">${st.targetProfit >= 0 ? '+' : ''}${st.targetProfit.toFixed(2)} € (${st.targetYieldPct >= 0 ? '+' : ''}${st.targetYieldPct.toFixed(1)}%)</div>
+              </div>
+              <div class="sub-box">
+                <div class="lbl">Rimanenti • Quota Rif.</div>
+                <div class="val" style="font-size:13px;">${st.remK} att. su ${st.remN} gioc. • @${st.q.toFixed(2)}</div>
+              </div>
             </div>
-            <div class="sub-box">
-              <div class="lbl">Rimanenti • Quota Rif.</div>
-              <div class="val" style="font-size:13px;">${st.remK} att. su ${st.remN} gioc. • @${st.q.toFixed(2)}</div>
-            </div>
-          </div>
 
-          <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
-            <button class="glow-btn t-violet" data-open-plan="${i}">Entra nel Piano →</button>
-            <button class="glow-btn t-amber" data-reset-plan="${i}" style="padding:8px 11px;">Resetta</button>
-            <button class="glow-btn t-coral" data-del-plan="${i}" style="padding:8px 10px;">✕</button>
+            <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
+              <button class="glow-btn t-violet" data-open-plan="${i}">Entra nel Piano →</button>
+              <button class="glow-btn t-amber" data-reset-plan="${i}" style="padding:8px 11px;">Resetta</button>
+              <button class="glow-btn t-coral" data-del-plan="${i}" style="padding:8px 10px;">✕</button>
+            </div>
           </div>
         </div>
       `;

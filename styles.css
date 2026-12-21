@@ -3280,3 +3280,21 @@ tr.masa-future-row:hover {
   z-index: 500;
   transform: none !important;
 }
+
+/* Allineamento omogeneo a tutta altezza per tutte le card nei Piani Salvati e nelle griglie */
+#savedPlansGrid,
+#passPlansGrid,
+#historyStatsGrid,
+.cards-grid,
+.plans-grid {
+  align-items: stretch;
+}
+#savedPlansGrid > .lunar-card,
+#passPlansGrid > .lunar-card,
+#historyStatsGrid > .lunar-card,
+.cards-grid > .lunar-card,
+.plans-grid > .lunar-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
