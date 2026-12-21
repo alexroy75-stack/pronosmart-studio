@@ -2609,6 +2609,77 @@ function isMatchUpcomingForBetting(m) {
   return true;
 }
 
+// REGOLA FISSA ORDINE MERCATI ASSOCIATI: sempre PRIMA il segno (1/X/2/1X/X2/12/Handicap/1T), poi Gol (Over/Under/MG/GG/NG), poi Corner, poi Cartellini.
+function getPickDisplayPriority(ruleCode) {
+  const rc = String(ruleCode || '').toUpperCase();
+  if (/^(1|X|2|1X|X2|12)$/.test(rc) || rc.startsWith('HCP_') || rc.startsWith('HT_') || rc.startsWith('HTFT_') || rc.startsWith('COMBO_')) return 1;
+  if (rc.startsWith('OVER_') || rc.startsWith('UNDER_') || rc.startsWith('MG_') || rc === 'GG' || rc === 'GOAL_GG' || rc === 'NG') return 2;
+  if (rc.startsWith('CORNER_')) return 3;
+  if (rc.startsWith('CARDS_')) return 4;
+  return 5;
+}
+
+function getMarketFamilyForPairing(mk) {
+  if (['esito_1x2', 'dc', 'handicap'].includes(mk)) return 'outcome';
+  if (['over', 'under', 'mg_match', 'mg_casa', 'mg_trasf', 'goal_gg', 'goal_ng'].includes(mk)) return 'goals';
+  if (mk === 'corner') return 'corner';
+  if (mk === 'cards') return 'cards';
+  if (['ht_1t', 'htft'].includes(mk)) return 'ht';
+  return mk;
+}
+
+function shouldPairActiveMarketsOnSameMatch(activeMarkets) {
+  if (!Array.isArray(activeMarkets) || activeMarkets.length < 2 || activeMarkets.length > 4) return false;
+  const distinct = new Set(activeMarkets.map(getMarketFamilyForPairing));
+  return distinct.size === activeMarkets.length;
+}
+
+function buildPairedComboOptionForMatch(m, matchOptions, activeMarkets) {
+  const orderedMkts = [...activeMarkets].sort((a, b) => {
+    const famOrder = { outcome: 1, ht: 2, goals: 3, corner: 4, cards: 5 };
+    return (famOrder[getMarketFamilyForPairing(a)] || 9) - (famOrder[getMarketFamilyForPairing(b)] || 9);
+  });
+  const paired = [];
+  for (const mk of orderedMkts) {
+    const cands = matchOptions
+      .filter((o) => optionMatchesMarketForMatch(m, o, mk) && areOptionsCompatible(paired, o))
+      .sort((a, b) => getStatisticalOptionScore(b, activeMarkets) - getStatisticalOptionScore(a, activeMarkets));
+    if (cands.length) paired.push(cands[0]);
+  }
+  if (paired.length !== orderedMkts.length) return null;
+
+  // Regola fissa: sempre prima il segno (1/X/2/1X/X2/Handicap), poi Over/Under/Multigol, poi Corner/Cartellini
+  paired.sort((a, b) => getPickDisplayPriority(a.ruleCode) - getPickDisplayPriority(b.ruleCode));
+
+  const cleanLbls = paired.map((x) => String(x.label || x.ruleCode || '').split(' •')[0].trim());
+  const rawProd = paired.reduce((acc, x) => acc * Number(estimateLegOdd(x).odd || 1.25), 1);
+  const maxOdd = Math.max(...paired.map((x) => Number(estimateLegOdd(x).odd || 1.25)));
+  const combOdd = Number(Math.max(maxOdd * 1.06, rawProd * 0.96).toFixed(2));
+  const combProb = Math.max(
+    18,
+    Math.min(92, Math.round(paired.reduce((acc, x) => acc * (Number(x.probPct || 70) / 100), 1) * 100 * 1.08))
+  );
+  const combLabel = `${cleanLbls.join(' + ')} • Quota ${combOdd.toFixed(2)}`;
+  const lead = paired[0];
+  return {
+    sessionId: 'combo_custom_pair',
+    sessionTheme: 'violet',
+    market: 'Combo Associata',
+    ruleCode: paired.map((x) => x.ruleCode).join('+'),
+    ruleCodes: paired.map((x) => x.ruleCode),
+    label: combLabel,
+    numericOdd: combOdd,
+    probPct: combProb,
+    isLeader: Boolean(m.isLeaderMatch),
+    isTop4TestaCoda: Boolean(m.isTop4TestaCoda),
+    isValueBet: false,
+    tagLabel: 'COMBO ASSOCIATA',
+    roleSide: lead.roleSide || 'home',
+    statScore: combProb + 10,
+    predictionText: combLabel,
+  };
+}
+
 function runGenerator(rotate = false) {
   state.variantOffset = rotate ? state.variantOffset + 1 : 0;
   const matches = (state.data?.matches || []).filter(isMatchUpcomingForBetting);
@@ -2702,6 +2773,7 @@ function runGenerator(rotate = false) {
       const minScLegs = activeMarkets.length >= 2 ? Math.min(3, activeMarkets.length) : 3;
       const coversAllExplicit = activeMarkets.length < 2 || activeMarkets.length > 4 || comboLegs.length >= activeMarkets.length;
       if (comboLegs.length >= minScLegs && coversAllExplicit) {
+        comboLegs.sort((a, b) => getPickDisplayPriority(a.ruleCode) - getPickDisplayPriority(b.ruleCode));
         const avgProb = Math.round(comboLegs.reduce((s, x) => s + x.probPct, 0) / comboLegs.length);
         scCandidates.push({ match: m, legs: comboLegs, avgProb });
       }
@@ -2829,20 +2901,8 @@ function runGenerator(rotate = false) {
 
   // Classic Multipla Mode (2 / 3 / 4 distinct matches)
   // Se l'utente ha spuntato 2-4 mercati di famiglie diverse e compatibili (es. 1X2 '1' + Over '1.5' o '3.5',
-  // oppure Handicap '+1' + Under '3.5', oppure DC + Multigol), li ASSOCIA INSIEME sulla stessa partita!
-  const getMarketFamily = (mk) => {
-    if (['esito_1x2', 'dc', 'handicap'].includes(mk)) return 'outcome';
-    if (['over', 'under', 'mg_match', 'mg_casa', 'mg_trasf', 'goal_gg', 'goal_ng'].includes(mk)) return 'goals';
-    if (mk === 'corner') return 'corner';
-    if (mk === 'cards') return 'cards';
-    if (['ht_1t', 'htft'].includes(mk)) return 'ht';
-    return mk;
-  };
-  const distinctFamilies = new Set(activeMarkets.map(getMarketFamily));
-  const shouldPairOnSameMatch =
-    activeMarkets.length >= 2 &&
-    activeMarkets.length <= 4 &&
-    distinctFamilies.size === activeMarkets.length;
+  // oppure Handicap '+1' + Under '3.5', oppure DC + Multigol), li ASSOCIA INSIEME sulla stessa partita (sempre PRIMA il segno)!
+  const shouldPairOnSameMatch = shouldPairActiveMarketsOnSameMatch(activeMarkets);
 
   const pool = [];
   for (const m of matches) {
@@ -2850,24 +2910,8 @@ function runGenerator(rotate = false) {
     const matchOptions = enrichMatchBookmakerOptions(m);
 
     if (shouldPairOnSameMatch) {
-      const paired = [];
-      for (const mk of activeMarkets) {
-        const cands = matchOptions
-          .filter((o) => optionMatchesMarketForMatch(m, o, mk) && areOptionsCompatible(paired, o))
-          .sort((a, b) => getStatisticalOptionScore(b, activeMarkets) - getStatisticalOptionScore(a, activeMarkets));
-        if (cands.length) paired.push(cands[0]);
-      }
-      if (paired.length === activeMarkets.length) {
-        const cleanLbls = paired.map((x) => String(x.label || x.ruleCode || '').split(' •')[0].trim());
-        const rawProd = paired.reduce((acc, x) => acc * Number(estimateLegOdd(x).odd || 1.25), 1);
-        const maxOdd = Math.max(...paired.map((x) => Number(estimateLegOdd(x).odd || 1.25)));
-        const combOdd = Number(Math.max(maxOdd * 1.06, rawProd * 0.96).toFixed(2));
-        const combProb = Math.max(
-          18,
-          Math.min(92, Math.round(paired.reduce((acc, x) => acc * (Number(x.probPct || 70) / 100), 1) * 100 * 1.08))
-        );
-        const combLabel = `${cleanLbls.join(' + ')} • Quota ${combOdd.toFixed(2)}`;
-        const lead = paired[0];
+      const combOpt = buildPairedComboOptionForMatch(m, matchOptions, activeMarkets);
+      if (combOpt) {
         pool.push({
           fixtureId: m.fixtureId,
           leagueId: m.leagueId || null,
@@ -2891,24 +2935,10 @@ function runGenerator(rotate = false) {
           awayRank: m.awayRank,
           matchDate: m.matchDate || null,
           timestamp: m.timestamp || null,
-          goalRoleLabel: lead.roleSide === 'away' ? 'MEDIA GOL TRASF.' : 'MEDIA GOL CASA',
-          goalRoleAvg: (lead.roleSide === 'away' ? m.goalAwayAvg : m.goalHomeAvg).toFixed(2),
+          goalRoleLabel: combOpt.roleSide === 'away' ? 'MEDIA GOL TRASF.' : 'MEDIA GOL CASA',
+          goalRoleAvg: (combOpt.roleSide === 'away' ? m.goalAwayAvg : m.goalHomeAvg).toFixed(2),
           showEstOdd: true,
-          sessionId: 'combo_custom_pair',
-          sessionTheme: 'violet',
-          market: 'Combo Associata',
-          ruleCode: paired.map((x) => x.ruleCode).join('+'),
-          ruleCodes: paired.map((x) => x.ruleCode),
-          label: combLabel,
-          numericOdd: combOdd,
-          probPct: combProb,
-          isLeader: Boolean(m.isLeaderMatch),
-          isTop4TestaCoda: Boolean(m.isTop4TestaCoda),
-          isValueBet: false,
-          tagLabel: 'COMBO ASSOCIATA',
-          roleSide: lead.roleSide || 'home',
-          statScore: combProb + 10,
-          predictionText: combLabel,
+          ...combOpt,
         });
       }
       continue;
@@ -3143,9 +3173,20 @@ function swapSingleTicketLeg(idx) {
       if (!baseOk) continue;
     }
 
-    const opts = enrichMatchBookmakerOptions(m).filter((o) => {
+    const allMatchOpts = enrichMatchBookmakerOptions(m);
+    if (shouldPairActiveMarketsOnSameMatch(activeMarkets)) {
+      const combOpt = buildPairedComboOptionForMatch(m, allMatchOpts, activeMarkets);
+      if (combOpt) {
+        const odd = Number(combOpt.numericOdd || estimateLegOdd(combOpt).odd || 1.35);
+        const oddDiff = Math.abs(odd - targetOdd) / targetOdd;
+        candidates.push({ match: m, opt: combOpt, odd, rank: combOpt.statScore - oddDiff * 18 });
+      }
+      continue;
+    }
+
+    const opts = allMatchOpts.filter((o) => {
       if (o.sessionId.startsWith('cards_') && !hasMatchCardsStats(m)) return false;
-      if (o.sessionId.startsWith('corner_') && !hasMatchCornerStats(m)) return false;
+      if (o.sessionId.startsWith('corner_') && !hasMatchCornerStats(m) && !m?.cornerDataAvailable) return false;
       if (!activeMarkets.length) return true;
       return activeMarkets.some((mk) => optionMatchesMarketForMatch(m, o, mk));
     });
@@ -3186,7 +3227,7 @@ function swapSingleTicketLeg(idx) {
     leagueName: m.leagueName,
     timeHHMM: m.timeHHMM,
     ruleCode: o.ruleCode,
-    ruleCodes: o.ruleCode ? [o.ruleCode] : [],
+    ruleCodes: Array.isArray(o.ruleCodes) && o.ruleCodes.length ? o.ruleCodes : (o.ruleCode ? [o.ruleCode] : []),
     matchDate: state.data?.targetDate || null,
     meta: `${getCountryFlag(m.country)} ${m.country} • ${m.leagueName} • ${getDayTimeLabel(m.timeHHMM, m)}`,
     match: `${m.homeName} vs ${m.awayName}`,
