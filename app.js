@@ -39,6 +39,9 @@ const MARKET_FILTERS = [
       { id: 'over_2_5', label: 'Over 2.5', filterKey: 'over_2_5', ruleCode: 'OVER_2.5' },
       { id: 'over_3_5', label: 'Over 3.5', filterKey: 'over_3_5', ruleCode: 'OVER_3.5' },
       { id: 'over_4_5', label: 'Over 4.5', filterKey: 'over_4_5', ruleCode: 'OVER_4.5' },
+      { id: 'over_5_5', label: 'Over 5.5', filterKey: 'over_5_5', ruleCode: 'OVER_5.5' },
+      { id: 'over_6_5', label: 'Over 6.5', filterKey: 'over_6_5', ruleCode: 'OVER_6.5' },
+      { id: 'over_7_5', label: 'Over 7.5', filterKey: 'over_7_5', ruleCode: 'OVER_7.5' },
     ],
   },
   {
@@ -48,6 +51,9 @@ const MARKET_FILTERS = [
       { id: 'under_2_5', label: 'Under 2.5', filterKey: 'under_2_5', ruleCode: 'UNDER_2.5' },
       { id: 'under_3_5', label: 'Under 3.5', filterKey: 'under_3_5', ruleCode: 'UNDER_3.5' },
       { id: 'under_4_5', label: 'Under 4.5', filterKey: 'under_4_5', ruleCode: 'UNDER_4.5' },
+      { id: 'under_5_5', label: 'Under 5.5', filterKey: 'under_5_5', ruleCode: 'UNDER_5.5' },
+      { id: 'under_6_5', label: 'Under 6.5', filterKey: 'under_6_5', ruleCode: 'UNDER_6.5' },
+      { id: 'under_7_5', label: 'Under 7.5', filterKey: 'under_7_5', ruleCode: 'UNDER_7.5' },
     ],
   },
   // 3. Esiti, Doppia Chance, Handicap & Parziale/Finale (4 tendine multi-selezione)
@@ -106,8 +112,38 @@ const MARKET_FILTERS = [
   { key: 'combo_uo', label: 'Combo Favorita + Over/Under', theme: 't-violet', on: true, core: true },
   { key: 'goal_gg', label: 'Goal (GG)', theme: 't-green', on: false },
   { key: 'goal_ng', label: 'NoGoal (NG)', theme: 't-slate', on: false },
-  { key: 'corner', label: 'Corner (Squadra / Match)', theme: 't-teal', on: false },
-  { key: 'cards', label: 'Cartellini (Over 3.5 / 4.5)', theme: 't-coral', on: false },
+  {
+    key: 'corner', label: 'Corner (Squadra / Match)', theme: 't-teal', on: false, selectedOpts: [],
+    dropdownOptions: [
+      { id: 'corner_match_over_7_5', label: 'Match Ov 7.5', filterKey: 'corner_match_over_7_5', ruleCode: 'CORNER_MATCH_7.5' },
+      { id: 'corner_match_over_8_5', label: 'Match Ov 8.5', filterKey: 'corner_match_over_8_5', ruleCode: 'CORNER_MATCH_8.5' },
+      { id: 'corner_match_over_9_5', label: 'Match Ov 9.5', filterKey: 'corner_match_over_9_5', ruleCode: 'CORNER_MATCH_9.5' },
+      { id: 'corner_match_over_10_5', label: 'Match Ov 10.5', filterKey: 'corner_match_over_10_5', ruleCode: 'CORNER_MATCH_10.5' },
+      { id: 'corner_match_under_8_5', label: 'Match Un 8.5', filterKey: 'corner_match_under_8_5', ruleCode: 'CORNER_MATCH_UNDER_8.5' },
+      { id: 'corner_match_under_9_5', label: 'Match Un 9.5', filterKey: 'corner_match_under_9_5', ruleCode: 'CORNER_MATCH_UNDER_9.5' },
+      { id: 'corner_match_under_10_5', label: 'Match Un 10.5', filterKey: 'corner_match_under_10_5', ruleCode: 'CORNER_MATCH_UNDER_10.5' },
+      { id: 'corner_match_under_11_5', label: 'Match Un 11.5', filterKey: 'corner_match_under_11_5', ruleCode: 'CORNER_MATCH_UNDER_11.5' },
+      { id: 'corner_home_over_3_5', label: 'Casa Ov 3.5', filterKey: 'corner_home_over_3_5', ruleCode: 'CORNER_HOME_3.5' },
+      { id: 'corner_home_over_4_5', label: 'Casa Ov 4.5', filterKey: 'corner_home_over_4_5', ruleCode: 'CORNER_HOME_4.5' },
+      { id: 'corner_home_over_5_5', label: 'Casa Ov 5.5', filterKey: 'corner_home_over_5_5', ruleCode: 'CORNER_HOME_5.5' },
+      { id: 'corner_home_under_4_5', label: 'Casa Un 4.5', filterKey: 'corner_home_under_4_5', ruleCode: 'CORNER_HOME_UNDER_4.5' },
+      { id: 'corner_home_under_5_5', label: 'Casa Un 5.5', filterKey: 'corner_home_under_5_5', ruleCode: 'CORNER_HOME_UNDER_5.5' },
+      { id: 'corner_away_over_3_5', label: 'Trasf. Ov 3.5', filterKey: 'corner_away_over_3_5', ruleCode: 'CORNER_AWAY_3.5' },
+      { id: 'corner_away_over_4_5', label: 'Trasf. Ov 4.5', filterKey: 'corner_away_over_4_5', ruleCode: 'CORNER_AWAY_4.5' },
+      { id: 'corner_away_over_5_5', label: 'Trasf. Ov 5.5', filterKey: 'corner_away_over_5_5', ruleCode: 'CORNER_AWAY_5.5' },
+      { id: 'corner_away_under_4_5', label: 'Trasf. Un 4.5', filterKey: 'corner_away_under_4_5', ruleCode: 'CORNER_AWAY_UNDER_4.5' },
+      { id: 'corner_away_under_5_5', label: 'Trasf. Un 5.5', filterKey: 'corner_away_under_5_5', ruleCode: 'CORNER_AWAY_UNDER_5.5' },
+    ],
+  },
+  {
+    key: 'cards', label: 'Cartellini (Over 2.5 - 5.5)', theme: 't-coral', on: false, selectedOpts: [],
+    dropdownOptions: [
+      { id: 'cards_over_2_5', label: 'Over 2.5', filterKey: 'cards_over_2_5', ruleCode: 'CARDS_2.5' },
+      { id: 'cards_over_3_5', label: 'Over 3.5', filterKey: 'cards_over_3_5', ruleCode: 'CARDS_3.5' },
+      { id: 'cards_over_4_5', label: 'Over 4.5', filterKey: 'cards_over_4_5', ruleCode: 'CARDS_4.5' },
+      { id: 'cards_over_5_5', label: 'Over 5.5', filterKey: 'cards_over_5_5', ruleCode: 'CARDS_5.5' },
+    ],
+  },
 ];
 
 const AUTO_MARKET_FILTERS = MARKET_FILTERS.map((f) => ({
@@ -919,6 +955,89 @@ function enrichMatchBookmakerOptions(m) {
   }
   if (!hasRule('UNDER_4.5') && pU45 >= 82 && lt <= 3.30) {
     existing.push({ sessionId: 'under_45', sessionTheme: 'sky', market: 'Under', ruleCode: 'UNDER_4.5', label: 'Under 4.5', probPct: Math.min(93, pU45 + 3), numericOdd: 1.22, compatGroup: 'goals_total', isValueBet: false, isLeader: false, isTop4TestaCoda: false });
+  }
+  for (const ovLine of [5.5, 6.5, 7.5]) {
+    const rcOv = `OVER_${ovLine}`;
+    const pOv = Math.round(psPoissonRange(lt, Math.ceil(ovLine), 14) * 100);
+    if (!hasRule(rcOv) && pOv >= 8 && lt >= (ovLine - 1.4)) {
+      existing.push({ sessionId: `over_${String(ovLine).replace('.', '')}`, sessionTheme: 'coral', market: 'Over', ruleCode: rcOv, label: `Over ${ovLine}`, probPct: Math.min(55, pOv + 4), numericOdd: Number(Math.max(1.85, Math.min(14.0, 0.91 / Math.max(0.06, pOv / 100))).toFixed(2)), compatGroup: 'goals_total', isValueBet: false, isLeader: false, isTop4TestaCoda: false });
+    }
+    const rcUn = `UNDER_${ovLine}`;
+    const pUn = Math.round(psPoissonRange(lt, 0, Math.floor(ovLine)) * 100);
+    if (!hasRule(rcUn) && pUn >= 78 && lt <= (ovLine - 1.0)) {
+      existing.push({ sessionId: `under_${String(ovLine).replace('.', '')}`, sessionTheme: 'sky', market: 'Under', ruleCode: rcUn, label: `Under ${ovLine}`, probPct: Math.min(96, pUn + 2), numericOdd: 1.22, compatGroup: 'goals_total', isValueBet: false, isLeader: false, isTop4TestaCoda: false });
+    }
+  }
+
+  // Cartellini estesi (Over 2.5 - 5.5) solo quando esistono statistiche reali cardsMeta
+  if (hasMatchCardsStats(m)) {
+    const avgC = Number(m.cardsMeta?.matchYellowAvg || 0) + Number(m.cardsMeta?.matchRedAvg || 0);
+    if (avgC > 0) {
+      for (const cLine of [2.5, 3.5, 4.5, 5.5]) {
+        const rcC = `CARDS_${cLine}`;
+        if (hasRule(rcC)) continue;
+        const pC = psPoissonRange(avgC, Math.ceil(cLine), 14);
+        if (pC >= 0.35) {
+          const oddC = Number(Math.max(1.22, Math.min(4.20, 0.92 / Math.max(0.24, pC))).toFixed(2));
+          existing.push({ sessionId: `cards_${String(cLine).replace('.', '')}`, sessionTheme: 'coral', market: 'Cartellini', ruleCode: rcC, label: `Cartellini Over ${cLine} • Quota ${oddC.toFixed(2)}`, probPct: Math.min(92, Math.round(pC * 100)), numericOdd: oddC, compatGroup: 'cards_total', isValueBet: false, isLeader: false, isTop4TestaCoda: false });
+        }
+      }
+    }
+  }
+
+  // Corner estesi (Match / Casa / Trasferta, Over & Under) solo quando esistono dati corner reali
+  if (hasMatchCornerStats(m) || m?.cornerDataAvailable) {
+    const cs = m.cornerSummary || {};
+    const avgTotC = Number(cs.matchAvg || cs.totalAvg || 0);
+    const avgHomeC = Number(cs.homeAvg || (avgTotC ? avgTotC * 0.54 : 0));
+    const avgAwayC = Number(cs.awayAvg || (avgTotC ? avgTotC * 0.46 : 0));
+    if (avgTotC > 0) {
+      for (const l of [7.5, 8.5, 9.5, 10.5]) {
+        const rc = `CORNER_MATCH_${l}`;
+        if (!hasRule(rc)) {
+          const p = psPoissonRange(avgTotC, Math.ceil(l), 24);
+          if (p >= 0.45) {
+            const odd = Number(Math.max(1.22, Math.min(3.40, 0.92 / Math.max(0.28, p))).toFixed(2));
+            existing.push({ sessionId: `corner_match_${String(l).replace('.', '')}`, sessionTheme: 'teal', market: 'Corner Partita', ruleCode: rc, label: `Corner Match Over ${l} • Quota ${odd.toFixed(2)}`, probPct: Math.min(92, Math.round(p * 100)), numericOdd: odd, compatGroup: 'corner_total', isValueBet: false, isLeader: false, isTop4TestaCoda: false });
+          }
+        }
+      }
+      for (const l of [8.5, 9.5, 10.5, 11.5]) {
+        const rc = `CORNER_MATCH_UNDER_${l}`;
+        if (!hasRule(rc)) {
+          const p = psPoissonRange(avgTotC, 0, Math.floor(l));
+          if (p >= 0.48) {
+            const odd = Number(Math.max(1.22, Math.min(3.40, 0.92 / Math.max(0.28, p))).toFixed(2));
+            existing.push({ sessionId: `corner_match_u_${String(l).replace('.', '')}`, sessionTheme: 'teal', market: 'Corner Partita', ruleCode: rc, label: `Corner Match Under ${l} • Quota ${odd.toFixed(2)}`, probPct: Math.min(92, Math.round(p * 100)), numericOdd: odd, compatGroup: 'corner_total', isValueBet: false, isLeader: false, isTop4TestaCoda: false });
+          }
+        }
+      }
+    }
+    const pushSideCorner = (sideKey, sideLabel, avgS) => {
+      if (!avgS || avgS <= 0) return;
+      for (const l of [3.5, 4.5, 5.5]) {
+        const rc = `CORNER_${sideKey}_${l}`;
+        if (!hasRule(rc)) {
+          const p = psPoissonRange(avgS, Math.ceil(l), 18);
+          if (p >= 0.42) {
+            const odd = Number(Math.max(1.22, Math.min(3.60, 0.92 / Math.max(0.26, p))).toFixed(2));
+            existing.push({ sessionId: `corner_${sideKey.toLowerCase()}_${String(l).replace('.', '')}`, sessionTheme: 'teal', market: `Corner ${sideLabel}`, ruleCode: rc, label: `Corner ${sideLabel} Over ${l} • Quota ${odd.toFixed(2)}`, probPct: Math.min(91, Math.round(p * 100)), numericOdd: odd, compatGroup: `corner_${sideKey.toLowerCase()}`, isValueBet: false, isLeader: false, isTop4TestaCoda: false });
+          }
+        }
+      }
+      for (const l of [4.5, 5.5]) {
+        const rc = `CORNER_${sideKey}_UNDER_${l}`;
+        if (!hasRule(rc)) {
+          const p = psPoissonRange(avgS, 0, Math.floor(l));
+          if (p >= 0.48) {
+            const odd = Number(Math.max(1.22, Math.min(3.40, 0.92 / Math.max(0.28, p))).toFixed(2));
+            existing.push({ sessionId: `corner_${sideKey.toLowerCase()}_u_${String(l).replace('.', '')}`, sessionTheme: 'teal', market: `Corner ${sideLabel}`, ruleCode: rc, label: `Corner ${sideLabel} Under ${l} • Quota ${odd.toFixed(2)}`, probPct: Math.min(91, Math.round(p * 100)), numericOdd: odd, compatGroup: `corner_${sideKey.toLowerCase()}`, isValueBet: false, isLeader: false, isTop4TestaCoda: false });
+          }
+        }
+      }
+    };
+    pushSideCorner('HOME', 'Casa', avgHomeC);
+    pushSideCorner('AWAY', 'Trasf.', avgAwayC);
   }
 
   // Handicap su scarto gol FT 90' (solo se la tendina Handicap è attiva)
@@ -4855,10 +4974,8 @@ function evaluateRuleAgainstOutcome(ruleCode, o) {
   if (rc === '2_OVER_2.5') return ga > gh && gh + ga >= 3 ? 'WIN' : 'LOSS';
   if (rc === '1X_UNDER_3.5') return gh >= ga && gh + ga <= 3 ? 'WIN' : 'LOSS';
   if (rc === 'X2_UNDER_3.5') return ga >= gh && gh + ga <= 3 ? 'WIN' : 'LOSS';
-  if (rc === 'OVER_0.5') return gh + ga >= 1 ? 'WIN' : 'LOSS';
-  if (rc === 'OVER_1.5') return gh + ga >= 2 ? 'WIN' : 'LOSS';
-  if (rc === 'OVER_2.5') return gh + ga >= 3 ? 'WIN' : 'LOSS';
-  if (rc === 'OVER_3.5') return gh + ga >= 4 ? 'WIN' : 'LOSS';
+  const overM = /^OVER_(\d+(?:\.\d+)?)$/.exec(rc);
+  if (overM) return gh + ga > Number(overM[1]) ? 'WIN' : 'LOSS';
   const underM = /^UNDER_(\d+(?:\.\d+)?)$/.exec(rc);
   if (underM) return gh + ga < Number(underM[1]) ? 'WIN' : 'LOSS';
   if (rc === 'GG' || rc === 'GOAL_GG') return gh >= 1 && ga >= 1 ? 'WIN' : 'LOSS';
@@ -4876,6 +4993,12 @@ function evaluateRuleAgainstOutcome(ruleCode, o) {
     const tot = gh + ga;
     return dcOk && tot >= Number(combo[2]) && tot <= Number(combo[3]) ? 'WIN' : 'LOSS';
   }
+  const mHomeU = /^CORNER_HOME_UNDER_(\d+(?:\.\d+)?)$/.exec(rc);
+  if (mHomeU) return o.homeCorners != null ? (Number(o.homeCorners) < Number(mHomeU[1]) ? 'WIN' : 'LOSS') : 'PENDING';
+  const mAwayU = /^CORNER_AWAY_UNDER_(\d+(?:\.\d+)?)$/.exec(rc);
+  if (mAwayU) return o.awayCorners != null ? (Number(o.awayCorners) < Number(mAwayU[1]) ? 'WIN' : 'LOSS') : 'PENDING';
+  const mMatchU = /^CORNER_MATCH_UNDER_(\d+(?:\.\d+)?)$/.exec(rc);
+  if (mMatchU) return o.totalCorners != null ? (Number(o.totalCorners) < Number(mMatchU[1]) ? 'WIN' : 'LOSS') : 'PENDING';
   const mHome = /^CORNER_HOME_(\d+(?:\.\d+)?)$/.exec(rc);
   if (mHome) return o.homeCorners != null ? (Number(o.homeCorners) > Number(mHome[1]) ? 'WIN' : 'LOSS') : 'PENDING';
   const mAway = /^CORNER_AWAY_(\d+(?:\.\d+)?)$/.exec(rc);
