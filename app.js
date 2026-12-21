@@ -808,6 +808,34 @@ function passesStrictHighGoalsRule(m, ruleCode) {
   return true;
 }
 
+function getSuperRicercheMatchStat(fixtureId, rkKey) {
+  if (fixtureId == null || !rkKey) return null;
+  const ranks = Array.isArray(state.data?.teamSeasonRankings) ? state.data.teamSeasonRankings : [];
+  let hRow = null;
+  let aRow = null;
+  for (let i = 0; i < ranks.length; i += 1) {
+    const r = ranks[i];
+    if (r.fixtureId === fixtureId) {
+      if (r.side === 'home') hRow = r;
+      else if (r.side === 'away') aRow = r;
+      if (hRow && aRow) break;
+    }
+  }
+  if (!hRow || !aRow) return null;
+  const hm = hRow.markets?.[rkKey];
+  const am = aRow.markets?.[rkKey];
+  if (!hm || !am) return null;
+  const hPct = Number(hm.pct ?? 0);
+  const aPct = Number(am.pct ?? 0);
+  const hSidePct = Number(hm.sidePct ?? hPct);
+  const aSidePct = Number(am.sidePct ?? aPct);
+  const matchPct = Number(hm.matchPct ?? Math.round((hPct + aPct) / 2));
+  const minPlayed = Math.min(Number(hRow.playedTotal || 0), Number(aRow.playedTotal || 0));
+  const meetsSample = Boolean(hRow.meetsMinSample && aRow.meetsMinSample);
+  const odd = Number(hm.odd || am.odd || 0) || null;
+  return { hPct, aPct, hSidePct, aSidePct, matchPct, minPlayed, meetsSample, odd };
+}
+
 function enrichMatchBookmakerOptions(m) {
   const existing = Array.isArray(m?.options) ? [...m.options] : [];
   const hasRule = (rc) => existing.some((o) => o.ruleCode === rc);
@@ -862,6 +890,55 @@ function enrichMatchBookmakerOptions(m) {
     }
   }
 
+  // DIRETTIVA FISSA: per tutti i Multigol Generale (1-2..2-6) attingi DIRETTAMENTE dalla card Super Ricerche (teamSeasonRankings)
+  const srMgDefs = [
+    ['1-2', 'mg_12', 'MG_MATCH_1_2', 'mg_match_12', 1, 2],
+    ['1-3', 'mg_13', 'MG_MATCH_1_3', 'mg_match_13', 1, 3],
+    ['1-4', 'mg_14', 'MG_MATCH_1_4', 'mg_match_14', 1, 4],
+    ['1-5', 'mg_15', 'MG_MATCH_1_5', 'mg_match_15', 1, 5],
+    ['1-6', 'mg_16', 'MG_MATCH_1_6', 'mg_match_16', 1, 6],
+    ['2-3', 'mg_23', 'MG_MATCH_2_3', 'mg_match_23', 2, 3],
+    ['2-4', 'mg_24', 'MG_MATCH_2_4', 'mg_match_24', 2, 4],
+    ['2-5', 'mg_25', 'MG_MATCH_2_5', 'mg_match_25', 2, 5],
+    ['2-6', 'mg_26', 'MG_MATCH_2_6', 'mg_match_26', 2, 6],
+  ];
+  for (const [rng, rkKey, rc, sid] of srMgDefs) {
+    if (rng === '2-5' && overflowRisk) continue;
+    const sr = getSuperRicercheMatchStat(m?.fixtureId, rkKey);
+    if (!sr) continue;
+    const existingOpt = existing.find((o) => o.ruleCode === rc);
+    if (existingOpt) {
+      existingOpt.probPct = sr.matchPct;
+      existingOpt.fromSuperRicerche = true;
+      existingOpt.srMatchPct = sr.matchPct;
+      existingOpt.srHomePct = sr.hPct;
+      existingOpt.srAwayPct = sr.aPct;
+      existingOpt.srMinPlayed = sr.minPlayed;
+      existingOpt.srMeetsSample = sr.meetsSample;
+      if (!existingOpt.numericOdd && sr.odd) existingOpt.numericOdd = sr.odd;
+    } else if (sr.meetsSample && sr.matchPct >= 60) {
+      existing.push({
+        sessionId: sid,
+        sessionTheme: 'teal',
+        market: 'Multigol Generale',
+        ruleCode: rc,
+        label: `Multigol ${rng}`,
+        probPct: sr.matchPct,
+        numericOdd: sr.odd,
+        compatGroup: 'goals_total',
+        isValueBet: false,
+        isLeader: false,
+        isTop4TestaCoda: false,
+        fromSuperRicerche: true,
+        srMatchPct: sr.matchPct,
+        srHomePct: sr.hPct,
+        srAwayPct: sr.aPct,
+        srMinPlayed: sr.minPlayed,
+        srMeetsSample: sr.meetsSample,
+      });
+    }
+  }
+
   // Aggiungi il range Multigol specifico scelto dall'utente nella tendina (se non già presente)
   const customMgSpecs = [
     { key: 'mg_match', prefix: 'MG_MATCH', sidPrefix: 'mg_match', theme: 'teal', market: 'Multigol Generale', labelPrefix: 'Multigol', compat: 'goals_total', lambda: lt },
@@ -875,7 +952,11 @@ function enrichMatchBookmakerOptions(m) {
       const rc = `${spec.prefix}_${rng.replace('-', '_')}`;
       if (hasRule(rc)) continue;
       const [rMin, rMax] = rng.split('-').map(Number);
-      const pCustom = Math.min(92, Math.max(42, Math.round(psPoissonRange(spec.lambda, rMin, rMax) * 100 + 4)));
+      const srKey = spec.key === 'mg_match' ? `mg_${rng.replace('-', '')}` : null;
+      const sr = srKey ? getSuperRicercheMatchStat(m?.fixtureId, srKey) : null;
+      const pCustom = sr
+        ? sr.matchPct
+        : Math.min(92, Math.max(42, Math.round(psPoissonRange(spec.lambda, rMin, rMax) * 100 + 4)));
       existing.push({
         sessionId: `${spec.sidPrefix}_${rng.replace('-', '')}`,
         sessionTheme: spec.theme,
@@ -883,11 +964,19 @@ function enrichMatchBookmakerOptions(m) {
         ruleCode: rc,
         label: `${spec.labelPrefix} ${rng}`,
         probPct: pCustom,
-        numericOdd: null,
+        numericOdd: sr?.odd || null,
         compatGroup: spec.compat,
         isValueBet: false,
         isLeader: false,
         isTop4TestaCoda: false,
+        ...(sr ? {
+          fromSuperRicerche: true,
+          srMatchPct: sr.matchPct,
+          srHomePct: sr.hPct,
+          srAwayPct: sr.aPct,
+          srMinPlayed: sr.minPlayed,
+          srMeetsSample: sr.meetsSample,
+        } : {}),
       });
     }
   }
@@ -1319,7 +1408,15 @@ function getStatisticalOptionScore(opt, selectedMarketKeys = []) {
     ((sid === '1x' || sid === 'dc_1x') ? 3 : 0) +
     (opt?.isLeader ? 2 : 0);
 
-  return baseProb + provenBonus;
+  // Se l'opzione proviene direttamente dalla card Super Ricerche (Classifica Multigol & Over),
+  // premia il punteggio stagionale reale combinato Casa+Trasferta e la solidità del campione.
+  const srBonus = opt?.fromSuperRicerche
+    ? (opt.srMeetsSample ? 8 : -6) +
+      Math.min(6, Math.max(0, (Math.min(Number(opt.srHomePct || 0), Number(opt.srAwayPct || 0)) - 65) * 0.25)) +
+      Math.min(4, Math.max(0, (Number(opt.srMinPlayed || 0) - 10) * 0.4))
+    : 0;
+
+  return baseProb + provenBonus + srBonus;
 }
 
 const CREST_PALETTES = [
