@@ -766,13 +766,28 @@ function passesStrictHighGoalsRule(m, ruleCode) {
     }
     return true;
   }
-  const marketMap = {
+  const marketMap2PlusStrict = {
     'OVER_2.5': 'over_25',
     'MG_MATCH_2_5': 'mg_25',
     'MG_MATCH_2_6': 'mg_26',
   };
-  const mKey = marketMap[rc];
-  if (!mKey) return true;
+  const marketMap2Plus = {
+    'OVER_1.5': 'over_15',
+    'MG_MATCH_2_3': 'mg_23',
+    'MG_MATCH_2_4': 'mg_24',
+  };
+  const marketMap1Plus = {
+    'MG_MATCH_1_2': 'mg_12',
+    'MG_MATCH_1_3': 'mg_13',
+    'MG_MATCH_1_4': 'mg_14',
+    'MG_MATCH_1_5': 'mg_15',
+    'MG_MATCH_1_6': 'mg_16',
+  };
+
+  const mKeyStrict = marketMap2PlusStrict[rc] || null;
+  const mKey2Plus = marketMap2Plus[rc] || null;
+  const mKey1Plus = marketMap1Plus[rc] || null;
+  if (!mKeyStrict && !mKey2Plus && !mKey1Plus) return true;
 
   const fid = m?.fixtureId;
   const ranks = Array.isArray(state.data?.teamSeasonRankings) ? state.data.teamSeasonRankings : [];
@@ -794,16 +809,44 @@ function passesStrictHighGoalsRule(m, ruleCode) {
   const aGf = Number(aRow?.teamGoalsAvg ?? m?.goalAwayAvg ?? 0);
   const aGa = Number(aRow?.oppGoalsAvg ?? m?.goalAwayConcededAvg ?? 0);
 
-  const passesCross =
-    (hGf >= 1.25 && aGf >= 1.15) ||
-    (hGa >= 1.80 && aGf >= 1.70) ||
-    (aGa >= 1.80 && hGf >= 1.70);
-  if (!passesCross) return false;
+  // 1) Mercati 1+ gol (MG 1-2..1-6): scarta il rischio 0-0 tra due squadre che non segnano e non subiscono
+  if (mKey1Plus) {
+    if (hGf < 0.85 && aGf < 0.85 && hGa < 1.15 && aGa < 1.15) return false;
+    return true;
+  }
 
-  if (hRow && aRow) {
-    const hPct = Number(hRow.markets?.[mKey]?.pct ?? 0);
-    const aPct = Number(aRow.markets?.[mKey]?.pct ?? 0);
-    if (hPct < 75 || aPct < 75) return false;
+  // 2) Mercati 2+ gol (MG 2-3..2-6, Over 1.5, Over 2.5):
+  // REGOLA ANTI-TRAPPOLA 0-0 / 1-0: se NESSUNA delle due squadre segna (>= 1.05 gol/gara),
+  // scarta sempre anche se una delle due ha 90%+ solo perche' subisce tanti gol dalle big!
+  if (hGf < 1.05 && aGf < 1.05) return false;
+
+  if (mKeyStrict) {
+    const passesCross =
+      (hGf >= 1.25 && aGf >= 1.15) ||
+      (hGa >= 1.80 && aGf >= 1.70) ||
+      (aGa >= 1.80 && hGf >= 1.70);
+    if (!passesCross) return false;
+
+    if (hRow && aRow) {
+      const hPct = Number(hRow.markets?.[mKeyStrict]?.pct ?? 0);
+      const aPct = Number(aRow.markets?.[mKeyStrict]?.pct ?? 0);
+      if (hPct < 75 || aPct < 75) return false;
+    }
+    return true;
+  }
+
+  // Over 1.5, Multigol 2-3, Multigol 2-4: incrocio reale attacco vs difesa contro il rischio 0-0 / 1-0
+  const passesCross2Plus =
+    (hGf >= 1.15 && aGf >= 1.05) ||
+    (hGa >= 1.60 && aGf >= 1.45) ||
+    (aGa >= 1.60 && hGf >= 1.45);
+  if (!passesCross2Plus) return false;
+
+  if (hRow && aRow && mKey2Plus) {
+    const hPct = Number(hRow.markets?.[mKey2Plus]?.pct ?? 0);
+    const aPct = Number(aRow.markets?.[mKey2Plus]?.pct ?? 0);
+    // Evita di accoppiare una squadra alta solo perche' subisce con una squadra avversaria a bassa frequenza
+    if (Math.min(hPct, aPct) < 55) return false;
   }
   return true;
 }
