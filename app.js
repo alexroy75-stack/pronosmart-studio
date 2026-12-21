@@ -2173,9 +2173,141 @@ function setGeneratorReadyPrompt() {
   document.getElementById('sumWin').textContent = '-';
 }
 
+let brainBurstRaf = null;
+
+function startBrainSynapticBurst(durationMs = 3200) {
+  if (brainBurstRaf) {
+    cancelAnimationFrame(brainBurstRaf);
+    brainBurstRaf = null;
+  }
+  const canvas = document.getElementById('brainBurstCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(320, Math.round(rect.width || 600));
+  const h = Math.max(200, Math.round(rect.height || 340));
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const cx = w * 0.5;
+  const cy = h * 0.41;
+  const colors = ['#38bdf8', '#7dd3fc', '#c084fc', '#e0f2fe', '#22d3ee'];
+
+  // Scintille continue lente durante la scansione + esplosione radiale finale (fuoco d'artificio sinaptico)
+  const particles = [];
+  const spawnBurst = (count, speedMin, speedMax, trailLen) => {
+    for (let i = 0; i < count; i += 1) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.18;
+      const spd = speedMin + Math.random() * (speedMax - speedMin);
+      particles.push({
+        x: cx + Math.cos(ang) * (8 + Math.random() * 14),
+        y: cy + Math.sin(ang) * (8 + Math.random() * 14),
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 1,
+        decay: 0.012 + Math.random() * 0.014,
+        size: 1.5 + Math.random() * 2.2,
+        trail: trailLen,
+        color: colors[Math.floor(Math.random() * colors.length)],
+      });
+    }
+  };
+
+  const t0 = performance.now();
+  let burst1Fired = false;
+  let burst2Fired = false;
+
+  const frame = (now) => {
+    const elapsed = now - t0;
+    const progress = Math.min(1, elapsed / durationMs);
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Impulsi leggeri durante lo scorrimento numeri
+    if (progress < 0.68 && Math.random() < 0.45) {
+      spawnBurst(2, 1.4, 3.0, 7);
+    }
+    // Esplosione principale a ~65% (fuoco d'artificio sinaptico dal cervello)
+    if (!burst1Fired && progress >= 0.64) {
+      burst1Fired = true;
+      spawnBurst(48, 3.2, 7.6, 16);
+    }
+    // Seconda ondata brillante a ~80% prima di mostrare i risultati
+    if (!burst2Fired && progress >= 0.80) {
+      burst2Fired = true;
+      spawnBurst(64, 4.0, 9.2, 20);
+    }
+
+    // Bagliore centrale del cervello al climax
+    if (progress >= 0.62) {
+      const glowAlpha = Math.sin(((progress - 0.62) / 0.38) * Math.PI) * 0.55;
+      if (glowAlpha > 0.01) {
+        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, Math.min(w, h) * 0.38);
+        grad.addColorStop(0, `rgba(224, 242, 254, ${glowAlpha})`);
+        grad.addColorStop(0.35, `rgba(56, 189, 248, ${glowAlpha * 0.7})`);
+        grad.addColorStop(0.7, `rgba(192, 132, 252, ${glowAlpha * 0.35})`);
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.min(w, h) * 0.38, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Disegna scie luminose e scintille
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = particles.length - 1; i >= 0; i -= 1) {
+      const p = particles[i];
+      const prevX = p.x;
+      const prevY = p.y;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.988;
+      p.vy *= 0.988;
+      p.life -= p.decay;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.strokeStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life * 0.85);
+      ctx.lineWidth = p.size * 0.9;
+      ctx.beginPath();
+      ctx.moveTo(prevX - p.vx * (p.trail * 0.35), prevY - p.vy * (p.trail * 0.35));
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    if (elapsed < durationMs) {
+      brainBurstRaf = requestAnimationFrame(frame);
+    } else {
+      ctx.clearRect(0, 0, w, h);
+      brainBurstRaf = null;
+    }
+  };
+
+  brainBurstRaf = requestAnimationFrame(frame);
+}
+
 function playBrainStudioAnimation(hostId, titleText, steps, onComplete) {
   if (brainAnimTimer) clearTimeout(brainAnimTimer);
   if (brainStepTimer) clearInterval(brainStepTimer);
+  if (brainBurstRaf) {
+    cancelAnimationFrame(brainBurstRaf);
+    brainBurstRaf = null;
+  }
 
   const loader = document.getElementById('brainLoader');
   const host = hostId ? document.getElementById(hostId) : null;
@@ -2200,6 +2332,7 @@ function playBrainStudioAnimation(hostId, titleText, steps, onComplete) {
   if (telRight) telRight.textContent = 'SYNC: 89.4% CONFIDENCE';
 
   loader.classList.remove('hidden');
+  startBrainSynapticBurst(3200);
 
   if (fillEl) {
     fillEl.style.transition = 'none';
@@ -2222,6 +2355,10 @@ function playBrainStudioAnimation(hostId, titleText, steps, onComplete) {
     clearInterval(brainStepTimer);
     brainStepTimer = null;
     brainAnimTimer = null;
+    if (brainBurstRaf) {
+      cancelAnimationFrame(brainBurstRaf);
+      brainBurstRaf = null;
+    }
     loader.classList.add('hidden');
     if (typeof onComplete === 'function') onComplete();
   }, 3200);
