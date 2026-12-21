@@ -109,6 +109,7 @@ const MARKET_FILTERS = [
       { id: 'ht_under_1_5', label: 'Under 1.5 1T', filterKey: 'ht_under_1_5', ruleCode: 'HT_UNDER_1.5' },
       { id: 'ht_under_2_5', label: 'Under 2.5 1T', filterKey: 'ht_under_2_5', ruleCode: 'HT_UNDER_2.5' },
       { id: 'ht_gg', label: 'Goal GG 1T', filterKey: 'ht_gg', ruleCode: 'HT_GG' },
+      { id: 'ht_ng', label: 'NoGoal NG 1T', filterKey: 'ht_ng', ruleCode: 'HT_NG' },
     ],
   },
   // 4. Card Combo con tendina multi-selezione + Goal / NoGoal / Corner / Cartellini
