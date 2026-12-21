@@ -1606,6 +1606,16 @@ function buildTeamsPairHtml(homeName, awayName, rankMeta = null) {
   return `<div class="teams-title teams-title-crests">${buildTeamTitleBtn(homeName, homePill, homeLeader)}<span class="vs-sep">vs</span>${buildTeamTitleBtn(awayName, awayPill, awayLeader)}</div>`;
 }
 
+function getLegDayTimeLabel(leg, srcMatch = null) {
+  const timeHHMM = String(srcMatch?.timeHHMM || leg?.timeHHMM || '').trim();
+  const dateSource = srcMatch || (leg?.matchDate ? String(leg.matchDate) : null);
+  if (timeHHMM && dateSource) return getDayTimeLabel(timeHHMM, dateSource);
+  if (timeHHMM) return getDayTimeLabel(timeHHMM);
+  const rawMeta = String(leg?.meta || '');
+  const m = rawMeta.match(/(\b(?:OGGI|DOMANI|LUN|MAR|MER|GIO|VEN|SAB|DOM)\b[^•]*•\s*\d{1,2}:\d{2}|\d{2}\/\d{2}\s*(?:h|•)?\s*\d{1,2}:\d{2})/i);
+  return m ? m[1].trim() : '';
+}
+
 function buildClickableSlipMatchHtml(leg, compact = false) {
   const rawMatch = String(leg?.match || '').trim();
   const parts = rawMatch.split(/\s+vs\s+/i);
@@ -1631,7 +1641,11 @@ function buildClickableSlipMatchHtml(leg, compact = false) {
     const cls = `slip-team-btn${compact ? ' compact' : ''}${isL ? ' is-leader-team' : ''}`;
     return `<button type="button" class="${cls}" data-team-name="${esc(name)}" title="Apri Scheda Squadra &amp; Classifica: ${esc(name)}">${compact ? '' : buildTeamCrestSvg(name, 18)}<span>${esc(name)}</span>${rankPill}</button>`;
   };
-  return `<span class="slip-teams-pair${compact ? ' compact' : ''}">${mkBtn(homeName, hr)}<span class="vs-sep">vs</span>${mkBtn(awayName, ar)}</span>`;
+  const dtLbl = getLegDayTimeLabel(leg, srcMatch);
+  const kickoffHtml = dtLbl
+    ? `<span class="slip-kickoff-pill${compact ? ' compact' : ''}" title="Giorno e orario partita">🕒 ${esc(dtLbl)}</span>`
+    : '';
+  return `<span class="slip-teams-pair${compact ? ' compact' : ''}">${mkBtn(homeName, hr)}<span class="vs-sep">vs</span>${mkBtn(awayName, ar)}${kickoffHtml}</span>`;
 }
 
 function openTeamSheetModal(teamName) {
@@ -1821,7 +1835,7 @@ function openTeamSheetModal(teamName) {
     if (topOpts.length) {
       blocks.push(`
         <div class="sub-box">
-          <div class="lbl">GARA DI OGGI: ${esc(primaryMatch.homeName)} vs ${esc(primaryMatch.awayName)} (${esc(getDayTimeLabel(primaryMatch.timeHHMM))})</div>
+          <div class="lbl">PARTITA: ${esc(primaryMatch.homeName)} vs ${esc(primaryMatch.awayName)} (${esc(getDayTimeLabel(primaryMatch.timeHHMM, primaryMatch))})</div>
           <div class="team-sheet-picks">
             ${topOpts.map((o) => `<span class="ts-pick-pill">${esc(o.label)} <em>${o.probPct}%</em></span>`).join('')}
           </div>
@@ -1863,17 +1877,19 @@ function getDayTimeLabel(timeHHMM, dateOrTs = null) {
   }
   const nowRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
   const tomRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(Date.now() + 86400000));
-  let dayLbl = 'OGGI';
+  const p = target ? target.split('-') : [];
+  const dmFmt = p.length === 3 ? `${p[2]}/${p[1]}` : '';
+  let dayLbl = dmFmt ? `OGGI ${dmFmt}` : 'OGGI';
   if (target && target !== nowRome) {
-    if (target === tomRome) dayLbl = 'DOMANI';
+    if (target === tomRome) dayLbl = dmFmt ? `DOMANI ${dmFmt}` : 'DOMANI';
     else {
       const dObj = new Date(`${target}T12:00:00Z`);
       const wd = new Intl.DateTimeFormat('it-IT', { weekday: 'short', timeZone: 'UTC' }).format(dObj).replace('.', '').toUpperCase();
-      const p = target.split('-');
-      dayLbl = p.length === 3 ? `${wd} ${p[2]}` : 'OGGI';
+      dayLbl = dmFmt ? `${wd} ${dmFmt}` : 'OGGI';
     }
   }
-  return `${dayLbl} • ${timeHHMM}`;
+  const tClean = String(timeHHMM || '').trim();
+  return tClean ? `${dayLbl} • ${tClean}` : dayLbl;
 }
 
 function renderCard(item) {
@@ -3089,7 +3105,7 @@ function runGenerator(rotate = false) {
         return `
           <article class="lunar-card interactive ${themeCls} match-card">
             <div class="card-top">
-              <span class="time-pill">${esc(getDayTimeLabel(chosen.match.timeHHMM))}</span>
+              <span class="time-pill">${esc(getDayTimeLabel(chosen.match.timeHHMM, chosen.match))}</span>
               <div class="badge-group">
                 ${chosen.match.isLeaderMatch ? '<span class="tag-pill leader">1ª IN CLASSIFICA</span>' : ''}
                 ${chosen.match.isTop4TestaCoda ? '<span class="tag-pill leader">TOP 4 • TESTA-CODA</span>' : ''}
@@ -3126,7 +3142,7 @@ function runGenerator(rotate = false) {
       timeHHMM: chosen.match.timeHHMM,
       isSuperCombo: true,
       ruleCodes: chosen.legs.map((l) => l.ruleCode).filter(Boolean),
-      matchDate: state.data?.targetDate || null,
+      matchDate: getMatchDateKey(chosen.match) || state.data?.targetDate || null,
       meta: `${getCountryFlag(chosen.match.country)} ${chosen.match.country} • ${chosen.match.leagueName} • ${getDayTimeLabel(chosen.match.timeHHMM, chosen.match)}`,
       match: `${chosen.match.homeName} vs ${chosen.match.awayName}`,
       pick: chosen.legs.map((l) => l.label).join(' + '),
@@ -3434,7 +3450,7 @@ function renderSuperComboCardHtml(chosen) {
   return `
     <article class="lunar-card interactive ${themeCls} match-card">
       <div class="card-top">
-        <span class="time-pill">${esc(getDayTimeLabel(chosen.match.timeHHMM))}</span>
+        <span class="time-pill">${esc(getDayTimeLabel(chosen.match.timeHHMM, chosen.match))}</span>
         <div class="badge-group">
           ${chosen.match.isLeaderMatch ? '<span class="tag-pill leader">1ª IN CLASSIFICA</span>' : ''}
           ${chosen.match.isTop4TestaCoda ? '<span class="tag-pill leader">TOP 4 • TESTA-CODA</span>' : ''}
@@ -4035,7 +4051,24 @@ function matchOptionBelongsToAutoMarkets(match, opt, marketsList, selectedMarket
   return marketsList.some((mkt) => optionMatchesMarketForMatch(match, opt, mkt));
 }
 
-function buildAutoTicketForConfig(autoCfg, offset = 0) {
+function collectPlanUsedFixtureIds(plan) {
+  const used = new Set();
+  if (!plan) return used;
+  const addLegs = (legs) => {
+    if (!Array.isArray(legs)) return;
+    for (const l of legs) {
+      if (l?.fixtureId != null && String(l.fixtureId).trim()) {
+        used.add(String(l.fixtureId).trim());
+      }
+    }
+  };
+  for (const log of (Array.isArray(plan.logs) ? plan.logs : [])) {
+    addLegs(log?.ticketLegs);
+  }
+  return used;
+}
+
+function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null) {
   const targetQ = Math.max(1.15, Number(autoCfg?.targetQ || 2.0));
   const area = autoCfg?.area === 'world' ? 'world' : 'europa';
   const style = autoCfg?.style === 'multi' ? 'multi' : 'safe';
@@ -4051,7 +4084,10 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
     ranksByFix.set(Number(r.fixtureId), entry);
   }
   const rawMatches = (state.data?.matches || []).filter(
-    (m) => isMatchUpcomingForBetting(m) && !(area === 'europa' && m.region === 'world')
+    (m) =>
+      isMatchUpcomingForBetting(m) &&
+      !(area === 'europa' && m.region === 'world') &&
+      !(excludeFixtureIds && excludeFixtureIds.has(String(m.fixtureId || '').trim()))
   );
   if (!rawMatches.length) {
     return { legs: [], odd: targetQ, avgProb: 0, note: 'Nessuna partita disponibile nel feed attuale.' };
@@ -4148,8 +4184,8 @@ function buildAutoTicketForConfig(autoCfg, offset = 0) {
     timeHHMM: c.match.timeHHMM,
     ruleCode: c.opt.ruleCode,
     ruleCodes: c.opt.ruleCode ? [c.opt.ruleCode] : [],
-    matchDate: state.data?.targetDate || null,
-    meta: `${getCountryFlag(c.match.country)} ${c.match.country} • ${c.match.leagueName} • ${getDayTimeLabel(c.match.timeHHMM)}`,
+    matchDate: getMatchDateKey(c.match) || state.data?.targetDate || null,
+    meta: `${getCountryFlag(c.match.country)} ${c.match.country} • ${c.match.leagueName} • ${getDayTimeLabel(c.match.timeHHMM, c.match)}`,
     match: `${c.match.homeName} vs ${c.match.awayName}`,
     pick: c.opt.label,
     odd: Number(c.odd.toFixed(2)),
@@ -4168,7 +4204,8 @@ function applyAutoTicketToActiveMasa(rotate = false, withAnim = false) {
   if (!m || !m.autoConfig || m.remK <= 0 || m.remK > m.remN) return false;
   const finish = () => {
     m._autoOffset = rotate ? ((m._autoOffset || 0) + 1) : 0;
-    const pick = buildAutoTicketForConfig(m.autoConfig, m._autoOffset);
+    const usedIds = collectPlanUsedFixtureIds(m);
+    const pick = buildAutoTicketForConfig(m.autoConfig, m._autoOffset, usedIds);
     if (!pick.legs.length) {
       if (withAnim) {
         renderActiveMasa();
@@ -4933,6 +4970,27 @@ function refreshMasaDifferentialPreview(source = 'top', commitFormat = false) {
   if (tyEl) tyEl.textContent = `${stats.targetYieldPct >= 0 ? '+' : ''}${stats.targetYieldPct.toFixed(2)}%`;
 }
 
+function formatStepDateLabel(playedAt, legs = null) {
+  if (playedAt) {
+    const d = new Date(playedAt);
+    if (!Number.isNaN(d.getTime())) {
+      const parts = new Intl.DateTimeFormat('it-IT', {
+        timeZone: 'Europe/Rome',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      }).format(d);
+      if (parts) return parts;
+    }
+  }
+  const firstDate = Array.isArray(legs) && legs.length ? String(legs[0]?.matchDate || '').trim() : '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(firstDate)) {
+    const [y, mo, da] = firstDate.split('-');
+    return `${da}/${mo}/${y}`;
+  }
+  return '';
+}
+
 function renderActiveMasa() {
   const m = state.activeMasa;
   if (!m) return;
@@ -5023,7 +5081,7 @@ function renderActiveMasa() {
               <div class="auto-ticket-leg${lostCls}">
                 <div style="min-width:0;">
                   <div style="font-size:11px; color:#94a3b8;">${esc(l.meta || `${l.country || ''} ${l.leagueName || ''}`.trim())}</div>
-                  <div class="leg-teams" style="font-size:13px; font-weight:800; color:#f8fafc;">${i + 1}. ${esc(l.match || 'Evento')}</div>
+                  <div class="leg-teams" style="font-size:13px; font-weight:800; color:#f8fafc;">${i + 1}. ${buildClickableSlipMatchHtml(l, false)}</div>
                   <div class="leg-pick" style="font-size:12px; font-weight:700; color:#38bdf8;">${esc(l.pick || '-')}${pill}</div>
                 </div>
                 <strong style="color:#fbbf24; font-size:14px;">@${Number(l.odd || 1).toFixed(2)}</strong>
@@ -5073,8 +5131,10 @@ function renderActiveMasa() {
         const donePayoutHtml = isLost
           ? `<span style="text-decoration:line-through;">${donePayoutVal.toFixed(2)} €</span>`
           : `${donePayoutVal.toFixed(2)} €`;
+        const stepDateLbl = formatStepDateLabel(done.playedAt, done.ticketLegs);
+        const stepDateHtml = stepDateLbl ? ` <span class="step-date-badge">${esc(stepDateLbl)}</span>` : '';
         rowsHtml += `<tr class="${rowClass}">
-          <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800;">#${s}</td>
+          <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800; white-space:nowrap;">#${s}${stepDateHtml}</td>
           <td data-lbl="QUOTA" style="padding:7px 10px; font-weight:700;">${done.odd}</td>
           <td data-lbl="PUNTATA" style="padding:7px 10px; font-weight:800;">${done.stake} €</td>
           <td data-lbl="SVILUPPO" style="padding:7px 10px; font-weight:800;">${donePayoutHtml}</td>
@@ -5086,8 +5146,10 @@ function renderActiveMasa() {
         const activeChoicesBtn = Array.isArray(m.pendingTicket) && m.pendingTicket.length
           ? `<button type="button" class="step-choices-btn" data-masa-choices="pending">📋 Vedi Scelte (${m.pendingTicket.length})</button>`
           : '<span style="color:#cbd5e1; font-size:11px;">Manuale</span>';
+        const activeDateLbl = formatStepDateLabel(null, m.pendingTicket);
+        const activeDateHtml = activeDateLbl ? ` <span class="step-date-badge active">${esc(activeDateLbl)}</span>` : '';
         rowsHtml += `<tr class="masa-active-row">
-          <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800; color:#e9d5ff;">#${s} (ATTIVA)</td>
+          <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800; color:#e9d5ff; white-space:nowrap;">#${s} (ATTIVA)${activeDateHtml}</td>
           <td data-lbl="QUOTA" style="padding:5px 10px;"><input id="activeTableStepOdd" class="masa-table-odd-input" type="text" inputmode="decimal" value="${stepOdd.toFixed(2)}" title="Clicca e inserisci la quota reale di questa giocata (es. 2.15 o 1.95)" /></td>
           <td id="masaActiveStakeCell" data-lbl="PUNTATA" style="padding:7px 10px; color:#fde047; font-weight:800;">${stake.toFixed(2)} €</td>
           <td id="masaActivePayoutCell" data-lbl="SVILUPPO" style="padding:7px 10px; color:#86efac; font-weight:800;">${payout.toFixed(2)} €</td>
@@ -5176,7 +5238,7 @@ function recordMasaOutcome(win) {
   m.pendingOdd = m.q;
   m.step += 1;
   if (m.autoConfig && m.remK > 0 && m.remK <= m.remN) {
-    const nextAuto = buildAutoTicketForConfig(m.autoConfig, m.logs.length);
+    const nextAuto = buildAutoTicketForConfig(m.autoConfig, m.logs.length, collectPlanUsedFixtureIds(m));
     if (nextAuto.legs.length) {
       m.pendingTicket = nextAuto.legs;
       m.pendingOdd = Math.max(1.05, nextAuto.odd);
@@ -5358,7 +5420,7 @@ function recordMasaCashout() {
   m.pendingOdd = m.q;
   m.step += 1;
   if (m.autoConfig && m.remK > 0 && m.remK <= m.remN) {
-    const nextAuto = buildAutoTicketForConfig(m.autoConfig, m.logs.length);
+    const nextAuto = buildAutoTicketForConfig(m.autoConfig, m.logs.length, collectPlanUsedFixtureIds(m));
     if (nextAuto.legs.length) {
       m.pendingTicket = nextAuto.legs;
       m.pendingOdd = Math.max(1.05, nextAuto.odd);
@@ -5517,8 +5579,10 @@ function renderDalembert() {
       const choicesBtn = Array.isArray(x.ticketLegs) && x.ticketLegs.length
         ? `<button type="button" class="step-choices-btn" data-dal-choices="log:${idx}">📋 Vedi Scelte (${x.ticketLegs.length})</button>`
         : `<button type="button" class="step-choices-btn" data-dal-choices="log:${idx}">📄 ${x.manualNote ? 'Vedi Nota' : 'Vedi Bolletta'}</button>`;
+      const dalStepDate = formatStepDateLabel(x.playedAt, x.ticketLegs);
+      const dalStepDateHtml = dalStepDate ? ` <span class="step-date-badge">${esc(dalStepDate)}</span>` : '';
       return `<tr class="${rowClass}">
-        <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800;">#${idx + 1}</td>
+        <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800; white-space:nowrap;">#${idx + 1}${dalStepDateHtml}</td>
         <td data-lbl="LIV." style="padding:7px 10px; font-weight:800;">L${x.level || 1}</td>
         <td data-lbl="QUOTA" style="padding:7px 10px; font-weight:700;">${x.odd}</td>
         <td data-lbl="PUNTATA" style="padding:7px 10px; font-weight:800;">${x.stake} €</td>
@@ -5527,7 +5591,7 @@ function renderDalembert() {
         <td data-lbl="CASSA" style="padding:7px 10px; text-align:right; font-weight:800;">${Number(x.bankAfter ?? curBank).toFixed(2)} €</td>
       </tr>`;
     }).join('') + `<tr class="masa-active-row">
-      <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800; color:#2dd4bf;">#${doneCount + 1} (ATTIVA)</td>
+      <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800; color:#2dd4bf; white-space:nowrap;">#${doneCount + 1} (ATTIVA)${(() => { const dt = formatStepDateLabel(null, d.pendingTicket); return dt ? ` <span class="step-date-badge active">${esc(dt)}</span>` : ''; })()}</td>
       <td data-lbl="LIV." style="padding:7px 10px; color:#2dd4bf; font-weight:800;">L${d.level}</td>
       <td data-lbl="QUOTA" style="padding:7px 10px; color:#38bdf8; font-weight:800;">${stepOdd.toFixed(2)}</td>
       <td data-lbl="PUNTATA" style="padding:7px 10px; color:#fbbf24; font-weight:800;">${stake.toFixed(2)} €</td>
@@ -5853,6 +5917,13 @@ function runClientAutoSettlement() {
   for (const p of state.plans) {
     if (p.autoSettle === false) continue;
     if (!Array.isArray(p.pendingTicket) || !p.pendingTicket.length) continue;
+    const usedIds = collectPlanUsedFixtureIds(p);
+    if (p.pendingTicket.every((l) => l?.fixtureId && usedIds.has(String(l.fixtureId).trim()))) {
+      p.pendingTicket = null;
+      p.pendingOdd = p.q || p.odd || 1.85;
+      persistPlan(p);
+      continue;
+    }
     const verdict = evaluateTicketOutcome(p.pendingTicket, outcomes);
     if (verdict !== 'WIN' && verdict !== 'LOSS') continue;
     const win = verdict === 'WIN';
@@ -5885,7 +5956,7 @@ function runClientAutoSettlement() {
       p.step += 1;
       p.updatedAt = new Date().toISOString();
       if (p.autoConfig && p.remK > 0 && p.remK <= p.remN && state.data?.matches?.length) {
-        const nextAuto = buildAutoTicketFromFeed(p.autoConfig, state.data);
+        const nextAuto = buildAutoTicketFromFeed(p.autoConfig, state.data, collectPlanUsedFixtureIds(p));
         if (nextAuto.legs.length) {
           p.pendingTicket = nextAuto.legs;
           p.pendingOdd = nextAuto.odd;
@@ -5940,11 +6011,11 @@ function runClientAutoSettlement() {
   }
 }
 
-function buildAutoTicketFromFeed(autoCfg, feed) {
+function buildAutoTicketFromFeed(autoCfg, feed, excludeFixtureIds = null) {
   const prevData = state.data;
   state.data = feed;
   try {
-    return buildAutoTicketForConfig(autoCfg, 0);
+    return buildAutoTicketForConfig(autoCfg, 0, excludeFixtureIds);
   } finally {
     state.data = prevData;
   }
@@ -6040,7 +6111,7 @@ function renderSavedPlans() {
                   ? `<span class="leg-status-pill win">✓ ${esc(info.scoreText || 'VINTA')}</span>`
                   : info.status === 'LOSS'
                   ? `<span class="leg-status-pill loss">✕ ${esc(info.scoreText || 'PERSA')}</span>`
-                  : `<span class="leg-status-pill pending">⏳ ${esc(l.timeHHMM || 'In attesa')}</span>`;
+                  : `<span class="leg-status-pill pending">⏳ In attesa</span>`;
                 return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;"><span>${buildClickableSlipMatchHtml(l, true)} <span style="color:#7dd3fc;">(${esc(l.pick)})</span></span>${stPill}</div>`;
               }).join('')}
             </div>
@@ -6504,7 +6575,7 @@ function renderOver75PlusPanel(isFocusedOnly = false) {
           return `
             <div class="lunar-card interactive t-violet match-card" style="padding:12px 14px; display:flex; flex-direction:column; gap:8px;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-                <span style="font-size:11px; color:#94a3b8;">${esc(x.matchDate || '')} • ${esc(x.timeHHMM || '')}</span>
+                <span class="time-pill">${esc(getDayTimeLabel(x.timeHHMM, x))}</span>
                 ${statusBadge}
               </div>
               <div style="font-size:11px; color:#c084fc; font-weight:700;">${esc(x.country || '')} • ${esc(x.leagueName || '')}</div>
@@ -6528,7 +6599,7 @@ function renderOver75PlusPanel(isFocusedOnly = false) {
         return `
           <div class="lunar-card interactive ${isElite ? 't-amber' : 't-sky'} match-card" style="padding:12px 14px; display:flex; flex-direction:column; gap:8px;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="font-size:11px; color:#94a3b8;">${esc(x.matchDate || '')} • ${esc(x.timeHHMM || '')}</span>
+              <span class="time-pill">${esc(getDayTimeLabel(x.timeHHMM, x))}</span>
               <div style="display:flex; gap:5px; align-items:center;">
                 ${isElite ? '<span class="tag-pill" style="border-color:#fbbf24; color:#fde047; background:rgba(251,191,36,0.16);">⭐ OVER 75%+ ÉLITE</span>' : ''}
                 ${statusBadge}
@@ -7046,6 +7117,7 @@ function buildLegFromRankingRow(row, mktKey, useOverflowAlt = false) {
   const ruleCode = useOverflowAlt && row.overflowRule ? row.overflowRule : mk.ruleCode;
   const odd = Number((useOverflowAlt && row.overflowOdd ? row.overflowOdd : (mk.odd || 1.32)).toFixed(2));
   const pick = useOverflowAlt && row.overflowAdvice ? row.overflowAdvice : mk.label;
+  const srcMatchForRk = (state.data?.matches || []).find((m) => Number(m.fixtureId) === Number(row.fixtureId)) || null;
   return {
     fixtureId: row.fixtureId,
     country: row.country,
@@ -7053,8 +7125,8 @@ function buildLegFromRankingRow(row, mktKey, useOverflowAlt = false) {
     timeHHMM: row.timeHHMM,
     ruleCode,
     ruleCodes: ruleCode ? [ruleCode] : [],
-    matchDate: state.data?.targetDate || null,
-    meta: `${getCountryFlag(row.country)} ${row.country} • ${row.leagueName} • ${getDayTimeLabel(row.timeHHMM)}`,
+    matchDate: getMatchDateKey(srcMatchForRk || row) || state.data?.targetDate || null,
+    meta: `${getCountryFlag(row.country)} ${row.country} • ${row.leagueName} • ${getDayTimeLabel(row.timeHHMM, srcMatchForRk || row)}`,
     match: `${row.homeName} vs ${row.awayName}`,
     pick,
     odd,
@@ -7074,7 +7146,10 @@ function renderRankingSlipBar() {
   document.getElementById('rkSlipCount').textContent = String(legs.length);
   document.getElementById('rkSlipTotalOdd').textContent = totOdd.toFixed(2);
   document.getElementById('rkSlipSummaryText').textContent = legs
-    .map((l) => `${l.match} (${l.pick.split(' •')[0]})`)
+    .map((l) => {
+      const dt = getLegDayTimeLabel(l);
+      return `${l.match}${dt ? ` [${dt}]` : ''} (${l.pick.split(' •')[0]})`;
+    })
     .join('  +  ');
 }
 
@@ -7270,6 +7345,7 @@ function renderRankingsTab() {
   }
 
   const slipFixtureMap = new Map((state.rkSlip || []).map((l) => [String(l.fixtureId), l]));
+  const rkMatchByFid = new Map((state.data?.matches || []).map((m) => [Number(m.fixtureId), m]));
 
   tbody.innerHTML = filtered.map(({ row, met, mk }, i) => {
     const inSlipLeg = slipFixtureMap.get(String(row.fixtureId));
@@ -7299,7 +7375,7 @@ function renderRankingsTab() {
             <span>${esc(row.teamName)}</span>
             ${sideBadge}
           </div>
-          <div class="rk-match-sub">vs <strong style="color:#cbd5e1;">${esc(row.opponentName)}</strong> • ${esc(getDayTimeLabel(row.timeHHMM))}</div>
+          <div class="rk-match-sub">vs <strong style="color:#cbd5e1;">${esc(row.opponentName)}</strong> <span class="slip-kickoff-pill compact" style="margin-left:4px;">🕒 ${esc(getDayTimeLabel(row.timeHHMM, rkMatchByFid.get(Number(row.fixtureId)) || row))}</span></div>
         </td>
         <td style="text-align:center;">${lastDot}</td>
         <td style="text-align:center; font-weight:800; color:#f8fafc;">${met.hits}</td>
