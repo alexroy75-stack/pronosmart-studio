@@ -23,6 +23,7 @@ const OPERATOR_NAMES = {
   betfair: 'Betfair • Exchange (ADM 16028)',
   betflag: 'BetFlag • Exchange (ADM 16008)',
   betitaly: 'BetItaly (ADM 16040)',
+  betpassion: 'Betpassion (ADM 16024)',
   betpoint: 'Betpoint (ADM 16034)',
   betsson: 'Betsson (ADM 16027)',
   betwin360: 'Betwin360 (ADM 16006)',
@@ -49,14 +50,24 @@ const OPERATOR_NAMES = {
   netwin: 'Netwin (ADM 16035)',
   perlaplay: 'PerlaPlay (ADM 16003)',
   planetwin365: 'Planetwin365 (ADM 16007)',
+  pokerstars: 'PokerStars (ADM 16023)',
   quigioco: 'QuiGioco (ADM 16015)',
   sisal: 'Sisal (ADM 16020)',
   snai: 'SNAI (ADM 16032)',
   sportbet: 'Sportbet (ADM 16047)',
   sportium: 'Sportium (ADM 16005)',
+  stake: 'Stake (ADM 16017)',
+  stanleybet: 'Stanleybet (ADM 16037)',
   starcasino: 'StarCasinò (ADM 16026)',
   starvegas: 'StarVegas (ADM 16038)',
+  staryes: 'StarYes (ADM 16046)',
   sunbet: 'Sunbet / Betpremium (ADM 16039)',
+  tombola: 'Tombola (ADM 16033)',
+  totosi: 'Totosì (ADM 16011)',
+  vincitu: 'Vincitù (ADM 16031)',
+  williamhill: 'William Hill (ADM 16044)',
+  winamax: 'Winamax (ADM 16042)',
+  winbet: 'WinBet (ADM 16000)',
   zonagioco: 'Zona Gioco (ADM 16043)',
 };
 
@@ -621,14 +632,50 @@ function renderKpis() {
   banner.classList.toggle('hidden', !state.profile.isPaused);
 }
 
+function ensureOperatorBySelectValue(val) {
+  const raw = String(val || '').trim();
+  if (!raw) return '';
+  if (!raw.startsWith('slug:')) return raw;
+  const slug = raw.slice(5);
+  const existing = state.operators.find((o) => o.slug === slug);
+  if (existing) return existing.id;
+  const newOp = {
+    id: `op_${slug}_${Date.now()}`,
+    slug,
+    name: OPERATOR_NAMES[slug] || slug,
+    balance: 0,
+    monthlyCap: 15,
+    monthlyUsed: 0,
+    warmupStartedAt: new Date().toISOString(),
+    warmupTargetDays: 14,
+    isPaused: false,
+  };
+  state.operators.push(newOp);
+  return newOp.id;
+}
+
 function populateOperatorSelects() {
-  const optsHtml = state.operators.map((op) => `<option value="${op.id}">${esc(op.name)} (${fmtEur(op.balance)})</option>`).join('');
+  const activeSlugs = new Set(state.operators.map((o) => o.slug));
+  const myOpts = state.operators
+    .map((op) => `<option value="${esc(op.id)}">${esc(op.name)} (${fmtEur(op.balance)})</option>`)
+    .join('');
+  const allOtherEntries = Object.entries(OPERATOR_NAMES)
+    .filter(([slug]) => !activeSlugs.has(slug))
+    .sort((a, b) => a[1].localeCompare(b[1], 'it'));
+  const allOtherOpts = allOtherEntries
+    .map(([slug, label]) => `<option value="slug:${esc(slug)}">${esc(label)}</option>`)
+    .join('');
+  const optsHtml =
+    (myOpts ? `<optgroup label="⭐ I Miei Conti Attivi (${state.operators.length})">${myOpts}</optgroup>` : '') +
+    (allOtherOpts ? `<optgroup label="🏛️ Tutti gli Operatori ADM Autorizzati (${Object.keys(OPERATOR_NAMES).length})">${allOtherOpts}</optgroup>` : '');
+
   ['calcOp1', 'calcOp2', 'seqOp'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     const prev = el.value;
     el.innerHTML = optsHtml;
-    if (prev && state.operators.some((o) => o.id === prev)) el.value = prev;
+    const validPrev = prev && (state.operators.some((o) => o.id === prev) || (prev.startsWith('slug:') && OPERATOR_NAMES[prev.slice(5)]));
+    if (validPrev) el.value = prev;
     else if (id === 'calcOp2' && state.operators.length > 1) el.value = state.operators[1].id;
   });
 }
@@ -1060,10 +1107,10 @@ function initEvents() {
     const res = getCurrentCalcResult();
     const pool = getPoolStats();
     const remBudget = round2(Math.max(0, state.profile.monthlyBudget - state.profile.monthlyUsed));
-    const op1 = document.getElementById('calcOp1').value;
-    const op2 = document.getElementById('calcOp2').value;
+    const op1Raw = document.getElementById('calcOp1').value;
+    const op2Raw = document.getElementById('calcOp2').value;
     if (!res) return;
-    if (hedgeMode === 'punta_punta' && op1 === op2) {
+    if (hedgeMode === 'punta_punta' && op1Raw === op2Raw) {
       fb.className = 'feedback-line err';
       fb.textContent = 'Scegli due operatori ADM diversi per il Punta-Punta.';
       return;
@@ -1073,6 +1120,9 @@ function initEvents() {
       fb.textContent = 'Operazione bloccata: supera il Fondo Coperture libero o il Budget mensile residuo.';
       return;
     }
+
+    const op1 = ensureOperatorBySelectValue(op1Raw);
+    const op2 = hedgeMode === 'punta_punta' ? ensureOperatorBySelectValue(op2Raw) : null;
 
     state.operations.push({
       id: `op_${Date.now()}`,
@@ -1124,7 +1174,7 @@ function initEvents() {
     }
     state.sequences.push({
       id: `seq_${Date.now()}`,
-      operatorId: document.getElementById('seqOp').value,
+      operatorId: ensureOperatorBySelectValue(document.getElementById('seqOp').value),
       stake: plan.stake,
       totalBookOdd: plan.totalBookOdd,
       totalLegs: plan.breakdown.length,
