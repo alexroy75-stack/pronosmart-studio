@@ -6563,22 +6563,22 @@ function renderAutoMasaHistorySection() {
 
 // ==================== SUPER RICERCHE — CLASSIFICA MULTIGOL & OVER/UNDER ====================
 const RANKING_MARKET_TABS = [
-  { id: 'mg_25', label: 'Multigol 2-5', title: 'Classifica Multigol 2-5', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 5 gol totali nella stagione in corso (con protezione anti-esubero 6+ gol).' },
-  { id: 'mg_26', label: 'Multigol 2-6', title: 'Classifica Multigol 2-6', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 6 gol totali nella stagione in corso.' },
-  { id: 'mg_24', label: 'Multigol 2-4', title: 'Classifica Multigol 2-4', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 4 gol totali nella stagione in corso.' },
-  { id: 'mg_23', label: 'Multigol 2-3', title: 'Classifica Multigol 2-3', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 3 gol totali nella stagione in corso.' },
   { id: 'mg_12', label: 'Multigol 1-2', title: 'Classifica Multigol 1-2', desc: 'Squadre in campo oggi che chiudono più spesso con 1 o 2 gol totali nella stagione in corso (quota più alta, ideale in singola o doppia).' },
   { id: 'mg_13', label: 'Multigol 1-3', title: 'Classifica Multigol 1-3', desc: 'Squadre in campo oggi che chiudono più spesso tra 1 e 3 gol totali nella stagione in corso.' },
   { id: 'mg_14', label: 'Multigol 1-4', title: 'Classifica Multigol 1-4', desc: 'Squadre in campo oggi che chiudono più spesso tra 1 e 4 gol totali nella stagione in corso.' },
   { id: 'mg_15', label: 'Multigol 1-5', title: 'Classifica Multigol 1-5', desc: 'Squadre in campo oggi che chiudono più spesso tra 1 e 5 gol totali nella stagione in corso.' },
   { id: 'mg_16', label: 'Multigol 1-6', title: 'Classifica Multigol 1-6', desc: 'Squadre in campo oggi che chiudono più spesso tra 1 e 6 gol totali nella stagione in corso.' },
+  { id: 'mg_23', label: 'Multigol 2-3', title: 'Classifica Multigol 2-3', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 3 gol totali nella stagione in corso.' },
+  { id: 'mg_24', label: 'Multigol 2-4', title: 'Classifica Multigol 2-4', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 4 gol totali nella stagione in corso.' },
+  { id: 'mg_25', label: 'Multigol 2-5', title: 'Classifica Multigol 2-5', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 5 gol totali nella stagione in corso (con protezione anti-esubero 6+ gol).' },
+  { id: 'mg_26', label: 'Multigol 2-6', title: 'Classifica Multigol 2-6', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 6 gol totali nella stagione in corso.' },
   { id: 'mg_team_25', label: 'MG Casa/Trasf. 2-5 🛡️', title: 'Classifica Multigol Squadra 2-5 (Casa/Trasf.)', desc: 'Gol segnati dalla singola squadra (2-5 Casa o 2-5 Trasferta) nella stagione in corso: scudo perfetto anche per big da goleada.', uo: true },
   { id: 'over_15', label: 'Over 1.5', title: 'Classifica Over 1.5 & Value Bet', desc: 'Squadre in campo oggi con la più alta frequenza stagionale di Over 1.5 (2+ gol totali) e incrocio con l\'avversaria.', uo: true },
   { id: 'over_25', label: 'Over 2.5', title: 'Classifica Over 2.5', desc: 'Squadre in campo oggi con la più alta frequenza stagionale di Over 2.5 (3+ gol totali, solo campionato FT).', uo: true },
+  { id: 'under_25', label: 'Under 2.5', title: 'Classifica Under 2.5', desc: 'Squadre in campo oggi che restano più spesso sotto i 3 gol totali nella stagione in corso.', uo: true },
+  { id: 'under_35', label: 'Under 3.5', title: 'Classifica Under 3.5', desc: 'Squadre in campo oggi che restano più spesso sotto i 4 gol totali nella stagione in corso.', uo: true },
   { id: 'dc_unbeaten', label: '1X / X2 Imbattuta', title: 'Classifica Imbattuta (1X / X2)', desc: 'Squadre in campo oggi rimaste imbattute (Vittoria o Pareggio) più spesso nel campionato corrente.', uo: true },
   { id: 'dc_12', label: '12 No Pareggio', title: 'Classifica 12 (Nessun Pareggio)', desc: 'Squadre in campo oggi che chiudono più spesso senza pareggio (Vittoria o Sconfitta) nel campionato corrente.', uo: true },
-  { id: 'under_35', label: 'Under 3.5', title: 'Classifica Under 3.5', desc: 'Squadre in campo oggi che restano più spesso sotto i 4 gol totali nella stagione in corso.', uo: true },
-  { id: 'under_25', label: 'Under 2.5', title: 'Classifica Under 2.5', desc: 'Squadre in campo oggi che restano più spesso sotto i 3 gol totali nella stagione in corso.', uo: true },
 ];
 
 function getEffectiveSeasonRankings() {

@@ -723,8 +723,8 @@
       <!-- ==================== TAB 2B: SUPER RICERCHE — CLASSIFICA MULTIGOL & OVER/UNDER ==================== -->
       <section id="tab-rankings" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
         <div class="lunar-card t-teal panel" style="display:flex; flex-direction:column; gap:14px;">
-          <!-- Market selector pills -->
-          <div id="rkMarketTabs" class="rk-market-tabs"></div>
+          <!-- Market selector pills (barra fissa sticky in alto durante lo scorrimento) -->
+          <div id="rkMarketTabs" class="rk-market-tabs" style="position:sticky; top:8px; z-index:40; background:rgba(11,17,32,0.96); backdrop-filter:blur(10px); padding:10px 12px; border-radius:12px; border:1px solid rgba(56,189,248,0.24); box-shadow:0 8px 24px rgba(2,6,23,0.65);"></div>
 
           <div class="panel-head" style="padding-bottom:12px;">
             <div>
@@ -1226,6 +1226,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261221_0556"></script>
+  <script type="module" src="./app.js?v=20261221_0626"></script>
 </body>
 </html>
