@@ -1619,8 +1619,7 @@ tr.masa-future-row:hover {
 }
 .ticket-leg.leg-lost .leg-teams,
 .ticket-leg.leg-lost .leg-pick {
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
+  text-decoration: none;
   color: #fda4af;
 }
 .leg-status-pill {
