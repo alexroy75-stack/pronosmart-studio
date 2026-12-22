@@ -257,15 +257,60 @@
       <!-- TAB 4: Promo & Alias Email -->
       <section id="tab-promos" class="tab-panel hidden">
         <div class="two-col">
-          <div class="card t-amber">
-            <h2 class="card-title">Lettura Promozione Personale (Incolla Testo)</h2>
-            <p class="muted">Filtro GDPR automatico: qualsiasi testo contenente password, 2FA, documenti, KYC o prelievi viene scartato senza salvare nulla. Il testo grezzo viene eliminato subito dopo l’estrazione JSON.</p>
-            <textarea id="promoPasteInput" rows="5" placeholder="Incolla qui il testo della promozione (es. Eurobet: aderisci entro 7 giorni, punta almeno 20€ su multipla di almeno 3 eventi con quota minima 1.50...)"></textarea>
-            <div class="action-row">
-              <button id="btnParsePromo" type="button" class="btn-primary">Analizza Regole &amp; T&amp;C</button>
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="card t-green">
+              <h2 class="card-title">➕ Nuova Promo Rapida (SMS / Sito Bookmaker)</h2>
+              <p class="muted">Per promo personali ricevute via SMS o dentro il sito del bookmaker: inserisci 4 dati e apri subito la Guida Passo-Passo.</p>
+              <div class="form-grid">
+                <label class="field">
+                  <span>Bookmaker ADM (52)</span>
+                  <select id="quickPromoOp"></select>
+                </label>
+                <label class="field">
+                  <span>Tipo Bonus</span>
+                  <select id="quickPromoType">
+                    <option value="bonus_real">Bonus Real (1x / Rollover)</option>
+                    <option value="freebet">Free Bet (SNR — solo vincita netta)</option>
+                    <option value="cashback">Rimborso / Cashback (se perdi)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Deposito / Puntata (€)</span>
+                  <input id="quickPromoStake" type="number" min="1" step="5" value="200" />
+                </label>
+                <label class="field">
+                  <span>Bonus Ricevuto (€)</span>
+                  <input id="quickPromoBonus" type="number" min="1" step="5" value="100" />
+                </label>
+                <label class="field">
+                  <span>Quota Minima</span>
+                  <input id="quickPromoOdd" type="number" min="1.05" step="0.05" value="1.50" />
+                </label>
+                <label class="field">
+                  <span>Eventi Richiesti</span>
+                  <select id="quickPromoEvents">
+                    <option value="1">1 — Singola</option>
+                    <option value="2">2 — Doppia (Sequenziale)</option>
+                    <option value="3">3 — Tripla (Sequenziale)</option>
+                    <option value="4">4 — Quadrupla (Sequenziale)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="action-row">
+                <button id="btnQuickPromoAdd" type="button" class="btn-primary">🧭 Salva &amp; Apri Guida Passo-Passo</button>
+              </div>
             </div>
-            <div id="promoParseFeedback" class="feedback-line"></div>
-            <div id="promoParsedPreview" class="result-box hidden"></div>
+
+            <div class="card t-amber">
+              <h2 class="card-title">Lettura Promozione Personale (Incolla Testo)</h2>
+              <p class="muted">Filtro GDPR automatico: qualsiasi testo contenente password, 2FA, documenti, KYC o prelievi viene scartato senza salvare nulla. Il testo grezzo viene eliminato subito dopo l’estrazione JSON.</p>
+              <textarea id="promoPasteInput" rows="4" placeholder="Incolla qui il testo della promozione (es. Eurobet: aderisci entro 7 giorni, punta almeno 20€ su multipla di almeno 3 eventi con quota minima 1.50...)"></textarea>
+              <div class="action-row">
+                <button id="btnParsePromo" type="button" class="btn-primary">Analizza Regole &amp; T&amp;C</button>
+              </div>
+              <div id="promoParseFeedback" class="feedback-line"></div>
+              <div id="promoParsedPreview" class="result-box hidden"></div>
+            </div>
           </div>
 
           <div class="card t-sky">
@@ -352,11 +397,61 @@
       </div>
     </div>
 
+    <!-- Guided Step-by-Step Promo Modal -->
+    <div id="promoGuideModal" class="modal-backdrop hidden">
+      <div class="modal-card" style="max-width:680px; width:94vw; max-height:90vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+          <h3 id="pgTitle" class="card-title" style="margin:0;">🧭 Guida Operativa Passo-Passo</h3>
+          <button id="btnClosePromoGuide" type="button" class="btn-secondary" style="padding:5px 10px; font-size:12px;">✕ Chiudi</button>
+        </div>
+        <p class="muted" style="margin-bottom:12px;">Conferma i dati dai Termini &amp; Condizioni della promo sul sito del bookmaker: il sistema calcola subito il guadagno stimato e ti prepara ogni passo.</p>
+
+        <div class="form-grid" style="margin-bottom:12px;">
+          <label class="field">
+            <span>Deposito / Puntata Qualificante (€)</span>
+            <input id="pgStake" type="number" min="1" step="5" value="200" />
+          </label>
+          <label class="field">
+            <span>Bonus Principale (€)</span>
+            <input id="pgBonus" type="number" min="1" step="5" value="100" />
+          </label>
+          <label class="field">
+            <span>Tipo Bonus</span>
+            <select id="pgType">
+              <option value="bonus_real">Bonus Real (1x / Rollover)</option>
+              <option value="freebet">Free Bet (SNR — solo vincita netta)</option>
+              <option value="cashback">Rimborso / Cashback (se perdi)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Quota Minima Richiesta</span>
+            <input id="pgMinOdd" type="number" min="1.05" step="0.05" value="1.50" />
+          </label>
+          <label class="field">
+            <span>Eventi Richiesti</span>
+            <select id="pgEvents">
+              <option value="1">1 — Singola</option>
+              <option value="2">2 — Doppia (Sequenziale)</option>
+              <option value="3">3 — Tripla (Sequenziale)</option>
+              <option value="4">4 — Quadrupla (Sequenziale)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Eventuale Free Bet Extra (€)</span>
+            <input id="pgExtraFb" type="number" min="0" step="1" value="0" />
+          </label>
+        </div>
+
+        <div id="pgSummaryBox" class="result-box" style="margin-bottom:12px;"></div>
+        <div id="pgStepsBox" class="stack-list"></div>
+      </div>
+    </div>
+
     <footer class="footer-note">
       Strumento esclusivamente informativo, tecnico e di gestione personale del budget (18+). Nessun legame con concessionari, nessuna promessa di guadagni o status VIP. Rispetta i T&amp;C ADM (1 conto personale per operatore).
     </footer>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261222_0015"></script>
+  <script type="module" src="./js/app.js?v=20261222_0130"></script>
 </body>
 </html>

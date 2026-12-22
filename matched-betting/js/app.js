@@ -960,8 +960,187 @@ function renderOperators() {
   });
 }
 
+let activeGuidePromo = null;
+
+function findOperatorSelectValueByName(opName) {
+  const needle = String(opName || '').trim().toLowerCase();
+  if (!needle) return '';
+  const activeOp = state.operators.find(
+    (o) => String(o.name || '').toLowerCase().includes(needle) || String(o.slug || '').toLowerCase() === needle
+  );
+  if (activeOp) return activeOp.id;
+  for (const [slug, label] of Object.entries(OPERATOR_NAMES)) {
+    if (slug.toLowerCase() === needle || label.toLowerCase().includes(needle)) {
+      return `slug:${slug}`;
+    }
+  }
+  return '';
+}
+
+function jumpFromPromoGuide(stepKind) {
+  if (!activeGuidePromo) return;
+  const stakeQual = Math.max(1, Number(document.getElementById('pgStake')?.value || 100));
+  const bonusAmt = Math.max(1, Number(document.getElementById('pgBonus')?.value || 50));
+  const extraFb = Math.max(0, Number(document.getElementById('pgExtraFb')?.value || 0));
+  const minOdd = Math.max(1.05, Number(document.getElementById('pgMinOdd')?.value || 1.50));
+  const numEvents = Math.max(1, Number(document.getElementById('pgEvents')?.value || 1));
+  const opVal = findOperatorSelectValueByName(activeGuidePromo.operatore);
+
+  document.getElementById('promoGuideModal')?.classList.add('hidden');
+  populateOperatorSelects();
+
+  const useSeq = stepKind !== 'extra_fb' && numEvents >= 2;
+  if (useSeq) {
+    const targetStake = stepKind === 'qual' ? stakeQual : bonusAmt;
+    const seqStakeEl = document.getElementById('seqStake');
+    const seqOpEl = document.getElementById('seqOp');
+    if (seqStakeEl) seqStakeEl.value = String(targetStake);
+    if (seqOpEl && opVal) seqOpEl.value = opVal;
+    const legOdd = Math.max(1.40, Number(minOdd.toFixed(2)));
+    ['seqOdd1', 'seqOdd2', 'seqOdd3', 'seqOdd4'].forEach((id, i) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.value = i < numEvents ? String(legOdd) : '';
+    });
+    document.querySelector('.tab-btn[data-tab="sequential"]')?.click();
+    renderSeqPreview();
+    return;
+  }
+
+  const targetStake = stepKind === 'qual' ? stakeQual : (stepKind === 'extra_fb' ? extraFb : bonusAmt);
+  const suggestedOdd = stepKind === 'extra_fb' ? Math.max(4.0, minOdd) : Math.max(2.0, minOdd);
+  const calcOp1 = document.getElementById('calcOp1');
+  const calcStake = document.getElementById('calcStake');
+  const calcBackOdd = document.getElementById('calcBackOdd');
+  const calcHedgeOdd = document.getElementById('calcHedgeOdd');
+  const calcIsPromo = document.getElementById('calcIsPromo');
+  if (calcOp1 && opVal) calcOp1.value = opVal;
+  if (calcStake) calcStake.value = String(targetStake);
+  if (calcBackOdd) calcBackOdd.value = suggestedOdd.toFixed(2);
+  if (calcHedgeOdd) calcHedgeOdd.value = (suggestedOdd + 0.04).toFixed(2);
+  if (calcIsPromo) calcIsPromo.value = '1';
+  document.querySelector('.tab-btn[data-tab="calc"]')?.click();
+  renderCalculatorPreview();
+}
+
+function renderPromoGuideSteps() {
+  if (!activeGuidePromo) return;
+  const stake = Math.max(1, Number(document.getElementById('pgStake')?.value || 100));
+  const bonus = Math.max(0, Number(document.getElementById('pgBonus')?.value || 0));
+  const type = document.getElementById('pgType')?.value || 'bonus_real';
+  const minOdd = Math.max(1.05, Number(document.getElementById('pgMinOdd')?.value || 1.50));
+  const events = Math.max(1, Number(document.getElementById('pgEvents')?.value || 1));
+  const extraFb = Math.max(0, Number(document.getElementById('pgExtraFb')?.value || 0));
+  const opName = activeGuidePromo.operatore || 'Bookmaker ADM';
+
+  const qualLossRate = events >= 3 ? 0.065 : (events === 2 ? 0.05 : 0.04);
+  const qualCost = round2(stake * qualLossRate);
+  const bonusYield = type === 'bonus_real' ? 0.93 : (type === 'freebet' ? 0.72 : 0.70);
+  const bonusNet = round2(bonus * bonusYield);
+  const extraFbNet = round2(extraFb * 0.72);
+  const totalProfit = round2(bonusNet + extraFbNet - qualCost);
+
+  const verdict = totalProfit >= 15
+    ? { color: 'var(--green)', label: '✅ CONVIENE FARLA — Ottimo margine matematico' }
+    : totalProfit >= 3
+    ? { color: 'var(--amber)', label: '⚠️ MARGINE RIDOTTO — Valuta se ne vale il tempo' }
+    : { color: 'var(--coral)', label: '⛔ NON CONVIENE — Costo qualificante troppo alto rispetto al bonus' };
+
+  const sumBox = document.getElementById('pgSummaryBox');
+  if (sumBox) {
+    sumBox.innerHTML = `
+      <div style="font-weight:800; color:${verdict.color}; margin-bottom:6px;">${verdict.label}</div>
+      <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px;">
+        <span>Costo Qualificante stimato: <strong style="color:var(--coral);">-${fmtEur(qualCost)}</strong></span>
+        <span>Valore Bonus stimato: <strong style="color:#7dd3fc;">+${fmtEur(bonusNet)}</strong></span>
+        ${extraFb > 0 ? `<span>Free Bet Extra: <strong style="color:#7dd3fc;">+${fmtEur(extraFbNet)}</strong></span>` : ''}
+        <span>Profitto Netto Stimato: <strong style="color:${totalProfit >= 0 ? 'var(--green)' : 'var(--coral)'}; font-size:14px;">${totalProfit >= 0 ? '+' : ''}${fmtEur(totalProfit)}</strong></span>
+      </div>
+    `;
+  }
+
+  const stepsBox = document.getElementById('pgStepsBox');
+  if (!stepsBox) return;
+  const modeLabel = events === 1
+    ? `su <strong>1 partita singola</strong> (quota min. <strong>${minOdd.toFixed(2)}</strong>) coprendo sull'Exchange (BetFlag o Betfair)`
+    : `su una <strong>multipla da ${events} partite a orari diversi</strong> (quota min. <strong>${minOdd.toFixed(2)}</strong>) coprendo una gara alla volta nella tab <strong>Sequenziale</strong>`;
+
+  const bonusAction = type === 'bonus_real'
+    ? `Appena ricevi i <strong>${fmtEur(bonus)}</strong> di Bonus Real, giocali ${modeLabel} a quota bassa/media (es. 1.50–2.20): monetizzi circa il <strong>93%</strong> (${fmtEur(bonusNet)}).`
+    : type === 'freebet'
+    ? `Appena ricevi la Free Bet da <strong>${fmtEur(bonus)}</strong>, giocala a <strong>quota alta (3.50–5.00)</strong> e banca sull'Exchange in modalità SNR: monetizzi circa il <strong>72%</strong> (${fmtEur(bonusNet)}).`
+    : `Se perdi la scommessa qualificante ricevi il rimborso di <strong>${fmtEur(bonus)}</strong>: rigiocalo seguendo il Calcolatore per monetizzare circa il <strong>70%</strong> (${fmtEur(bonusNet)}).`;
+
+  stepsBox.innerHTML = `
+    <div class="item-card" style="border-color:rgba(56,189,248,0.4);">
+      <div class="item-head"><span>1️⃣ PASSO 1 — Scommessa Qualificante (${fmtEur(stake)})</span></div>
+      <div class="muted" style="line-height:1.45; margin-bottom:8px;">
+        Deposita/prepara <strong>${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong> (usa carta o bonifico; controlla sempre se serve cliccare "Aderisci" / "Scegli Bonus Scommesse").<br/>
+        Punta <strong>${fmtEur(stake)}</strong> ${modeLabel}. Perdi solo ~${fmtEur(qualCost)} di spread ma sblocchi il bonus!
+      </div>
+      <button type="button" class="btn-primary" data-pg-jump="qual">
+        ▶ ${events >= 2 ? 'Precompila Sequenziale (Passo 1)' : 'Precompila Calcolatore (Passo 1)'}
+      </button>
+    </div>
+
+    ${bonus > 0 ? `
+    <div class="item-card" style="border-color:rgba(0,255,127,0.4);">
+      <div class="item-head"><span>2️⃣ PASSO 2 — Monetizza il Bonus (${fmtEur(bonus)})</span></div>
+      <div class="muted" style="line-height:1.45; margin-bottom:8px;">${bonusAction}</div>
+      <button type="button" class="btn-primary" data-pg-jump="bonus">
+        ▶ ${events >= 2 ? 'Precompila Sequenziale (Passo 2 — Bonus)' : 'Precompila Calcolatore (Passo 2 — Bonus)'}
+      </button>
+    </div>` : ''}
+
+    ${extraFb > 0 ? `
+    <div class="item-card" style="border-color:rgba(251,191,36,0.45);">
+      <div class="item-head"><span>3️⃣ PASSO 3 — Monetizza la Free Bet Extra (${fmtEur(extraFb)})</span></div>
+      <div class="muted" style="line-height:1.45; margin-bottom:8px;">
+        Gioca la Free Bet da <strong>${fmtEur(extraFb)}</strong> su una quota alta (es. <strong>4.00</strong>) e copri sull'Exchange: incassi altri <strong>~${fmtEur(extraFbNet)}</strong> puliti!
+      </div>
+      <button type="button" class="btn-secondary" data-pg-jump="extra_fb">▶ Precompila Calcolatore (Free Bet ${fmtEur(extraFb)})</button>
+    </div>` : ''}
+  `;
+
+  stepsBox.querySelectorAll('[data-pg-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => jumpFromPromoGuide(btn.dataset.pgJump));
+  });
+}
+
+function openPromoGuideModal(promo) {
+  activeGuidePromo = promo;
+  const modal = document.getElementById('promoGuideModal');
+  if (!modal) return;
+  const titleEl = document.getElementById('pgTitle');
+  if (titleEl) titleEl.textContent = `🧭 Guida Passo-Passo • ${promo.operatore || 'Operatore ADM'} (${promo.tipo_promo || 'Promo'})`;
+
+  const isDaznWelcome = String(promo.operatore || '').toLowerCase().includes('dazn') && String(promo.tipo_promo || '').toLowerCase().includes('benvenuto');
+  const defaultBonus = Number(promo.bonus_importo || (isDaznWelcome ? 100 : (promo.importo_min || 50)));
+  const defaultStake = Number(promo.deposito_importo || (isDaznWelcome ? 200 : (promo.importo_min || 100)));
+  const defaultExtraFb = Number(promo.extra_freebet ?? (isDaznWelcome ? 5 : 0));
+  const defaultType = promo.bonus_type || (String(promo.tipo_promo || '').toLowerCase().includes('cashback') ? 'cashback' : (String(promo.tipo_promo || '').toLowerCase().includes('freebet') ? 'freebet' : 'bonus_real'));
+
+  document.getElementById('pgStake').value = String(defaultStake);
+  document.getElementById('pgBonus').value = String(defaultBonus);
+  document.getElementById('pgType').value = defaultType;
+  document.getElementById('pgMinOdd').value = String(promo.quota_min_singola || 1.50);
+  document.getElementById('pgEvents').value = String(Math.min(4, Math.max(1, Number(promo.num_eventi_min || 1))));
+  document.getElementById('pgExtraFb').value = String(defaultExtraFb);
+
+  renderPromoGuideSteps();
+  modal.classList.remove('hidden');
+}
+
 // ==================== TAB 4: PROMO & ALIAS EMAIL ====================
 function renderPromos() {
+  const quickOpSel = document.getElementById('quickPromoOp');
+  if (quickOpSel) {
+    const prev = quickOpSel.value;
+    const entries = Object.entries(OPERATOR_NAMES).sort((a, b) => a[1].localeCompare(b[1], 'it'));
+    quickOpSel.innerHTML = entries.map(([slug, label]) => `<option value="${esc(slug)}">${esc(label)}</option>`).join('');
+    if (prev && OPERATOR_NAMES[prev]) quickOpSel.value = prev;
+  }
+
   const aliasText = document.getElementById('promoAliasText');
   const webhookUrl = getWebhookUrl();
   if (aliasText) {
@@ -978,7 +1157,7 @@ function renderPromos() {
     list.innerHTML = '<p class="muted">Nessuna promozione salvata.</p>';
     return;
   }
-  list.innerHTML = combined.map((p) => {
+  list.innerHTML = combined.map((p, idx) => {
     const warn = p.clausole_dubbie?.length > 0;
     const srcBadge = p._isCloud ? '📩 Email Auto' : '📋 Manuale';
     return `
@@ -992,14 +1171,25 @@ function renderPromos() {
             </span>
           </span>
         </div>
-        <div class="muted" style="margin-bottom:4px;">
+        <div class="muted" style="margin-bottom:6px;">
           <strong>Requisiti:</strong> Opt-in: ${p.opt_in_richiesto ? 'Sì' : 'No'} • Min: ${p.importo_min ?? '-'} € • Quota min: ${p.quota_min_singola ?? '-'} • Eventi min: ${p.num_eventi_min ?? '-'} • Rollover: ${p.rollover ?? '-'}x
         </div>
         ${p.mercati_esclusi?.length ? `<div style="font-size:12px;color:var(--coral);"><strong>Esclusioni:</strong> ${esc(p.mercati_esclusi.join(', '))}</div>` : ''}
         ${warn ? `<div style="font-size:12px;color:var(--amber);margin-top:4px;"><strong>Clausole dubbie:</strong> ${esc(p.clausole_dubbie.join(' • '))}</div>` : ''}
+        <div style="margin-top:8px;">
+          <button type="button" class="btn-primary" style="padding:6px 12px; font-size:12px;" data-guide-promo="${idx}">🧭 Guidami Passo-Passo →</button>
+        </div>
       </div>
     `;
   }).join('');
+
+  list.querySelectorAll('[data-guide-promo]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.guidePromo);
+      const promo = combined[idx];
+      if (promo) openPromoGuideModal(promo);
+    });
+  });
 }
 
 function renderSettings() {
@@ -1154,6 +1344,47 @@ function initEvents() {
   document.getElementById('btnSettleCancel').addEventListener('click', () => {
     pendingSettleOpId = null;
     document.getElementById('settleModal').classList.add('hidden');
+  });
+
+  // Guided Promo Modal & Quick Promo Add
+  document.getElementById('btnClosePromoGuide')?.addEventListener('click', () => {
+    document.getElementById('promoGuideModal')?.classList.add('hidden');
+  });
+  ['pgStake', 'pgBonus', 'pgType', 'pgMinOdd', 'pgEvents', 'pgExtraFb'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', renderPromoGuideSteps);
+    document.getElementById(id)?.addEventListener('change', renderPromoGuideSteps);
+  });
+  document.getElementById('btnQuickPromoAdd')?.addEventListener('click', () => {
+    const slug = document.getElementById('quickPromoOp')?.value || 'daznbet';
+    const rawLabel = OPERATOR_NAMES[slug] || slug;
+    const cleanOp = rawLabel.split(' (')[0].split(' •')[0].trim();
+    const bType = document.getElementById('quickPromoType')?.value || 'bonus_real';
+    const stake = Math.max(1, Number(document.getElementById('quickPromoStake')?.value || 100));
+    const bonus = Math.max(1, Number(document.getElementById('quickPromoBonus')?.value || 50));
+    const minOdd = Math.max(1.05, Number(document.getElementById('quickPromoOdd')?.value || 1.50));
+    const events = Math.max(1, Number(document.getElementById('quickPromoEvents')?.value || 1));
+    const tipoLabel = bType === 'freebet' ? 'Free Bet' : (bType === 'cashback' ? 'Cashback / Rimborso' : 'Bonus Real');
+    const newPromo = {
+      id: `pm_${Date.now()}`,
+      operatore: cleanOp,
+      tipo_promo: tipoLabel,
+      bonus_type: bType,
+      deposito_importo: stake,
+      bonus_importo: bonus,
+      importo_min: stake,
+      quota_min_singola: minOdd,
+      num_eventi_min: events,
+      rollover: bType === 'bonus_real' ? 1 : null,
+      opt_in_richiesto: false,
+      mercati_esclusi: [],
+      clausole_dubbie: [],
+      createdAt: new Date().toISOString(),
+    };
+    state.promos = Array.isArray(state.promos) ? state.promos : [];
+    state.promos.push(newPromo);
+    saveState();
+    renderPromos();
+    openPromoGuideModal(newPromo);
   });
 
   // Sequential preview & start
