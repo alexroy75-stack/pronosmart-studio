@@ -6022,10 +6022,12 @@ function renderAutoSettleToggle(btnId, isOn) {
 }
 
 async function syncSinglePlanToCloud(plan) {
-  if (!hasSupabase() || !state.profile?.id) return;
+  if (!hasSupabase() || !state.profile?.id || !plan) return;
+  ensurePlanUuid(plan);
+  // Mai ricaricare sul cloud un piano gia' eliminato dall'utente
+  if (getDeletedPlanIdsSet().has(String(plan.id))) return;
   const token = await ensureValidAccessToken();
   if (!token) return;
-  ensurePlanUuid(plan);
   const isActive = plan.planType === 'dalembert' || (plan.remK > 0 && plan.remK <= plan.remN);
   try {
     await sbFetch('/rest/v1/pronosmart_money_plans', {
@@ -6037,11 +6039,12 @@ async function syncSinglePlanToCloud(plan) {
         user_id: state.profile.id,
         plan_type: plan.planType === 'dalembert' ? 'dalembert' : 'masaniello',
         name: plan.name || 'Piano PronoSmart',
-        payload: plan,
+        payload: { ...plan, _cloudSynced: true },
         is_active: isActive,
         updated_at: new Date().toISOString(),
       }),
     });
+    plan._cloudSynced = true;
   } catch {
     // Offline fallback stays in localStorage
   }
@@ -6060,7 +6063,7 @@ function markPlanDeletedLocally(planId) {
   if (!planId) return;
   const set = getDeletedPlanIdsSet();
   set.add(String(planId));
-  localStorage.setItem('ps_deleted_plan_ids', JSON.stringify(Array.from(set).slice(-50)));
+  localStorage.setItem('ps_deleted_plan_ids', JSON.stringify(Array.from(set).slice(-200)));
 }
 
 async function deletePlanFromCloud(planId) {
@@ -6098,26 +6101,38 @@ async function loadAndMergeCloudPlans() {
 
     const byId = new Map();
     for (const row of cloudRows) {
-      const p = ensurePlanUuid({ ...(row.payload || {}), id: row.id, planType: row.plan_type, name: row.name, updatedAt: row.updated_at });
+      const p = ensurePlanUuid({ ...(row.payload || {}), id: row.id, planType: row.plan_type, name: row.name, updatedAt: row.updated_at, _cloudSynced: true });
       if (deletedSet.has(String(p.id))) {
-        deletePlanFromCloud(p.id);
+        await deletePlanFromCloud(p.id);
         continue;
       }
       byId.set(p.id, p);
     }
     const toPushUp = [];
+    const nowMs = Date.now();
     for (const localP of state.plans) {
+      if (deletedSet.has(String(localP.id))) continue;
       const cloudP = byId.get(localP.id);
       if (!cloudP) {
-        byId.set(localP.id, localP);
-        toPushUp.push(localP);
+        // ANTI-RESURREZIONE MULTI-DISPOSITIVO:
+        // Se il piano era gia' stato sincronizzato su Supabase (o creato oltre 3 minuti fa),
+        // e non esiste piu' sul cloud, significa che e' stato ELIMINATO da un altro dispositivo (es. PC o telefono):
+        // NON ricaricarlo mai sul cloud, ma rimuovilo definitivamente anche in locale!
+        const createdMs = new Date(localP.createdAt || 0).getTime();
+        const isBrandNewUnsynced = !localP._cloudSynced && createdMs > 0 && (nowMs - createdMs) < 180_000;
+        if (isBrandNewUnsynced) {
+          byId.set(localP.id, localP);
+          toPushUp.push(localP);
+        } else {
+          markPlanDeletedLocally(localP.id);
+        }
       } else {
         const lTime = new Date(localP.updatedAt || localP.createdAt || 0).getTime();
         const cTime = new Date(cloudP.updatedAt || cloudP.createdAt || 0).getTime();
         const lLogs = (localP.logs || []).length;
         const cLogs = (cloudP.logs || []).length;
         if (lLogs > cLogs || (lLogs === cLogs && lTime > cTime)) {
-          byId.set(localP.id, localP);
+          byId.set(localP.id, { ...localP, _cloudSynced: true });
           toPushUp.push(localP);
         }
       }
@@ -6542,7 +6557,7 @@ function renderSavedPlans() {
       state.plans.splice(idx, 1);
       localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans));
       renderSavedPlans();
-      if (removed?.id) deletePlanFromCloud(removed.id);
+      if (removed?.id) await deletePlanFromCloud(removed.id);
     });
   });
 }
