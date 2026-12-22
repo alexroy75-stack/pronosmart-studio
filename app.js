@@ -2863,8 +2863,9 @@ function estimateLegOdd(opt) {
 function isMatchUpcomingForBetting(m) {
   if (!m) return false;
   const fid = String(m.fixtureId || '');
-  if (fid && state.data?.settledOutcomes && state.data.settledOutcomes[fid]?.finished) {
-    return false;
+  if (fid && state.data?.settledOutcomes) {
+    const o = state.data.settledOutcomes[fid];
+    if (o?.finished || o?.voided) return false;
   }
   const ts = Number(m.timestamp || 0);
   if (ts > 0 && ts * 1000 <= Date.now() + 60_000) {
@@ -5233,9 +5234,62 @@ function saveInlineAutoMarkets(regenAfter = false) {
   }
 }
 
+function replaceVoidedLegsInAutoPlan(plan) {
+  if (!plan || !plan.autoConfig || !Array.isArray(plan.pendingTicket) || !plan.pendingTicket.length) return false;
+  const outcomes = state.data?.settledOutcomes || {};
+  const voidedIndices = [];
+  for (let i = 0; i < plan.pendingTicket.length; i += 1) {
+    const leg = plan.pendingTicket[i];
+    const o = leg?.fixtureId != null ? outcomes[String(leg.fixtureId)] : null;
+    if (o?.voided) voidedIndices.push(i);
+  }
+  if (!voidedIndices.length) return false;
+
+  const exclude = collectPlanUsedFixtureIds(plan);
+  for (const l of plan.pendingTicket) {
+    if (l?.fixtureId != null) exclude.add(String(l.fixtureId));
+  }
+
+  let replacedAny = false;
+  const nextLegs = [...plan.pendingTicket];
+
+  for (const idx of voidedIndices) {
+    const oldLeg = nextLegs[idx];
+    const singleCfg = {
+      ...plan.autoConfig,
+      targetQ: Math.max(1.18, Number(oldLeg?.odd || 1.30)),
+      style: 'safe',
+      legCount: 1,
+    };
+    const rep = buildAutoTicketForConfig(singleCfg, 0, exclude);
+    const repLeg = Array.isArray(rep?.legs) && rep.legs.length
+      ? rep.legs.find((rl) => rl?.fixtureId && !exclude.has(String(rl.fixtureId))) || rep.legs[0]
+      : null;
+    if (repLeg && repLeg.fixtureId) {
+      nextLegs[idx] = repLeg;
+      exclude.add(String(repLeg.fixtureId));
+      replacedAny = true;
+    }
+  }
+
+  if (replacedAny) {
+    plan.pendingTicket = nextLegs;
+    plan.pendingOdd = Math.max(
+      1.05,
+      Number(nextLegs.reduce((a, l) => a * Number(l.odd || 1), 1).toFixed(2))
+    );
+    plan.updatedAt = new Date().toISOString();
+    return true;
+  }
+  return false;
+}
+
 function renderActiveMasa() {
   const m = state.activeMasa;
   if (!m) return;
+  if (replaceVoidedLegsInAutoPlan(m)) {
+    persistPlan(m);
+  }
   const stepOdd = parseOddInput(document.getElementById('activeStepOdd')?.value, m.pendingOdd || m.q, 1.05);
   m.pendingOdd = stepOdd;
   const stats = computeMasaLiveStats(m, stepOdd);
@@ -5302,6 +5356,10 @@ function renderActiveMasa() {
       const areaLbl = m.autoConfig.area === 'world' ? 'World (Europa + Mondo)' : 'Europa';
       const styleLbl = m.autoConfig.style === 'multi' ? 'Multipla 2-3 gare' : 'Alta Probabilità';
       const schedLbl = formatAutoScheduleLabel(m.autoConfig);
+      const curSchedLive = m.autoConfig.scheduleMode || 'single';
+      document.querySelectorAll('#liveAutoScheduleSwitch .seg-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.lsched === curSchedLive);
+      });
       const mktLbl = formatAutoMarketLabels(m.autoConfig);
       const hasLegs = Array.isArray(m.pendingTicket) && m.pendingTicket.length > 0;
       const statusHint = stats.wonCycle || stats.lostCycle
@@ -8267,6 +8325,19 @@ async function bootstrap() {
   });
   document.getElementById('btnCreateAutoMasa').addEventListener('click', createAutoMasaPlan);
   document.getElementById('btnAutoMasaRegen').addEventListener('click', () => applyAutoTicketToActiveMasa(true, true));
+  document.querySelectorAll('#liveAutoScheduleSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const m = state.activeMasa;
+      if (!m || !m.autoConfig) return;
+      m.autoConfig = {
+        ...m.autoConfig,
+        scheduleMode: btn.dataset.lsched || 'single',
+      };
+      m.updatedAt = new Date().toISOString();
+      persistPlan(m);
+      renderActiveMasa();
+    });
+  });
   document.getElementById('btnAutoMasaEditMarkets')?.addEventListener('click', openInlineAutoMarketsEditor);
   document.getElementById('btnCloseAutoMasaEdit')?.addEventListener('click', () => {
     document.getElementById('autoMasaInlineEditor')?.classList.add('hidden');
