@@ -137,16 +137,20 @@ export function calcSequentialPlan(stake, legs, commissionPct = 5) {
  * Filtro GDPR pre-LLM: scarta email/testi con dati sensibili (password, KYC, 2FA, prelievo)
  * ed esegue redazione PII base prima di qualsiasi elaborazione.
  */
-const SENSITIVE_KEYWORDS = [
-  'password', 'codice di verifica', 'codice 2fa', 'otp', 'documento d\'identità',
-  'carta d\'identità', 'kyc', 'verifica conto', 'prelievo confermato', 'iban', 'pin',
+const STRICT_SENSITIVE_KEYWORDS = [
+  'codice di verifica', 'codice 2fa', 'otp', 'reset password', 'reimposta password',
+  'prelievo confermato', 'richiesta di prelievo', 'iban', 'pin di accesso',
 ];
+const PROMO_SIGNAL_KEYWORDS = ['bonus', 'freebet', 'free bet', 'benvenuto', 'cashback', 'rimborso', 'promo', 'deposito', 'rollover', 'quota'];
 
 export function checkAndSanitizePromoText(rawText) {
   const text = String(rawText || '').trim();
-  if (!text) return { ok: false, reason: 'Inserisci il testo della promozione.' };
+  if (!text) return { ok: false, reason: 'Incolla il testo della promozione e dei Termini & Condizioni.' };
   const lower = text.toLowerCase();
-  const hit = SENSITIVE_KEYWORDS.find((kw) => lower.includes(kw));
+  const hasPromo = PROMO_SIGNAL_KEYWORDS.some((kw) => lower.includes(kw));
+  const hitStrict = STRICT_SENSITIVE_KEYWORDS.find((kw) => lower.includes(kw));
+  const hitSoft = !hasPromo ? ['password', 'documento d\'identità', 'carta d\'identità', 'kyc'].find((kw) => lower.includes(kw)) : null;
+  const hit = hitStrict || hitSoft;
   if (hit) {
     return {
       ok: false,
@@ -224,45 +228,85 @@ export function parsePromoHeuristic(sanitizedText, fallbackOperator = 'Operatore
   const matchedBrand = knownBrands.find(([, keys]) => keys.some((k) => lower.includes(k)));
   const operatore = matchedBrand ? matchedBrand[0] : fallbackOperator;
 
-  const optIn = /aderisc|opt[- ]?in|clicca su partecipa|iscriviti alla promo/i.test(text);
-  const minStakeMatch = /(?:minimo|almeno|puntata min(?:ima)?|deposito min(?:imo)?|fino a)\s*(?:di\s*)?(?:€\s*)?(\d+(?:[.,]\d+)?)/i.exec(text);
-  const minOddSingleMatch = /quota\s*min(?:ima)?(?:\s*per\s*(?:selezione|evento))?\s*(?:di\s*)?(\d+[.,]\d+)/i.exec(text);
-  const minEventsMatch = /(?:almeno|minimo)\s*(\d+)\s*(?:eventi|partite|selezioni)/i.exec(text);
-  const rolloverMatch = /rollover\s*(?:di\s*)?(\d+)\s*x|rigiocat[oa]\s*(\d+)\s*volt/i.exec(text);
-  const daysMatch = /entro\s*(\d+)\s*giorn/i.exec(text);
+  const optIn = /aderisc|opt[- ]?in|clicca su partecipa|iscriviti alla promo|seleziona.*bonus|scegli.*bonus/i.test(text);
+  const pctCapMatch = /(\d{1,3})\s*%[^.\n]{0,45}?(?:fino a|max|massimo)\s*(?:€\s*)?(\d+(?:[.,]\d+)?)/i.exec(text);
+  const capOnlyMatch = /(?:fino a|bonus\s*(?:di|fino a))\s*(?:€\s*)?(\d+(?:[.,]\d+)?)/i.exec(text);
+  const extraFbMatch = /(\d+(?:[.,]\d+)?)\s*€?\s*(?:di\s*)?free\s*bet|free\s*bet\s*(?:da|di)?\s*(?:€\s*)?(\d+(?:[.,]\d+)?)/i.exec(text);
+  const minStakeMatch = /(?:minimo|almeno|puntata min(?:ima)?|deposito min(?:imo)?|ricarica min(?:ima)?)\s*(?:di\s*)?(?:€\s*)?(\d+(?:[.,]\d+)?)/i.exec(text);
+  const minOddSingleMatch = /quota\s*(?:min(?:ima)?|pari o superiore|uguale o superiore)(?:\s*(?:per\s*(?:selezione|evento|singola))?)?\s*(?:di|a)?\s*(\d+[.,]\d+)/i.exec(text);
+  const minEventsMatch = /(?:almeno|minimo|min\.?)\s*(\d+)\s*(?:eventi|partite|selezioni|avvenimenti)|multipla\s*(?:da|di)\s*(\d+)/i.exec(text);
+  const rolloverMatch = /rollover\s*(?:di\s*)?(\d+)\s*x|rigiocat[oa]\s*(?:almeno\s*)?(\d+)\s*volt|(\d+)\s*x\s*(?:il\s*)?bonus/i.exec(text);
+  const daysMatch = /(?:entro|validit[àa]\s*(?:di)?|scade\s*dopo)\s*(\d+)\s*giorn/i.exec(text);
 
-  const tipoPromo = /benvenuto|welcome/i.test(text)
-    ? 'welcome'
+  let bonusImporto = null;
+  let depositoImporto = null;
+  if (pctCapMatch) {
+    const pct = Number(pctCapMatch[1]);
+    const cap = Number(pctCapMatch[2].replace(',', '.'));
+    if (pct > 0 && cap > 0) {
+      bonusImporto = cap;
+      depositoImporto = round2((cap * 100) / pct);
+    }
+  } else if (capOnlyMatch) {
+    bonusImporto = Number(capOnlyMatch[1].replace(',', '.'));
+  }
+  const minStakeVal = minStakeMatch ? Number(minStakeMatch[1].replace(',', '.')) : null;
+  if (!depositoImporto && minStakeVal) depositoImporto = minStakeVal;
+  if (!bonusImporto && minStakeVal) bonusImporto = minStakeVal;
+
+  const extraFreebetRaw = extraFbMatch ? Number((extraFbMatch[1] || extraFbMatch[2]).replace(',', '.')) : 0;
+  const extraFreebet = extraFreebetRaw > 0 && extraFreebetRaw !== bonusImporto ? extraFreebetRaw : 0;
+
+  const bonusType = /bonus\s*real|real\s*bonus/i.test(text)
+    ? 'bonus_real'
     : /rimborso|cashback/i.test(text)
       ? 'cashback'
-      : /freebet|free bet/i.test(text)
+      : /free\s*bet/i.test(text) && !pctCapMatch
         ? 'freebet'
+        : 'bonus_real';
+
+  const tipoPromo = /benvenuto|welcome/i.test(text)
+    ? 'Benvenuto'
+    : /rimborso|cashback/i.test(text)
+      ? 'Cashback / Rimborso'
+      : /free\s*bet/i.test(text) && !pctCapMatch
+        ? 'Free Bet'
         : /multipl/i.test(text)
-          ? 'multipla_bonus'
-          : 'reload';
+          ? 'Multipla Bonus'
+          : 'Bonus / Promo';
 
   const mercatiEsclusi = [];
-  if (/sistemi?\s*esclus|no\s*sistemi/i.test(text)) mercatiEsclusi.push('Sistemi');
-  if (/antepost\s*esclus|no\s*antepost/i.test(text)) mercatiEsclusi.push('Antepost');
-  if (/cash\s*out/i.test(text)) mercatiEsclusi.push('Cashout');
-  if (/live\s*esclus|solo\s*pre[- ]?match/i.test(text)) mercatiEsclusi.push('Scommesse Live');
+  if (/sistemi?\s*esclus|no\s*sistemi|esclus[oi]\s*i?\s*sistemi/i.test(text)) mercatiEsclusi.push('Sistemi esclusi');
+  if (/antepost\s*esclus|no\s*antepost|esclus[oi]\s*.*antepost/i.test(text)) mercatiEsclusi.push('Antepost esclusi');
+  if (/cash\s*out/i.test(text)) mercatiEsclusi.push('Cash Out escluso');
+  if (/live\s*esclus|solo\s*pre[- ]?match/i.test(text)) mercatiEsclusi.push('Scommesse Live escluse');
+  if (/virtual/i.test(text)) mercatiEsclusi.push('Virtual esclusi');
+  const excludedMethods = ['Skrill', 'Neteller', 'Paysafecard', 'PayPal', 'OnShop'].filter((m) =>
+    lower.includes(m.toLowerCase())
+  );
+  if (excludedMethods.length) mercatiEsclusi.push(`Verifica metodi deposito: ${excludedMethods.join(', ')}`);
 
   const clausoleDubbie = [];
-  if (!minOddSingleMatch) clausoleDubbie.push('Quota minima non rilevata con certezza');
-  if (/a discrezione|salvo diversa|fun bonus/i.test(text)) {
-    clausoleDubbie.push('Verifica condizioni di conversione (Fun Bonus / clausole T&C)');
-  }
+  if (!minOddSingleMatch) clausoleDubbie.push('Quota minima non indicata nel testo (verifica nei T&C)');
+  if (/fun\s*bonus/i.test(text)) clausoleDubbie.push('Attenzione: Fun Bonus (verifica rollover e cap conversione)');
+  if (/a discrezione|salvo diversa/i.test(text)) clausoleDubbie.push('Clausole T&C da verificare sul sito');
+
+  const numEventsParsed = minEventsMatch ? Number(minEventsMatch[1] || minEventsMatch[2]) : (/tripl/i.test(text) ? 3 : (/doppi/i.test(text) && /multipl/i.test(text) ? 2 : 1));
 
   return {
     operatore,
     scadenza: null,
     opt_in_richiesto: optIn,
     tipo_promo: tipoPromo,
-    importo_min: minStakeMatch ? Number(minStakeMatch[1].replace(',', '.')) : null,
+    bonus_type: bonusType,
+    deposito_importo: depositoImporto,
+    bonus_importo: bonusImporto,
+    extra_freebet: extraFreebet,
+    importo_min: depositoImporto || minStakeVal,
     quota_min_singola: minOddSingleMatch ? Number(minOddSingleMatch[1].replace(',', '.')) : null,
     quota_min_totale: null,
-    num_eventi_min: minEventsMatch ? Number(minEventsMatch[1]) : null,
-    rollover: rolloverMatch ? Number(rolloverMatch[1] || rolloverMatch[2]) : null,
+    num_eventi_min: numEventsParsed,
+    rollover: rolloverMatch ? Number(rolloverMatch[1] || rolloverMatch[2] || rolloverMatch[3]) : (bonusType === 'bonus_real' ? 1 : null),
     validita_giorni: daysMatch ? Number(daysMatch[1]) : null,
     mercati_esclusi: mercatiEsclusi,
     clausole_dubbie: clausoleDubbie,

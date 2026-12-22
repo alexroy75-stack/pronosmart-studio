@@ -257,60 +257,28 @@
       <!-- TAB 4: Promo & Alias Email -->
       <section id="tab-promos" class="tab-panel hidden">
         <div class="two-col">
-          <div style="display:flex; flex-direction:column; gap:14px;">
-            <div class="card t-green">
-              <h2 class="card-title">➕ Nuova Promo Rapida (SMS / Sito Bookmaker)</h2>
-              <p class="muted">Per promo personali ricevute via SMS o dentro il sito del bookmaker: inserisci 4 dati e apri subito la Guida Passo-Passo.</p>
-              <div class="form-grid">
-                <label class="field">
-                  <span>Bookmaker ADM (52)</span>
-                  <select id="quickPromoOp"></select>
-                </label>
-                <label class="field">
-                  <span>Tipo Bonus</span>
-                  <select id="quickPromoType">
-                    <option value="bonus_real">Bonus Real (1x / Rollover)</option>
-                    <option value="freebet">Free Bet (SNR — solo vincita netta)</option>
-                    <option value="cashback">Rimborso / Cashback (se perdi)</option>
-                  </select>
-                </label>
-                <label class="field">
-                  <span>Deposito / Puntata (€)</span>
-                  <input id="quickPromoStake" type="number" min="1" step="5" value="200" />
-                </label>
-                <label class="field">
-                  <span>Bonus Ricevuto (€)</span>
-                  <input id="quickPromoBonus" type="number" min="1" step="5" value="100" />
-                </label>
-                <label class="field">
-                  <span>Quota Minima</span>
-                  <input id="quickPromoOdd" type="number" min="1.05" step="0.05" value="1.50" />
-                </label>
-                <label class="field">
-                  <span>Eventi Richiesti</span>
-                  <select id="quickPromoEvents">
-                    <option value="1">1 — Singola</option>
-                    <option value="2">2 — Doppia (Sequenziale)</option>
-                    <option value="3">3 — Tripla (Sequenziale)</option>
-                    <option value="4">4 — Quadrupla (Sequenziale)</option>
-                  </select>
-                </label>
+          <div class="card t-amber">
+            <h2 class="card-title">🤖 Analizza Promo &amp; T&amp;C (Copia-Incolla o Screenshot)</h2>
+            <p class="muted">Non devi leggere né compilare nulla a mano: fai <strong>Copia e Incolla</strong> di tutta la promozione + <em>Termini e Condizioni</em> dal sito del bookmaker (o SMS/email), oppure allega/incolla uno <strong>screenshot</strong>. Il sistema estrae tutte le regole, scarta dati sensibili (GDPR) e ti dice subito cosa fare passo-passo.</p>
+            <textarea id="promoPasteInput" rows="9" style="min-height:190px;" placeholder="Incolla qui TUTTA la promozione + Termini e Condizioni (es. DAZN Bet, SNAI, bet365, Eurobet: 5€ Free Bet + 50% sul deposito fino a 100€ in Bonus Real, quota minima 1.50, multipla 3 eventi, esclusi Skrill/Neteller...)"></textarea>
+
+            <div style="margin-top:10px; padding:10px 12px; border-radius:10px; border:1px dashed rgba(56,189,248,0.45); background:rgba(15,23,42,0.55); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <span style="font-size:12px; color:#cbd5e1;">📷 Hai uno screenshot della promo (da telefono o sito)?</span>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <label for="promoShotInput" class="btn-secondary" style="cursor:pointer; padding:6px 11px; font-size:12px; margin:0;">📷 Carica Screenshot</label>
+                <input id="promoShotInput" type="file" accept="image/*" style="display:none;" />
+                <button id="btnClearPromoShot" type="button" class="link-btn hidden" style="font-size:11.5px;">✕ Rimuovi</button>
               </div>
-              <div class="action-row">
-                <button id="btnQuickPromoAdd" type="button" class="btn-primary">🧭 Salva &amp; Apri Guida Passo-Passo</button>
-              </div>
+            </div>
+            <div id="promoShotPreviewWrap" class="hidden" style="margin-top:8px;">
+              <img id="promoShotPreviewImg" alt="Anteprima screenshot promo" style="max-width:100%; max-height:180px; border-radius:8px; border:1px solid rgba(56,189,248,0.35);" />
             </div>
 
-            <div class="card t-amber">
-              <h2 class="card-title">Lettura Promozione Personale (Incolla Testo)</h2>
-              <p class="muted">Filtro GDPR automatico: qualsiasi testo contenente password, 2FA, documenti, KYC o prelievi viene scartato senza salvare nulla. Il testo grezzo viene eliminato subito dopo l’estrazione JSON.</p>
-              <textarea id="promoPasteInput" rows="4" placeholder="Incolla qui il testo della promozione (es. Eurobet: aderisci entro 7 giorni, punta almeno 20€ su multipla di almeno 3 eventi con quota minima 1.50...)"></textarea>
-              <div class="action-row">
-                <button id="btnParsePromo" type="button" class="btn-primary">Analizza Regole &amp; T&amp;C</button>
-              </div>
-              <div id="promoParseFeedback" class="feedback-line"></div>
-              <div id="promoParsedPreview" class="result-box hidden"></div>
+            <div class="action-row" style="margin-top:12px;">
+              <button id="btnParsePromo" type="button" class="btn-primary" style="width:100%; padding:11px 14px; font-size:13.5px;">🤖 Analizza T&amp;C &amp; Dimmi Cosa Fare →</button>
             </div>
+            <div id="promoParseFeedback" class="feedback-line"></div>
+            <div id="promoParsedPreview" class="result-box hidden"></div>
           </div>
 
           <div class="card t-sky">
@@ -452,6 +420,6 @@
     </footer>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261222_0130"></script>
+  <script type="module" src="./js/app.js?v=20261222_0145"></script>
 </body>
 </html>

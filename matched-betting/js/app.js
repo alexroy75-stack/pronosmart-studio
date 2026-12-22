@@ -1046,6 +1046,16 @@ function renderPromoGuideSteps() {
     ? { color: 'var(--amber)', label: '⚠️ MARGINE RIDOTTO — Valuta se ne vale il tempo' }
     : { color: 'var(--coral)', label: '⛔ NON CONVIENE — Costo qualificante troppo alto rispetto al bonus' };
 
+  const exclusionsList = Array.isArray(activeGuidePromo.mercati_esclusi) ? activeGuidePromo.mercati_esclusi : [];
+  const warningsList = Array.isArray(activeGuidePromo.clausole_dubbie) ? activeGuidePromo.clausole_dubbie : [];
+  const alertsHtml = (exclusionsList.length || warningsList.length || activeGuidePromo.validita_giorni)
+    ? `<div style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(148,163,184,0.2); font-size:12px; display:flex; flex-direction:column; gap:3px;">
+        ${activeGuidePromo.validita_giorni ? `<span style="color:#fde68a;">⏱️ Scadenza rilevata: <strong>${activeGuidePromo.validita_giorni} giorni</strong></span>` : ''}
+        ${exclusionsList.length ? `<span style="color:var(--coral);">⛔ Esclusioni T&amp;C: <strong>${esc(exclusionsList.join(' • '))}</strong></span>` : ''}
+        ${warningsList.length ? `<span style="color:var(--amber);">⚠️ Attenzione: ${esc(warningsList.join(' • '))}</span>` : ''}
+      </div>`
+    : '';
+
   const sumBox = document.getElementById('pgSummaryBox');
   if (sumBox) {
     sumBox.innerHTML = `
@@ -1056,6 +1066,7 @@ function renderPromoGuideSteps() {
         ${extraFb > 0 ? `<span>Free Bet Extra: <strong style="color:#7dd3fc;">+${fmtEur(extraFbNet)}</strong></span>` : ''}
         <span>Profitto Netto Stimato: <strong style="color:${totalProfit >= 0 ? 'var(--green)' : 'var(--coral)'}; font-size:14px;">${totalProfit >= 0 ? '+' : ''}${fmtEur(totalProfit)}</strong></span>
       </div>
+      ${alertsHtml}
     `;
   }
 
@@ -1346,7 +1357,7 @@ function initEvents() {
     document.getElementById('settleModal').classList.add('hidden');
   });
 
-  // Guided Promo Modal & Quick Promo Add
+  // Guided Promo Modal
   document.getElementById('btnClosePromoGuide')?.addEventListener('click', () => {
     document.getElementById('promoGuideModal')?.classList.add('hidden');
   });
@@ -1354,37 +1365,40 @@ function initEvents() {
     document.getElementById(id)?.addEventListener('input', renderPromoGuideSteps);
     document.getElementById(id)?.addEventListener('change', renderPromoGuideSteps);
   });
-  document.getElementById('btnQuickPromoAdd')?.addEventListener('click', () => {
-    const slug = document.getElementById('quickPromoOp')?.value || 'daznbet';
-    const rawLabel = OPERATOR_NAMES[slug] || slug;
-    const cleanOp = rawLabel.split(' (')[0].split(' •')[0].trim();
-    const bType = document.getElementById('quickPromoType')?.value || 'bonus_real';
-    const stake = Math.max(1, Number(document.getElementById('quickPromoStake')?.value || 100));
-    const bonus = Math.max(1, Number(document.getElementById('quickPromoBonus')?.value || 50));
-    const minOdd = Math.max(1.05, Number(document.getElementById('quickPromoOdd')?.value || 1.50));
-    const events = Math.max(1, Number(document.getElementById('quickPromoEvents')?.value || 1));
-    const tipoLabel = bType === 'freebet' ? 'Free Bet' : (bType === 'cashback' ? 'Cashback / Rimborso' : 'Bonus Real');
-    const newPromo = {
-      id: `pm_${Date.now()}`,
-      operatore: cleanOp,
-      tipo_promo: tipoLabel,
-      bonus_type: bType,
-      deposito_importo: stake,
-      bonus_importo: bonus,
-      importo_min: stake,
-      quota_min_singola: minOdd,
-      num_eventi_min: events,
-      rollover: bType === 'bonus_real' ? 1 : null,
-      opt_in_richiesto: false,
-      mercati_esclusi: [],
-      clausole_dubbie: [],
-      createdAt: new Date().toISOString(),
+
+  // Screenshot upload / paste preview in Promo Analyzer
+  let pendingPromoShotDataUrl = null;
+  const setPromoShot = (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      pendingPromoShotDataUrl = String(reader.result || '');
+      const img = document.getElementById('promoShotPreviewImg');
+      if (img) img.src = pendingPromoShotDataUrl;
+      document.getElementById('promoShotPreviewWrap')?.classList.remove('hidden');
+      document.getElementById('btnClearPromoShot')?.classList.remove('hidden');
     };
-    state.promos = Array.isArray(state.promos) ? state.promos : [];
-    state.promos.push(newPromo);
-    saveState();
-    renderPromos();
-    openPromoGuideModal(newPromo);
+    reader.readAsDataURL(file);
+  };
+  document.getElementById('promoShotInput')?.addEventListener('change', (e) => {
+    const file = e.target?.files?.[0];
+    if (file) setPromoShot(file);
+  });
+  document.getElementById('promoPasteInput')?.addEventListener('paste', (e) => {
+    const items = e.clipboardData?.items || [];
+    for (const it of items) {
+      if (it.type && it.type.startsWith('image/')) {
+        const f = it.getAsFile();
+        if (f) setPromoShot(f);
+      }
+    }
+  });
+  document.getElementById('btnClearPromoShot')?.addEventListener('click', () => {
+    pendingPromoShotDataUrl = null;
+    const inp = document.getElementById('promoShotInput');
+    if (inp) inp.value = '';
+    document.getElementById('promoShotPreviewWrap')?.classList.add('hidden');
+    document.getElementById('btnClearPromoShot')?.classList.add('hidden');
   });
 
   // Sequential preview & start
@@ -1449,11 +1463,16 @@ function initEvents() {
     renderAll();
   });
 
-  // Promo paste + GDPR pre-filter
+  // Promo paste / screenshot + GDPR pre-filter -> Auto-open Guided Steps
   document.getElementById('btnParsePromo').addEventListener('click', () => {
-    const raw = document.getElementById('promoPasteInput').value;
+    const raw = document.getElementById('promoPasteInput').value.trim();
     const fb = document.getElementById('promoParseFeedback');
     const preview = document.getElementById('promoParsedPreview');
+    if (!raw && pendingPromoShotDataUrl) {
+      fb.className = 'feedback-line';
+      fb.textContent = '📷 Screenshot caricato! Per la lettura automatica da immagine serve attivare una chiave AI Vision (Gemini) su Supabase; nel frattempo puoi fare Copia-Incolla del testo della promo qui sopra per l’analisi istantanea.';
+      return;
+    }
     const check = checkAndSanitizePromoText(raw);
     if (!check.ok) {
       fb.className = 'feedback-line err';
@@ -1468,10 +1487,9 @@ function initEvents() {
     state.promos.push(parsed);
     saveState();
     fb.className = 'feedback-line';
-    fb.textContent = 'JSON estratto e testo grezzo eliminato immediatamente.';
-    preview.classList.remove('hidden');
-    preview.innerHTML = `<pre style="margin:0;white-space:pre-wrap;font-size:12px;">${esc(JSON.stringify(parsed, null, 2))}</pre>`;
-    renderPromos();
+    fb.textContent = `✓ ${parsed.operatore} analizzata! Guida Passo-Passo aperta automaticamente.`;
+    renderAll();
+    openPromoGuideModal(parsed);
   });
 
   // Promo email webhook actions
