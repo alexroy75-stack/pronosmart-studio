@@ -4114,24 +4114,73 @@ function getMatchKickoffMinutesRome(m) {
   return null;
 }
 
+function isDateStrWeekend(dateStr) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return false;
+  const d = new Date(`${dateStr}T12:00:00Z`);
+  const wd = d.getUTCDay(); // 0=Sun, 5=Fri, 6=Sat
+  return wd === 0 || wd === 5 || wd === 6;
+}
+
 function resolveActiveAutoSlot(autoCfg, feedDate = null) {
   const mode = String(autoCfg?.scheduleMode || 'single');
   const nowR = getRomeNowParts();
   const dKey = feedDate || nowR.dateStr;
-  const isDoubleToday = mode === 'double_daily' || (mode === 'double_weekend' && nowR.isWeekend);
-  if (!isDoubleToday) {
-    return { slotId: 'day', slotKey: `${dKey}:day`, minMins: null, maxMins: null, label: '1 Turno / Giorno', isDouble: false };
+  if (mode === 'max_daily') {
+    return {
+      slotId: 'max',
+      slotKey: `${dKey}:max`,
+      minMins: null,
+      maxMins: null,
+      label: '🔥 Max / Giorno',
+      isDouble: false,
+      isMaxDaily: true,
+      maxPerDay: null,
+    };
   }
-  // Turno 1 (Pomeriggio 12:00-16:30): si attiva prima delle 16:30
-  if (nowR.minutesOfDay < 16 * 60 + 30) {
-    return { slotId: 'slot1', slotKey: `${dKey}:slot1`, minMins: 12 * 60, maxMins: 16 * 60 + 30, label: 'Turno 1 • 12:00–16:30', isDouble: true };
+  const targetIsWeekend = dKey === nowR.dateStr ? nowR.isWeekend : isDateStrWeekend(dKey);
+  const isDoubleForTarget = mode === 'double_daily' || (mode === 'double_weekend' && targetIsWeekend);
+  if (!isDoubleForTarget) {
+    return {
+      slotId: 'day',
+      slotKey: `${dKey}:day`,
+      minMins: null,
+      maxMins: null,
+      label: '1 Turno / Giorno',
+      isDouble: false,
+      isMaxDaily: false,
+      maxPerDay: 1,
+    };
   }
-  // Turno 2 (Sera 19:00-22:00): si attiva solo dopo le 16:30 (e solo a Turno 1 chiuso!)
-  return { slotId: 'slot2', slotKey: `${dKey}:slot2`, minMins: 19 * 60, maxMins: 22 * 60, label: 'Turno 2 • 19:00–22:00', isDouble: true };
+  // FIX CAMBIO DATA SERALE: se il feed e' gia' su domani (dKey > oggi, es. alle 23:05),
+  // parti SEMPRE dal Turno 1 (12:00-16:30) di domani, mai dal Turno 2!
+  if (dKey > nowR.dateStr || nowR.minutesOfDay < 16 * 60 + 30) {
+    return {
+      slotId: 'slot1',
+      slotKey: `${dKey}:slot1`,
+      minMins: 12 * 60,
+      maxMins: 16 * 60 + 30,
+      label: 'Turno 1 • 12:00–16:30',
+      isDouble: true,
+      isMaxDaily: false,
+      maxPerDay: 2,
+    };
+  }
+  // Turno 2 (Sera 19:00-22:00): solo il giorno stesso dopo le 16:30 e a Turno 1 chiuso
+  return {
+    slotId: 'slot2',
+    slotKey: `${dKey}:slot2`,
+    minMins: 19 * 60,
+    maxMins: 22 * 60,
+    label: 'Turno 2 • 19:00–22:00',
+    isDouble: true,
+    isMaxDaily: false,
+    maxPerDay: 2,
+  };
 }
 
 function formatAutoScheduleLabel(autoCfg) {
   const mode = String(autoCfg?.scheduleMode || 'single');
+  if (mode === 'max_daily') return '🔥 Max / Giorno (Continuo)';
   if (mode === 'double_weekend') return '⚡ 2× Weekend (12–16:30 + 19–22)';
   if (mode === 'double_daily') return '⚡ 2× Ogni Giorno (12–16:30 + 19–22)';
   return '1 Turno / Giorno';
