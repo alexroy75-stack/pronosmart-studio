@@ -4074,10 +4074,73 @@ function collectPlanUsedFixtureIds(plan) {
   return used;
 }
 
+function getRomeNowParts() {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Rome',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    weekday: 'short',
+    hour12: false,
+  }).formatToParts(now);
+  const mp = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  const dateStr = `${mp.year}-${mp.month}-${mp.day}`;
+  const hour = Number(mp.hour || 0);
+  const minute = Number(mp.minute || 0);
+  const wd = String(mp.weekday || '').toLowerCase();
+  const isWeekend = wd.startsWith('fri') || wd.startsWith('sat') || wd.startsWith('sun');
+  return { dateStr, minutesOfDay: hour * 60 + minute, isWeekend };
+}
+
+function getMatchKickoffMinutesRome(m) {
+  const hhmm = String(m?.timeHHMM || '').trim();
+  const hm = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
+  if (hm) return Number(hm[1]) * 60 + Number(hm[2]);
+  const ts = Number(m?.timestamp || 0);
+  if (ts > 0) {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Rome',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(new Date(ts * 1000));
+    const mp = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+    return Number(mp.hour || 0) * 60 + Number(mp.minute || 0);
+  }
+  return null;
+}
+
+function resolveActiveAutoSlot(autoCfg, feedDate = null) {
+  const mode = String(autoCfg?.scheduleMode || 'single');
+  const nowR = getRomeNowParts();
+  const dKey = feedDate || nowR.dateStr;
+  const isDoubleToday = mode === 'double_daily' || (mode === 'double_weekend' && nowR.isWeekend);
+  if (!isDoubleToday) {
+    return { slotId: 'day', slotKey: `${dKey}:day`, minMins: null, maxMins: null, label: '1 Turno / Giorno', isDouble: false };
+  }
+  // Turno 1 (Pomeriggio 12:00-16:30): si attiva prima delle 16:30
+  if (nowR.minutesOfDay < 16 * 60 + 30) {
+    return { slotId: 'slot1', slotKey: `${dKey}:slot1`, minMins: 12 * 60, maxMins: 16 * 60 + 30, label: 'Turno 1 • 12:00–16:30', isDouble: true };
+  }
+  // Turno 2 (Sera 19:00-22:00): si attiva solo dopo le 16:30 (e solo a Turno 1 chiuso!)
+  return { slotId: 'slot2', slotKey: `${dKey}:slot2`, minMins: 19 * 60, maxMins: 22 * 60, label: 'Turno 2 • 19:00–22:00', isDouble: true };
+}
+
+function formatAutoScheduleLabel(autoCfg) {
+  const mode = String(autoCfg?.scheduleMode || 'single');
+  if (mode === 'double_weekend') return '⚡ 2× Weekend (12–16:30 + 19–22)';
+  if (mode === 'double_daily') return '⚡ 2× Ogni Giorno (12–16:30 + 19–22)';
+  return '1 Turno / Giorno';
+}
+
 function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null) {
   const targetQ = Math.max(1.15, Number(autoCfg?.targetQ || 2.0));
   const area = autoCfg?.area === 'world' ? 'world' : 'europa';
   const style = autoCfg?.style === 'multi' ? 'multi' : 'safe';
+  const slotInfo = resolveActiveAutoSlot(autoCfg, state.data?.targetDate || null);
   const marketsList = getAutoMarketsList(autoCfg);
   const selectedMarketKeys = Array.isArray(autoCfg?.selectedMarketKeys) && autoCfg.selectedMarketKeys.length
     ? autoCfg.selectedMarketKeys
@@ -4089,14 +4152,26 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
     entry[r.side] = r;
     ranksByFix.set(Number(r.fixtureId), entry);
   }
-  const rawMatches = (state.data?.matches || []).filter(
-    (m) =>
-      isMatchUpcomingForBetting(m) &&
-      !(area === 'europa' && m.region === 'world') &&
-      !(excludeFixtureIds && excludeFixtureIds.has(String(m.fixtureId || '').trim()))
-  );
+  const rawMatches = (state.data?.matches || []).filter((m) => {
+    if (!isMatchUpcomingForBetting(m)) return false;
+    if (area === 'europa' && m.region === 'world') return false;
+    if (excludeFixtureIds && excludeFixtureIds.has(String(m.fixtureId || '').trim())) return false;
+    if (slotInfo.minMins != null && slotInfo.maxMins != null) {
+      const kMins = getMatchKickoffMinutesRome(m);
+      if (kMins == null || kMins < slotInfo.minMins || kMins > slotInfo.maxMins) return false;
+    }
+    return true;
+  });
   if (!rawMatches.length) {
-    return { legs: [], odd: targetQ, avgProb: 0, note: 'Nessuna partita disponibile nel feed attuale.' };
+    return {
+      legs: [],
+      odd: targetQ,
+      avgProb: 0,
+      slotInfo,
+      note: slotInfo.isDouble
+        ? `Nessuna partita idonea nella fascia ${slotInfo.label}.`
+        : 'Nessuna partita disponibile nel feed attuale.',
+    };
   }
 
   const perMatch = [];
@@ -4301,6 +4376,7 @@ function createAutoMasaPlan() {
     targetQ,
     area: document.querySelector('#autoMasaAreaSwitch .seg-btn.active')?.dataset.area || 'europa',
     style: document.querySelector('#autoMasaStyleSwitch .seg-btn.active')?.dataset.astyle || 'safe',
+    scheduleMode: document.querySelector('#autoMasaScheduleSwitch .seg-btn.active')?.dataset.asched || 'single',
     market: mktMode === 'pick' ? (pickedMarkets.length === 1 ? pickedMarkets[0] : 'multi') : 'all',
     markets: pickedMarkets,
     selectedMarketKeys,
@@ -4324,6 +4400,7 @@ function createAutoMasaPlan() {
       const initialPick = buildAutoTicketForConfig(autoConfig, 0);
       const initOdd = initialPick.legs.length ? Math.max(1.05, initialPick.odd) : targetQ;
 
+      const initialSlot = resolveActiveAutoSlot(autoConfig, state.data?.targetDate || null);
       state.activeMasa = ensurePlanUuid({
         id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `masa_${Date.now()}`,
         planType: 'masaniello',
@@ -4331,6 +4408,8 @@ function createAutoMasaPlan() {
         autoSettle: true,
         _autoOffset: 0,
         lastAutoFeedDate: state.data?.targetDate || null,
+        lastAutoSlotKey: initialPick.legs.length ? initialSlot.slotKey : null,
+        activeSlotLabel: initialPick.legs.length ? initialSlot.label : null,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         name,
@@ -5092,6 +5171,10 @@ function openInlineAutoMarketsEditor() {
   document.querySelectorAll('#editAutoStyleSwitch .seg-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.estyle === (cfg.style === 'multi' ? 'multi' : 'safe'));
   });
+  const curSched = cfg.scheduleMode || 'single';
+  document.querySelectorAll('#editAutoScheduleSwitch .seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.esched === curSched);
+  });
   document.querySelectorAll('#editAutoMarketSwitch .seg-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.emkt === (isAll ? 'all' : 'pick'));
   });
@@ -5111,6 +5194,7 @@ function saveInlineAutoMarkets(regenAfter = false) {
 
   const area = document.querySelector('#editAutoAreaSwitch .seg-btn.active')?.dataset.earea || 'europa';
   const style = document.querySelector('#editAutoStyleSwitch .seg-btn.active')?.dataset.estyle || 'safe';
+  const scheduleMode = document.querySelector('#editAutoScheduleSwitch .seg-btn.active')?.dataset.esched || 'single';
   const mktMode = document.querySelector('#editAutoMarketSwitch .seg-btn.active')?.dataset.emkt || 'all';
   const pickedObjs = mktMode === 'pick' && Array.isArray(editAutoFiltersDraft) ? editAutoFiltersDraft.filter((f) => f.on) : [];
   const pickedMarkets = mktMode === 'pick' ? pickedObjs.map((f) => f.key) : null;
@@ -5136,6 +5220,7 @@ function saveInlineAutoMarkets(regenAfter = false) {
     ...m.autoConfig,
     area,
     style,
+    scheduleMode,
     market: mktMode === 'pick' ? (pickedMarkets.length === 1 ? pickedMarkets[0] : 'custom') : 'all',
     markets: pickedMarkets,
     selectedMarketKeys,
@@ -5216,14 +5301,15 @@ function renderActiveMasa() {
     if (isAuto) {
       const areaLbl = m.autoConfig.area === 'world' ? 'World (Europa + Mondo)' : 'Europa';
       const styleLbl = m.autoConfig.style === 'multi' ? 'Multipla 2-3 gare' : 'Alta Probabilità';
+      const schedLbl = formatAutoScheduleLabel(m.autoConfig);
       const mktLbl = formatAutoMarketLabels(m.autoConfig);
       const hasLegs = Array.isArray(m.pendingTicket) && m.pendingTicket.length > 0;
       const statusHint = stats.wonCycle || stats.lostCycle
         ? 'Ciclo concluso.'
         : hasLegs
-        ? `Schedina #${m.step} pronta (${m.pendingTicket.length} ${m.pendingTicket.length === 1 ? 'evento' : 'eventi'} @${stepOdd.toFixed(2)}).`
+        ? `Schedina #${m.step}${m.activeSlotLabel ? ` (${m.activeSlotLabel})` : ''} pronta (${m.pendingTicket.length} ${m.pendingTicket.length === 1 ? 'evento' : 'eventi'} @${stepOdd.toFixed(2)}).`
         : `Passo #${m.step} pronto: clicca «⚡ Genera / Alternativa Oggi» per creare la schedina.`;
-      setText('autoMasaBarInfo', `Quota ~${Number(m.autoConfig.targetQ || m.q).toFixed(2)} • ${areaLbl} • ${mktLbl} • ${styleLbl} — ${statusHint}`);
+      setText('autoMasaBarInfo', `Quota ~${Number(m.autoConfig.targetQ || m.q).toFixed(2)} • ${areaLbl} • ${mktLbl} • ${styleLbl} • ${schedLbl} — ${statusHint}`);
 
       if (ticketBox && !stats.wonCycle && !stats.lostCycle) {
         if (hasLegs) {
@@ -8157,6 +8243,11 @@ async function bootstrap() {
       document.querySelectorAll('#autoMasaStyleSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
     });
   });
+  document.querySelectorAll('#autoMasaScheduleSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#autoMasaScheduleSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+    });
+  });
   document.getElementById('autoMasaQ')?.addEventListener('input', (e) => {
     const qVal = Number(String(e.target.value || '').trim().replace(',', '.'));
     if (Number.isFinite(qVal) && qVal >= 1.15) {
@@ -8188,6 +8279,11 @@ async function bootstrap() {
   document.querySelectorAll('#editAutoStyleSwitch .seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#editAutoStyleSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+    });
+  });
+  document.querySelectorAll('#editAutoScheduleSwitch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#editAutoScheduleSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
     });
   });
   document.querySelectorAll('#editAutoMarketSwitch .seg-btn').forEach((btn) => {

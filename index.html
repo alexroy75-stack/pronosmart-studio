@@ -480,6 +480,16 @@
                   </div>
                   <span class="opt-hint">Scegli se preferire giocate più compatte o multiple prudenti.</span>
                 </div>
+
+                <div class="auto-masa-opt-card">
+                  <span class="opt-lbl">Turni Giornalieri</span>
+                  <div class="seg-group" id="autoMasaScheduleSwitch">
+                    <button type="button" class="seg-btn active" data-asched="single">1 / Giorno</button>
+                    <button type="button" class="seg-btn" data-asched="double_weekend">⚡ 2× Weekend (Ven–Dom)</button>
+                    <button type="button" class="seg-btn" data-asched="double_daily">⚡ 2× Ogni Giorno</button>
+                  </div>
+                  <span class="opt-hint">Doppio Turno: Pomeriggio (12:00–16:30) + Sera (19:00–22:00) dopo la chiusura del 1° turno.</span>
+                </div>
               </div>
 
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -613,6 +623,14 @@
                 <div class="seg-group" id="editAutoStyleSwitch">
                   <button type="button" class="seg-btn" data-estyle="safe">Alta Probabilità</button>
                   <button type="button" class="seg-btn" data-estyle="multi">Multipla 2-3 gare</button>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">TURNI GIORNALIERI</div>
+                <div class="seg-group" id="editAutoScheduleSwitch">
+                  <button type="button" class="seg-btn" data-esched="single">1 / Giorno</button>
+                  <button type="button" class="seg-btn" data-esched="double_weekend">⚡ 2× Weekend</button>
+                  <button type="button" class="seg-btn" data-esched="double_daily">⚡ 2× Ogni Giorno</button>
                 </div>
               </div>
               <div>
@@ -1310,6 +1328,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261221_2335"></script>
+  <script type="module" src="./app.js?v=20261222_0820"></script>
 </body>
 </html>
