@@ -4436,7 +4436,7 @@ function createAutoMasaPlan() {
 
 function getLegOutcomeInfo(leg, outcomesMap = state.data?.settledOutcomes) {
   if (!leg) return { status: 'NONE', scoreText: '' };
-  const out = leg.fixtureId && outcomesMap ? outcomesMap[String(leg.fixtureId)] : null;
+  const out = (leg.fixtureId && outcomesMap ? outcomesMap[String(leg.fixtureId)] : null) || leg.liveOutcome || null;
   if (out) {
     const codes = Array.isArray(leg.ruleCodes) && leg.ruleCodes.length ? leg.ruleCodes : (leg.ruleCode ? [leg.ruleCode] : []);
     let status = 'PENDING';
