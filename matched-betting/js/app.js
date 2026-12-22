@@ -1056,9 +1056,13 @@ function renderPromoGuideSteps() {
       </div>`
     : '';
 
+  const aiSummaryHtml = activeGuidePromo.riassunto_ai
+    ? `<div style="margin-bottom:8px; padding:8px 10px; border-radius:8px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); font-size:12.5px; color:#e0f2fe; line-height:1.45;">🤖 <strong>Analisi AI:</strong> ${esc(activeGuidePromo.riassunto_ai)}</div>`
+    : '';
   const sumBox = document.getElementById('pgSummaryBox');
   if (sumBox) {
     sumBox.innerHTML = `
+      ${aiSummaryHtml}
       <div style="font-weight:800; color:${verdict.color}; margin-bottom:6px;">${verdict.label}</div>
       <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px;">
         <span>Costo Qualificante stimato: <strong style="color:var(--coral);">-${fmtEur(qualCost)}</strong></span>
@@ -1463,26 +1467,97 @@ function initEvents() {
     renderAll();
   });
 
-  // Promo paste / screenshot + GDPR pre-filter -> Auto-open Guided Steps
-  document.getElementById('btnParsePromo').addEventListener('click', () => {
+  // Promo paste / screenshot -> Gemini AI Vision & T&C Analyzer -> Auto-open Guided Steps
+  document.getElementById('btnParsePromo').addEventListener('click', async () => {
+    const btn = document.getElementById('btnParsePromo');
     const raw = document.getElementById('promoPasteInput').value.trim();
     const fb = document.getElementById('promoParseFeedback');
     const preview = document.getElementById('promoParsedPreview');
-    if (!raw && pendingPromoShotDataUrl) {
-      fb.className = 'feedback-line';
-      fb.textContent = '📷 Screenshot caricato! Per la lettura automatica da immagine serve attivare una chiave AI Vision (Gemini) su Supabase; nel frattempo puoi fare Copia-Incolla del testo della promo qui sopra per l’analisi istantanea.';
+    if (!raw && !pendingPromoShotDataUrl) {
+      fb.className = 'feedback-line err';
+      fb.textContent = 'Incolla il testo della promozione oppure carica uno screenshot.';
       return;
     }
+
+    const sess = getSupabaseSessionFromStorage();
+    const canUseAI = Boolean(sess?.token && PRONOSMART_CONFIG?.SUPABASE_URL);
+
+    if (canUseAI) {
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '🤖 Analisi AI (Gemini) in corso...';
+      }
+      fb.className = 'feedback-line';
+      fb.textContent = pendingPromoShotDataUrl
+        ? '🤖 Lettura screenshot e Termini & Condizioni con AI Vision in corso...'
+        : '🤖 Lettura Termini & Condizioni con Gemini AI in corso...';
+      try {
+        const res = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/mb-analyze-promo`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${sess.token}`,
+          },
+          body: JSON.stringify({
+            text: raw || '',
+            imageDataUrl: pendingPromoShotDataUrl || '',
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data?.blocked) {
+          fb.className = 'feedback-line err';
+          fb.textContent = data.error || 'Contenuto sensibile scartato per sicurezza GDPR.';
+          return;
+        }
+        if (res.ok && data?.ok && data?.promo) {
+          document.getElementById('promoPasteInput').value = '';
+          pendingPromoShotDataUrl = null;
+          const inp = document.getElementById('promoShotInput');
+          if (inp) inp.value = '';
+          document.getElementById('promoShotPreviewWrap')?.classList.add('hidden');
+          document.getElementById('btnClearPromoShot')?.classList.add('hidden');
+          preview?.classList.add('hidden');
+
+          await loadCloudPromos();
+          fb.className = 'feedback-line';
+          fb.textContent = `✓ ${data.promo.operatore} analizzata con AI! Guida Passo-Passo aperta.`;
+          renderAll();
+          openPromoGuideModal(data.promo);
+          return;
+        }
+        if (!raw) {
+          fb.className = 'feedback-line err';
+          fb.textContent = data?.error || 'Impossibile leggere lo screenshot. Riprova con un’immagine più nitida.';
+          return;
+        }
+      } catch {
+        if (!raw) {
+          fb.className = 'feedback-line err';
+          fb.textContent = 'Errore di rete durante l’analisi dello screenshot. Riprova.';
+          return;
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🤖 Analizza T&C & Dimmi Cosa Fare →';
+        }
+      }
+    } else if (!raw && pendingPromoShotDataUrl) {
+      fb.className = 'feedback-line err';
+      fb.textContent = 'Accedi prima a PronoSmart per usare la lettura AI degli screenshot.';
+      return;
+    }
+
+    // Fallback locale istantaneo per solo testo
     const check = checkAndSanitizePromoText(raw);
     if (!check.ok) {
       fb.className = 'feedback-line err';
       fb.textContent = check.reason;
-      preview.classList.add('hidden');
+      preview?.classList.add('hidden');
       document.getElementById('promoPasteInput').value = '';
       return;
     }
     const parsed = parsePromoHeuristic(check.sanitizedText);
-    // Cancellazione immediata del testo grezzo
     document.getElementById('promoPasteInput').value = '';
     state.promos.push(parsed);
     saveState();
