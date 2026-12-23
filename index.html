@@ -32,7 +32,7 @@
           <span id="accessPill" class="status-pill">Verifica accesso...</span>
           <button id="btnPushAlerts" type="button" class="glow-btn t-sky" style="font-size:12px;">🔔 Avvisi Telefono <span id="notifBadge" class="hidden" style="background:#ef4444; color:#fff; border-radius:999px; padding:1px 6px; font-size:10px; font-weight:900;">0</span></button>
           <button id="btnQuickCopyInvite10d" type="button" class="glow-btn t-green hidden" style="font-size:12px;">🔗 Copia Referral 10g</button>
-          <button id="btnAdminHealthCheck" type="button" class="glow-btn t-violet hidden" style="font-size:12px;" title="Perlustrazione 100% di tutte le funzioni (solo Admin)">🛡️ Admin Check <span id="adminHealthDot" style="margin-left:3px; color:#4ade80;">●</span></button>
+          <button id="btnAdminHealthCheck" type="button" class="glow-btn t-violet hidden" style="font-size:12px;" title="Cabina di Regia CEO & Perlustrazione 100% (solo Admin)">🛡️ Area CEO / Admin <span id="adminHealthDot" style="margin-left:3px; color:#4ade80;">●</span></button>
           <button id="openAuthBtn" class="glow-btn t-green" style="font-size:12px;">Pass 14 Giorni / Profilo</button>
           <button id="openInfoBtn" class="glow-btn t-amber" style="font-size:12px;">ⓘ Informazioni</button>
         </div>
@@ -1337,12 +1337,12 @@
     </div>
   </div>
 
-  <!-- MODAL: ADMIN HEALTH CHECK / MEMORY BANK (SOLO ADMIN) -->
+  <!-- MODAL: CABINA DI REGIA CEO / ADMIN (SOLO ADMIN — ZERO-CODE) -->
   <div id="adminHealthModal" class="modal-backdrop hidden" style="z-index:1280;">
-    <div class="lunar-card t-violet modal-box" style="max-width:760px; max-height:86vh; overflow-y:auto;">
+    <div class="lunar-card t-violet modal-box" style="max-width:840px; max-height:88vh; overflow-y:auto;">
       <div class="panel-head" style="padding-bottom:10px; gap:8px; flex-wrap:wrap;">
         <div>
-          <h3 style="color:#c084fc; margin:0;">🛡️ Admin Health Check — Memory Bank 100%</h3>
+          <h3 style="color:#c084fc; margin:0;">🛡️ Area CEO / Admin — Cabina di Regia Zero-Code</h3>
           <div id="adminHealthMeta" style="font-size:11.5px; color:#94a3b8; margin-top:3px;">Pronto alla perlustrazione completa (0 chiamate API a pagamento)</div>
         </div>
         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -1351,19 +1351,52 @@
           <button id="closeAdminHealthModalBtn" type="button" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
         </div>
       </div>
+
+      <!-- RIEPILOGO SEMAFORO -->
       <div id="adminHealthSummary" style="margin:10px 0 12px; padding:10px 14px; border-radius:10px; border:1px solid rgba(148,163,184,0.25); background:rgba(15,23,42,0.65); font-size:13px;"></div>
 
-      <!-- CONNETTORE AI / API + GITHUB (SOLO ADMIN — ZERO-CODE) -->
+      <!-- AZIONI RAPIDE CEO (1 CLIC) -->
+      <div style="margin:0 0 12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <a href="https://github.com/alexroy75-stack/PronoSmartBot" target="_blank" rel="noopener" class="glow-btn t-slate" style="font-size:11.5px; padding:6px 11px; text-decoration:none;">📂 GitHub Codice</a>
+        <a href="https://supabase.com/dashboard/project/rtrvbecwxmhztbqqmywc" target="_blank" rel="noopener" class="glow-btn t-teal" style="font-size:11.5px; padding:6px 11px; text-decoration:none;">🗄️ Dashboard Supabase</a>
+        <a href="https://resend.com/emails" target="_blank" rel="noopener" class="glow-btn t-sky" style="font-size:11.5px; padding:6px 11px; text-decoration:none;">📧 Dashboard Email Resend</a>
+        <button id="btnToggleCeoGuide" type="button" class="glow-btn t-amber" style="font-size:11.5px; padding:6px 11px;">📖 Guida Rapida CEO ("Come fare se...?")</button>
+      </div>
+
+      <!-- GUIDA RAPIDA CEO (A FISARMONICA — SEMPRE SALVATA NELL'APP) -->
+      <div id="adminCeoGuideBox" class="hidden" style="margin:0 0 14px; padding:12px 14px; border-radius:10px; border:1px solid rgba(251,191,36,0.4); background:rgba(30,24,10,0.45); font-size:12px; color:#e2e8f0; line-height:1.55;">
+        <div style="font-weight:800; color:#fbbf24; margin-bottom:6px; font-size:13px;">📖 Manuale Rapido CEO (per gestire l'app da solo senza sapere di codice)</div>
+        <div style="margin-bottom:6px;"><strong>1. Se un utente ti scrive segnalando un problema:</strong> incolla o scrivi il problema nel box <em>"🚨 Pronto Soccorso Utenti"</em> qui sotto → premi <strong>🚑 Diagnostica &amp; Risolvi con AI</strong>. L'AI legge già tutte le 16 verifiche e il manuale completo dell'app e ti dice subito cos'è successo e come ripararlo (e con <strong>🚀 Salva Fix su GitHub</strong> lo salva direttamente nel tuo archivio codice).</div>
+        <div style="margin-bottom:6px;"><strong>2. Se un domani vuoi cambiare Intelligenza Artificiale:</strong> scegli il provider nel menu (Gemini, ChatGPT, Claude o altro), incolla la nuova chiave API e premi <strong>💾 Salva Tutti i Collegamenti</strong>. Tutto il resto (regole, Memory Bank, struttura app) è già scritto dentro il sistema: la nuova AI saprà subito tutto.</div>
+        <div style="margin-bottom:6px;"><strong>3. Come collegare GitHub (1 volta sola):</strong> clicca <em>🔗 Crea Token GitHub (1 clic)</em> → scorri in basso su GitHub → clicca <em>Generate token</em> → copia la stringa <code>ghp_...</code>, incollala qui e premi <strong>🧪 Testa GitHub</strong>.</div>
+        <div style="margin-bottom:6px;"><strong>4. Come collegare Supabase (1 volta sola, opzionale):</strong> clicca <em>🔗 Crea Token Supabase (1 clic)</em> → clicca <em>Generate new token</em> → copia la stringa <code>sbp_...</code>, incollala qui e premi <strong>🧪 Testa Supabase</strong>.</div>
+        <div><strong>5. Se non hai collegato nessuna AI API:</strong> premi <strong>📋 Copia Report</strong> in alto e incollalo in qualsiasi chat AI (ChatGPT, Gemini, Claude) dicendo: <em>"Aggiusta questi errori su PronoSmart Studio"</em>.</div>
+      </div>
+
+      <!-- PRONTO SOCCORSO UTENTI -->
+      <div style="margin:0 0 14px; padding:12px 14px; border-radius:10px; border:1px solid rgba(56,189,248,0.38); background:rgba(12,26,48,0.55); display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:12.5px; font-weight:800; color:#38bdf8;">🚨 Pronto Soccorso Utenti — Segnalazione Rapida</div>
+        <textarea id="adminUserIssueInput" rows="2" class="rk-search-input" placeholder="Scrivi qui cosa ti ha segnalato l'utente (es. 'Non arrivano le email', 'Nel Masaniello è uscita una partita sbagliata', 'Errore su Over 2.5') — oppure lascia vuoto per un controllo generale 100%..." style="font-size:12px; padding:8px 10px; resize:vertical; font-family:inherit;"></textarea>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button id="btnAdminAiAnalyze" type="button" class="glow-btn t-violet" style="font-size:12px; padding:7px 14px;">🚑 Diagnostica &amp; Risolvi con AI</button>
+          <button id="btnAdminGhOpenIssue" type="button" class="glow-btn t-amber hidden" style="font-size:11.5px; padding:6px 12px;">🚀 Salva Fix su GitHub</button>
+          <button id="btnAdminCopyAiFix" type="button" class="glow-btn t-green hidden" style="font-size:11.5px; padding:6px 12px;">📋 Copia Soluzione AI</button>
+        </div>
+        <div id="adminAiOutput" class="hidden" style="margin-top:4px; padding:10px 12px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:rgba(10,14,23,0.88); font-size:12px; color:#e2e8f0; white-space:pre-wrap; line-height:1.5; max-height:290px; overflow-y:auto;"></div>
+      </div>
+
+      <!-- CONNETTORE AI + GITHUB + SUPABASE (SOLO ADMIN — ZERO-CODE) -->
       <div id="adminAiConnectorBox" style="margin:0 0 14px; padding:12px 14px; border-radius:10px; border:1px solid rgba(192,132,252,0.38); background:rgba(30,20,56,0.38); display:flex; flex-direction:column; gap:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-          <div style="font-size:12.5px; font-weight:800; color:#e9d5ff;">🔌 Collega AI &amp; GitHub (Pannello Zero-Code Admin)</div>
+          <div style="font-size:12.5px; font-weight:800; color:#e9d5ff;">🔌 I Tuoi 3 Collegamenti (AI + GitHub + Supabase)</div>
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
             <span id="adminAiStatusBadge" style="font-size:11px; font-weight:700; color:#94a3b8;">AI: Non collegata</span>
             <span id="adminGhStatusBadge" style="font-size:11px; font-weight:700; color:#94a3b8;">GitHub: Non collegato</span>
+            <span id="adminSbStatusBadge" style="font-size:11px; font-weight:700; color:#4ade80;">Supabase App: Attivo</span>
           </div>
         </div>
 
-        <div style="font-size:11px; color:#cbd5e1; font-weight:700;">1️⃣ Chiave Intelligenza Artificiale (scegli quella che preferisci):</div>
+        <div style="font-size:11px; color:#cbd5e1; font-weight:700;">1️⃣ Chiave Intelligenza Artificiale (scegli quella che preferisci in qualsiasi momento):</div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px;">
           <select id="adminAiProvider" class="rk-select" style="font-size:12px; padding:7px 10px;">
             <option value="gemini">Google Gemini API</option>
@@ -1377,7 +1410,7 @@
         <input id="adminAiCustomUrl" type="text" class="rk-search-input hidden" placeholder="Endpoint URL Custom (es. https://openrouter.ai/api/v1/chat/completions)" style="font-size:12px; padding:7px 10px;" />
 
         <div style="font-size:11px; color:#cbd5e1; font-weight:700; margin-top:2px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-          <span>2️⃣ Collegamento GitHub (per leggere Memory Bank &amp; salvare Fix su PronoSmartBot / pronosmart-studio):</span>
+          <span>2️⃣ Collegamento GitHub (PronoSmartBot + pronosmart-studio):</span>
           <a href="https://github.com/settings/tokens/new?description=PronoSmart-AI-Admin&amp;scopes=repo" target="_blank" rel="noopener" style="color:#38bdf8; text-decoration:underline; font-size:11px;">🔗 Crea Token GitHub (1 clic)</a>
         </div>
         <div style="display:grid; grid-template-columns:1fr auto; gap:8px;">
@@ -1385,20 +1418,27 @@
           <button id="btnAdminGhTest" type="button" class="glow-btn t-sky" style="font-size:11.5px; padding:6px 12px; white-space:nowrap;">🧪 Testa GitHub</button>
         </div>
 
-        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <button id="btnAdminAiSave" type="button" class="glow-btn t-green" style="font-size:11.5px; padding:6px 12px;">💾 Salva Collegamenti</button>
-          <button id="btnAdminAiAnalyze" type="button" class="glow-btn t-violet" style="font-size:11.5px; padding:6px 12px;">🤖 Analizza App &amp; Proponi Fix</button>
-          <button id="btnAdminGhOpenIssue" type="button" class="glow-btn t-amber hidden" style="font-size:11.5px; padding:6px 12px;">🚀 Salva Fix su GitHub</button>
-          <button id="btnAdminAiDisconnect" type="button" class="glow-btn t-slate" style="font-size:11.5px; padding:6px 10px;">Scollega Tutto</button>
+        <div style="font-size:11px; color:#cbd5e1; font-weight:700; margin-top:2px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <span>3️⃣ Collegamento Supabase Management (opzionale — per leggere log server / worker da remoto):</span>
+          <a href="https://supabase.com/dashboard/account/tokens" target="_blank" rel="noopener" style="color:#38bdf8; text-decoration:underline; font-size:11px;">🔗 Crea Token Supabase (1 clic)</a>
         </div>
-        <div style="font-size:10.5px; color:#94a3b8;">Le chiavi restano salvate solo sul tuo browser (mai pubblicate su GitHub). Le istruzioni complete del Memory Bank sono già pre-caricate per l'AI.</div>
-        <div id="adminAiOutput" class="hidden" style="margin-top:4px; padding:10px 12px; border-radius:8px; border:1px solid rgba(56,189,248,0.3); background:rgba(10,14,23,0.85); font-size:12px; color:#e2e8f0; white-space:pre-wrap; line-height:1.5; max-height:280px; overflow-y:auto;"></div>
+        <div style="display:grid; grid-template-columns:1fr auto; gap:8px;">
+          <input id="adminSbToken" type="password" class="rk-search-input" placeholder="Incolla qui il Supabase Access Token (sbp_...) — opzionale" autocomplete="off" style="font-size:12px; padding:7px 10px;" />
+          <button id="btnAdminSbTest" type="button" class="glow-btn t-teal" style="font-size:11.5px; padding:6px 12px; white-space:nowrap;">🧪 Testa Supabase</button>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:2px;">
+          <button id="btnAdminAiSave" type="button" class="glow-btn t-green" style="font-size:11.5px; padding:6px 12px;">💾 Salva Tutti i Collegamenti</button>
+          <button id="btnAdminAiDisconnect" type="button" class="glow-btn t-slate" style="font-size:11.5px; padding:6px 10px;">Scollega Tutto</button>
+          <span style="font-size:10.5px; color:#94a3b8;">Tutte le chiavi restano salvate solo sul tuo browser (mai pubblicate su GitHub).</span>
+        </div>
       </div>
 
+      <div style="font-size:12px; font-weight:800; color:#cbd5e1; margin:0 0 8px;">✅ Stato 16 Controlli Automatici del Memory Bank:</div>
       <div id="adminHealthList" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261223_0702"></script>
+  <script type="module" src="./app.js?v=20261223_0710"></script>
 </body>
 </html>

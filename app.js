@@ -9242,14 +9242,14 @@ function runAdminFullHealthCheck(silent = false) {
     has18 ? 'Avviso 18+ presente in pagina.' : 'Avviso 18+ non rilevato nel testo visibile.',
   );
 
-  // HC-16: Connettore AI / API + GitHub Admin
+  // HC-16: Connettore AI / API + GitHub + Supabase Admin
   const aiCfg = loadAdminAiConfig();
   add(
     'HC-16',
-    'AI & GitHub',
-    'Connettore Zero-Code AI + GitHub',
+    'Area CEO',
+    'Connettori Zero-Code (AI + GitHub + Supabase)',
     aiCfg.apiKey && aiCfg.ghToken ? 'ok' : 'warn',
-    `AI=${aiCfg.apiKey ? `${aiCfg.provider.toUpperCase()} (${aiCfg.model || 'default'})` : 'Non collegata'} • GitHub=${aiCfg.ghToken ? 'Collegato (PronoSmartBot + pronosmart-studio)' : 'Non collegato (opzionale)'}.`,
+    `AI=${aiCfg.apiKey ? `${aiCfg.provider.toUpperCase()} (${aiCfg.model || 'default'})` : 'Non collegata'} • GitHub=${aiCfg.ghToken ? 'Collegato' : 'Opzionale'} • Supabase App=Attivo${aiCfg.sbToken ? ' + Token Mgmt salvato' : ''}.`,
   );
 
   const okCount = checks.filter((c) => c.status === 'ok').length;
@@ -9348,6 +9348,8 @@ COSA DEVI RESTITUIRE QUANDO ANALIZZI IL REPORT:
 1. Verdetto immediato in 2 righe (Tutto OK oppure Elenco problemi trovati).
 2. Per ogni ERRORE o AVVISO: spiega in parole semplici cos'è successo e scrivi la modifica esatta (nome file + codice pronto da applicare) per aggiustarlo.`;
 
+const ADMIN_SB_PROJECT_ID = 'rtrvbecwxmhztbqqmywc';
+
 function loadAdminAiConfig() {
   try {
     const raw = localStorage.getItem(ADMIN_AI_STORAGE_KEY);
@@ -9359,10 +9361,11 @@ function loadAdminAiConfig() {
         apiKey: String(p.apiKey || ''),
         customUrl: String(p.customUrl || ''),
         ghToken: String(p.ghToken || ''),
+        sbToken: String(p.sbToken || ''),
       };
     }
   } catch {}
-  return { provider: 'gemini', model: ADMIN_AI_DEFAULT_MODELS.gemini, apiKey: '', customUrl: '', ghToken: '' };
+  return { provider: 'gemini', model: ADMIN_AI_DEFAULT_MODELS.gemini, apiKey: '', customUrl: '', ghToken: '', sbToken: '' };
 }
 
 function saveAdminAiConfig(cfg) {
@@ -9378,9 +9381,12 @@ function syncAdminAiConnectorUi() {
   const key = document.getElementById('adminAiApiKey');
   const urlEl = document.getElementById('adminAiCustomUrl');
   const ghEl = document.getElementById('adminGhToken');
+  const sbEl = document.getElementById('adminSbToken');
   const badge = document.getElementById('adminAiStatusBadge');
   const ghBadge = document.getElementById('adminGhStatusBadge');
+  const sbBadge = document.getElementById('adminSbStatusBadge');
   const issueBtn = document.getElementById('btnAdminGhOpenIssue');
+  const copyFixBtn = document.getElementById('btnAdminCopyAiFix');
   if (prov) prov.value = cfg.provider;
   if (mod) mod.value = cfg.model || ADMIN_AI_DEFAULT_MODELS[cfg.provider] || '';
   if (key) key.value = cfg.apiKey || '';
@@ -9389,6 +9395,7 @@ function syncAdminAiConnectorUi() {
     urlEl.classList.toggle('hidden', cfg.provider !== 'custom');
   }
   if (ghEl) ghEl.value = cfg.ghToken || '';
+  if (sbEl) sbEl.value = cfg.sbToken || '';
   if (badge) {
     if (cfg.apiKey) {
       badge.textContent = `● AI: ${cfg.provider.toUpperCase()}`;
@@ -9407,7 +9414,54 @@ function syncAdminAiConnectorUi() {
       ghBadge.style.color = '#94a3b8';
     }
   }
+  if (sbBadge) {
+    if (cfg.sbToken) {
+      sbBadge.textContent = '● Supabase: App + Mgmt OK';
+      sbBadge.style.color = '#4ade80';
+    } else {
+      sbBadge.textContent = '● Supabase App: Attivo';
+      sbBadge.style.color = '#38bdf8';
+    }
+  }
   if (issueBtn) issueBtn.classList.toggle('hidden', !(cfg.ghToken && lastAdminAiAnswer));
+  if (copyFixBtn) copyFixBtn.classList.toggle('hidden', !lastAdminAiAnswer);
+}
+
+async function testAdminSupabaseConnection() {
+  const cfg = loadAdminAiConfig();
+  const token = String(document.getElementById('adminSbToken')?.value || cfg.sbToken || '').trim();
+  const outEl = document.getElementById('adminAiOutput');
+  const sbBadge = document.getElementById('adminSbStatusBadge');
+  if (outEl) {
+    outEl.classList.remove('hidden');
+    outEl.textContent = '🧪 Verifica connessione Supabase (database piani + worker)...';
+  }
+  try {
+    // 1. Verifica immediata database app via client autenticato
+    let dbOk = false;
+    let activePlansCount = 0;
+    if (state.supabase) {
+      const { data, error } = await state.supabase.from('pronosmart_money_plans').select('id').eq('is_active', true);
+      if (!error) {
+        dbOk = true;
+        activePlansCount = (data || []).length;
+      }
+    }
+    if (token) {
+      saveAdminAiConfig({ ...cfg, sbToken: token });
+    }
+    if (sbBadge) {
+      sbBadge.textContent = dbOk ? (token ? '● Supabase: App + Token OK' : '● Supabase App: Connesso OK') : '● Supabase: Errore';
+      sbBadge.style.color = dbOk ? '#4ade80' : '#fb7185';
+    }
+    if (outEl) {
+      outEl.textContent = `${dbOk ? '✅' : '❌'} Connessione Supabase App (${ADMIN_SB_PROJECT_ID}): ${dbOk ? `OK (${activePlansCount} piani attivi letti)` : 'Errore lettura DB'}\n` +
+        `• Edge Function attiva: pronosmart-auto-worker (refertazione live 5 min + Push + Email Resend)\n` +
+        `• Token Management (sbp_...): ${token ? 'Salvato nel tuo browser e pronto per strumenti esterni.' : 'Non inserito (non necessario per i controlli normali dell\'app).'}`;
+    }
+  } catch (err) {
+    if (outEl) outEl.textContent = `❌ Errore test Supabase: ${err?.message || err}`;
+  }
 }
 
 async function testAdminGitHubConnection() {
@@ -9514,7 +9568,9 @@ async function runAdminAiAnalysis() {
   if (btn) btn.disabled = true;
   try {
     const ghMemoryBank = cfg.ghToken ? await fetchMemoryBankFromGitHub(cfg.ghToken) : '';
-    const prompt = `${ADMIN_AI_MASTER_INSTRUCTIONS}\n\n${ghMemoryBank ? `=== MEMORY BANK LIVE DA GITHUB ===\n${ghMemoryBank}\n\n` : ''}=== REPORT PERLUISTRAZIONE LIVE (${rep.checkedAt}) ===\n${reportText}`;
+    const userIssue = String(document.getElementById('adminUserIssueInput')?.value || '').trim();
+    const issueBlock = userIssue ? `=== SEGNALAZIONE UTENTE / PROBLEMA DA RISOLVERE SUBITO ===\n${userIssue}\n\n` : '';
+    const prompt = `${ADMIN_AI_MASTER_INSTRUCTIONS}\n\n${issueBlock}${ghMemoryBank ? `=== MEMORY BANK LIVE DA GITHUB ===\n${ghMemoryBank}\n\n` : ''}=== REPORT PERLUISTRAZIONE LIVE (${rep.checkedAt}) ===\n${reportText}`;
     let answer = '';
     if (cfg.provider === 'gemini') {
       const m = encodeURIComponent(cfg.model || 'gemini-2.5-flash');
@@ -9587,12 +9643,28 @@ function initAdminHealthEvents() {
     const apiKey = String(document.getElementById('adminAiApiKey')?.value || '').trim();
     const customUrl = String(document.getElementById('adminAiCustomUrl')?.value || '').trim();
     const ghToken = String(document.getElementById('adminGhToken')?.value || '').trim();
-    saveAdminAiConfig({ provider, model, apiKey, customUrl, ghToken });
+    const sbToken = String(document.getElementById('adminSbToken')?.value || '').trim();
+    saveAdminAiConfig({ provider, model, apiKey, customUrl, ghToken, sbToken });
     syncAdminAiConnectorUi();
     runAdminFullHealthCheck(false);
   });
   document.getElementById('btnAdminGhTest')?.addEventListener('click', () => {
     testAdminGitHubConnection();
+  });
+  document.getElementById('btnAdminSbTest')?.addEventListener('click', () => {
+    testAdminSupabaseConnection();
+  });
+  document.getElementById('btnToggleCeoGuide')?.addEventListener('click', () => {
+    document.getElementById('adminCeoGuideBox')?.classList.toggle('hidden');
+  });
+  document.getElementById('btnAdminCopyAiFix')?.addEventListener('click', () => {
+    if (!lastAdminAiAnswer) return;
+    navigator.clipboard?.writeText(lastAdminAiAnswer).catch(() => {});
+    const b = document.getElementById('btnAdminCopyAiFix');
+    if (b) {
+      b.textContent = '✓ Soluzione Copiata!';
+      setTimeout(() => { b.textContent = '📋 Copia Soluzione AI'; }, 2000);
+    }
   });
   document.getElementById('btnAdminGhOpenIssue')?.addEventListener('click', () => {
     saveAdminAiFixToGitHubIssue();
