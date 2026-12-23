@@ -8098,7 +8098,7 @@ const RANKING_MARKET_TABS = [
   { id: 'dc_12', label: '12 No Pareggio', title: 'Classifica 12 (Nessun Pareggio)', desc: 'Squadre in campo oggi che chiudono più spesso senza pareggio (Vittoria o Sconfitta) nel campionato corrente.', uo: true },
   { id: 'dc_over_15', label: '1X/X2 + Over 1.5', title: 'Classifica Combo Reale 1X/X2 + Over 1.5', desc: 'Frequenza congiunta reale (sulla stessa partita!) di imbattibilità + almeno 2 gol totali, con scudo Anti-Squadrone.', uo: true },
   { id: 'dc_mg_15', label: '1X/X2 + MG 1-5', title: 'Classifica Combo Reale 1X/X2 + Multigol 1-5', desc: 'Frequenza congiunta reale (sulla stessa partita!) di imbattibilità + 1-5 gol totali, con filtro anti-0-0 e scudo Anti-Squadrone.', uo: true },
-  { id: 'cards_o35', label: '🟨 Cartellini Gialli (O3.5)', title: 'Classifica Cartellini Gialli & Over 3.5 Partita', desc: 'Squadre con la media più alta di cartellini gialli/partita (es. 2.0–2.5 a squadra → Over 3.5 Cartellini ideale anche per SuperCombo).', uo: true },
+  { id: 'cards_o35', label: '🟨 Cartellini Gialli', title: 'Classifica Cartellini Gialli (Linea Prudente 2.5 / 3.5 / 4.5)', desc: 'Sceglie automaticamente la linea Cartellini più prudente e giocabile (Over 2.5, 3.5 o 4.5) in base alla media gialli/partita delle due squadre.', uo: true },
 ];
 
 function isRankingRowActiveToday(r) {
