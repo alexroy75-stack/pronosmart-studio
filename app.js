@@ -4491,7 +4491,7 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
         // Consenti quote da 1.18 (o 1.06 su HT_UNDER_2.5 quando targetQ <= 1.35 per Masaniello lungo conservativo) su mercati élite da Super Ricerche
         const effMinOdd = (rc === 'HT_UNDER_2.5' && c.opt?.fromSuperRicerche && probNum >= 94 && targetQ <= 1.35)
           ? 1.06
-          : (c.opt?.fromSuperRicerche && probNum >= 86 && (rc === 'HT_OVER_0.5' || rc === 'HT_UNDER_1.5' || rc === 'OVER_1.5' || rc === '1X' || rc === 'X2' || rc.startsWith('MG_MATCH_')))
+          : (c.opt?.fromSuperRicerche && probNum >= 86 && (rc === 'HT_OVER_0.5' || rc === 'HT_UNDER_1.5' || rc === 'OVER_1.5' || rc === 'UNDER_3.5' || rc === '1X' || rc === 'X2' || rc.startsWith('MG_MATCH_')))
           ? 1.18
           : (gCfg.minOdds || 1.22);
         if (c.odd < effMinOdd || c.odd > Math.max(targetQ * 1.55, 3.85)) return false;
