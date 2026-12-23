@@ -1103,7 +1103,14 @@ function enrichMatchBookmakerOptions(m) {
     }
   }
 
-  // Esiti 1 / X / 2 e Doppia Chance 1X / X2 / 12 (sempre disponibili via Poisson se non già in m.options)
+  // Esiti 1 / X / 2 e Doppia Chance 1X / X2 / 12 (fallback Poisson solo se coerenti con la classifica reale; marcati isSyntheticPoisson)
+  const rkH = Number(m?.homeRank || 0);
+  const rkA = Number(m?.awayRank || 0);
+  const ptsH = Number(m?.homePoints ?? NaN);
+  const ptsA = Number(m?.awayPoints ?? NaN);
+  const homeClearlyWeaker = (rkH > 0 && rkA > 0 && rkH >= rkA + 4) || (Number.isFinite(ptsH) && Number.isFinite(ptsA) && (ptsA - ptsH) >= 5);
+  const awayClearlyWeaker = (rkH > 0 && rkA > 0 && rkA >= rkH + 4) || (Number.isFinite(ptsH) && Number.isFinite(ptsA) && (ptsH - ptsA) >= 5);
+
   let pHomeWin = 0;
   let pAwayWin = 0;
   for (let gh = 0; gh <= 6; gh += 1) {
@@ -1116,7 +1123,7 @@ function enrichMatchBookmakerOptions(m) {
   }
   const p1Pct = Math.min(88, Math.max(18, Math.round(pHomeWin * 100)));
   const p2Pct = Math.min(88, Math.max(18, Math.round(pAwayWin * 100)));
-  if (!hasRule('1') && pHomeWin >= 0.30) {
+  if (!hasRule('1') && pHomeWin >= 0.30 && !homeClearlyWeaker) {
     const est1 = Number(Math.max(1.18, Math.min(4.80, 0.93 / Math.max(0.20, pHomeWin))).toFixed(2));
     existing.push({
       sessionId: 'segno_1',
@@ -1127,12 +1134,13 @@ function enrichMatchBookmakerOptions(m) {
       probPct: p1Pct,
       numericOdd: est1,
       compatGroup: 'outcome_home',
+      isSyntheticPoisson: true,
       isValueBet: false,
       isLeader: false,
       isTop4TestaCoda: false,
     });
   }
-  if (!hasRule('2') && pAwayWin >= 0.28) {
+  if (!hasRule('2') && pAwayWin >= 0.28 && !awayClearlyWeaker) {
     const est2 = Number(Math.max(1.20, Math.min(5.20, 0.93 / Math.max(0.18, pAwayWin))).toFixed(2));
     existing.push({
       sessionId: 'segno_2',
@@ -1143,12 +1151,13 @@ function enrichMatchBookmakerOptions(m) {
       probPct: p2Pct,
       numericOdd: est2,
       compatGroup: 'outcome_away',
+      isSyntheticPoisson: true,
       isValueBet: false,
       isLeader: false,
       isTop4TestaCoda: false,
     });
   }
-  if (!hasRule('1X') && (pHomeWin + drawP) >= 0.56) {
+  if (!hasRule('1X') && (pHomeWin + drawP) >= 0.56 && !homeClearlyWeaker) {
     const p1x = Math.min(0.92, pHomeWin + drawP);
     const est1x = Number(Math.max(1.14, Math.min(2.60, 0.93 / p1x)).toFixed(2));
     existing.push({
@@ -1160,12 +1169,13 @@ function enrichMatchBookmakerOptions(m) {
       probPct: Math.round(p1x * 100),
       numericOdd: est1x,
       compatGroup: 'outcome_home',
+      isSyntheticPoisson: true,
       isValueBet: false,
       isLeader: false,
       isTop4TestaCoda: false,
     });
   }
-  if (!hasRule('X2') && (pAwayWin + drawP) >= 0.52) {
+  if (!hasRule('X2') && (pAwayWin + drawP) >= 0.52 && !awayClearlyWeaker) {
     const px2 = Math.min(0.92, pAwayWin + drawP);
     const estx2 = Number(Math.max(1.15, Math.min(2.80, 0.93 / px2)).toFixed(2));
     existing.push({
@@ -1177,6 +1187,7 @@ function enrichMatchBookmakerOptions(m) {
       probPct: Math.round(px2 * 100),
       numericOdd: estx2,
       compatGroup: 'outcome_away',
+      isSyntheticPoisson: true,
       isValueBet: false,
       isLeader: false,
       isTop4TestaCoda: false,
@@ -4274,6 +4285,20 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
       .filter((c) => {
         if (c.odd < (gCfg.minOdds || 1.22) || c.odd > Math.max(targetQ * 1.55, 3.85)) return false;
         const rc = String(c.opt?.ruleCode || '');
+        // Mai usare esiti 1/2/1X/X2 sintetici inventati solo via Poisson nel selettore automatico Masaniello
+        if (c.opt?.isSyntheticPoisson && (rc === '1' || rc === '2' || rc === '1X' || rc === 'X2')) return false;
+        // Coerenza classifica/punti: mai proporre 1 / 1X per una squadra nettamente inferiore in classifica (es. 13ª vs 3ª) né 2 / X2 per trasferta nettamente inferiore
+        const hRk = Number(m.homeRank || 0);
+        const aRk = Number(m.awayRank || 0);
+        const hPts = Number(m.homePoints ?? NaN);
+        const aPts = Number(m.awayPoints ?? NaN);
+        const homeWeaker = (hRk > 0 && aRk > 0 && hRk >= aRk + 4) || (Number.isFinite(hPts) && Number.isFinite(aPts) && (aPts - hPts) >= 5);
+        const awayWeaker = (hRk > 0 && aRk > 0 && aRk >= hRk + 4) || (Number.isFinite(hPts) && Number.isFinite(aPts) && (hPts - aPts) >= 5);
+        const isHomeOutcome = rc === '1' || rc === '1X' || rc.startsWith('1X_') || rc.startsWith('1_') || rc.startsWith('COMBO_1X_') || rc.startsWith('COMBO_1_');
+        const isAwayOutcome = rc === '2' || rc === 'X2' || rc.startsWith('X2_') || rc.startsWith('2_') || rc.startsWith('COMBO_X2_') || rc.startsWith('COMBO_2_');
+        if (isHomeOutcome && homeWeaker) return false;
+        if (isAwayOutcome && awayWeaker) return false;
+
         const isDcCombo = rc.startsWith('COMBO_1X_MG_') || rc.startsWith('COMBO_X2_MG_') || rc === '1X_OVER_1.5' || rc === 'X2_OVER_1.5';
         if (isDcCombo) {
           // Filtro Anti-0-0 e coerenza quota sulle Combo DC + Multigol / Over 1.5
