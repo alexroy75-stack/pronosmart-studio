@@ -1059,6 +1059,171 @@ function enrichMatchBookmakerOptions(m) {
     }
   }
 
+  // FONTE UNICA SUPER RICERCHE: collega anche Over/Under, Goal/NG, Doppia Chance (Specialiste Casa/Trasferta + Scudo Anti-Squadrone), MG Squadra 1-3 e Combo Congiunte Reali
+  const srSymmetricDefs = [
+    ['over_15', 'OVER_1.5', 'over_15', 'sky', 'Over 1.5', 'Over 1.5', 'goals_total', 74],
+    ['over_25', 'OVER_2.5', 'over_25', 'coral', 'Over 2.5', 'Over 2.5', 'goals_total', 66],
+    ['under_35', 'UNDER_3.5', 'under_35', 'sky', 'Under / Over', 'Under 3.5', 'goals_total', 74],
+    ['under_25', 'UNDER_2.5', 'under_25', 'sky', 'Under / Over', 'Under 2.5', 'goals_total', 66],
+    ['gg', 'GG', 'goal_gg', 'violet', 'Goal / No Goal', 'Goal (GG)', 'goals_btts', 66],
+    ['ng', 'NG', 'goal_ng', 'sky', 'Goal / No Goal', 'No Goal (NG)', 'goals_btts', 66],
+    ['dc_12', '12', 'dc_12', 'sky', 'Doppia Chance', '12 (No Pareggio)', 'outcome_result', 74],
+  ];
+  for (const [rkKey, rc, sid, theme, marketName, lbl, compat, minPct] of srSymmetricDefs) {
+    const sr = getSuperRicercheMatchStat(m?.fixtureId, rkKey);
+    if (!sr) continue;
+    const existingOpt = existing.find((o) => o.ruleCode === rc);
+    if (existingOpt) {
+      existingOpt.probPct = sr.matchPct;
+      existingOpt.fromSuperRicerche = true;
+      existingOpt.srMatchPct = sr.matchPct;
+      existingOpt.srHomePct = sr.hPct;
+      existingOpt.srAwayPct = sr.aPct;
+      existingOpt.srMinPlayed = sr.minPlayed;
+      existingOpt.srMeetsSample = sr.meetsSample;
+      if (!existingOpt.numericOdd && sr.odd) existingOpt.numericOdd = sr.odd;
+    } else if (sr.meetsSample && sr.matchPct >= minPct) {
+      existing.push({
+        sessionId: sid,
+        sessionTheme: theme,
+        market: marketName,
+        ruleCode: rc,
+        label: sr.odd ? `${lbl} • Quota ${Number(sr.odd).toFixed(2)}` : lbl,
+        probPct: sr.matchPct,
+        numericOdd: sr.odd || null,
+        compatGroup: compat,
+        isValueBet: false,
+        isLeader: false,
+        isTop4TestaCoda: false,
+        fromSuperRicerche: true,
+        srMatchPct: sr.matchPct,
+        srHomePct: sr.hPct,
+        srAwayPct: sr.aPct,
+        srMinPlayed: sr.minPlayed,
+        srMeetsSample: sr.meetsSample,
+      });
+    }
+  }
+
+  // Mercati direzionali per lato da Super Ricerche (1X / X2 Specialiste Casa/Trasferta + Scudo Anti-Squadrone, MG Casa/Trasf 1-3, Combo reali DC+O1.5 e DC+MG 1-5)
+  const srRanks = Array.isArray(state.data?.teamSeasonRankings) ? state.data.teamSeasonRankings : [];
+  const hRankRow = m?.fixtureId != null ? srRanks.find((r) => r.fixtureId === m.fixtureId && r.side === 'home') : null;
+  const aRankRow = m?.fixtureId != null ? srRanks.find((r) => r.fixtureId === m.fixtureId && r.side === 'away') : null;
+  const rkHNum = Number(m?.homeRank || 0);
+  const rkANum = Number(m?.awayRank || 0);
+  const ptsHNum = Number(m?.homePoints ?? NaN);
+  const ptsANum = Number(m?.awayPoints ?? NaN);
+
+  const attachSideSrMarket = (rankRow, isHomeSide) => {
+    if (!rankRow?.markets) return;
+    const oppRow = isHomeSide ? aRankRow : hRankRow;
+    const ownRk = isHomeSide ? rkHNum : rkANum;
+    const oppRk = isHomeSide ? rkANum : rkHNum;
+    const ownPts = isHomeSide ? ptsHNum : ptsANum;
+    const oppPts = isHomeSide ? ptsANum : ptsHNum;
+    const clientBigTeamRisk =
+      (oppRk > 0 && oppRk <= 4 && ownRk > 0 && ownRk >= oppRk + 4) ||
+      (Number.isFinite(oppPts) && Number.isFinite(ownPts) && (oppPts - ownPts) >= 7);
+
+    // 1X / X2 Imbattuta (Specialista Casa o Specialista Trasferta + Scudo Anti-Squadrone)
+    const dcM = rankRow.markets.dc_unbeaten;
+    if (dcM) {
+      const dcRc = isHomeSide ? '1X' : 'X2';
+      const dcSid = isHomeSide ? 'dc_1x' : 'dc_x2';
+      const vsBig = Boolean(dcM.vsBigTeamRisk) || clientBigTeamRisk;
+      const sidePlayed = Number(isHomeSide ? (dcM.homePlayed ?? rankRow.playedHome ?? 0) : (dcM.awayPlayed ?? rankRow.playedAway ?? 0));
+      const sidePct = Number(dcM.sidePct ?? (isHomeSide ? dcM.hPct : dcM.aPct) ?? 0);
+      const isRoleSpec = Boolean(dcM.isRoleSpecialist) || (sidePlayed >= 5 && sidePct >= 82 && !vsBig);
+      const effectivePct = vsBig ? Math.min(68, Number(dcM.matchPct || sidePct)) : Number(dcM.matchPct || sidePct);
+      const existingDc = existing.find((o) => o.ruleCode === dcRc);
+      if (existingDc) {
+        existingDc.probPct = effectivePct;
+        existingDc.fromSuperRicerche = true;
+        existingDc.isRoleSpecialist = isRoleSpec;
+        existingDc.vsBigTeamRisk = vsBig;
+        existingDc.isSyntheticPoisson = false;
+        if (!existingDc.numericOdd && dcM.odd) existingDc.numericOdd = dcM.odd;
+      } else if (!vsBig && sidePlayed >= 5 && effectivePct >= 75) {
+        existing.push({
+          sessionId: dcSid,
+          sessionTheme: 'sky',
+          market: 'Doppia Chance',
+          ruleCode: dcRc,
+          label: dcM.odd ? `${dcRc} • Quota ${Number(dcM.odd).toFixed(2)}` : dcRc,
+          probPct: effectivePct,
+          numericOdd: dcM.odd || null,
+          compatGroup: isHomeSide ? 'outcome_home' : 'outcome_away',
+          isValueBet: false,
+          isLeader: false,
+          isTop4TestaCoda: false,
+          fromSuperRicerche: true,
+          isRoleSpecialist: isRoleSpec,
+          vsBigTeamRisk: false,
+        });
+      }
+    }
+
+    // Multigol Squadra 1-3 (Casa 1-3 / Trasferta 1-3) con blocco Anti-Imbarcata
+    const mg13M = rankRow.markets.mg_team_13;
+    if (mg13M && !mg13M.blowoutRisk) {
+      const rc13 = isHomeSide ? 'MG_CASA_1_3' : 'MG_AWAY_1_3';
+      const existing13 = existing.find((o) => o.ruleCode === rc13);
+      if (existing13) {
+        existing13.probPct = Number(mg13M.matchPct || existing13.probPct);
+        existing13.fromSuperRicerche = true;
+        if (!existing13.numericOdd && mg13M.odd) existing13.numericOdd = mg13M.odd;
+      } else if (Number(mg13M.matchPct || 0) >= 72) {
+        existing.push({
+          sessionId: isHomeSide ? 'mg_casa_13' : 'mg_trasf_13',
+          sessionTheme: isHomeSide ? 'amber' : 'coral',
+          market: isHomeSide ? 'Multigol Casa' : 'Multigol Trasferta',
+          ruleCode: rc13,
+          label: mg13M.label || (isHomeSide ? 'Multigol Casa 1-3' : 'Multigol Trasferta 1-3'),
+          probPct: Number(mg13M.matchPct),
+          numericOdd: mg13M.odd || null,
+          compatGroup: isHomeSide ? 'goals_home' : 'goals_away',
+          isValueBet: false,
+          isLeader: false,
+          isTop4TestaCoda: false,
+          fromSuperRicerche: true,
+        });
+      }
+    }
+
+    // Combo Congiunte Reali (DC + Over 1.5 e DC + MG 1-5) da Super Ricerche
+    for (const [mKey, rcPrefix, sidPrefix, lblSuffix] of [
+      ['dc_over_15', isHomeSide ? '1X_OVER_1.5' : 'X2_OVER_1.5', isHomeSide ? 'combo_1x_o15' : 'combo_x2_o15', 'Over 1.5'],
+      ['dc_mg_15', isHomeSide ? 'COMBO_1X_MG_1_5' : 'COMBO_X2_MG_1_5', isHomeSide ? 'combo_1x_15' : 'combo_x2_15', 'Multigol 1-5'],
+    ]) {
+      const cm = rankRow.markets[mKey];
+      if (!cm || cm.vsBigTeamRisk || clientBigTeamRisk) continue;
+      const existingCm = existing.find((o) => o.ruleCode === rcPrefix);
+      if (existingCm) {
+        existingCm.probPct = Math.min(existingCm.probPct || 99, Number(cm.matchPct || existingCm.probPct));
+        existingCm.fromSuperRicerche = true;
+        if (!existingCm.numericOdd && cm.odd) existingCm.numericOdd = cm.odd;
+      } else if (Number(cm.matchPct || 0) >= 74 && Number(oppRow?.playedTotal || 10) >= 8) {
+        const dcTag = isHomeSide ? '1X' : 'X2';
+        existing.push({
+          sessionId: sidPrefix,
+          sessionTheme: isHomeSide ? 'teal' : 'indigo',
+          market: 'Combo',
+          ruleCode: rcPrefix,
+          label: cm.odd ? `${dcTag} + ${lblSuffix} • Quota ${Number(cm.odd).toFixed(2)}` : `${dcTag} + ${lblSuffix}`,
+          probPct: Number(cm.matchPct),
+          numericOdd: cm.odd || null,
+          compatGroup: isHomeSide ? 'outcome_home' : 'outcome_away',
+          isValueBet: false,
+          isLeader: false,
+          isTop4TestaCoda: false,
+          fromSuperRicerche: true,
+        });
+      }
+    }
+  };
+  attachSideSrMarket(hRankRow, true);
+  attachSideSrMarket(aRankRow, false);
+
   // Aggiungi il range Multigol specifico scelto dall'utente nella tendina (se non già presente)
   const customMgSpecs = [
     { key: 'mg_match', prefix: 'MG_MATCH', sidPrefix: 'mg_match', theme: 'teal', market: 'Multigol Generale', labelPrefix: 'Multigol', compat: 'goals_total', lambda: lt },
@@ -1539,8 +1704,10 @@ function getStatisticalOptionScore(opt, selectedMarketKeys = []) {
     rc === '1X_OVER_1.5' ||
     rc === 'X2_OVER_1.5';
 
-  // Quando più mercati sono attivi, privilegia esiti singoli puliti (1X, Over 1.5, Multigol) rispetto a Combo a 2 condizioni a parità di forza
+  // Quando più mercati sono attivi, privilegia esiti singoli puliti verificati da Super Ricerche (1X/X2 Specialiste, Over 1.5, Multigol) rispetto a Combo a 2 condizioni
   const provenBonus =
+    (opt?.fromSuperRicerche ? 6 : 0) +
+    (opt?.isRoleSpecialist && !opt?.vsBigTeamRisk ? 5 : 0) +
     (sid === 'capolista' ? 5 : 0) +
     (opt?.isValueBet ? 4 : 0) +
     (isSingleCleanCore ? 6 : 0) +
@@ -4285,8 +4452,9 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
       .filter((c) => {
         if (c.odd < (gCfg.minOdds || 1.22) || c.odd > Math.max(targetQ * 1.55, 3.85)) return false;
         const rc = String(c.opt?.ruleCode || '');
-        // Mai usare esiti 1/2/1X/X2 sintetici inventati solo via Poisson nel selettore automatico Masaniello
+        // Mai usare esiti 1/2/1X/X2 sintetici inventati solo via Poisson o marcati vsBigTeamRisk nel selettore automatico Masaniello
         if (c.opt?.isSyntheticPoisson && (rc === '1' || rc === '2' || rc === '1X' || rc === 'X2')) return false;
+        if (c.opt?.vsBigTeamRisk) return false;
         // Coerenza classifica/punti: mai proporre 1 / 1X per una squadra nettamente inferiore in classifica (es. 13ª vs 3ª) né 2 / X2 per trasferta nettamente inferiore
         const hRk = Number(m.homeRank || 0);
         const aRk = Number(m.awayRank || 0);
@@ -4524,11 +4692,12 @@ function getAllSelectableMarketsForMatch(match) {
       if (gh >= 1 && ga >= 1) pGG += p;
     }
   }
-  const srO15 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'over15') : null;
-  const srO25 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'over25') : null;
+  const srO15 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'over_15') : null;
+  const srO25 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'over_25') : null;
   const srGG = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'gg') : null;
-  const srU35 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'under35') : null;
-  const srU25 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'under25') : null;
+  const srNG = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'ng') : null;
+  const srU35 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'under_35') : null;
+  const srU25 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'under_25') : null;
 
   const standardDefs = [
     { ruleCode: 'OVER_1.5', label: 'Over 1.5', market: 'Under / Over', probPct: srO15?.matchPct ?? Math.min(95, Math.max(45, Math.round(psPoissonRange(lt, 2, 10) * 100))), numericOdd: srO15?.odd || null },
@@ -7844,12 +8013,17 @@ const RANKING_MARKET_TABS = [
   { id: 'mg_25', label: 'Multigol 2-5', title: 'Classifica Multigol 2-5', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 5 gol totali nella stagione in corso (con protezione anti-esubero 6+ gol).' },
   { id: 'mg_26', label: 'Multigol 2-6', title: 'Classifica Multigol 2-6', desc: 'Squadre in campo oggi che chiudono più spesso tra 2 e 6 gol totali nella stagione in corso.' },
   { id: 'mg_team_25', label: 'MG Casa/Trasf. 2-5 🛡️', title: 'Classifica Multigol Squadra 2-5 (Casa/Trasf.)', desc: 'Gol segnati dalla singola squadra (2-5 Casa o 2-5 Trasferta) nella stagione in corso: scudo perfetto anche per big da goleada.', uo: true },
+  { id: 'mg_team_13', label: 'MG Casa/Trasf. 1-3', title: 'Classifica Multigol Squadra 1-3 (Casa/Trasf.)', desc: 'Gol segnati dalla singola squadra (1-3 Casa o 1-3 Trasferta) con scudo anti-imbarcata.', uo: true },
   { id: 'over_15', label: 'Over 1.5', title: 'Classifica Over 1.5 & Value Bet', desc: 'Squadre in campo oggi con la più alta frequenza stagionale di Over 1.5 (2+ gol totali) e incrocio con l\'avversaria.', uo: true },
   { id: 'over_25', label: 'Over 2.5', title: 'Classifica Over 2.5', desc: 'Squadre in campo oggi con la più alta frequenza stagionale di Over 2.5 (3+ gol totali, solo campionato FT).', uo: true },
   { id: 'under_25', label: 'Under 2.5', title: 'Classifica Under 2.5', desc: 'Squadre in campo oggi che restano più spesso sotto i 3 gol totali nella stagione in corso.', uo: true },
   { id: 'under_35', label: 'Under 3.5', title: 'Classifica Under 3.5', desc: 'Squadre in campo oggi che restano più spesso sotto i 4 gol totali nella stagione in corso.', uo: true },
-  { id: 'dc_unbeaten', label: '1X / X2 Imbattuta', title: 'Classifica Imbattuta (1X / X2)', desc: 'Squadre in campo oggi rimaste imbattute (Vittoria o Pareggio) più spesso nel campionato corrente.', uo: true },
+  { id: 'gg', label: 'Goal (GG)', title: 'Classifica Goal (Entrambe Segnano)', desc: 'Squadre con la più alta frequenza stagionale di partite in cui segnano entrambe le squadre (incrocio Casa/Trasferta).', uo: true },
+  { id: 'ng', label: 'No Goal (NG)', title: 'Classifica No Goal (NG)', desc: 'Squadre con la più alta frequenza stagionale di partite in cui almeno una squadra resta a zero gol.', uo: true },
+  { id: 'dc_unbeaten', label: '1X / X2 Specialiste', title: 'Classifica Imbattuta & Specialiste Casa/Trasferta (1X / X2)', desc: 'Squadre imbattute nel ruolo di oggi (Specialiste Casa o Trasferta) incrociate con la forza dell\'avversaria e scudo Anti-Squadrone.', uo: true },
   { id: 'dc_12', label: '12 No Pareggio', title: 'Classifica 12 (Nessun Pareggio)', desc: 'Squadre in campo oggi che chiudono più spesso senza pareggio (Vittoria o Sconfitta) nel campionato corrente.', uo: true },
+  { id: 'dc_over_15', label: '1X/X2 + Over 1.5', title: 'Classifica Combo Reale 1X/X2 + Over 1.5', desc: 'Frequenza congiunta reale (sulla stessa partita!) di imbattibilità + almeno 2 gol totali, con scudo Anti-Squadrone.', uo: true },
+  { id: 'dc_mg_15', label: '1X/X2 + MG 1-5', title: 'Classifica Combo Reale 1X/X2 + Multigol 1-5', desc: 'Frequenza congiunta reale (sulla stessa partita!) di imbattibilità + 1-5 gol totali, con filtro anti-0-0 e scudo Anti-Squadrone.', uo: true },
 ];
 
 function isRankingRowActiveToday(r) {
