@@ -4308,6 +4308,13 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
           if ((rc.endsWith('_1_5') || rc.endsWith('_1_6')) && c.odd >= 1.55) return false;
         }
         if ((rc === '1X' || rc === 'X2') && style === 'safe' && c.odd >= 1.38) return false;
+        // Anti-Sforamento calibrato su MG Casa/Trasferta 1-3 (difesa colabrodo >= 2.80 subiti o anomalia quota >= 1.38)
+        if (rc === 'MG_CASA_1_3' || rc === 'MG_CASA_1_2') {
+          if ((m.goalAwayConcededAvg != null && Number(m.goalAwayConcededAvg) >= 2.80) || c.odd >= 1.38) return false;
+        }
+        if (rc === 'MG_AWAY_1_3' || rc === 'MG_AWAY_1_2') {
+          if ((m.goalHomeConcededAvg != null && Number(m.goalHomeConcededAvg) >= 2.80) || c.odd >= 1.38) return false;
+        }
         return true;
       })
       .sort((a, b) => b.score - a.score);
