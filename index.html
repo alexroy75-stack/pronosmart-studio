@@ -1004,7 +1004,7 @@
                 <div class="section-label" style="margin:0 0 6px;">1️⃣ BUDGET TOTALE (€)</div>
                 <div style="display:flex; gap:6px; align-items:center;">
                   <button id="btnSysBudgetMinus" type="button" class="glow-btn t-slate" style="padding:6px 10px; font-weight:900; flex-shrink:0;">−</button>
-                  <input id="sysBudgetInput" type="number" min="4" max="50000" step="5" value="30" class="rk-search-input" style="width:88px; text-align:center; font-size:15px; font-weight:900; padding:7px 8px;" />
+                  <input id="sysBudgetInput" type="number" min="4" max="50000" step="5" value="30" class="rk-search-input" style="min-width:0; width:88px; max-width:96px; flex:0 0 auto; text-align:center; font-size:15px; font-weight:900; padding:7px 8px;" />
                   <button id="btnSysBudgetPlus" type="button" class="glow-btn t-slate" style="padding:6px 10px; font-weight:900; flex-shrink:0;">+</button>
                   <span style="font-size:12px; color:#94a3b8; font-weight:700;">€</span>
                 </div>
@@ -1045,7 +1045,7 @@
               <div id="sysTargetOddWrap" style="position:relative; min-width:0;">
                 <div class="section-label" style="margin:0 0 6px;">4️⃣ QUOTA MEDIA GARA (TASTIERINO)</div>
                 <div style="display:flex; gap:6px; align-items:center;">
-                  <input id="sysTargetOddInput" type="text" inputmode="decimal" value="1.80" placeholder="es. 1.80" class="rk-search-input" style="width:110px; text-align:center; font-size:15px; font-weight:900; color:#fbbf24; padding:7px 10px; cursor:pointer;" />
+                  <input id="sysTargetOddInput" type="text" inputmode="decimal" value="1.80" placeholder="es. 1.80" class="rk-search-input" style="min-width:0; width:100px; max-width:110px; flex:0 0 auto; text-align:center; font-size:15px; font-weight:900; color:#fbbf24; padding:7px 10px; cursor:pointer;" />
                   <span style="font-size:11.5px; color:#94a3b8;">Clicca per aprire il tastierino</span>
                 </div>
                 <div id="sysQuotaKeypad" class="lunar-card t-sky quota-keypad hidden" style="position:absolute; top:calc(100% + 8px); left:0; z-index:320; width:240px; padding:10px; background:#0a0e17; box-shadow:0 14px 34px rgba(0,0,0,0.75);">
@@ -1615,6 +1615,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261223_1004"></script>
+  <script type="module" src="./app.js?v=20261223_1006"></script>
 </body>
 </html>
