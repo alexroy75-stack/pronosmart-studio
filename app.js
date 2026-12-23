@@ -818,7 +818,7 @@ function passesStrictHighGoalsRule(m, ruleCode) {
         if (hGfT < 2.10 || aGaT < 1.50) return false;
         const realTeamPct = hR?.markets?.mg_team_25?.hPct;
         if (realTeamPct != null && Number(realTeamPct) < 60) return false;
-      } else if (hGfT < 1.25 && aGaT < 1.40) {
+      } else if (!((hGfT >= 1.50 && aGaT >= 1.30) || (hGfT >= 1.70 && aGaT >= 1.00))) {
         return false;
       }
     } else {
@@ -826,7 +826,7 @@ function passesStrictHighGoalsRule(m, ruleCode) {
         if (aGfT < 2.10 || hGaT < 1.50) return false;
         const realTeamPct = aR?.markets?.mg_team_25?.aPct;
         if (realTeamPct != null && Number(realTeamPct) < 60) return false;
-      } else if (aGfT < 1.20 && hGaT < 1.40) {
+      } else if (!((aGfT >= 1.50 && hGaT >= 1.30) || (aGfT >= 1.70 && hGaT >= 1.00))) {
         return false;
       }
     }
