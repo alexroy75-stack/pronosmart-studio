@@ -993,8 +993,8 @@
           </div>
 
           <!-- PANNELLO CONTROLLI ULTRA-SEMPLICE (3 CLIC) -->
-          <div style="padding:14px; border-radius:12px; border:1px solid rgba(129,140,248,0.32); background:rgba(15,23,42,0.58); display:flex; flex-direction:column; gap:12px;">
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; align-items:end;">
+          <div style="padding:14px; border-radius:12px; border:1px solid rgba(129,140,248,0.32); background:rgba(15,23,42,0.58); display:flex; flex-direction:column; gap:14px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px; align-items:start;">
               <div>
                 <div class="section-label" style="margin:0 0 6px;">1️⃣ BUDGET TOTALE (€)</div>
                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -1008,12 +1008,12 @@
 
               <div>
                 <div class="section-label" style="margin:0 0 6px;">2️⃣ PARTITE &amp; MAX BOLLETTE</div>
-                <div style="display:flex; flex-direction:column; gap:6px;">
-                  <div class="seg-group" id="sysMatchCountSwitch">
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                  <div class="seg-group" id="sysMatchCountSwitch" style="flex-wrap:wrap; max-width:100%;">
                     <button type="button" class="seg-btn active" data-syscount="6">6 Partite</button>
                     <button type="button" class="seg-btn" data-syscount="10">10 Partite</button>
                   </div>
-                  <div class="seg-group" id="sysModeSwitch">
+                  <div class="seg-group" id="sysModeSwitch" style="flex-wrap:wrap; max-width:100%;">
                     <button type="button" class="seg-btn active" data-sysmode="3d">⚡ 3 Bollette</button>
                     <button type="button" class="seg-btn" data-sysmode="4t">🔥 4 Bollette</button>
                     <button type="button" class="seg-btn" data-sysmode="6t">🎯 6 Bollette</button>
@@ -1023,38 +1023,41 @@
 
               <div>
                 <div class="section-label" style="margin:0 0 6px;">3️⃣ FASCIA QUOTE &amp; PUNTATE</div>
-                <div style="display:flex; flex-direction:column; gap:6px;">
-                  <div class="seg-group" id="sysOddTierSwitch">
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                  <div class="seg-group" id="sysOddTierSwitch" style="flex-wrap:wrap; max-width:100%;">
                     <button type="button" class="seg-btn" data-systier="mid">@1.60+</button>
-                    <button type="button" class="seg-btn active" data-systier="high">@1.80+ (Raddoppio)</button>
-                    <button type="button" class="seg-btn" data-systier="pro">@2.10+ (Alte)</button>
+                    <button type="button" class="seg-btn active" data-systier="high">@1.80+</button>
+                    <button type="button" class="seg-btn" data-systier="pro">@2.10+ Alte</button>
                   </div>
-                  <div class="seg-group" id="sysStakeSwitch">
+                  <div class="seg-group" id="sysStakeSwitch" style="flex-wrap:wrap; max-width:100%;">
                     <button type="button" class="seg-btn active" data-sysstake="equal_return">⚖️ Ritorno Uguale</button>
                     <button type="button" class="seg-btn" data-sysstake="equal_stake">💶 Puntata Uguale</button>
-                    <button type="button" class="seg-btn" data-sysstake="both_equal">🎯 Entrambe Uguali</button>
+                    <button type="button" class="seg-btn" data-sysstake="both_equal">🎯 Entrambe</button>
                   </div>
                 </div>
               </div>
 
               <div>
                 <div class="section-label" style="margin:0 0 6px;">🌍 AREA PARTITE</div>
-                <div class="seg-group" id="sysAreaSwitch">
-                  <button type="button" class="seg-btn active" data-sysarea="world">World</button>
+                <div class="seg-group" id="sysAreaSwitch" style="flex-wrap:wrap; max-width:100%;">
+                  <button type="button" class="seg-btn active" data-sysarea="world">World (Tutto il Mondo)</button>
                   <button type="button" class="seg-btn" data-sysarea="europa">Europa</button>
                 </div>
               </div>
             </div>
 
-            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; border-top:1px solid rgba(148,163,184,0.16); padding-top:10px;">
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button id="btnGenerateSystem" type="button" class="glow-btn t-indigo" style="font-size:13px; padding:9px 16px; font-weight:800;">⚡ Genera Sistema Ridotto</button>
-                <button id="btnSystemAlt" type="button" class="glow-btn t-sky" style="font-size:12px; padding:8px 13px;">🔄 Cambia Partite (Altre Gare)</button>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; border-top:1px solid rgba(148,163,184,0.16); padding-top:12px;">
+              <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                <button id="btnGenerateSystem" type="button" class="btn-hero-generate">⚡ Genera Sistema Ridotto</button>
+                <button id="btnSystemAlt" type="button" class="glow-btn t-sky" style="font-size:12px; padding:8px 13px;">🔄 Cambia Partite</button>
                 <button id="btnCopyAllSystemTickets" type="button" class="glow-btn t-green" style="font-size:12px; padding:8px 13px;">📋 Copia Tutte le Bollette</button>
               </div>
               <div style="font-size:11px; color:#94a3b8;">18+ • Strumento di calcolo matematico combinatorio su statistiche stagionali</div>
             </div>
           </div>
+
+          <!-- ANIMAZIONE CERVELLO & SALA STUDIO -->
+          <div id="sysBrainHost"></div>
 
           <!-- RISULTATO SISTEMA GENERATO -->
           <div id="sysResultArea" style="display:flex; flex-direction:column; gap:14px;"></div>
@@ -1549,6 +1552,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261223_0923"></script>
+  <script type="module" src="./app.js?v=20261223_0932"></script>
 </body>
 </html>

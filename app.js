@@ -8032,7 +8032,13 @@ function switchMainTab(tab, activeNavId = null) {
     renderRankingsTab();
   }
   if (tab === 'systems') {
-    renderSystemsTab(false);
+    updateSysModeLabels();
+    if (!sysState.lastBuilt) {
+      const out = document.getElementById('sysResultArea');
+      if (out) {
+        out.innerHTML = `<div class="sub-box" style="padding:18px; text-align:center; color:#cbd5e1; border-color:rgba(129,140,248,0.35);">Imposta <strong>Budget</strong>, <strong>Partite / Bollette</strong> e <strong>Fascia Quote</strong> qui sopra, poi premi il tasto <strong style="color:#38bdf8;">⚡ Genera Sistema Ridotto</strong> per avviare l'elaborazione.</div>`;
+      }
+    }
   }
   if (tab === 'history') {
     renderHistoryAndPassTab();
@@ -10130,21 +10136,34 @@ function renderSystemsTab(rotate = false) {
   });
 }
 
+function runSystemWithBrainAnimation(rotate = false) {
+  const out = document.getElementById('sysResultArea');
+  if (out) out.innerHTML = '';
+  const n = sysState.matchCount === 10 ? 10 : 6;
+  const steps = [
+    `Scansione palinsesto ${sysState.area === 'europa' ? 'Europa' : 'World'} (league.id + season)...`,
+    `Selezione delle ${n} migliori statistiche e Value Bet...`,
+    'Sviluppo integrale in memoria e taglio combinazioni inutili...',
+    'Riduzione ortogonale e arrotondamento puntate all\'euro intero...',
+  ];
+  playBrainStudioAnimation('sysBrainHost', 'Elaborazione Sistema Ridotto Integrale...', steps, () => {
+    renderSystemsTab(rotate);
+  });
+}
+
 function initSystemsTabEvents() {
   document.querySelectorAll('.js-sys-budget').forEach((b) => {
     b.addEventListener('click', () => {
       const inp = document.getElementById('sysBudgetInput');
       if (inp) inp.value = b.dataset.bud;
-      renderSystemsTab(false);
     });
   });
-  document.getElementById('sysBudgetInput')?.addEventListener('change', () => renderSystemsTab(false));
   document.querySelectorAll('#sysMatchCountSwitch .seg-btn').forEach((b) => {
     b.addEventListener('click', () => {
       sysState.matchCount = Number(b.dataset.syscount || 6);
       sysState.offset = 0;
       document.querySelectorAll('#sysMatchCountSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
-      renderSystemsTab(false);
+      updateSysModeLabels();
     });
   });
   document.querySelectorAll('#sysOddTierSwitch .seg-btn').forEach((b) => {
@@ -10152,32 +10171,28 @@ function initSystemsTabEvents() {
       sysState.oddTier = b.dataset.systier || 'high';
       sysState.offset = 0;
       document.querySelectorAll('#sysOddTierSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
-      renderSystemsTab(false);
     });
   });
   document.querySelectorAll('#sysModeSwitch .seg-btn').forEach((b) => {
     b.addEventListener('click', () => {
       sysState.mode = b.dataset.sysmode || '3d';
       document.querySelectorAll('#sysModeSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
-      renderSystemsTab(false);
     });
   });
   document.querySelectorAll('#sysStakeSwitch .seg-btn').forEach((b) => {
     b.addEventListener('click', () => {
       sysState.stakeMode = b.dataset.sysstake || 'equal_return';
       document.querySelectorAll('#sysStakeSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
-      renderSystemsTab(false);
     });
   });
   document.querySelectorAll('#sysAreaSwitch .seg-btn').forEach((b) => {
     b.addEventListener('click', () => {
       sysState.area = b.dataset.sysarea || 'world';
       document.querySelectorAll('#sysAreaSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
-      renderSystemsTab(false);
     });
   });
-  document.getElementById('btnGenerateSystem')?.addEventListener('click', () => renderSystemsTab(false));
-  document.getElementById('btnSystemAlt')?.addEventListener('click', () => renderSystemsTab(true));
+  document.getElementById('btnGenerateSystem')?.addEventListener('click', () => runSystemWithBrainAnimation(false));
+  document.getElementById('btnSystemAlt')?.addEventListener('click', () => runSystemWithBrainAnimation(true));
   document.getElementById('btnCopyAllSystemTickets')?.addEventListener('click', () => {
     const b = sysState.lastBuilt;
     if (!b) return;
