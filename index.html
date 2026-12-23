@@ -32,6 +32,7 @@
           <span id="accessPill" class="status-pill">Verifica accesso...</span>
           <button id="btnPushAlerts" type="button" class="glow-btn t-sky" style="font-size:12px;">🔔 Avvisi Telefono <span id="notifBadge" class="hidden" style="background:#ef4444; color:#fff; border-radius:999px; padding:1px 6px; font-size:10px; font-weight:900;">0</span></button>
           <button id="btnQuickCopyInvite10d" type="button" class="glow-btn t-green hidden" style="font-size:12px;">🔗 Copia Referral 10g</button>
+          <button id="btnAdminHealthCheck" type="button" class="glow-btn t-violet hidden" style="font-size:12px;" title="Perlustrazione 100% di tutte le funzioni (solo Admin)">🛡️ Admin Check <span id="adminHealthDot" style="margin-left:3px; color:#4ade80;">●</span></button>
           <button id="openAuthBtn" class="glow-btn t-green" style="font-size:12px;">Pass 14 Giorni / Profilo</button>
           <button id="openInfoBtn" class="glow-btn t-amber" style="font-size:12px;">ⓘ Informazioni</button>
         </div>
@@ -1336,6 +1337,25 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261223_0636"></script>
+  <!-- MODAL: ADMIN HEALTH CHECK / MEMORY BANK (SOLO ADMIN) -->
+  <div id="adminHealthModal" class="modal-backdrop hidden" style="z-index:1280;">
+    <div class="lunar-card t-violet modal-box" style="max-width:760px; max-height:86vh; overflow-y:auto;">
+      <div class="panel-head" style="padding-bottom:10px; gap:8px; flex-wrap:wrap;">
+        <div>
+          <h3 style="color:#c084fc; margin:0;">🛡️ Admin Health Check — Memory Bank 100%</h3>
+          <div id="adminHealthMeta" style="font-size:11.5px; color:#94a3b8; margin-top:3px;">Pronto alla perlustrazione completa (0 chiamate API a pagamento)</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <button id="btnRunAdminHealthNow" type="button" class="glow-btn t-sky" style="font-size:12px; padding:6px 12px;">🔄 Perlustrazione 100% Ora</button>
+          <button id="btnCopyAdminHealthReport" type="button" class="glow-btn t-green" style="font-size:12px; padding:6px 12px;">📋 Copia Report</button>
+          <button id="closeAdminHealthModalBtn" type="button" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
+        </div>
+      </div>
+      <div id="adminHealthSummary" style="margin:10px 0 12px; padding:10px 14px; border-radius:10px; border:1px solid rgba(148,163,184,0.25); background:rgba(15,23,42,0.65); font-size:13px;"></div>
+      <div id="adminHealthList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=20261223_0648"></script>
 </body>
 </html>

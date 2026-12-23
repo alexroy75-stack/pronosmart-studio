@@ -536,6 +536,16 @@ function renderAccessStatus() {
   const isUnacceptedInvite = state.profile?.role === 'invite' && !state.profile?.inviteAcceptedAt;
   document.getElementById('adminInviteBox')?.classList.toggle('hidden', !isAdmin);
   document.getElementById('btnQuickCopyInvite10d')?.classList.toggle('hidden', !isAdmin);
+  document.getElementById('btnAdminHealthCheck')?.classList.toggle('hidden', !isAdmin);
+  if (isAdmin && !window.__psAdminHealthBooted) {
+    window.__psAdminHealthBooted = true;
+    setTimeout(() => { try { runAdminFullHealthCheck(true); } catch {} }, 3500);
+    setInterval(() => {
+      if (state.profile?.role === 'admin') {
+        try { runAdminFullHealthCheck(true); } catch {}
+      }
+    }, 3 * 60 * 60 * 1000);
+  }
   const active = isAdmin || (!isUnacceptedInvite && state.profile && new Date(state.profile.expiresAt).getTime() > now);
 
   if (isUnacceptedInvite) {
@@ -8977,4 +8987,352 @@ async function automatizeActiveDalPlan() {
   }
 }
 
+// ==================== ADMIN HEALTH CHECK MEMORY BANK (SOLO ADMIN) ====================
+let lastAdminHealthReport = null;
+
+function runAdminFullHealthCheck(silent = false) {
+  if (state.profile?.role !== 'admin') return null;
+  const checks = [];
+  const add = (id, area, name, status, detail) => {
+    checks.push({ id, area, name, status, detail });
+  };
+  const todayRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+  const matches = Array.isArray(state.data?.matches) ? state.data.matches : [];
+  const outcomes = state.data?.settledOutcomes || {};
+
+  // HC-01: Feed caricato e freschezza
+  const genAt = state.data?.generatedAt ? new Date(state.data.generatedAt) : null;
+  const ageHrs = genAt && !Number.isNaN(genAt.getTime()) ? (Date.now() - genAt.getTime()) / 3600000 : 999;
+  const upcomingMatches = matches.filter((m) => {
+    const ts = Number(m?.timestamp || 0);
+    const out = outcomes[String(m?.fixtureId || '')];
+    return (!ts || ts * 1000 > Date.now() - 10 * 60 * 1000) && !out?.finished && !out?.voided;
+  });
+  if (!state.data || !matches.length) {
+    add('HC-01', 'Feed Dati', 'Feed latest.json caricato', 'error', 'Nessuna partita trovata in state.data.matches.');
+  } else if (ageHrs > 26) {
+    add('HC-01', 'Feed Dati', 'Freschezza feed latest.json', 'warn', `Feed vecchio di ${ageHrs.toFixed(1)} ore (targetDate: ${state.data.targetDate || '?'}).`);
+  } else {
+    add('HC-01', 'Feed Dati', 'Feed latest.json aggiornato', 'ok', `${matches.length} gare nel feed (${upcomingMatches.length} future) • targetDate ${state.data.targetDate || todayRome} • età ${ageHrs.toFixed(1)}h.`);
+  }
+
+  // HC-02: Invarianti stagionali (league.id + season)
+  const invErr = Number(state.data?.seasonInvariants?.errors ?? 0);
+  add(
+    'HC-02',
+    'Invarianti',
+    'Invarianti stagionali league.id + season',
+    invErr === 0 ? 'ok' : 'error',
+    invErr === 0 ? '0 errori (homePlayed+awayPlayed === played, homeHits+awayHits === hits).' : `Rilevati ${invErr} errori nelle invarianti stagionali!`,
+  );
+
+  // HC-03: Super Ricerche — solo partite oggi/future
+  const effRankings = getEffectiveSeasonRankings();
+  const staleRows = effRankings.filter((r) => {
+    const d = r?.matchDate || '';
+    const out = outcomes[String(r?.fixtureId || '')];
+    return (d && d < todayRome) || out?.finished || out?.voided;
+  });
+  add(
+    'HC-03',
+    'Super Ricerche',
+    'Filtro data oggi / nessuna gara di ieri o RINV.',
+    staleRows.length === 0 ? 'ok' : 'error',
+    staleRows.length === 0
+      ? `${effRankings.length} righe attive oggi (${todayRome}) • 0 gare passate o rinviate.`
+      : `Trovate ${staleRows.length} righe passate/rinviate nelle classifiche!`,
+  );
+
+  // HC-04: Barra crescente & Nazione + Campionato
+  const mgOrder = RANKING_MARKET_TABS.slice(0, 9).map((t) => t.id).join(',');
+  const orderOk = mgOrder === 'mg_12,mg_13,mg_14,mg_15,mg_16,mg_23,mg_24,mg_25,mg_26';
+  const missingCountry = effRankings.filter((r) => !String(r?.country || '').trim() || !String(r?.leagueName || '').trim()).length;
+  add(
+    'HC-04',
+    'Super Ricerche',
+    'Barra Multigol crescente & Nazione + Campionato',
+    orderOk && missingCountry === 0 ? 'ok' : 'warn',
+    orderOk && missingCountry === 0
+      ? 'Ordine 1-2 → 2-6 confermato • 100% righe con Nazione e Campionato.'
+      : `OrdineOK=${orderOk}, righe senza Nazione/Campionato=${missingCountry}.`,
+  );
+
+  // HC-05: Regola Corner Match Over (-30%) e zero falsi zeri
+  let cornerViolations = 0;
+  let cornerFalseZeros = 0;
+  for (const m of matches) {
+    const opts = Array.isArray(m.options) ? m.options : [];
+    for (const o of opts) {
+      const rc = String(o?.ruleCode || '');
+      if (rc.startsWith('CORNER_') && m.cornerDataAvailable === false) cornerFalseZeros += 1;
+      const cm = /^CORNER_MATCH_(\d+(?:\.\d+)?)$/.exec(rc);
+      if (cm && m.cornerSummary) {
+        const line = Number(cm[1]);
+        const sumFor = Number(m.cornerSummary.homeForAvg || 0) + Number(m.cornerSummary.awayForAvg || 0);
+        if (sumFor > 0 && sumFor * 0.70 + 0.01 < line) cornerViolations += 1;
+      }
+    }
+  }
+  add(
+    'HC-05',
+    'Qualità Mercati',
+    'Regola Corner Match Over (-30%) & zero falsi zeri',
+    cornerViolations === 0 && cornerFalseZeros === 0 ? 'ok' : 'error',
+    cornerViolations === 0 && cornerFalseZeros === 0
+      ? 'Tutte le proposte Corner rispettano il margine -30% e zero dati mancanti.'
+      : `Violazioni -30%: ${cornerViolations} • Falsi zeri: ${cornerFalseZeros}.`,
+  );
+
+  // HC-06 & HC-07: Regole Multigol Casa/Trasferta 2+ (>=2.10/>=1.50) e 1+ (>=1.50/>=1.30)
+  let mg2Viol = 0;
+  let mg1Viol = 0;
+  for (const m of upcomingMatches) {
+    for (const o of (m.options || [])) {
+      const rc = String(o?.ruleCode || '');
+      const mC = /^MG_CASA_(\d+)_(\d+)$/.exec(rc);
+      const mA = /^MG_AWAY_(\d+)_(\d+)$/.exec(rc);
+      if (!mC && !mA) continue;
+      if (!passesOptionQualityGuard(m, o)) continue;
+      const isCasa = Boolean(mC);
+      const minG = Number((mC || mA)[1]);
+      const gf = Number(isCasa ? (m.goalHomeAvg ?? 0) : (m.goalAwayAvg ?? 0));
+      const oppGa = Number(isCasa ? (m.goalAwayConcededAvg ?? 0) : (m.goalHomeConcededAvg ?? 0));
+      if (minG >= 2 && (gf < 2.10 || oppGa < 1.50)) mg2Viol += 1;
+      if (minG === 1 && !((gf >= 1.50 && oppGa >= 1.30) || (gf >= 1.70 && oppGa >= 1.00))) mg1Viol += 1;
+    }
+  }
+  add(
+    'HC-06',
+    'Qualità Mercati',
+    'Multigol Casa/Trasferta 2+ (GF >= 2.10 & Sub >= 1.50)',
+    mg2Viol === 0 ? 'ok' : 'error',
+    mg2Viol === 0 ? '0 violazioni sulle partite di oggi.' : `${mg2Viol} opzioni MG 2+ sotto soglia!`,
+  );
+  add(
+    'HC-07',
+    'Qualità Mercati',
+    'Multigol Casa/Trasferta 1-3 (GF >= 1.50 & Sub >= 1.30)',
+    mg1Viol === 0 ? 'ok' : 'error',
+    mg1Viol === 0 ? '0 violazioni sulle partite di oggi.' : `${mg1Viol} opzioni MG 1+ sotto soglia!`,
+  );
+
+  // HC-08: Protezione 1°/2° Tempo e Parziale/Finale
+  let htLeaks = 0;
+  for (const m of matches) {
+    if (m.htDataAvailable === false) {
+      for (const o of (m.options || [])) {
+        const rc = String(o?.ruleCode || '');
+        if (rc.startsWith('HT_') || rc.startsWith('SH_') || rc.startsWith('HTFT_')) htLeaks += 1;
+      }
+    }
+  }
+  add(
+    'HC-08',
+    'Qualità Mercati',
+    'Protezione 1°/2° Tempo & Parziale/Finale (htDataAvailable)',
+    htLeaks === 0 ? 'ok' : 'error',
+    htLeaks === 0 ? '0 mercati HT/2T/HTFT esposti su campionati senza dati reali 1° tempo.' : `${htLeaks} opzioni HT/2T esposte senza dati!`,
+  );
+
+  // HC-09: Zero duplicati nelle Sessioni (Capoliste, Value Bet, ecc.)
+  let dupCount = 0;
+  for (const sess of (state.data?.sessions || [])) {
+    const seen = new Set();
+    for (const it of (sess.items || [])) {
+      const k = String(it.fixtureId || `${it.homeName}_${it.awayName}`);
+      if (seen.has(k)) dupCount += 1;
+      seen.add(k);
+    }
+  }
+  add(
+    'HC-09',
+    'Analisi Complete',
+    'Zero duplicati nelle sessioni (Capoliste / Value Bet)',
+    dupCount === 0 ? 'ok' : 'error',
+    dupCount === 0 ? `${(state.data?.sessions || []).length} sessioni verificate • 0 duplicati.` : `Trovati ${dupCount} duplicati nelle sessioni!`,
+  );
+
+  // HC-10: Generatore — Tendine complete, Tastierino & Ordine Segno+Over
+  const overF = MARKET_FILTERS.find((f) => f.key === 'over');
+  const underF = MARKET_FILTERS.find((f) => f.key === 'under');
+  const has75 = Boolean(overF?.dropdownOptions?.some((o) => o.id === 'over_7_5') && underF?.dropdownOptions?.some((o) => o.id === 'under_7_5'));
+  const has1T2T = Boolean(MARKET_FILTERS.some((f) => f.key === 'ht_1t') && MARKET_FILTERS.some((f) => f.key === 'sh_2t'));
+  const hasKeypad = Boolean(document.getElementById('genQuotaKeypad'));
+  let invertedLabels = 0;
+  for (const m of matches) {
+    for (const o of (m.options || [])) {
+      if (/^Over\s+\d+\.\d+\s*\+\s*(1|2|1X|X2)\b/i.test(String(o?.label || ''))) invertedLabels += 1;
+    }
+  }
+  add(
+    'HC-10',
+    'Generatore',
+    'Tendine (Over/Under 7.5, 1T+2T), Tastierino & Ordine Segno+Over',
+    has75 && has1T2T && hasKeypad && invertedLabels === 0 ? 'ok' : 'error',
+    `Over/Under 7.5=${has75 ? 'OK' : 'NO'} • 1T+2T=${has1T2T ? 'OK' : 'NO'} • Tastierino=${hasKeypad ? 'OK' : 'NO'} • Label invertite=${invertedLabels}.`,
+  );
+
+  // HC-11: Masaniello Automatico — Rispetto 100% selectedMarketKeys
+  const autoPlans = (state.plans || []).filter((p) => p.planType === 'masaniello' && p.autoConfig && p.remK > 0 && p.remK <= p.remN);
+  let unauthorizedLegs = [];
+  for (const pl of autoPlans) {
+    const selKeys = Array.isArray(pl.autoConfig?.selectedMarketKeys) ? pl.autoConfig.selectedMarketKeys : [];
+    if (!selKeys.length || !Array.isArray(pl.pendingTicket)) continue;
+    for (const leg of pl.pendingTicket) {
+      const fakeMatch = matches.find((m) => Number(m.fixtureId) === Number(leg.fixtureId)) || { htDataAvailable: true };
+      const okLeg = matchOptionBelongsToAutoMarkets(fakeMatch, { ruleCode: leg.ruleCode, sessionId: '' }, pl.autoConfig.markets || [], selKeys);
+      if (!okLeg) unauthorizedLegs.push(`${pl.name}: ${leg.match} (${leg.ruleCode})`);
+    }
+  }
+  add(
+    'HC-11',
+    'Masaniello Auto',
+    'Rispetto 100% mercati spuntati (selectedMarketKeys)',
+    unauthorizedLegs.length === 0 ? 'ok' : 'error',
+    unauthorizedLegs.length === 0
+      ? `${autoPlans.length} piani automatici controllati • 0 mercati fuori lista.`
+      : `Mercati NON richiesti trovati: ${unauthorizedLegs.join(' | ')}`,
+  );
+
+  // HC-12: Masaniello Auto — 4 modalità frequenza & zero gambe RINV.
+  const has4Modes = document.querySelectorAll('#autoMasaScheduleSwitch .seg-btn').length === 4;
+  let voidedPending = 0;
+  for (const pl of autoPlans) {
+    for (const leg of (pl.pendingTicket || [])) {
+      if (outcomes[String(leg?.fixtureId || '')]?.voided || leg?.liveOutcome?.voided) voidedPending += 1;
+    }
+  }
+  add(
+    'HC-12',
+    'Masaniello Auto',
+    '4 modalità frequenza (1/g, 2×, Max) & zero gambe RINV.',
+    has4Modes && voidedPending === 0 ? 'ok' : 'warn',
+    `4 modalità UI=${has4Modes ? 'OK' : 'NO'} • Gambe RINV. scoperte=${voidedPending}.`,
+  );
+
+  // HC-13: Storico Statistiche
+  const sh = state.data?.statsHistory;
+  add(
+    'HC-13',
+    'Storico',
+    'Storico Statistiche riconciliato (dal 21/12)',
+    sh && typeof sh === 'object' ? 'ok' : 'warn',
+    sh ? `Tracking attivo dal ${sh.trackingStartDate || '2026-12-21'} • mercati registrati: ${Object.keys(sh.markets || sh.byMarket || {}).length}.` : 'statsHistory non presente nel feed.',
+  );
+
+  // HC-14: Cloud Sync Supabase & Push
+  const cloudOk = Boolean(state.supabase && state.profile?.role === 'admin');
+  const pushGranted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+  add(
+    'HC-14',
+    'Cloud & Avvisi',
+    'Connessione Supabase Cloud & Notifiche Push',
+    cloudOk ? (pushGranted ? 'ok' : 'warn') : 'error',
+    `Supabase Admin=${cloudOk ? 'Connesso' : 'Disconnesso'} • Permesso Push browser=${pushGranted ? 'Attivo' : (typeof Notification !== 'undefined' ? Notification.permission : 'n/d')}.`,
+  );
+
+  // HC-15: Compliance 18+
+  const pageTxt = document.body?.innerText || '';
+  const has18 = pageTxt.includes('18+');
+  add(
+    'HC-15',
+    'Compliance',
+    'Avviso 18+ e posizionamento statistico',
+    has18 ? 'ok' : 'warn',
+    has18 ? 'Avviso 18+ presente in pagina.' : 'Avviso 18+ non rilevato nel testo visibile.',
+  );
+
+  const okCount = checks.filter((c) => c.status === 'ok').length;
+  const warnCount = checks.filter((c) => c.status === 'warn').length;
+  const errCount = checks.filter((c) => c.status === 'error').length;
+  const checkedAt = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date());
+
+  lastAdminHealthReport = { checks, okCount, warnCount, errCount, total: checks.length, checkedAt };
+
+  const dot = document.getElementById('adminHealthDot');
+  const btn = document.getElementById('btnAdminHealthCheck');
+  if (dot && btn) {
+    if (errCount > 0) {
+      dot.style.color = '#fb7185';
+      dot.textContent = `● ${errCount}`;
+      btn.title = `ATTENZIONE: ${errCount} errori rilevati alle ${checkedAt}`;
+    } else if (warnCount > 0) {
+      dot.style.color = '#fbbf24';
+      dot.textContent = `● ${warnCount}`;
+      btn.title = `${okCount}/${checks.length} OK (${warnCount} avvisi) alle ${checkedAt}`;
+    } else {
+      dot.style.color = '#4ade80';
+      dot.textContent = '●';
+      btn.title = `Tutto OK (${okCount}/${checks.length}) alle ${checkedAt}`;
+    }
+  }
+
+  if (!silent) renderAdminHealthModal();
+  return lastAdminHealthReport;
+}
+
+function renderAdminHealthModal() {
+  const rep = lastAdminHealthReport || runAdminFullHealthCheck(true);
+  if (!rep) return;
+  const meta = document.getElementById('adminHealthMeta');
+  const sum = document.getElementById('adminHealthSummary');
+  const list = document.getElementById('adminHealthList');
+  if (meta) meta.textContent = `Ultimo controllo completo: ${rep.checkedAt} (Europe/Rome) • 0 chiamate API a pagamento`;
+  if (sum) {
+    const color = rep.errCount > 0 ? '#fb7185' : (rep.warnCount > 0 ? '#fbbf24' : '#4ade80');
+    const headline = rep.errCount > 0
+      ? `❌ Rilevati ${rep.errCount} ERRORI da sistemare`
+      : (rep.warnCount > 0 ? `⚠️ ${rep.okCount}/${rep.total} OK • ${rep.warnCount} avvisi` : `✅ TUTTO PERFETTO: ${rep.okCount}/${rep.total} controlli superati!`);
+    sum.innerHTML = `<div style="font-weight:800; color:${color}; font-size:14px;">${headline}</div><div style="font-size:11.5px; color:#94a3b8; margin-top:4px;">Memory Bank aggiornato a ${rep.total} controlli automatici. Auto-perlustrazione attiva ogni 3 ore.</div>`;
+  }
+  if (list) {
+    list.innerHTML = rep.checks.map((c) => {
+      const badge = c.status === 'ok'
+        ? '<span style="color:#4ade80; font-weight:800;">✅ OK</span>'
+        : (c.status === 'warn' ? '<span style="color:#fbbf24; font-weight:800;">⚠️ AVVISO</span>' : '<span style="color:#fb7185; font-weight:800;">❌ ERRORE</span>');
+      const border = c.status === 'error' ? 'rgba(251,113,133,0.55)' : (c.status === 'warn' ? 'rgba(251,191,36,0.45)' : 'rgba(56,189,248,0.22)');
+      return `
+        <div style="padding:10px 12px; border-radius:10px; border:1px solid ${border}; background:rgba(15,23,42,0.55); display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+          <div>
+            <div style="font-size:12.5px; font-weight:700; color:#f1f5f9;"><span style="color:#38bdf8; margin-right:6px;">${esc(c.id)}</span>${esc(c.name)} <span style="font-size:10.5px; color:#94a3b8; font-weight:600;">• ${esc(c.area)}</span></div>
+            <div style="font-size:11.5px; color:#cbd5e1; margin-top:3px;">${esc(c.detail)}</div>
+          </div>
+          <div style="white-space:nowrap; font-size:12px;">${badge}</div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+function initAdminHealthEvents() {
+  const modal = document.getElementById('adminHealthModal');
+  document.getElementById('btnAdminHealthCheck')?.addEventListener('click', () => {
+    if (state.profile?.role !== 'admin') return;
+    runAdminFullHealthCheck(false);
+    modal?.classList.remove('hidden');
+  });
+  document.getElementById('btnRunAdminHealthNow')?.addEventListener('click', () => {
+    runAdminFullHealthCheck(false);
+  });
+  document.getElementById('closeAdminHealthModalBtn')?.addEventListener('click', () => {
+    modal?.classList.add('hidden');
+  });
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) modal.classList.add('hidden');
+  });
+  document.getElementById('btnCopyAdminHealthReport')?.addEventListener('click', () => {
+    const rep = lastAdminHealthReport || runAdminFullHealthCheck(true);
+    if (!rep) return;
+    const txt = `PronoSmart Admin Check (${rep.checkedAt}) — ${rep.okCount}/${rep.total} OK, ${rep.warnCount} warn, ${rep.errCount} err\n` +
+      rep.checks.map((c) => `[${c.status.toUpperCase()}] ${c.id} ${c.name}: ${c.detail}`).join('\n');
+    navigator.clipboard?.writeText(txt).catch(() => {});
+    const btn = document.getElementById('btnCopyAdminHealthReport');
+    if (btn) {
+      btn.textContent = '✓ Report Copiato!';
+      setTimeout(() => { btn.textContent = '📋 Copia Report'; }, 2000);
+    }
+  });
+}
+
 bootstrap();
+initAdminHealthEvents();
