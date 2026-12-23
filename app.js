@@ -1511,22 +1511,29 @@ function getStatisticalOptionScore(opt, selectedMarketKeys = []) {
     baseProb = Math.min(baseProb, 70);
   }
 
-  const isCoreMgOrOver =
-    rc === 'MG_MATCH_2_5' ||
-    rc === 'MG_MATCH_2_6' ||
-    rc === 'MG_MATCH_1_4' ||
+  const isSingleCleanCore =
     rc === 'OVER_1.5' ||
     rc === 'OVER_2.5' ||
     rc === 'UNDER_3.5' ||
-    rc === '1_OVER_2.5' ||
-    rc === '2_OVER_2.5' ||
-    rc.startsWith('COMBO_1X_MG_') ||
-    rc.startsWith('COMBO_X2_MG_');
+    rc === '1X' ||
+    rc === 'X2' ||
+    rc === 'MG_MATCH_1_4' ||
+    rc === 'MG_MATCH_1_5' ||
+    rc === 'MG_MATCH_2_5' ||
+    rc === 'MG_MATCH_2_6';
 
+  const isComboDcMg =
+    rc.startsWith('COMBO_1X_MG_') ||
+    rc.startsWith('COMBO_X2_MG_') ||
+    rc === '1X_OVER_1.5' ||
+    rc === 'X2_OVER_1.5';
+
+  // Quando più mercati sono attivi, privilegia esiti singoli puliti (1X, Over 1.5, Multigol) rispetto a Combo a 2 condizioni a parità di forza
   const provenBonus =
-    (sid === 'capolista' ? 6 : 0) +
-    (opt?.isValueBet ? 5 : 0) +
-    (isCoreMgOrOver ? 5 : 0) +
+    (sid === 'capolista' ? 5 : 0) +
+    (opt?.isValueBet ? 4 : 0) +
+    (isSingleCleanCore ? 6 : 0) +
+    (isComboDcMg ? 1 : 0) +
     ((sid === '1x' || sid === 'dc_1x') ? 3 : 0) +
     (opt?.isLeader ? 2 : 0);
 
@@ -4248,6 +4255,14 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
 
     const sourceOpts = enrichMatchBookmakerOptions(m);
 
+    const homeRoleTotG = (m.goalHomeAvg != null && m.goalHomeConcededAvg != null)
+      ? Number(m.goalHomeAvg) + Number(m.goalHomeConcededAvg)
+      : null;
+    const awayRoleTotG = (m.goalAwayAvg != null && m.goalAwayConcededAvg != null)
+      ? Number(m.goalAwayAvg) + Number(m.goalAwayConcededAvg)
+      : null;
+    const srMg15 = m?.fixtureId ? getSuperRicercheMatchStat(m.fixtureId, 'mg_15') : null;
+
     const opts = sourceOpts
       .filter((o) => matchOptionBelongsToAutoMarkets(m, o, marketsList, selectedMarketKeys))
       .map((o) => {
@@ -4256,7 +4271,20 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
         const score = getStatisticalOptionScore(o, marketsList);
         return { match: m, opt: o, odd, score };
       })
-      .filter((c) => c.odd >= (gCfg.minOdds || 1.22) && c.odd <= Math.max(targetQ * 1.55, 3.85))
+      .filter((c) => {
+        if (c.odd < (gCfg.minOdds || 1.22) || c.odd > Math.max(targetQ * 1.55, 3.85)) return false;
+        const rc = String(c.opt?.ruleCode || '');
+        const isDcCombo = rc.startsWith('COMBO_1X_MG_') || rc.startsWith('COMBO_X2_MG_') || rc === '1X_OVER_1.5' || rc === 'X2_OVER_1.5';
+        if (isDcCombo) {
+          // Filtro Anti-0-0 e coerenza quota sulle Combo DC + Multigol / Over 1.5
+          if (homeRoleTotG !== null && homeRoleTotG < 1.65) return false;
+          if (awayRoleTotG !== null && awayRoleTotG < 1.65) return false;
+          if (srMg15 && (srMg15.hPct < 78 || srMg15.aPct < 75)) return false;
+          if ((rc.endsWith('_1_5') || rc.endsWith('_1_6')) && c.odd >= 1.55) return false;
+        }
+        if ((rc === '1X' || rc === 'X2') && style === 'safe' && c.odd >= 1.38) return false;
+        return true;
+      })
       .sort((a, b) => b.score - a.score);
     if (!opts.length) continue;
 
