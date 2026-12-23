@@ -1007,20 +1007,33 @@
               </div>
 
               <div>
-                <div class="section-label" style="margin:0 0 6px;">2️⃣ MAX BOLLETTE (RIDUZIONE)</div>
-                <div class="seg-group" id="sysModeSwitch">
-                  <button type="button" class="seg-btn active" data-sysmode="3d">⚡ 3 Bollette</button>
-                  <button type="button" class="seg-btn" data-sysmode="4t">🔥 4 Bollette</button>
-                  <button type="button" class="seg-btn" data-sysmode="6t">🎯 6 Bollette</button>
+                <div class="section-label" style="margin:0 0 6px;">2️⃣ PARTITE &amp; MAX BOLLETTE</div>
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                  <div class="seg-group" id="sysMatchCountSwitch">
+                    <button type="button" class="seg-btn active" data-syscount="6">6 Partite</button>
+                    <button type="button" class="seg-btn" data-syscount="10">10 Partite</button>
+                  </div>
+                  <div class="seg-group" id="sysModeSwitch">
+                    <button type="button" class="seg-btn active" data-sysmode="3d">⚡ 3 Bollette</button>
+                    <button type="button" class="seg-btn" data-sysmode="4t">🔥 4 Bollette</button>
+                    <button type="button" class="seg-btn" data-sysmode="6t">🎯 6 Bollette</button>
+                  </div>
                 </div>
               </div>
 
               <div>
-                <div class="section-label" style="margin:0 0 6px;">3️⃣ DISTRIBUZIONE PUNTATE</div>
-                <div class="seg-group" id="sysStakeSwitch">
-                  <button type="button" class="seg-btn active" data-sysstake="equal_return">⚖️ Ritorno Uguale</button>
-                  <button type="button" class="seg-btn" data-sysstake="equal_stake">💶 Puntata Uguale</button>
-                  <button type="button" class="seg-btn" data-sysstake="both_equal">🎯 Puntata &amp; Ritorno Uguali</button>
+                <div class="section-label" style="margin:0 0 6px;">3️⃣ FASCIA QUOTE &amp; PUNTATE</div>
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                  <div class="seg-group" id="sysOddTierSwitch">
+                    <button type="button" class="seg-btn" data-systier="mid">@1.60+</button>
+                    <button type="button" class="seg-btn active" data-systier="high">@1.80+ (Raddoppio)</button>
+                    <button type="button" class="seg-btn" data-systier="pro">@2.10+ (Alte)</button>
+                  </div>
+                  <div class="seg-group" id="sysStakeSwitch">
+                    <button type="button" class="seg-btn active" data-sysstake="equal_return">⚖️ Ritorno Uguale</button>
+                    <button type="button" class="seg-btn" data-sysstake="equal_stake">💶 Puntata Uguale</button>
+                    <button type="button" class="seg-btn" data-sysstake="both_equal">🎯 Entrambe Uguali</button>
+                  </div>
                 </div>
               </div>
 
@@ -1036,7 +1049,7 @@
             <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; border-top:1px solid rgba(148,163,184,0.16); padding-top:10px;">
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button id="btnGenerateSystem" type="button" class="glow-btn t-indigo" style="font-size:13px; padding:9px 16px; font-weight:800;">⚡ Genera Sistema Ridotto</button>
-                <button id="btnSystemAlt" type="button" class="glow-btn t-sky" style="font-size:12px; padding:8px 13px;">🔄 Altre 6 Gare</button>
+                <button id="btnSystemAlt" type="button" class="glow-btn t-sky" style="font-size:12px; padding:8px 13px;">🔄 Cambia Partite (Altre Gare)</button>
                 <button id="btnCopyAllSystemTickets" type="button" class="glow-btn t-green" style="font-size:12px; padding:8px 13px;">📋 Copia Tutte le Bollette</button>
               </div>
               <div style="font-size:11px; color:#94a3b8;">18+ • Strumento di calcolo matematico combinatorio su statistiche stagionali</div>
@@ -1536,6 +1549,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261223_0858"></script>
+  <script type="module" src="./app.js?v=20261223_0912"></script>
 </body>
 </html>
