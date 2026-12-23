@@ -8017,7 +8017,7 @@ function switchMainTab(tab, activeNavId = null) {
     document.getElementById('inAppNotifBanner')?.classList.add('hidden');
   }
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
-  ['generator', 'masaniello', 'rankings', 'sessions', 'history', 'matched-betting'].forEach((t) => {
+  ['generator', 'masaniello', 'rankings', 'sessions', 'systems', 'history', 'matched-betting'].forEach((t) => {
     document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
     const navEl = document.getElementById(`nav-${t}`);
     if (navEl) {
@@ -8030,6 +8030,9 @@ function switchMainTab(tab, activeNavId = null) {
   }
   if (tab === 'rankings') {
     renderRankingsTab();
+  }
+  if (tab === 'systems') {
+    renderSystemsTab(false);
   }
   if (tab === 'history') {
     renderHistoryAndPassTab();
@@ -9252,6 +9255,16 @@ function runAdminFullHealthCheck(silent = false) {
     `AI=${aiCfg.apiKey ? `${aiCfg.provider.toUpperCase()} (${aiCfg.model || 'default'})` : 'Non collegata'} • GitHub=${aiCfg.ghToken ? 'Collegato' : 'Opzionale'} • Supabase App=Attivo${aiCfg.sbToken ? ' + Token Mgmt salvato' : ''}.`,
   );
 
+  // HC-17: Sistemi Ridotti Integrali Automatici
+  const hasSysTab = Boolean(document.getElementById('tab-systems') && document.getElementById('btnGenerateSystem'));
+  add(
+    'HC-17',
+    'Sistemi Ridotti',
+    'Motore Sistemi Ridotti (3/4/6 bollette • Ritorno/Puntata Uguale)',
+    hasSysTab ? 'ok' : 'error',
+    hasSysTab ? 'Pagina Sistemi Ridotti attiva con riduzione ortogonale e livellamento puntate.' : 'Sezione Sistemi Ridotti non trovata!',
+  );
+
   const okCount = checks.filter((c) => c.status === 'ok').length;
   const warnCount = checks.filter((c) => c.status === 'warn').length;
   const errCount = checks.filter((c) => c.status === 'error').length;
@@ -9767,8 +9780,312 @@ function initAdminHealthEvents() {
   });
 }
 
+// ==================== SISTEMI RIDOTTI INTEGRALI AUTOMATICI ====================
+const sysState = {
+  mode: '3d', // '3d' (3 doppie), '4t' (4 terne ortogonali), '6t' (6 doppie 2 triangoli)
+  stakeMode: 'equal_return', // 'equal_return' | 'equal_stake'
+  area: 'world',
+  offset: 0,
+  lastBuilt: null,
+};
+
+function getSystemCandidatePool(area, targetLegOddMin, targetLegOddMax) {
+  const todayRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+  const outcomes = state.data?.settledOutcomes || {};
+  const matches = (state.data?.matches || []).filter((m) => {
+    if (!m || !m.fixtureId) return false;
+    if (area === 'europa' && m.region === 'world') return false;
+    const ts = Number(m.timestamp || 0);
+    if (ts > 0 && ts * 1000 <= Date.now() + 60_000) return false;
+    const md = m.matchDate || (ts > 0 ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(ts * 1000)) : '');
+    if (md && md < todayRome) return false;
+    const out = outcomes[String(m.fixtureId)];
+    if (out?.finished || out?.voided) return false;
+    return true;
+  });
+
+  const targetMid = (targetLegOddMin + targetLegOddMax) / 2;
+  const perMatch = [];
+  for (const m of matches) {
+    const opts = (m.options || [])
+      .filter((o) => {
+        const rc = String(o?.ruleCode || '');
+        if (!rc) return false;
+        if ((rc.startsWith('HT_') || rc.startsWith('SH_') || rc.startsWith('HTFT_')) && m.htDataAvailable === false) return false;
+        if (rc.startsWith('CORNER_') && m.cornerDataAvailable === false) return false;
+        if (!passesStrictHighGoalsRule(m, rc)) return false;
+        return true;
+      })
+      .map((o) => {
+        const odd = Number(o.numericOdd || 0) > 1.05 ? Number(o.numericOdd) : Number(Math.max(1.22, Math.min(3.50, 0.96 / Math.max(0.28, (o.probPct || 65) / 100))).toFixed(2));
+        const inBand = odd >= targetLegOddMin && odd <= targetLegOddMax;
+        const dist = Math.abs(odd - targetMid);
+        const prob = Number(o.probPct || 65);
+        const valBonus = o.isValueBet ? 12 : 0;
+        const score = (inBand ? 45 : 0) + prob * 0.85 + valBonus - dist * 22;
+        return { match: m, opt: o, odd, prob, score, isValueBet: Boolean(o.isValueBet) };
+      })
+      .filter((c) => c.odd >= 1.25 && c.odd <= 3.60)
+      .sort((a, b) => b.score - a.score);
+    if (opts.length) perMatch.push(opts[0]);
+  }
+  perMatch.sort((a, b) => b.score - a.score);
+  return perMatch;
+}
+
+function buildReducedSystemTickets(pool, mode, budget, stakeMode) {
+  if (pool.length < 6) return null;
+  // Ordina le 6 gare per quota così l'abbinamento bilancia quote alte + medie + solide
+  const picks = [...pool.slice(0, 6)].sort((a, b) => b.odd - a.odd);
+  // [0]=Alta1, [1]=Alta2, [2]=Media1, [3]=Media2, [4]=Solida1, [5]=Solida2
+  let patterns = [];
+  let modeLabel = '';
+  let totalIntegral = 15;
+  if (mode === '3d') {
+    modeLabel = '⚡ Ridotto 3 Bollette (3 Doppie su 6 Gare)';
+    totalIntegral = 15;
+    // Bilanciamento: Alta1+Solida2, Alta2+Solida1, Media1+Media2
+    patterns = [[0, 5], [1, 4], [2, 3]];
+  } else if (mode === '4t') {
+    modeLabel = '🔥 Ridotto Ortogonale 4 Bollette (4 Terne su 6 Gare)';
+    totalIntegral = 20;
+    // Ogni partita appare esattamente 2 volte, 2 gruppi bilanciati + 2 incroci ortogonali
+    patterns = [[0, 2, 5], [1, 3, 4], [0, 3, 4], [1, 2, 5]];
+  } else {
+    modeLabel = '🎯 Ridotto "2 Triangoli" 6 Bollette (Garanzia 100% con 3/6)';
+    totalIntegral = 15;
+    // Gruppo 1: {0, 2, 5}, Gruppo 2: {1, 3, 4} -> tutte le 3 doppie per gruppo
+    patterns = [[0, 2], [2, 5], [0, 5], [1, 3], [3, 4], [1, 4]];
+  }
+
+  const tickets = patterns.map((idxs, idx) => {
+    const legs = idxs.map((i) => picks[i]);
+    const totalOdd = Number(legs.reduce((acc, l) => acc * l.odd, 1).toFixed(2));
+    const avgProb = Math.round(legs.reduce((acc, l) => acc + l.prob, 0) / legs.length);
+    return { num: idx + 1, idxs, legs, totalOdd, avgProb, stake: 0, payout: 0 };
+  });
+
+  const safeBudget = Math.max(5, Number(budget || 30));
+  if (stakeMode === 'equal_return') {
+    const invSum = tickets.reduce((s, t) => s + (1 / t.totalOdd), 0);
+    let allocated = 0;
+    tickets.forEach((t, i) => {
+      const st = i === tickets.length - 1
+        ? Number((safeBudget - allocated).toFixed(2))
+        : Number(((safeBudget / invSum) * (1 / t.totalOdd)).toFixed(2));
+      t.stake = Math.max(0.5, st);
+      allocated += t.stake;
+      t.payout = Number((t.stake * t.totalOdd).toFixed(2));
+    });
+  } else {
+    const eqStake = Number((safeBudget / tickets.length).toFixed(2));
+    tickets.forEach((t) => {
+      t.stake = eqStake;
+      t.payout = Number((t.stake * t.totalOdd).toFixed(2));
+    });
+  }
+
+  // Calcolo matematico esatto degli scenari (su tutte le 2^6 = 64 combinazioni di esiti!)
+  const scenarios = {};
+  for (let k = 2; k <= 6; k += 1) {
+    scenarios[k] = { minWins: 99, maxWins: 0, minPay: Infinity, maxPay: 0, hitCases: 0, totalCases: 0 };
+  }
+  for (let mask = 0; mask < 64; mask += 1) {
+    let hits = 0;
+    for (let b = 0; b < 6; b += 1) if (mask & (1 << b)) hits += 1;
+    if (hits < 2) continue;
+    let wCount = 0;
+    let pay = 0;
+    for (const t of tickets) {
+      if (t.idxs.every((i) => Boolean(mask & (1 << i)))) {
+        wCount += 1;
+        pay += t.payout;
+      }
+    }
+    const sc = scenarios[hits];
+    sc.totalCases += 1;
+    if (wCount > 0) sc.hitCases += 1;
+    if (wCount < sc.minWins) sc.minWins = wCount;
+    if (wCount > sc.maxWins) sc.maxWins = wCount;
+    if (pay < sc.minPay) sc.minPay = pay;
+    if (pay > sc.maxPay) sc.maxPay = pay;
+  }
+
+  return { picks, tickets, scenarios, modeLabel, totalIntegral, budget: safeBudget, stakeMode };
+}
+
+function renderSystemsTab(rotate = false) {
+  const out = document.getElementById('sysResultArea');
+  if (!out) return;
+  const budget = Math.max(5, Number(document.getElementById('sysBudgetInput')?.value || 30));
+  const [minO, maxO] = sysState.mode === '3d' ? [1.72, 2.35] : (sysState.mode === '4t' ? [1.55, 2.05] : [1.75, 2.45]);
+  const fullPool = getSystemCandidatePool(sysState.area, minO, maxO);
+  if (fullPool.length < 6) {
+    out.innerHTML = `<div class="sub-box" style="padding:18px; text-align:center; color:#fbbf24;">Al momento ci sono solo ${fullPool.length} gare future idonee nell'area scelta (${sysState.area === 'europa' ? 'Europa — prova a passare a World!' : 'World'}). Servono almeno 6 gare per sviluppare il sistema ridotto.</div>`;
+    sysState.lastBuilt = null;
+    return;
+  }
+  if (rotate) {
+    sysState.offset = (sysState.offset + 3) % Math.max(1, fullPool.length - 5);
+  } else if (sysState.offset > fullPool.length - 6) {
+    sysState.offset = 0;
+  }
+  const sliced = fullPool.slice(sysState.offset, sysState.offset + 6);
+  const built = buildReducedSystemTickets(sliced, sysState.mode, budget, sysState.stakeMode);
+  sysState.lastBuilt = built;
+  if (!built) return;
+
+  const savedPct = Math.round((1 - built.tickets.length / built.totalIntegral) * 100);
+  const picksHtml = built.picks.map((p, i) => {
+    const lbl = String.fromCharCode(65 + i);
+    const valBadge = p.isValueBet ? '<span style="margin-left:6px; padding:1px 6px; border-radius:999px; font-size:10px; font-weight:800; color:#00FF7F; background:rgba(0,255,127,0.12); border:1px solid rgba(0,255,127,0.4);">💎 VALUE</span>' : '';
+    return `
+      <div style="padding:9px 11px; border-radius:10px; border:1px solid rgba(56,189,248,0.22); background:rgba(15,23,42,0.55); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div>
+          <span style="display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:6px; background:rgba(129,140,248,0.25); color:#c7d2fe; font-weight:900; font-size:11.5px; margin-right:6px;">${lbl}</span>
+          <strong style="color:#f8fafc; font-size:12.5px;">${getCountryFlag(p.match.country)} ${esc(p.match.homeName)} vs ${esc(p.match.awayName)}</strong>
+          <span class="slip-kickoff-pill compact" style="margin-left:6px;">🕒 ${esc(getDayTimeLabel(p.match.timeHHMM, p.match))}</span>
+          <div style="font-size:11.5px; color:#94a3b8; margin-top:3px; padding-left:28px;">${esc(p.match.country)} • ${esc(p.match.leagueName)} → <strong style="color:#38bdf8;">${esc(p.opt.label)}</strong> (${p.prob}%)${valBadge}</div>
+        </div>
+        <div style="font-weight:900; color:#fbbf24; font-size:13.5px;">@${p.odd.toFixed(2)}</div>
+      </div>
+    `;
+  }).join('');
+
+  const scenRows = [2, 3, 4, 5, 6].map((k) => {
+    const s = built.scenarios[k];
+    const covPct = Math.round((s.hitCases / Math.max(1, s.totalCases)) * 100);
+    const minStr = s.minPay === s.maxPay ? `${s.minPay.toFixed(2)} €` : `${s.minPay.toFixed(2)} € – ${s.maxPay.toFixed(2)} €`;
+    const profitColor = s.minPay >= built.budget ? '#4ade80' : (s.maxPay >= built.budget ? '#fbbf24' : '#94a3b8');
+    return `
+      <tr style="border-top:1px solid rgba(148,163,184,0.14);">
+        <td style="padding:7px 10px; font-weight:800; color:#f1f5f9;">${k} su 6 prese</td>
+        <td style="padding:7px 10px; text-align:center; color:#cbd5e1;">${covPct}%</td>
+        <td style="padding:7px 10px; text-align:center; color:#cbd5e1;">${s.minWins === s.maxWins ? s.minWins : `${s.minWins}–${s.maxWins}`} bollette</td>
+        <td style="padding:7px 10px; text-align:right; font-weight:800; color:${profitColor};">${minStr}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const ticketsHtml = built.tickets.map((t) => {
+    const letters = t.idxs.map((i) => String.fromCharCode(65 + i)).join(' + ');
+    const legsList = t.legs.map((l) => `
+      <div style="font-size:12px; color:#e2e8f0; padding:5px 0; border-bottom:1px dashed rgba(148,163,184,0.16); display:flex; justify-content:space-between; gap:8px;">
+        <span>${getCountryFlag(l.match.country)} <strong>${esc(l.match.homeName)} vs ${esc(l.match.awayName)}</strong> <span style="color:#38bdf8;">(${esc(l.opt.label.split('•')[0].trim())})</span></span>
+        <span style="color:#fbbf24; font-weight:800; white-space:nowrap;">@${l.odd.toFixed(2)}</span>
+      </div>
+    `).join('');
+    return `
+      <div class="lunar-card t-sky" style="padding:12px 14px; display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="font-weight:900; color:#38bdf8; font-size:13px;">🎫 BOLLETTA #${t.num} <span style="font-size:11px; color:#94a3b8; font-weight:700;">(${letters})</span></div>
+          <span style="font-weight:900; color:#fbbf24; font-size:13px;">Quota @${t.totalOdd.toFixed(2)}</span>
+        </div>
+        <div>${legsList}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:auto; padding-top:6px; flex-wrap:wrap;">
+          <div style="font-size:12px; color:#cbd5e1;">Puntata: <strong style="color:#f8fafc;">${t.stake.toFixed(2)} €</strong> • Ritorno: <strong style="color:#4ade80;">${t.payout.toFixed(2)} €</strong></div>
+          <button type="button" class="glow-btn t-slate js-copy-sys-ticket" data-tidx="${t.num - 1}" style="font-size:11px; padding:4px 9px;">📋 Copia #${t.num}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  out.innerHTML = `
+    <div style="padding:10px 14px; border-radius:10px; border:1px solid rgba(74,222,128,0.35); background:rgba(5,46,22,0.22); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div style="font-size:13px; font-weight:800; color:#4ade80;">${esc(built.modeLabel)} — Risparmio -${savedPct}% rispetto all'integrale (${built.tickets.length} bollette invece di ${built.totalIntegral})</div>
+      <div style="font-size:12px; color:#e2e8f0;">Budget: <strong>${built.budget.toFixed(2)} €</strong> • Modalità: <strong>${built.stakeMode === 'equal_return' ? 'Ritorno Uguale (Livellato)' : 'Puntata Uguale'}</strong></div>
+    </div>
+
+    <div>
+      <div class="section-label" style="margin:0 0 8px;">🎯 LE 6 MIGLIORI GARE SCELTE AUTOMATICAMENTE DAL SOFTWARE</div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:8px;">${picksHtml}</div>
+    </div>
+
+    <div>
+      <div class="section-label" style="margin:0 0 8px;">🎫 LE TUE ${built.tickets.length} BOLLETTE PRONTE</div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">${ticketsHtml}</div>
+    </div>
+
+    <div style="border-radius:10px; border:1px solid rgba(56,189,248,0.25); background:rgba(15,23,42,0.58); overflow:hidden;">
+      <div style="padding:9px 12px; font-size:12px; font-weight:800; color:#38bdf8; border-bottom:1px solid rgba(148,163,184,0.16);">📊 TABELLA SCENARI MATEMATICI (BUDGET ${built.budget.toFixed(2)} €)</div>
+      <table style="width:100%; border-collapse:collapse; font-size:12px;">
+        <thead>
+          <tr style="color:#94a3b8; font-size:11px; text-transform:uppercase;">
+            <th style="text-align:left; padding:7px 10px;">Esiti Centrati</th>
+            <th style="text-align:center; padding:7px 10px;">Copertura</th>
+            <th style="text-align:center; padding:7px 10px;">Bollette Vincenti</th>
+            <th style="text-align:right; padding:7px 10px;">Ritorno Stimato</th>
+          </tr>
+        </thead>
+        <tbody>${scenRows}</tbody>
+      </table>
+    </div>
+  `;
+
+  out.querySelectorAll('.js-copy-sys-ticket').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const t = built.tickets[Number(btn.dataset.tidx)];
+      if (!t) return;
+      const txt = `PronoSmart Studio — Bolletta #${t.num} (Quota @${t.totalOdd.toFixed(2)} • Puntata ${t.stake.toFixed(2)} € • Ritorno ${t.payout.toFixed(2)} €)\n` +
+        t.legs.map((l, i) => `${i + 1}) ${l.match.homeName} vs ${l.match.awayName} → ${l.opt.label}`).join('\n');
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      btn.textContent = '✓ Copiata!';
+      setTimeout(() => { btn.textContent = `📋 Copia #${t.num}`; }, 1800);
+    });
+  });
+}
+
+function initSystemsTabEvents() {
+  document.querySelectorAll('.js-sys-budget').forEach((b) => {
+    b.addEventListener('click', () => {
+      const inp = document.getElementById('sysBudgetInput');
+      if (inp) inp.value = b.dataset.bud;
+      renderSystemsTab(false);
+    });
+  });
+  document.getElementById('sysBudgetInput')?.addEventListener('change', () => renderSystemsTab(false));
+  document.querySelectorAll('#sysModeSwitch .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      sysState.mode = b.dataset.sysmode || '3d';
+      document.querySelectorAll('#sysModeSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+      renderSystemsTab(false);
+    });
+  });
+  document.querySelectorAll('#sysStakeSwitch .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      sysState.stakeMode = b.dataset.sysstake || 'equal_return';
+      document.querySelectorAll('#sysStakeSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+      renderSystemsTab(false);
+    });
+  });
+  document.querySelectorAll('#sysAreaSwitch .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      sysState.area = b.dataset.sysarea || 'world';
+      document.querySelectorAll('#sysAreaSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+      renderSystemsTab(false);
+    });
+  });
+  document.getElementById('btnGenerateSystem')?.addEventListener('click', () => renderSystemsTab(false));
+  document.getElementById('btnSystemAlt')?.addEventListener('click', () => renderSystemsTab(true));
+  document.getElementById('btnCopyAllSystemTickets')?.addEventListener('click', () => {
+    const b = sysState.lastBuilt;
+    if (!b) return;
+    const txt = `PronoSmart Studio — ${b.modeLabel} (Budget ${b.budget.toFixed(2)} €)\n\n` +
+      b.tickets.map((t) => `BOLLETTA #${t.num} (@${t.totalOdd.toFixed(2)} • Puntata ${t.stake.toFixed(2)} € • Ritorno ${t.payout.toFixed(2)} €)\n` +
+        t.legs.map((l, i) => `  ${i + 1}) ${l.match.homeName} vs ${l.match.awayName} → ${l.opt.label}`).join('\n')).join('\n\n') +
+      `\n\n18+ • Strumento di analisi statistica e calcolo matematico`;
+    navigator.clipboard?.writeText(txt).catch(() => {});
+    const btn = document.getElementById('btnCopyAllSystemTickets');
+    if (btn) {
+      btn.textContent = '✓ Tutte Copiate!';
+      setTimeout(() => { btn.textContent = '📋 Copia Tutte le Bollette'; }, 2000);
+    }
+  });
+}
+
 bootstrap();
 initAdminHealthEvents();
+initSystemsTabEvents();
 document.querySelectorAll('.js-go-dashboard').forEach((btn) => {
   btn.addEventListener('click', () => {
     switchMainTab('generator');

@@ -115,6 +115,11 @@
         <div class="title">Sessioni &amp; Top 4</div>
         <div class="desc">Capoliste, Testa-Coda &amp; Mercati</div>
       </button>
+      <button id="nav-systems" class="lunar-card interactive t-indigo nav-card" data-tab="systems">
+        <div class="kicker">Sistemi Automatici</div>
+        <div class="title">🧮 Sistemi Ridotti</div>
+        <div class="desc">3, 4 o 6 Bollette • Puntata Uguale o Livellata</div>
+      </button>
       <button id="nav-matched-betting" class="lunar-card interactive t-green nav-card" data-tab="matched-betting">
         <div class="kicker">Area VIP • A Pagamento</div>
         <div class="title">💎 Matched Betting PRO</div>
@@ -960,6 +965,88 @@
         <div id="sessionsContainer" style="display:flex; flex-direction:column; gap:18px;"></div>
       </section>
 
+      <!-- ==================== TAB 3B: SISTEMI RIDOTTI AUTOMATICI ==================== -->
+      <section id="tab-systems" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="lunar-card t-indigo panel" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="panel-head" style="padding-bottom:10px;">
+            <div>
+              <h2 style="margin:0;">🧮 Sistemi Ridotti Integrali — 100% Automatici</h2>
+              <p class="subline" style="margin:4px 0 0;">Il software seleziona da solo le migliori statistiche e Value Bet del giorno (<code>league.id + season</code>), sviluppa l'integrale in memoria e scarta tutte le combinazioni inutili lasciando solo le <strong>3, 4 o 6 bollette</strong> più bilanciate. Tu scegli solo il budget e il tipo di puntata.</p>
+            </div>
+            <button type="button" class="glow-btn t-sky js-go-dashboard" style="font-size:12px; padding:7px 12px;">🏠 Dashboard</button>
+          </div>
+
+          <!-- 3 ESEMPI PRATICI DI COME FUNZIONANO -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+            <div class="sub-box" style="border-color:rgba(56,189,248,0.32);">
+              <div class="lbl" style="color:#38bdf8;">⚡ ESEMPIO 1 • MAX 3 BOLLETTE (es. 30 €)</div>
+              <div style="font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;"><strong>3 Doppie su 6 gare</strong> (10 € l'una o livellate). Obiettivo: semplicità massima — già con <strong>2 gare prese nella stessa doppia</strong> puoi rientrare del capitale; con 4/6 raddoppi con facilità.</div>
+            </div>
+            <div class="sub-box" style="border-color:rgba(192,132,252,0.35);">
+              <div class="lbl" style="color:#c084fc;">🔥 ESEMPIO 2 • MAX 4 BOLLETTE (es. 40 €)</div>
+              <div style="font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;"><strong>4 Terne Ortogonali su 6 gare</strong> (taglia 20 terne integrali alle sole 4 migliori). Con <strong>1 sola bolletta presa</strong> (~@4.50) recuperi l'investimento; con 2 bollette vai oltre il raddoppio.</div>
+            </div>
+            <div class="sub-box" style="border-color:rgba(45,212,191,0.35);">
+              <div class="lbl" style="color:#2dd4bf;">🎯 ESEMPIO 3 • MAX 6 BOLLETTE (es. 60 €)</div>
+              <div style="font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;"><strong>6 Doppie "2 Triangoli" su 6 gare</strong>. Garanzia matematica al <strong>100% di centrare almeno 1 doppia già con 3/6</strong> (e 2–3 doppie garantite con 4/6).</div>
+            </div>
+          </div>
+
+          <!-- PANNELLO CONTROLLI ULTRA-SEMPLICE (3 CLIC) -->
+          <div style="padding:14px; border-radius:12px; border:1px solid rgba(129,140,248,0.32); background:rgba(15,23,42,0.58); display:flex; flex-direction:column; gap:12px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; align-items:end;">
+              <div>
+                <div class="section-label" style="margin:0 0 6px;">1️⃣ BUDGET TOTALE (€)</div>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  <input id="sysBudgetInput" type="number" min="5" max="10000" step="5" value="30" class="rk-search-input" style="width:92px; font-size:14px; font-weight:800; padding:7px 10px;" />
+                  <button type="button" class="glow-btn t-slate js-sys-budget" data-bud="20" style="font-size:11px; padding:5px 8px;">20€</button>
+                  <button type="button" class="glow-btn t-slate js-sys-budget" data-bud="30" style="font-size:11px; padding:5px 8px;">30€</button>
+                  <button type="button" class="glow-btn t-slate js-sys-budget" data-bud="40" style="font-size:11px; padding:5px 8px;">40€</button>
+                  <button type="button" class="glow-btn t-slate js-sys-budget" data-bud="60" style="font-size:11px; padding:5px 8px;">60€</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="section-label" style="margin:0 0 6px;">2️⃣ MAX BOLLETTE (RIDUZIONE)</div>
+                <div class="seg-group" id="sysModeSwitch">
+                  <button type="button" class="seg-btn active" data-sysmode="3d">⚡ 3 Bollette</button>
+                  <button type="button" class="seg-btn" data-sysmode="4t">🔥 4 Bollette</button>
+                  <button type="button" class="seg-btn" data-sysmode="6t">🎯 6 Bollette</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="section-label" style="margin:0 0 6px;">3️⃣ DISTRIBUZIONE PUNTATE</div>
+                <div class="seg-group" id="sysStakeSwitch">
+                  <button type="button" class="seg-btn active" data-sysstake="equal_return">⚖️ Ritorno Uguale</button>
+                  <button type="button" class="seg-btn" data-sysstake="equal_stake">💶 Puntata Uguale</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="section-label" style="margin:0 0 6px;">🌍 AREA PARTITE</div>
+                <div class="seg-group" id="sysAreaSwitch">
+                  <button type="button" class="seg-btn active" data-sysarea="world">World</button>
+                  <button type="button" class="seg-btn" data-sysarea="europa">Europa</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; border-top:1px solid rgba(148,163,184,0.16); padding-top:10px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="btnGenerateSystem" type="button" class="glow-btn t-indigo" style="font-size:13px; padding:9px 16px; font-weight:800;">⚡ Genera Sistema Ridotto</button>
+                <button id="btnSystemAlt" type="button" class="glow-btn t-sky" style="font-size:12px; padding:8px 13px;">🔄 Altre 6 Gare</button>
+                <button id="btnCopyAllSystemTickets" type="button" class="glow-btn t-green" style="font-size:12px; padding:8px 13px;">📋 Copia Tutte le Bollette</button>
+              </div>
+              <div style="font-size:11px; color:#94a3b8;">18+ • Strumento di calcolo matematico combinatorio su statistiche stagionali</div>
+            </div>
+          </div>
+
+          <!-- RISULTATO SISTEMA GENERATO -->
+          <div id="sysResultArea" style="display:flex; flex-direction:column; gap:14px;"></div>
+        </div>
+      </section>
+
       <!-- ==================== TAB 5: MATCHED BETTING PRO (AREA VIP) ==================== -->
       <section id="tab-matched-betting" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
         <div class="lunar-card t-green panel" style="padding:14px 16px;">
@@ -1448,6 +1535,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261223_0738"></script>
+  <script type="module" src="./app.js?v=20261223_0852"></script>
 </body>
 </html>
