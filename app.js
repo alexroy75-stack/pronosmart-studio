@@ -2297,7 +2297,7 @@ function renderMarketChipHtml(f, i, scope, opts = {}) {
   const ddStyle = opts.alignRight ? ' style="left:auto; right:0; width:265px;"' : (opts.compactPair ? ' style="width:265px;"' : '');
   return `
     <div class="mg-chip-wrap ${f.theme} ${isOpen ? 'is-open' : ''}" data-mg-wrap="${esc(ddId)}">
-      <div class="filter-chip ${f.theme} ${f.on ? 'on' : ''} mg-chip-btn" data-mg-toggle="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" title="${f.on ? 'Clicca per disattivare' : 'Clicca per attivare (Tutti)'}"${opts.compactPair ? ' style="padding-left:8px; padding-right:6px;"' : ''}>
+      <div class="filter-chip ${f.theme} ${f.on ? 'on' : ''} mg-chip-btn" data-mg-toggle="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" title="${esc(displayLabel)} — ${f.on ? 'Clicca per disattivare' : 'Clicca per attivare (Tutti)'}"${opts.compactPair ? ' style="padding-left:8px; padding-right:6px; min-width:0;"' : ''}>
         <span class="mg-chip-main">
           <span>${f.on ? '✓' : '+'}</span>
           <span class="mg-chip-text">${esc(displayLabel)}</span>
@@ -2345,7 +2345,7 @@ function renderMarketListHtml(list, scope) {
     const nxt = list[i + 1];
     if (cur.pairGroup && nxt && nxt.pairGroup === cur.pairGroup) {
       out.push(`
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; width:100%;">
+        <div style="display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; width:100%; min-width:0;">
           ${renderMarketChipHtml(cur, i, scope, { compactPair: true })}
           ${renderMarketChipHtml(nxt, i + 1, scope, { compactPair: true, alignRight: true })}
         </div>

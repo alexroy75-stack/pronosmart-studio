@@ -2569,6 +2569,29 @@ tr.masa-future-row:hover {
 .mg-chip-wrap {
   position: relative;
   width: 100%;
+  min-width: 0;
+}
+.mg-chip-wrap .mg-chip-btn {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.mg-chip-wrap .mg-chip-main {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.mg-chip-wrap .mg-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mg-chip-wrap .mg-chip-caret-btn {
+  flex-shrink: 0;
 }
 
 .mg-chip-wrap.is-open {
