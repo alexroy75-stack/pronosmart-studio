@@ -1070,6 +1070,7 @@ function enrichMatchBookmakerOptions(m) {
     ['dc_12', '12', 'dc_12', 'sky', 'Doppia Chance', '12 (No Pareggio)', 'outcome_result', 74],
     ['ht_over_0_5', 'HT_OVER_0.5', 'ht_over_0_5', 'sky', '1° Tempo', 'Over 0.5 1° Tempo', 'goals_ht', 76],
     ['ht_under_1_5', 'HT_UNDER_1.5', 'ht_under_1_5', 'sky', '1° Tempo', 'Under 1.5 1° Tempo', 'goals_ht', 76],
+    ['ht_under_2_5', 'HT_UNDER_2.5', 'ht_under_2_5', 'sky', '1° Tempo', 'Under 2.5 1° Tempo', 'goals_ht', 90],
   ];
   for (const [rkKey, rc, sid, theme, marketName, lbl, compat, minPct] of srSymmetricDefs) {
     const sr = getSuperRicercheMatchStat(m?.fixtureId, rkKey);
@@ -4456,8 +4457,10 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
       .filter((c) => {
         const rc = String(c.opt?.ruleCode || '');
         const probNum = Number(c.opt?.probPct || 0);
-        // Consenti quote da 1.18 (non 1.10-1.14) su mercati élite >= 86% verificati da Super Ricerche (es. Over 0.5 1T / Over 1.5) per chiudere doppie/triple al target
-        const effMinOdd = (c.opt?.fromSuperRicerche && probNum >= 86 && (rc === 'HT_OVER_0.5' || rc === 'HT_UNDER_1.5' || rc === 'OVER_1.5' || rc === '1X' || rc === 'X2' || rc.startsWith('MG_MATCH_')))
+        // Consenti quote da 1.18 (o 1.06 su HT_UNDER_2.5 quando targetQ <= 1.35 per Masaniello lungo conservativo) su mercati élite da Super Ricerche
+        const effMinOdd = (rc === 'HT_UNDER_2.5' && c.opt?.fromSuperRicerche && probNum >= 94 && targetQ <= 1.35)
+          ? 1.06
+          : (c.opt?.fromSuperRicerche && probNum >= 86 && (rc === 'HT_OVER_0.5' || rc === 'HT_UNDER_1.5' || rc === 'OVER_1.5' || rc === '1X' || rc === 'X2' || rc.startsWith('MG_MATCH_')))
           ? 1.18
           : (gCfg.minOdds || 1.22);
         if (c.odd < effMinOdd || c.odd > Math.max(targetQ * 1.55, 3.85)) return false;
@@ -4515,9 +4518,12 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
 
   const pushCombo = (items) => {
     const minGlobalOdd = Number(state.data?.filterConfig?.global?.minOdds || 1.22);
-    // Consenti 1.18 sulle gare élite >= 86% da Super Ricerche (mai sotto 1.18, scarta sempre 1.10-1.15)
+    // Consenti 1.18 sulle gare élite >= 86% da Super Ricerche (o 1.06 su HT_UNDER_2.5 con targetQ <= 1.35)
     if (items.some((it) => {
-      const floor = (it.opt?.fromSuperRicerche && Number(it.opt?.probPct || 0) >= 86) ? 1.18 : minGlobalOdd;
+      const itRc = String(it.opt?.ruleCode || '');
+      const floor = (itRc === 'HT_UNDER_2.5' && it.opt?.fromSuperRicerche && Number(it.opt?.probPct || 0) >= 94 && targetQ <= 1.35)
+        ? 1.06
+        : (it.opt?.fromSuperRicerche && Number(it.opt?.probPct || 0) >= 86) ? 1.18 : minGlobalOdd;
       return Number(it.odd || 0) < floor;
     })) return;
     // Stesso campionato ammesso se sono partite diverse (fixtureId distinti) e realmente le migliori del giorno
@@ -4712,11 +4718,13 @@ function getAllSelectableMarketsForMatch(match) {
   const srU25 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'under_25') : null;
   const srHtO05 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'ht_over_0_5') : null;
   const srHtU15 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'ht_under_1_5') : null;
+  const srHtU25 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'ht_under_2_5') : null;
 
   const standardDefs = [
     { ruleCode: 'OVER_1.5', label: 'Over 1.5', market: 'Under / Over', probPct: srO15?.matchPct ?? Math.min(95, Math.max(45, Math.round(psPoissonRange(lt, 2, 10) * 100))), numericOdd: srO15?.odd || null },
     { ruleCode: 'HT_OVER_0.5', label: 'Over 0.5 1° Tempo', market: '1° Tempo', probPct: srHtO05?.matchPct ?? Math.min(92, Math.max(45, Math.round(psPoissonRange(lt * 0.45, 1, 8) * 100))), numericOdd: srHtO05?.odd || null },
     { ruleCode: 'HT_UNDER_1.5', label: 'Under 1.5 1° Tempo', market: '1° Tempo', probPct: srHtU15?.matchPct ?? Math.min(94, Math.max(45, Math.round(psPoissonRange(lt * 0.45, 0, 1) * 100))), numericOdd: srHtU15?.odd || null },
+    { ruleCode: 'HT_UNDER_2.5', label: 'Under 2.5 1° Tempo', market: '1° Tempo', probPct: srHtU25?.matchPct ?? Math.min(99, Math.max(65, Math.round(psPoissonRange(lt * 0.45, 0, 2) * 100))), numericOdd: srHtU25?.odd || 1.07 },
     { ruleCode: 'OVER_2.5', label: 'Over 2.5', market: 'Under / Over', probPct: srO25?.matchPct ?? Math.min(90, Math.max(25, Math.round(psPoissonRange(lt, 3, 10) * 100))), numericOdd: srO25?.odd || null },
     { ruleCode: 'UNDER_3.5', label: 'Under 3.5', market: 'Under / Over', probPct: srU35?.matchPct ?? Math.min(94, Math.max(35, Math.round(psPoissonRange(lt, 0, 3) * 100))), numericOdd: srU35?.odd || null },
     { ruleCode: 'UNDER_2.5', label: 'Under 2.5', market: 'Under / Over', probPct: srU25?.matchPct ?? Math.min(90, Math.max(25, Math.round(psPoissonRange(lt, 0, 2) * 100))), numericOdd: srU25?.odd || null },
@@ -4741,7 +4749,7 @@ function getAllSelectableMarketsForMatch(match) {
     if (!byRule.has(def.ruleCode)) pushOpt(def);
   }
 
-  const priorityOrder = ['OVER_1.5', 'HT_OVER_0.5', 'HT_UNDER_1.5', 'OVER_2.5', 'UNDER_3.5', 'UNDER_2.5', 'GG', 'NG', '1X', 'X2', '12', '1', 'X', '2', 'MG_MATCH_1_3', 'MG_MATCH_1_4', 'MG_MATCH_2_4', 'MG_MATCH_2_5', 'MG_MATCH_2_6', 'MG_CASA_1_3', 'MG_AWAY_1_3'];
+  const priorityOrder = ['OVER_1.5', 'HT_OVER_0.5', 'HT_UNDER_1.5', 'HT_UNDER_2.5', 'OVER_2.5', 'UNDER_3.5', 'UNDER_2.5', 'GG', 'NG', '1X', 'X2', '12', '1', 'X', '2', 'MG_MATCH_1_3', 'MG_MATCH_1_4', 'MG_MATCH_2_4', 'MG_MATCH_2_5', 'MG_MATCH_2_6', 'MG_CASA_1_3', 'MG_AWAY_1_3'];
   return [...byRule.values()].sort((a, b) => {
     const pa = priorityOrder.indexOf(a.ruleCode);
     const pb = priorityOrder.indexOf(b.ruleCode);
@@ -6911,6 +6919,21 @@ function evaluateRuleAgainstOutcome(ruleCode, o) {
   if (mMatch) return o.totalCorners != null ? (Number(o.totalCorners) > Number(mMatch[1]) ? 'WIN' : 'LOSS') : 'PENDING';
   const mCards = /^CARDS_(\d+(?:\.\d+)?)$/.exec(rc);
   if (mCards) return o.totalCards != null ? (Number(o.totalCards) > Number(mCards[1]) ? 'WIN' : 'LOSS') : 'PENDING';
+  // Refertazione automatica 1° Tempo (HT)
+  if (rc.startsWith('HT_')) {
+    if (o.htGh == null || o.htGa == null) return 'PENDING';
+    const hgh = Number(o.htGh);
+    const hga = Number(o.htGa);
+    if (rc === 'HT_1') return hgh > hga ? 'WIN' : 'LOSS';
+    if (rc === 'HT_X') return hgh === hga ? 'WIN' : 'LOSS';
+    if (rc === 'HT_2') return hga > hgh ? 'WIN' : 'LOSS';
+    if (rc === 'HT_GG') return hgh >= 1 && hga >= 1 ? 'WIN' : 'LOSS';
+    if (rc === 'HT_NG') return hgh === 0 || hga === 0 ? 'WIN' : 'LOSS';
+    const htOv = /^HT_OVER_(\d+(?:\.\d+)?)$/.exec(rc);
+    if (htOv) return hgh + hga > Number(htOv[1]) ? 'WIN' : 'LOSS';
+    const htUn = /^HT_UNDER_(\d+(?:\.\d+)?)$/.exec(rc);
+    if (htUn) return hgh + hga < Number(htUn[1]) ? 'WIN' : 'LOSS';
+  }
   return 'PENDING';
 }
 
@@ -8033,6 +8056,7 @@ const RANKING_MARKET_TABS = [
   { id: 'over_15', label: 'Over 1.5', title: 'Classifica Over 1.5 & Value Bet', desc: 'Squadre in campo oggi con la più alta frequenza stagionale di Over 1.5 (2+ gol totali) e incrocio con l\'avversaria.', uo: true },
   { id: 'ht_over_0_5', label: '⏱️ Over 0.5 1° Tempo', title: 'Classifica Over 0.5 1° Tempo & Value Bet', desc: 'Squadre con le strisce stagionali più alte di almeno 1 gol nel 1° Tempo (dati reali HT, incrocio Casa/Trasferta).', uo: true },
   { id: 'ht_under_1_5', label: '⏱️ Under 1.5 1° Tempo', title: 'Classifica Under 1.5 1° Tempo & Value Bet', desc: 'Squadre con le strisce stagionali più alte di massimo 1 gol nel 1° Tempo (0-0, 1-0, 0-1 — quote tipiche 1.20–1.35).', uo: true },
+  { id: 'ht_under_2_5', label: '⏱️ Under 2.5 1° Tempo', title: 'Classifica Under 2.5 1° Tempo (95–100%)', desc: 'Squadre con strisce fino al 100% di massimo 2 gol nel 1° Tempo: ideale per Masaniello lunghi conservativi (100–150 step @1.20).', uo: true },
   { id: 'over_25', label: 'Over 2.5', title: 'Classifica Over 2.5', desc: 'Squadre in campo oggi con la più alta frequenza stagionale di Over 2.5 (3+ gol totali, solo campionato FT).', uo: true },
   { id: 'under_25', label: 'Under 2.5', title: 'Classifica Under 2.5', desc: 'Squadre in campo oggi che restano più spesso sotto i 3 gol totali nella stagione in corso.', uo: true },
   { id: 'under_35', label: 'Under 3.5', title: 'Classifica Under 3.5', desc: 'Squadre in campo oggi che restano più spesso sotto i 4 gol totali nella stagione in corso.', uo: true },
