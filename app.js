@@ -10092,22 +10092,36 @@ function renderSystemsTab(rotate = false) {
   }).join('');
 
   const ticketsHtml = built.tickets.map((t) => {
-    const letters = t.idxs.map((i) => String.fromCharCode(65 + i)).join(' + ');
-    const legsList = t.legs.map((l) => `
-      <div style="font-size:12px; color:#e2e8f0; padding:5px 0; border-bottom:1px dashed rgba(148,163,184,0.16); display:flex; justify-content:space-between; gap:8px;">
-        <span>${getCountryFlag(l.match.country)} <strong>${esc(l.match.homeName)} vs ${esc(l.match.awayName)}</strong> <span style="color:#38bdf8;">(${esc(l.opt.label.split('•')[0].trim())})</span></span>
-        <span style="color:#fbbf24; font-weight:800; white-space:nowrap;">@${l.odd.toFixed(2)}</span>
-      </div>
-    `).join('');
+    const legsList = t.legs.map((l) => {
+      const valBadge = l.isValueBet
+        ? '<span style="margin-left:6px; padding:1px 6px; border-radius:999px; font-size:10px; font-weight:800; color:#00FF7F; background:rgba(0,255,127,0.12); border:1px solid rgba(0,255,127,0.4);">💎 VALUE</span>'
+        : '';
+      const pickClean = l.opt.label.split('•')[0].trim();
+      return `
+        <div style="padding:8px 0; border-bottom:1px dashed rgba(148,163,184,0.18); display:flex; flex-direction:column; gap:4px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:11px; color:#94a3b8; font-weight:700;">${getCountryFlag(l.match.country)} ${esc(l.match.country)} • ${esc(l.match.leagueName)}</span>
+            <span class="slip-kickoff-pill compact">🕒 ${esc(getDayTimeLabel(l.match.timeHHMM, l.match))}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong style="font-size:13px; color:#f8fafc;">${esc(l.match.homeName)} vs ${esc(l.match.awayName)}</strong>
+            <span style="color:#fbbf24; font-weight:900; font-size:13px; white-space:nowrap;">@${l.odd.toFixed(2)}</span>
+          </div>
+          <div style="font-size:12px; color:#38bdf8; font-weight:700;">
+            ${esc(pickClean)} <span style="color:#94a3b8; font-weight:600;">(${l.prob}%)</span>${valBadge}
+          </div>
+        </div>
+      `;
+    }).join('');
     return `
-      <div class="lunar-card t-sky" style="padding:12px 14px; display:flex; flex-direction:column; gap:8px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <div style="font-weight:900; color:#38bdf8; font-size:13px;">🎫 BOLLETTA #${t.num} <span style="font-size:11px; color:#94a3b8; font-weight:700;">(${letters})</span></div>
-          <span style="font-weight:900; color:#fbbf24; font-size:13px;">Quota @${t.totalOdd.toFixed(2)}</span>
+      <div class="lunar-card t-sky" style="padding:13px 15px; display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid rgba(56,189,248,0.22); padding-bottom:7px;">
+          <div style="font-weight:900; color:#38bdf8; font-size:13.5px;">🎫 BOLLETTA #${t.num}</div>
+          <span style="font-weight:900; color:#fbbf24; font-size:13.5px;">Quota Tot @${t.totalOdd.toFixed(2)}</span>
         </div>
         <div>${legsList}</div>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:auto; padding-top:6px; flex-wrap:wrap;">
-          <div style="font-size:12px; color:#cbd5e1;">Puntata: <strong style="color:#f8fafc;">${Math.round(t.stake)} €</strong> • Ritorno: <strong style="color:#4ade80;">${t.payout.toFixed(2)} €</strong></div>
+          <div style="font-size:12.5px; color:#cbd5e1;">Puntata: <strong style="color:#f8fafc;">${Math.round(t.stake)} €</strong> • Ritorno: <strong style="color:#4ade80;">${t.payout.toFixed(2)} €</strong></div>
           <button type="button" class="glow-btn t-slate js-copy-sys-ticket" data-tidx="${t.num - 1}" style="font-size:11px; padding:4px 9px;">📋 Copia #${t.num}</button>
         </div>
       </div>
@@ -10117,21 +10131,16 @@ function renderSystemsTab(rotate = false) {
   out.innerHTML = `
     <div style="padding:10px 14px; border-radius:10px; border:1px solid rgba(74,222,128,0.35); background:rgba(5,46,22,0.22); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
       <div style="font-size:13px; font-weight:800; color:#4ade80;">${esc(built.modeLabel)} — Risparmio -${savedPct}% rispetto all'integrale (${built.tickets.length} bollette invece di ${built.totalIntegral})</div>
-      <div style="font-size:12px; color:#e2e8f0;">Budget: <strong>${built.budget.toFixed(2)} €</strong> • Modalità: <strong>${built.stakeMode === 'equal_return' ? 'Ritorno Uguale (Livellato)' : (built.stakeMode === 'both_equal' ? 'Puntata & Ritorno Uguali' : 'Puntata Uguale')}</strong></div>
-    </div>
-
-    <div>
-      <div class="section-label" style="margin:0 0 8px;">🎯 LE ${built.matchCount} MIGLIORI GARE SCELTE AUTOMATICAMENTE DAL SOFTWARE</div>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:8px;">${picksHtml}</div>
+      <div style="font-size:12px; color:#e2e8f0;">Budget: <strong>${built.budget} €</strong> • Modalità: <strong>${built.stakeMode === 'equal_return' ? 'Ritorno Uguale (Livellato)' : (built.stakeMode === 'both_equal' ? 'Puntata & Ritorno Uguali' : 'Puntata Uguale')}</strong></div>
     </div>
 
     <div>
       <div class="section-label" style="margin:0 0 8px;">🎫 LE TUE ${built.tickets.length} BOLLETTE PRONTE</div>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">${ticketsHtml}</div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:12px;">${ticketsHtml}</div>
     </div>
 
     <div style="border-radius:10px; border:1px solid rgba(56,189,248,0.25); background:rgba(15,23,42,0.58); overflow:hidden;">
-      <div style="padding:9px 12px; font-size:12px; font-weight:800; color:#38bdf8; border-bottom:1px solid rgba(148,163,184,0.16);">📊 TABELLA SCENARI MATEMATICI (BUDGET ${built.budget.toFixed(2)} €)</div>
+      <div style="padding:9px 12px; font-size:12px; font-weight:800; color:#38bdf8; border-bottom:1px solid rgba(148,163,184,0.16);">📊 TABELLA SCENARI MATEMATICI (BUDGET ${built.budget} €)</div>
       <table style="width:100%; border-collapse:collapse; font-size:12px;">
         <thead>
           <tr style="color:#94a3b8; font-size:11px; text-transform:uppercase;">
