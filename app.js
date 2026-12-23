@@ -10104,11 +10104,9 @@ function renderSystemsTab(rotate = false) {
         : '';
       const pickClean = l.opt.label.split('•')[0].trim();
       return `
-        <div style="padding:8px 0; border-bottom:1px dashed rgba(148,163,184,0.18); display:flex; flex-direction:column; gap:4px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:11px; color:#94a3b8; font-weight:700;">${getCountryFlag(l.match.country)} ${esc(l.match.country)} • ${esc(l.match.leagueName)}</span>
-            <span class="slip-kickoff-pill compact">🕒 ${esc(getDayTimeLabel(l.match.timeHHMM, l.match))}</span>
-          </div>
+        <div style="padding:9px 0; border-bottom:1px dashed rgba(148,163,184,0.18); display:flex; flex-direction:column; gap:5px;">
+          <div><span class="slip-kickoff-pill compact">🕒 ${esc(getDayTimeLabel(l.match.timeHHMM, l.match))}</span></div>
+          <div style="font-size:11.5px; color:#94a3b8; font-weight:700;">${getCountryFlag(l.match.country)} ${esc(l.match.country)} • ${esc(l.match.leagueName)}</div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <strong style="font-size:13px; color:#f8fafc;">${esc(l.match.homeName)} vs ${esc(l.match.awayName)}</strong>
             <span style="color:#fbbf24; font-weight:900; font-size:13px; white-space:nowrap;">@${l.odd.toFixed(2)}</span>
