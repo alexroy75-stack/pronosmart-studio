@@ -1352,10 +1352,37 @@
         </div>
       </div>
       <div id="adminHealthSummary" style="margin:10px 0 12px; padding:10px 14px; border-radius:10px; border:1px solid rgba(148,163,184,0.25); background:rgba(15,23,42,0.65); font-size:13px;"></div>
+
+      <!-- CONNETTORE AI / API (SOLO ADMIN) -->
+      <div id="adminAiConnectorBox" style="margin:0 0 14px; padding:12px 14px; border-radius:10px; border:1px solid rgba(192,132,252,0.38); background:rgba(30,20,56,0.38); display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div style="font-size:12.5px; font-weight:800; color:#e9d5ff;">🔌 Collega AI / API (Diagnostica &amp; Fix Automatico)</div>
+          <span id="adminAiStatusBadge" style="font-size:11px; font-weight:700; color:#94a3b8;">Non collegata</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px;">
+          <select id="adminAiProvider" class="rk-select" style="font-size:12px; padding:7px 10px;">
+            <option value="gemini">Google Gemini API</option>
+            <option value="openai">OpenAI (ChatGPT API)</option>
+            <option value="anthropic">Anthropic (Claude API)</option>
+            <option value="custom">API Custom (OpenAI-compatibile)</option>
+          </select>
+          <input id="adminAiModel" type="text" class="rk-search-input" placeholder="Modello (es. gemini-2.5-flash)" style="font-size:12px; padding:7px 10px;" />
+          <input id="adminAiApiKey" type="password" class="rk-search-input" placeholder="Incolla qui la tua API Key..." autocomplete="off" style="font-size:12px; padding:7px 10px;" />
+        </div>
+        <input id="adminAiCustomUrl" type="text" class="rk-search-input hidden" placeholder="Endpoint URL Custom (es. https://openrouter.ai/api/v1/chat/completions)" style="font-size:12px; padding:7px 10px;" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button id="btnAdminAiSave" type="button" class="glow-btn t-green" style="font-size:11.5px; padding:6px 12px;">💾 Collega API</button>
+          <button id="btnAdminAiAnalyze" type="button" class="glow-btn t-violet" style="font-size:11.5px; padding:6px 12px;">🤖 Analizza App &amp; Proponi Fix</button>
+          <button id="btnAdminAiDisconnect" type="button" class="glow-btn t-slate" style="font-size:11.5px; padding:6px 10px;">Scollega</button>
+          <span style="font-size:10.5px; color:#94a3b8;">La chiave resta salvata solo sul tuo browser (mai su GitHub).</span>
+        </div>
+        <div id="adminAiOutput" class="hidden" style="margin-top:4px; padding:10px 12px; border-radius:8px; border:1px solid rgba(56,189,248,0.3); background:rgba(10,14,23,0.85); font-size:12px; color:#e2e8f0; white-space:pre-wrap; line-height:1.5; max-height:260px; overflow-y:auto;"></div>
+      </div>
+
       <div id="adminHealthList" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261223_0648"></script>
+  <script type="module" src="./app.js?v=20261223_0655"></script>
 </body>
 </html>

@@ -9242,6 +9242,18 @@ function runAdminFullHealthCheck(silent = false) {
     has18 ? 'Avviso 18+ presente in pagina.' : 'Avviso 18+ non rilevato nel testo visibile.',
   );
 
+  // HC-16: Connettore AI / API Admin
+  const aiCfg = loadAdminAiConfig();
+  add(
+    'HC-16',
+    'AI Connector',
+    'Connettore AI / API (Diagnostica & Fix)',
+    aiCfg.apiKey ? 'ok' : 'warn',
+    aiCfg.apiKey
+      ? `AI collegata (${aiCfg.provider.toUpperCase()} • ${aiCfg.model || 'default'}) pronta per diagnostica.`
+      : 'Pronto al collegamento: incolla una chiave API nel box sopra quando vuoi attivarlo.',
+  );
+
   const okCount = checks.filter((c) => c.status === 'ok').length;
   const warnCount = checks.filter((c) => c.status === 'warn').length;
   const errCount = checks.filter((c) => c.status === 'error').length;
@@ -9304,10 +9316,172 @@ function renderAdminHealthModal() {
   }
 }
 
+const ADMIN_AI_STORAGE_KEY = 'pronosmart_admin_ai_connector_v1';
+const ADMIN_AI_DEFAULT_MODELS = {
+  gemini: 'gemini-2.5-flash',
+  openai: 'gpt-4o-mini',
+  anthropic: 'claude-sonnet-4-20250514',
+  custom: 'deepseek-chat',
+};
+
+function loadAdminAiConfig() {
+  try {
+    const raw = localStorage.getItem(ADMIN_AI_STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      return {
+        provider: p.provider || 'gemini',
+        model: p.model || ADMIN_AI_DEFAULT_MODELS[p.provider || 'gemini'] || '',
+        apiKey: String(p.apiKey || ''),
+        customUrl: String(p.customUrl || ''),
+      };
+    }
+  } catch {}
+  return { provider: 'gemini', model: ADMIN_AI_DEFAULT_MODELS.gemini, apiKey: '', customUrl: '' };
+}
+
+function saveAdminAiConfig(cfg) {
+  try {
+    localStorage.setItem(ADMIN_AI_STORAGE_KEY, JSON.stringify(cfg));
+  } catch {}
+}
+
+function syncAdminAiConnectorUi() {
+  const cfg = loadAdminAiConfig();
+  const prov = document.getElementById('adminAiProvider');
+  const mod = document.getElementById('adminAiModel');
+  const key = document.getElementById('adminAiApiKey');
+  const urlEl = document.getElementById('adminAiCustomUrl');
+  const badge = document.getElementById('adminAiStatusBadge');
+  if (prov) prov.value = cfg.provider;
+  if (mod) mod.value = cfg.model || ADMIN_AI_DEFAULT_MODELS[cfg.provider] || '';
+  if (key) key.value = cfg.apiKey || '';
+  if (urlEl) {
+    urlEl.value = cfg.customUrl || '';
+    urlEl.classList.toggle('hidden', cfg.provider !== 'custom');
+  }
+  if (badge) {
+    if (cfg.apiKey) {
+      badge.textContent = `● Collegata (${cfg.provider.toUpperCase()})`;
+      badge.style.color = '#4ade80';
+    } else {
+      badge.textContent = 'Non collegata';
+      badge.style.color = '#94a3b8';
+    }
+  }
+}
+
+async function runAdminAiAnalysis() {
+  if (state.profile?.role !== 'admin') return;
+  const outEl = document.getElementById('adminAiOutput');
+  const btn = document.getElementById('btnAdminAiAnalyze');
+  const cfg = loadAdminAiConfig();
+  if (!cfg.apiKey) {
+    if (outEl) {
+      outEl.classList.remove('hidden');
+      outEl.textContent = '⚠️ Prima inserisci la tua API Key qui sopra e premi "💾 Collega API".';
+    }
+    return;
+  }
+  const rep = runAdminFullHealthCheck(true);
+  const reportText = `PronoSmart Studio Health Check (${rep.checkedAt}) — ${rep.okCount}/${rep.total} OK, ${rep.warnCount} warn, ${rep.errCount} err\n` +
+    rep.checks.map((c) => `[${c.status.toUpperCase()}] ${c.id} (${c.area}) ${c.name}: ${c.detail}`).join('\n');
+
+  const prompt = `Sei l'ingegnere AI di PronoSmart Studio (web app di analisi statistica calcistica con Memory Bank 16 controlli).\n` +
+    `Analizza questo report in tempo reale, spiega in italiano chiaro eventuali ERRORI o AVVISI e proponi la patch/fix esatta da applicare:\n\n${reportText}`;
+
+  if (outEl) {
+    outEl.classList.remove('hidden');
+    outEl.textContent = `🤖 Connessione a ${cfg.provider.toUpperCase()} (${cfg.model}) in corso...`;
+  }
+  if (btn) btn.disabled = true;
+  try {
+    let answer = '';
+    if (cfg.provider === 'gemini') {
+      const m = encodeURIComponent(cfg.model || 'gemini-2.5-flash');
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j?.error?.message || `HTTP ${r.status}`);
+      answer = j?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n') || 'Nessuna risposta.';
+    } else if (cfg.provider === 'anthropic') {
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': cfg.apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+        },
+        body: JSON.stringify({
+          model: cfg.model || 'claude-sonnet-4-20250514',
+          max_tokens: 1200,
+          messages: [{ role: 'user', content: prompt }],
+        }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j?.error?.message || `HTTP ${r.status}`);
+      answer = (j?.content || []).map((b) => b.text || '').join('\n') || 'Nessuna risposta.';
+    } else {
+      const endpoint = cfg.provider === 'custom' && cfg.customUrl ? cfg.customUrl : 'https://api.openai.com/v1/chat/completions';
+      const r = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${cfg.apiKey}`,
+        },
+        body: JSON.stringify({
+          model: cfg.model || 'gpt-4o-mini',
+          messages: [{ role: 'user', content: prompt }],
+        }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j?.error?.message || `HTTP ${r.status}`);
+      answer = j?.choices?.[0]?.message?.content || 'Nessuna risposta.';
+    }
+    if (outEl) outEl.textContent = answer;
+  } catch (err) {
+    if (outEl) outEl.textContent = `❌ Errore chiamata AI: ${err?.message || err}`;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function initAdminHealthEvents() {
   const modal = document.getElementById('adminHealthModal');
+  syncAdminAiConnectorUi();
+  document.getElementById('adminAiProvider')?.addEventListener('change', (e) => {
+    const p = e.target.value;
+    const mod = document.getElementById('adminAiModel');
+    const urlEl = document.getElementById('adminAiCustomUrl');
+    if (mod) mod.value = ADMIN_AI_DEFAULT_MODELS[p] || '';
+    if (urlEl) urlEl.classList.toggle('hidden', p !== 'custom');
+  });
+  document.getElementById('btnAdminAiSave')?.addEventListener('click', () => {
+    const provider = document.getElementById('adminAiProvider')?.value || 'gemini';
+    const model = String(document.getElementById('adminAiModel')?.value || '').trim() || ADMIN_AI_DEFAULT_MODELS[provider] || '';
+    const apiKey = String(document.getElementById('adminAiApiKey')?.value || '').trim();
+    const customUrl = String(document.getElementById('adminAiCustomUrl')?.value || '').trim();
+    saveAdminAiConfig({ provider, model, apiKey, customUrl });
+    syncAdminAiConnectorUi();
+    runAdminFullHealthCheck(false);
+  });
+  document.getElementById('btnAdminAiDisconnect')?.addEventListener('click', () => {
+    try { localStorage.removeItem(ADMIN_AI_STORAGE_KEY); } catch {}
+    syncAdminAiConnectorUi();
+    const outEl = document.getElementById('adminAiOutput');
+    if (outEl) { outEl.textContent = ''; outEl.classList.add('hidden'); }
+    runAdminFullHealthCheck(false);
+  });
+  document.getElementById('btnAdminAiAnalyze')?.addEventListener('click', () => {
+    runAdminAiAnalysis();
+  });
   document.getElementById('btnAdminHealthCheck')?.addEventListener('click', () => {
     if (state.profile?.role !== 'admin') return;
+    syncAdminAiConnectorUi();
     runAdminFullHealthCheck(false);
     modal?.classList.remove('hidden');
   });
