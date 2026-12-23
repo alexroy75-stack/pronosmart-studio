@@ -7379,9 +7379,24 @@ const RANKING_MARKET_TABS = [
   { id: 'dc_12', label: '12 No Pareggio', title: 'Classifica 12 (Nessun Pareggio)', desc: 'Squadre in campo oggi che chiudono più spesso senza pareggio (Vittoria o Sconfitta) nel campionato corrente.', uo: true },
 ];
 
+function isRankingRowActiveToday(r) {
+  if (!r) return false;
+  const todayRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+  const ts = Number(r.timestamp || 0);
+  const rowDate = (r.matchDate && /^\d{4}-\d{2}-\d{2}$/.test(String(r.matchDate)))
+    ? String(r.matchDate)
+    : (ts > 0 ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(ts * 1000)) : '');
+  if (rowDate && rowDate < todayRome) return false;
+  if (ts > 0 && ts * 1000 < Date.now() - 10 * 60 * 1000) return false;
+  const fid = r.fixtureId != null ? String(r.fixtureId) : '';
+  const out = fid ? state.data?.settledOutcomes?.[fid] : null;
+  if (out?.finished || out?.voided) return false;
+  return true;
+}
+
 function getEffectiveSeasonRankings() {
   if (Array.isArray(state.data?.teamSeasonRankings) && state.data.teamSeasonRankings.length > 0) {
-    return state.data.teamSeasonRankings;
+    return state.data.teamSeasonRankings.filter(isRankingRowActiveToday);
   }
   // Fallback synthesis from state.data.matches if an older JSON doesn't have teamSeasonRankings yet
   const matches = state.data?.matches || [];
