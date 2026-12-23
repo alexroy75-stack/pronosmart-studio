@@ -1071,6 +1071,7 @@ function enrichMatchBookmakerOptions(m) {
     ['ht_over_0_5', 'HT_OVER_0.5', 'ht_over_0_5', 'sky', '1° Tempo', 'Over 0.5 1° Tempo', 'goals_ht', 76],
     ['ht_under_1_5', 'HT_UNDER_1.5', 'ht_under_1_5', 'sky', '1° Tempo', 'Under 1.5 1° Tempo', 'goals_ht', 76],
     ['ht_under_2_5', 'HT_UNDER_2.5', 'ht_under_2_5', 'sky', '1° Tempo', 'Under 2.5 1° Tempo', 'goals_ht', 90],
+    ['cards_o35', 'CARDS_3.5', 'cards_35', 'coral', 'Cartellini', 'Over 3.5 Cartellini', 'cards', 70],
   ];
   for (const [rkKey, rc, sid, theme, marketName, lbl, compat, minPct] of srSymmetricDefs) {
     const sr = getSuperRicercheMatchStat(m?.fixtureId, rkKey);
@@ -8097,6 +8098,7 @@ const RANKING_MARKET_TABS = [
   { id: 'dc_12', label: '12 No Pareggio', title: 'Classifica 12 (Nessun Pareggio)', desc: 'Squadre in campo oggi che chiudono più spesso senza pareggio (Vittoria o Sconfitta) nel campionato corrente.', uo: true },
   { id: 'dc_over_15', label: '1X/X2 + Over 1.5', title: 'Classifica Combo Reale 1X/X2 + Over 1.5', desc: 'Frequenza congiunta reale (sulla stessa partita!) di imbattibilità + almeno 2 gol totali, con scudo Anti-Squadrone.', uo: true },
   { id: 'dc_mg_15', label: '1X/X2 + MG 1-5', title: 'Classifica Combo Reale 1X/X2 + Multigol 1-5', desc: 'Frequenza congiunta reale (sulla stessa partita!) di imbattibilità + 1-5 gol totali, con filtro anti-0-0 e scudo Anti-Squadrone.', uo: true },
+  { id: 'cards_o35', label: '🟨 Cartellini Gialli (O3.5)', title: 'Classifica Cartellini Gialli & Over 3.5 Partita', desc: 'Squadre con la media più alta di cartellini gialli/partita (es. 2.0–2.5 a squadra → Over 3.5 Cartellini ideale anche per SuperCombo).', uo: true },
 ];
 
 function isRankingRowActiveToday(r) {
