@@ -9293,24 +9293,56 @@ function renderAdminHealthModal() {
     const headline = rep.errCount > 0
       ? `❌ Rilevati ${rep.errCount} ERRORI da sistemare`
       : (rep.warnCount > 0 ? `⚠️ ${rep.okCount}/${rep.total} OK • ${rep.warnCount} avvisi` : `✅ TUTTO PERFETTO: ${rep.okCount}/${rep.total} controlli superati!`);
-    sum.innerHTML = `<div style="font-weight:800; color:${color}; font-size:14px;">${headline}</div><div style="font-size:11.5px; color:#94a3b8; margin-top:4px;">Memory Bank aggiornato a ${rep.total} controlli automatici. Auto-perlustrazione attiva ogni 3 ore.</div>`;
+    const quickBtns = (rep.errCount > 0 || rep.warnCount > 0)
+      ? `<div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btnJumpToAdminIssues" type="button" class="glow-btn t-coral" style="font-size:11.5px; padding:5px 11px;">🔍 Vai agli Errori / Avvisi</button>
+          <button id="btnFixAllAdminIssues" type="button" class="glow-btn t-violet" style="font-size:11.5px; padding:5px 11px;">🔧 Risolvi Tutti gli Errori</button>
+        </div>`
+      : '';
+    sum.innerHTML = `<div style="font-weight:800; color:${color}; font-size:14px;">${headline}</div><div style="font-size:11.5px; color:#94a3b8; margin-top:4px;">Memory Bank aggiornato a ${rep.total} controlli automatici. Auto-perlustrazione attiva ogni 3 ore.</div>${quickBtns}`;
+    document.getElementById('btnJumpToAdminIssues')?.addEventListener('click', () => {
+      const firstErr = document.querySelector('#adminHealthList [data-hc-status="error"], #adminHealthList [data-hc-status="warn"]');
+      firstErr?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    document.getElementById('btnFixAllAdminIssues')?.addEventListener('click', () => {
+      const bad = rep.checks.filter((x) => x.status === 'error' || x.status === 'warn');
+      const txt = bad.map((x) => `[${x.status.toUpperCase()}] ${x.id} ${x.name}: ${x.detail}`).join('\n');
+      triggerAdminFixForIssue(txt);
+    });
   }
   if (list) {
-    list.innerHTML = rep.checks.map((c) => {
+    // Mostra errori e avvisi per primi così saltano subito all'occhio
+    const sortedChecks = [...rep.checks].sort((a, b) => {
+      const rank = { error: 0, warn: 1, ok: 2 };
+      return (rank[a.status] ?? 2) - (rank[b.status] ?? 2);
+    });
+    list.innerHTML = sortedChecks.map((c) => {
       const badge = c.status === 'ok'
         ? '<span style="color:#4ade80; font-weight:800;">✅ OK</span>'
         : (c.status === 'warn' ? '<span style="color:#fbbf24; font-weight:800;">⚠️ AVVISO</span>' : '<span style="color:#fb7185; font-weight:800;">❌ ERRORE</span>');
       const border = c.status === 'error' ? 'rgba(251,113,133,0.55)' : (c.status === 'warn' ? 'rgba(251,191,36,0.45)' : 'rgba(56,189,248,0.22)');
+      const fixBtn = c.status !== 'ok'
+        ? `<button type="button" class="glow-btn ${c.status === 'error' ? 't-coral' : 't-amber'}" data-fix-hc="${esc(c.id)}" style="font-size:11px; padding:4px 10px; margin-top:6px;">🔧 Risolvilo</button>`
+        : '';
       return `
-        <div style="padding:10px 12px; border-radius:10px; border:1px solid ${border}; background:rgba(15,23,42,0.55); display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+        <div data-hc-status="${esc(c.status)}" style="padding:10px 12px; border-radius:10px; border:1px solid ${border}; background:rgba(15,23,42,0.55); display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
           <div>
             <div style="font-size:12.5px; font-weight:700; color:#f1f5f9;"><span style="color:#38bdf8; margin-right:6px;">${esc(c.id)}</span>${esc(c.name)} <span style="font-size:10.5px; color:#94a3b8; font-weight:600;">• ${esc(c.area)}</span></div>
             <div style="font-size:11.5px; color:#cbd5e1; margin-top:3px;">${esc(c.detail)}</div>
+            ${fixBtn}
           </div>
           <div style="white-space:nowrap; font-size:12px;">${badge}</div>
         </div>
       `;
     }).join('');
+    list.querySelectorAll('[data-fix-hc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.fixHc;
+        const item = rep.checks.find((x) => x.id === cid);
+        if (!item) return;
+        triggerAdminFixForIssue(`Risolvi questo problema rilevato dal controllo ${item.id} (${item.name}):\n${item.detail}`);
+      });
+    });
   }
 }
 
@@ -9350,6 +9382,25 @@ COSA DEVI RESTITUIRE QUANDO ANALIZZI IL REPORT:
 
 const ADMIN_SB_PROJECT_ID = 'rtrvbecwxmhztbqqmywc';
 
+function triggerAdminFixForIssue(issueText) {
+  const ta = document.getElementById('adminUserIssueInput');
+  const outEl = document.getElementById('adminAiOutput');
+  if (ta) {
+    ta.value = issueText;
+    ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  const cfg = loadAdminAiConfig();
+  if (cfg.apiKey) {
+    runAdminAiAnalysis();
+  } else {
+    navigator.clipboard?.writeText(issueText).catch(() => {});
+    if (outEl) {
+      outEl.classList.remove('hidden');
+      outEl.textContent = `📋 Problema caricato nel Pronto Soccorso e copiato negli appunti!\n\n• Se hai una chiave AI: incollala qui sotto in "1️⃣ Chiave Intelligenza Artificiale" e premi "🚑 Diagnostica & Risolvi con AI".\n• Oppure incolla subito questo testo nella tua chat AI (è già copiato!):\n\n${issueText}`;
+    }
+  }
+}
+
 function loadAdminAiConfig() {
   try {
     const raw = localStorage.getItem(ADMIN_AI_STORAGE_KEY);
@@ -9359,13 +9410,14 @@ function loadAdminAiConfig() {
         provider: p.provider || 'gemini',
         model: p.model || ADMIN_AI_DEFAULT_MODELS[p.provider || 'gemini'] || '',
         apiKey: String(p.apiKey || ''),
+        customName: String(p.customName || ''),
         customUrl: String(p.customUrl || ''),
         ghToken: String(p.ghToken || ''),
         sbToken: String(p.sbToken || ''),
       };
     }
   } catch {}
-  return { provider: 'gemini', model: ADMIN_AI_DEFAULT_MODELS.gemini, apiKey: '', customUrl: '', ghToken: '', sbToken: '' };
+  return { provider: 'gemini', model: ADMIN_AI_DEFAULT_MODELS.gemini, apiKey: '', customName: '', customUrl: '', ghToken: '', sbToken: '' };
 }
 
 function saveAdminAiConfig(cfg) {
@@ -9379,6 +9431,8 @@ function syncAdminAiConnectorUi() {
   const prov = document.getElementById('adminAiProvider');
   const mod = document.getElementById('adminAiModel');
   const key = document.getElementById('adminAiApiKey');
+  const customRow = document.getElementById('adminAiCustomRow');
+  const nameEl = document.getElementById('adminAiCustomName');
   const urlEl = document.getElementById('adminAiCustomUrl');
   const ghEl = document.getElementById('adminGhToken');
   const sbEl = document.getElementById('adminSbToken');
@@ -9390,15 +9444,15 @@ function syncAdminAiConnectorUi() {
   if (prov) prov.value = cfg.provider;
   if (mod) mod.value = cfg.model || ADMIN_AI_DEFAULT_MODELS[cfg.provider] || '';
   if (key) key.value = cfg.apiKey || '';
-  if (urlEl) {
-    urlEl.value = cfg.customUrl || '';
-    urlEl.classList.toggle('hidden', cfg.provider !== 'custom');
-  }
+  if (nameEl) nameEl.value = cfg.customName || '';
+  if (urlEl) urlEl.value = cfg.customUrl || '';
+  if (customRow) customRow.classList.toggle('hidden', cfg.provider !== 'custom');
   if (ghEl) ghEl.value = cfg.ghToken || '';
   if (sbEl) sbEl.value = cfg.sbToken || '';
   if (badge) {
     if (cfg.apiKey) {
-      badge.textContent = `● AI: ${cfg.provider.toUpperCase()}`;
+      const aiLbl = cfg.provider === 'custom' && cfg.customName ? cfg.customName : cfg.provider.toUpperCase();
+      badge.textContent = `● AI: ${aiLbl}`;
       badge.style.color = '#4ade80';
     } else {
       badge.textContent = 'AI: Non collegata';
@@ -9633,18 +9687,19 @@ function initAdminHealthEvents() {
   document.getElementById('adminAiProvider')?.addEventListener('change', (e) => {
     const p = e.target.value;
     const mod = document.getElementById('adminAiModel');
-    const urlEl = document.getElementById('adminAiCustomUrl');
+    const customRow = document.getElementById('adminAiCustomRow');
     if (mod) mod.value = ADMIN_AI_DEFAULT_MODELS[p] || '';
-    if (urlEl) urlEl.classList.toggle('hidden', p !== 'custom');
+    if (customRow) customRow.classList.toggle('hidden', p !== 'custom');
   });
   document.getElementById('btnAdminAiSave')?.addEventListener('click', () => {
     const provider = document.getElementById('adminAiProvider')?.value || 'gemini';
     const model = String(document.getElementById('adminAiModel')?.value || '').trim() || ADMIN_AI_DEFAULT_MODELS[provider] || '';
     const apiKey = String(document.getElementById('adminAiApiKey')?.value || '').trim();
+    const customName = String(document.getElementById('adminAiCustomName')?.value || '').trim();
     const customUrl = String(document.getElementById('adminAiCustomUrl')?.value || '').trim();
     const ghToken = String(document.getElementById('adminGhToken')?.value || '').trim();
     const sbToken = String(document.getElementById('adminSbToken')?.value || '').trim();
-    saveAdminAiConfig({ provider, model, apiKey, customUrl, ghToken, sbToken });
+    saveAdminAiConfig({ provider, model, apiKey, customName, customUrl, ghToken, sbToken });
     syncAdminAiConnectorUi();
     runAdminFullHealthCheck(false);
   });

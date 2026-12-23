@@ -1396,18 +1396,21 @@
           </div>
         </div>
 
-        <div style="font-size:11px; color:#cbd5e1; font-weight:700;">1️⃣ Chiave Intelligenza Artificiale (scegli quella che preferisci in qualsiasi momento):</div>
+        <div style="font-size:11px; color:#cbd5e1; font-weight:700;">1️⃣ Chiave Intelligenza Artificiale (scegli o scrivi quella che preferisci):</div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px;">
           <select id="adminAiProvider" class="rk-select" style="font-size:12px; padding:7px 10px;">
             <option value="gemini">Google Gemini API</option>
             <option value="openai">OpenAI (ChatGPT API)</option>
             <option value="anthropic">Anthropic (Claude API)</option>
-            <option value="custom">API Custom (OpenAI-compatibile)</option>
+            <option value="custom">Altra AI (Scrivi tu quale usare)</option>
           </select>
           <input id="adminAiModel" type="text" class="rk-search-input" placeholder="Modello (es. gemini-2.5-flash)" style="font-size:12px; padding:7px 10px;" />
           <input id="adminAiApiKey" type="password" class="rk-search-input" placeholder="Incolla qui la tua AI API Key..." autocomplete="off" style="font-size:12px; padding:7px 10px;" />
         </div>
-        <input id="adminAiCustomUrl" type="text" class="rk-search-input hidden" placeholder="Endpoint URL Custom (es. https://openrouter.ai/api/v1/chat/completions)" style="font-size:12px; padding:7px 10px;" />
+        <div id="adminAiCustomRow" class="hidden" style="display:grid; grid-template-columns:1fr 1.6fr; gap:8px;">
+          <input id="adminAiCustomName" type="text" class="rk-search-input" placeholder="Nome AI a tua scelta (es. DeepSeek, Grok, Mistral...)" style="font-size:12px; padding:7px 10px;" />
+          <input id="adminAiCustomUrl" type="text" class="rk-search-input" placeholder="Endpoint URL (es. https://api.deepseek.com/v1/chat/completions)" style="font-size:12px; padding:7px 10px;" />
+        </div>
 
         <div style="font-size:11px; color:#cbd5e1; font-weight:700; margin-top:2px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
           <span>2️⃣ Collegamento GitHub (PronoSmartBot + pronosmart-studio):</span>
@@ -1439,6 +1442,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261223_0718"></script>
+  <script type="module" src="./app.js?v=20261223_0732"></script>
 </body>
 </html>
