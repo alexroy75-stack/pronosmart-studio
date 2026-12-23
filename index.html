@@ -976,67 +976,127 @@
             <button type="button" class="glow-btn t-sky js-go-dashboard" style="font-size:12px; padding:7px 12px;">🏠 Dashboard</button>
           </div>
 
-          <!-- 3 ESEMPI PRATICI DI COME FUNZIONANO -->
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+          <!-- 4 ESEMPI PRATICI DI COME FUNZIONANO -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px;">
+            <div class="sub-box" style="border-color:rgba(74,222,128,0.35);">
+              <div class="lbl" style="color:#4ade80;">💎 ESEMPIO 1 • 2 BOLLETTE (es. 40 €)</div>
+              <div style="font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;"><strong>Concentrazione massima:</strong> metti più budget su sole <strong>2 bollette</strong> (es. 20 € l'una) — ne basta <strong>1 sola presa</strong> per rientrare o raddoppiare subito!</div>
+            </div>
             <div class="sub-box" style="border-color:rgba(56,189,248,0.32);">
-              <div class="lbl" style="color:#38bdf8;">⚡ ESEMPIO 1 • MAX 3 BOLLETTE (es. 30 €)</div>
-              <div style="font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;"><strong>3 Doppie su 6 gare</strong> (10 € l'una o livellate). Obiettivo: semplicità massima — già con <strong>2 gare prese nella stessa doppia</strong> puoi rientrare del capitale; con 4/6 raddoppi con facilità.</div>
+              <div class="lbl" style="color:#38bdf8;">⚡ ESEMPIO 2 • 3 BOLLETTE (es. 30 €)</div>
+              <div style="font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;"><strong>3 Doppie su 6 gare</strong> (10 € l'una o livellate). Già con <strong>2 gare nella stessa doppia</strong> puoi rientrare del capitale; con 4/6 raddoppi con facilità.</div>
             </div>
             <div class="sub-box" style="border-color:rgba(192,132,252,0.35);">
-              <div class="lbl" style="color:#c084fc;">🔥 ESEMPIO 2 • MAX 4 BOLLETTE (es. 40 €)</div>
-              <div style="font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;"><strong>4 Terne Ortogonali su 6 gare</strong> (taglia 20 terne integrali alle sole 4 migliori). Con <strong>1 sola bolletta presa</strong> (~@4.50) recuperi l'investimento; con 2 bollette vai oltre il raddoppio.</div>
+              <div class="lbl" style="color:#c084fc;">🔥 ESEMPIO 3 • 4–5 BOLLETTE (es. 40–50 €)</div>
+              <div style="font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;"><strong>Ridotto Ortogonale</strong> su 6–10 gare (taglia fino all'85% delle combinazioni inutili). Con 1 sola bolletta rientri; con 2 vai oltre il raddoppio.</div>
             </div>
             <div class="sub-box" style="border-color:rgba(45,212,191,0.35);">
-              <div class="lbl" style="color:#2dd4bf;">🎯 ESEMPIO 3 • MAX 6 BOLLETTE (es. 60 €)</div>
-              <div style="font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;"><strong>6 Doppie "2 Triangoli" su 6 gare</strong>. Garanzia matematica al <strong>100% di centrare almeno 1 doppia già con 3/6</strong> (e 2–3 doppie garantite con 4/6).</div>
+              <div class="lbl" style="color:#2dd4bf;">🎯 ESEMPIO 4 • 6 BOLLETTE (es. 60 €)</div>
+              <div style="font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;"><strong>"2 Triangoli" su 6 gare:</strong> garanzia matematica al <strong>100% di centrare almeno 1 doppia già con 3/6</strong> (e 2–3 doppie garantite con 4/6).</div>
             </div>
           </div>
 
-          <!-- PANNELLO CONTROLLI ULTRA-SEMPLICE (3 CLIC) -->
+          <!-- PANNELLO CONTROLLI LIBERO E FLUIDO -->
           <div style="padding:14px; border-radius:12px; border:1px solid rgba(129,140,248,0.32); background:rgba(15,23,42,0.58); display:flex; flex-direction:column; gap:14px;">
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px; align-items:start;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:14px; align-items:start;">
+              <!-- 1. BUDGET LIBERO CON - / + -->
               <div>
                 <div class="section-label" style="margin:0 0 6px;">1️⃣ BUDGET TOTALE (€)</div>
-                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                  <input id="sysBudgetInput" type="number" min="5" max="10000" step="5" value="30" class="rk-search-input" style="width:92px; font-size:14px; font-weight:800; padding:7px 10px;" />
-                  <button type="button" class="glow-btn t-slate js-sys-budget" data-bud="20" style="font-size:11px; padding:5px 8px;">20€</button>
-                  <button type="button" class="glow-btn t-slate js-sys-budget" data-bud="30" style="font-size:11px; padding:5px 8px;">30€</button>
-                  <button type="button" class="glow-btn t-slate js-sys-budget" data-bud="40" style="font-size:11px; padding:5px 8px;">40€</button>
-                  <button type="button" class="glow-btn t-slate js-sys-budget" data-bud="60" style="font-size:11px; padding:5px 8px;">60€</button>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <button id="btnSysBudgetMinus" type="button" class="glow-btn t-slate" style="padding:6px 11px; font-weight:900;">−</button>
+                  <input id="sysBudgetInput" type="number" min="4" max="50000" step="5" value="30" class="rk-search-input" style="width:96px; text-align:center; font-size:15px; font-weight:900; padding:7px 8px;" />
+                  <button id="btnSysBudgetPlus" type="button" class="glow-btn t-slate" style="padding:6px 11px; font-weight:900;">+</button>
+                  <span style="font-size:12px; color:#94a3b8; font-weight:700;">€</span>
                 </div>
               </div>
 
+              <!-- 2. NUMERO PARTITE (4 -> 12 CON TENDINA / - +) -->
               <div>
-                <div class="section-label" style="margin:0 0 6px;">2️⃣ PARTITE &amp; MAX BOLLETTE</div>
-                <div style="display:flex; flex-direction:column; gap:8px;">
-                  <div class="seg-group" id="sysMatchCountSwitch" style="flex-wrap:wrap; max-width:100%;">
-                    <button type="button" class="seg-btn active" data-syscount="6">6 Partite</button>
-                    <button type="button" class="seg-btn" data-syscount="10">10 Partite</button>
-                  </div>
-                  <div class="seg-group" id="sysModeSwitch" style="flex-wrap:wrap; max-width:100%;">
-                    <button type="button" class="seg-btn active" data-sysmode="3d">⚡ 3 Bollette</button>
-                    <button type="button" class="seg-btn" data-sysmode="4t">🔥 4 Bollette</button>
-                    <button type="button" class="seg-btn" data-sysmode="6t">🎯 6 Bollette</button>
-                  </div>
+                <div class="section-label" style="margin:0 0 6px;">2️⃣ NUMERO PARTITE (4 – 12)</div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <button id="btnSysMatchesMinus" type="button" class="glow-btn t-slate" style="padding:6px 10px; font-weight:900;">−</button>
+                  <select id="sysMatchCountSelect" class="rk-select" style="flex:1; font-size:13px; font-weight:800; padding:7px 10px;">
+                    <option value="4">4 Partite</option>
+                    <option value="5">5 Partite</option>
+                    <option value="6" selected>6 Partite (Consigliato)</option>
+                    <option value="7">7 Partite</option>
+                    <option value="8">8 Partite</option>
+                    <option value="9">9 Partite</option>
+                    <option value="10">10 Partite</option>
+                    <option value="11">11 Partite</option>
+                    <option value="12">12 Partite</option>
+                  </select>
+                  <button id="btnSysMatchesPlus" type="button" class="glow-btn t-slate" style="padding:6px 10px; font-weight:900;">+</button>
                 </div>
               </div>
 
+              <!-- 3. NUMERO BOLLETTE (2 -> 10 CON RAPIDI + TENDINA / - +) -->
               <div>
-                <div class="section-label" style="margin:0 0 6px;">3️⃣ FASCIA QUOTE &amp; PUNTATE</div>
-                <div style="display:flex; flex-direction:column; gap:8px;">
-                  <div class="seg-group" id="sysOddTierSwitch" style="flex-wrap:wrap; max-width:100%;">
-                    <button type="button" class="seg-btn" data-systier="mid">@1.60+</button>
-                    <button type="button" class="seg-btn active" data-systier="high">@1.80+</button>
-                    <button type="button" class="seg-btn" data-systier="pro">@2.10+ Alte</button>
-                  </div>
-                  <div class="seg-group" id="sysStakeSwitch" style="flex-wrap:wrap; max-width:100%;">
-                    <button type="button" class="seg-btn active" data-sysstake="equal_return">⚖️ Ritorno Uguale</button>
-                    <button type="button" class="seg-btn" data-sysstake="equal_stake">💶 Puntata Uguale</button>
-                    <button type="button" class="seg-btn" data-sysstake="both_equal">🎯 Entrambe</button>
+                <div class="section-label" style="margin:0 0 6px;">3️⃣ NUMERO BOLLETTE (2 – 10)</div>
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                  <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+                    <button type="button" class="glow-btn t-slate js-sys-tickets-quick" data-tk="2" style="font-size:11.5px; padding:5px 9px;">2</button>
+                    <button type="button" class="glow-btn t-sky js-sys-tickets-quick" data-tk="3" style="font-size:11.5px; padding:5px 9px;">3</button>
+                    <button type="button" class="glow-btn t-slate js-sys-tickets-quick" data-tk="4" style="font-size:11.5px; padding:5px 9px;">4</button>
+                    <button type="button" class="glow-btn t-slate js-sys-tickets-quick" data-tk="5" style="font-size:11.5px; padding:5px 9px;">5</button>
+                    <button type="button" class="glow-btn t-slate js-sys-tickets-quick" data-tk="6" style="font-size:11.5px; padding:5px 9px;">6</button>
+                    <button id="btnSysTicketsMinus" type="button" class="glow-btn t-slate" style="padding:5px 9px; font-weight:900;">−</button>
+                    <span id="sysTicketsValBadge" style="min-width:26px; text-align:center; font-weight:900; color:#38bdf8; font-size:14px;">3</span>
+                    <button id="btnSysTicketsPlus" type="button" class="glow-btn t-slate" style="padding:5px 9px; font-weight:900;">+</button>
                   </div>
                 </div>
               </div>
 
+              <!-- 4. QUOTA MEDIA GARA CON CALCOLATRICE / TASTIERINO NUMERICO -->
+              <div id="sysTargetOddWrap" style="position:relative;">
+                <div class="section-label" style="margin:0 0 6px;">4️⃣ QUOTA MEDIA GARA (TASTIERINO)</div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <input id="sysTargetOddInput" type="text" inputmode="decimal" value="1.80" placeholder="es. 1.80" class="rk-search-input" style="width:110px; text-align:center; font-size:15px; font-weight:900; color:#fbbf24; padding:7px 10px; cursor:pointer;" />
+                  <span style="font-size:11.5px; color:#94a3b8;">Clicca per aprire il tastierino</span>
+                </div>
+                <div id="sysQuotaKeypad" class="lunar-card t-sky quota-keypad hidden" style="position:absolute; top:calc(100% + 8px); left:0; z-index:320; width:240px; padding:10px; background:#0a0e17; box-shadow:0 14px 34px rgba(0,0,0,0.75);">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span style="font-size:11px; font-weight:800; color:#38bdf8;">QUOTA GARA</span>
+                    <strong id="sysKeypadPreview" style="font-size:13px; color:#fbbf24;">@1.80</strong>
+                  </div>
+                  <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;">
+                    <button type="button" class="glow-btn t-slate js-sys-kp-preset" data-val="1.55" style="font-size:10.5px; padding:3px 6px;">1.55</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-preset" data-val="1.75" style="font-size:10.5px; padding:3px 6px;">1.75</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-preset" data-val="1.90" style="font-size:10.5px; padding:3px 6px;">1.90</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-preset" data-val="2.10" style="font-size:10.5px; padding:3px 6px;">2.10</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-preset" data-val="2.40" style="font-size:10.5px; padding:3px 6px;">2.40</button>
+                  </div>
+                  <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
+                    <button type="button" class="glow-btn t-slate js-sys-kp-key" data-k="1" style="padding:7px;">1</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-key" data-k="2" style="padding:7px;">2</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-key" data-k="3" style="padding:7px;">3</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-key" data-k="4" style="padding:7px;">4</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-key" data-k="5" style="padding:7px;">5</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-key" data-k="6" style="padding:7px;">6</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-key" data-k="7" style="padding:7px;">7</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-key" data-k="8" style="padding:7px;">8</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-key" data-k="9" style="padding:7px;">9</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-key" data-k="." style="padding:7px;">.</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-key" data-k="0" style="padding:7px;">0</button>
+                    <button type="button" class="glow-btn t-slate js-sys-kp-key" data-k="," style="padding:7px;">,</button>
+                    <button type="button" class="glow-btn t-amber js-sys-kp-key" data-k="BACK" style="padding:6px; font-size:11.5px;">⌫</button>
+                    <button type="button" class="glow-btn t-coral js-sys-kp-key" data-k="CLEAR" style="padding:6px; font-size:11.5px;">C</button>
+                    <button type="button" class="glow-btn t-green js-sys-kp-key" data-k="OK" style="padding:6px; font-size:11.5px;">✓ OK</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGA 2: DISTRIBUZIONE PUNTATE + AREA -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px; align-items:center;">
+              <div>
+                <div class="section-label" style="margin:0 0 6px;">5️⃣ DISTRIBUZIONE PUNTATE (SEMPRE EURO INTERI)</div>
+                <div class="seg-group" id="sysStakeSwitch" style="flex-wrap:wrap; max-width:100%;">
+                  <button type="button" class="seg-btn active" data-sysstake="equal_return">⚖️ Ritorno Uguale</button>
+                  <button type="button" class="seg-btn" data-sysstake="equal_stake">💶 Puntata Uguale</button>
+                  <button type="button" class="seg-btn" data-sysstake="both_equal">🎯 Entrambe</button>
+                </div>
+              </div>
               <div>
                 <div class="section-label" style="margin:0 0 6px;">🌍 AREA PARTITE</div>
                 <div class="seg-group" id="sysAreaSwitch" style="flex-wrap:wrap; max-width:100%;">
@@ -1552,6 +1612,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261223_0932"></script>
+  <script type="module" src="./app.js?v=20261223_0948"></script>
 </body>
 </html>

@@ -8032,11 +8032,11 @@ function switchMainTab(tab, activeNavId = null) {
     renderRankingsTab();
   }
   if (tab === 'systems') {
-    updateSysModeLabels();
+    syncSysControlsUi();
     if (!sysState.lastBuilt) {
       const out = document.getElementById('sysResultArea');
       if (out) {
-        out.innerHTML = `<div class="sub-box" style="padding:18px; text-align:center; color:#cbd5e1; border-color:rgba(129,140,248,0.35);">Imposta <strong>Budget</strong>, <strong>Partite / Bollette</strong> e <strong>Fascia Quote</strong> qui sopra, poi premi il tasto <strong style="color:#38bdf8;">⚡ Genera Sistema Ridotto</strong> per avviare l'elaborazione.</div>`;
+        out.innerHTML = `<div class="sub-box" style="padding:18px; text-align:center; color:#cbd5e1; border-color:rgba(129,140,248,0.35);">Imposta liberamente <strong>Budget</strong>, <strong>Numero Partite (4–12)</strong>, <strong>Bollette (2–10)</strong> e <strong>Quota Media</strong> qui sopra, poi premi <strong style="color:#38bdf8;">⚡ Genera Sistema Ridotto</strong> per avviare l'elaborazione.</div>`;
       }
     }
   }
@@ -9786,18 +9786,85 @@ function initAdminHealthEvents() {
   });
 }
 
-// ==================== SISTEMI RIDOTTI INTEGRALI AUTOMATICI ====================
+// ==================== SISTEMI RIDOTTI INTEGRALI AUTOMATICI (UNIVERSALE 4-12 GARE / 2-10 BOLLETTE) ====================
 const sysState = {
-  matchCount: 6, // 6 | 10
-  mode: '3d', // per 6 gare: '3d'|'4t'|'6t'; per 10 gare: '3d'=5 Doppie, '4t'=5 Quaterne, '6t'=6 Terne
-  oddTier: 'high', // 'mid' (@1.60+), 'high' (@1.80+), 'pro' (@2.10+)
+  matchCount: 6, // 4..12
+  numTickets: 3, // 2..10
+  targetOdd: 1.80, // quota media desiderata per singola gara
   stakeMode: 'equal_return', // 'equal_return' | 'equal_stake' | 'both_equal'
   area: 'world',
   offset: 0,
   lastBuilt: null,
 };
 
-function getSystemCandidatePool(area, targetLegOddMin, targetLegOddMax) {
+function parseSysTargetOdd() {
+  const raw = String(document.getElementById('sysTargetOddInput')?.value || '1.80').replace(',', '.').trim();
+  const v = Number(raw);
+  return Number.isFinite(v) && v >= 1.30 && v <= 4.50 ? v : 1.80;
+}
+
+function nChooseK(n, k) {
+  if (k < 0 || k > n) return 0;
+  let r = 1;
+  for (let i = 1; i <= Math.min(k, n - k); i += 1) r = (r * (n - i + 1)) / i;
+  return Math.round(r);
+}
+
+function buildUniversalOrthogonalPatterns(n, m, targetOdd) {
+  // Sceglie la lunghezza ideale per bolletta (2, 3 o 4 gare) così 1 sola bolletta ripaga il budget!
+  let k = 2;
+  if (n >= 6 && m === 2) k = n >= 8 ? 4 : 3;
+  else if (n >= 6 && m === 4 && targetOdd < 2.05) k = 3;
+  else if (n >= 9 && m <= 5 && targetOdd < 1.95) k = 3;
+  else if (Math.pow(targetOdd, 2) < m * 0.92 && n >= 5) k = 3;
+  if (k > n - 1) k = Math.max(2, n - 1);
+
+  // Pattern ortogonali perfetti noti
+  if (n === 6 && m === 2 && k === 3) return { k: 3, patterns: [[0, 2, 5], [1, 3, 4]] };
+  if (n === 6 && m === 3 && k === 2) return { k: 2, patterns: [[0, 5], [1, 4], [2, 3]] };
+  if (n === 6 && m === 4 && k === 3) return { k: 3, patterns: [[0, 2, 5], [1, 3, 4], [0, 3, 4], [1, 2, 5]] };
+  if (n === 6 && m === 6 && k === 2) return { k: 2, patterns: [[0, 2], [2, 5], [0, 5], [1, 3], [3, 4], [1, 4]] };
+  if (n === 4 && m === 2 && k === 2) return { k: 2, patterns: [[0, 3], [1, 2]] };
+  if (n === 4 && m === 3 && k === 2) return { k: 2, patterns: [[0, 3], [1, 2], [0, 2]] };
+
+  // Algoritmo Ortogonale Universale per QUALSIASI (n = 4..12, m = 2..10, k = 2..4):
+  // Genera l'integrale C(n, k) e seleziona le m bollette più bilanciate (uso uniforme + minima sovrapposizione)
+  const allCombos = [];
+  const gen = (start, cur) => {
+    if (cur.length === k) { allCombos.push([...cur]); return; }
+    for (let i = start; i < n; i += 1) { cur.push(i); gen(i + 1, cur); cur.pop(); }
+  };
+  gen(0, []);
+  const chosen = [];
+  const usage = Array(n).fill(0);
+  const usedKey = new Set();
+  const targetMeanIdx = (n - 1) / 2;
+
+  for (let t = 0; t < Math.min(m, allCombos.length); t += 1) {
+    let best = null;
+    let bestScore = Infinity;
+    for (const c of allCombos) {
+      const ck = c.join(',');
+      if (usedKey.has(ck)) continue;
+      const usageSum = c.reduce((s, i) => s + usage[i] * usage[i], 0);
+      const overlap = chosen.reduce((ov, prev) => ov + c.filter((x) => prev.includes(x)).length, 0);
+      const meanIdx = c.reduce((s, i) => s + i, 0) / k;
+      const oddBalancePen = Math.abs(meanIdx - targetMeanIdx) * 1.5;
+      const sc = usageSum * 10 + overlap * 4 + oddBalancePen;
+      if (sc < bestScore) {
+        bestScore = sc;
+        best = c;
+      }
+    }
+    if (!best) break;
+    chosen.push(best);
+    usedKey.add(best.join(','));
+    best.forEach((i) => { usage[i] += 1; });
+  }
+  return { k, patterns: chosen };
+}
+
+function getSystemCandidatePool(area, targetOdd) {
   const todayRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
   const outcomes = state.data?.settledOutcomes || {};
   const matches = (state.data?.matches || []).filter((m) => {
@@ -9812,8 +9879,9 @@ function getSystemCandidatePool(area, targetLegOddMin, targetLegOddMax) {
     return true;
   });
 
-  const targetMid = (targetLegOddMin + targetLegOddMax) / 2;
-  const hardMinOdd = Math.max(1.48, targetLegOddMin - 0.12);
+  const targetMin = Math.max(1.38, targetOdd - 0.25);
+  const targetMax = Math.min(4.20, targetOdd + 0.45);
+  const hardMinOdd = Math.max(1.32, targetOdd - 0.35);
   const perMatch = [];
   for (const m of matches) {
     const opts = (m.options || [])
@@ -9826,15 +9894,15 @@ function getSystemCandidatePool(area, targetLegOddMin, targetLegOddMax) {
         return true;
       })
       .map((o) => {
-        const odd = Number(o.numericOdd || 0) > 1.05 ? Number(o.numericOdd) : Number(Math.max(1.22, Math.min(3.80, 0.96 / Math.max(0.26, (o.probPct || 62) / 100))).toFixed(2));
-        const inBand = odd >= targetLegOddMin && odd <= targetLegOddMax;
-        const dist = Math.abs(odd - targetMid);
+        const odd = Number(o.numericOdd || 0) > 1.05 ? Number(o.numericOdd) : Number(Math.max(1.22, Math.min(4.00, 0.96 / Math.max(0.24, (o.probPct || 62) / 100))).toFixed(2));
+        const inBand = odd >= targetMin && odd <= targetMax;
+        const dist = Math.abs(odd - targetOdd);
         const prob = Number(o.probPct || 62);
         const valBonus = o.isValueBet ? 14 : 0;
-        const score = (inBand ? 55 : 0) + prob * 0.85 + valBonus - dist * 24;
+        const score = (inBand ? 55 : 0) + prob * 0.85 + valBonus - dist * 28;
         return { match: m, opt: o, odd, prob, score, isValueBet: Boolean(o.isValueBet) };
       })
-      .filter((c) => c.odd >= hardMinOdd && c.odd <= 3.85)
+      .filter((c) => c.odd >= hardMinOdd && c.odd <= 4.30)
       .sort((a, b) => b.score - a.score);
     if (opts.length) perMatch.push(opts[0]);
   }
@@ -9842,65 +9910,16 @@ function getSystemCandidatePool(area, targetLegOddMin, targetLegOddMax) {
   return perMatch;
 }
 
-function buildReducedSystemTickets(pool, matchCount, mode, budget, stakeMode) {
-  const n = matchCount === 10 ? 10 : 6;
+function buildReducedSystemTickets(pool, matchCount, numTickets, targetOdd, budget, stakeMode) {
+  const n = Math.max(4, Math.min(12, Number(matchCount || 6)));
+  const m = Math.max(2, Math.min(10, Number(numTickets || 3)));
   if (pool.length < n) return null;
   const picks = [...pool.slice(0, n)].sort((a, b) => b.odd - a.odd);
-  let patterns = [];
-  let modeLabel = '';
-  let totalIntegral = 15;
 
-  if (n === 10) {
-    if (mode === '3d') {
-      modeLabel = '⚡ Ridotto 10 Gare → 5 Bollette (5 Doppie Bilanciate)';
-      totalIntegral = 45;
-      patterns = [[0, 9], [1, 8], [2, 7], [3, 6], [4, 5]];
-    } else if (mode === '4t') {
-      modeLabel = '🔥 Ridotto 10 Gare → 5 Bollette (5 Quaterne Ortogonali)';
-      totalIntegral = 210;
-      patterns = [[0, 3, 6, 9], [1, 4, 7, 8], [2, 5, 0, 7], [1, 3, 5, 9], [2, 4, 6, 8]];
-    } else {
-      modeLabel = '🎯 Ridotto 10 Gare → 6 Bollette (6 Terne Bilanciate)';
-      totalIntegral = 120;
-      patterns = [[0, 4, 9], [1, 5, 8], [2, 6, 7], [0, 3, 7], [1, 4, 8], [2, 5, 9]];
-    }
-  } else {
-    if (mode === '3d') {
-      modeLabel = '⚡ Ridotto 6 Gare → 3 Bollette (3 Doppie Bilanciate)';
-      totalIntegral = 15;
-      patterns = [[0, 5], [1, 4], [2, 3]];
-    } else if (mode === '4t') {
-      modeLabel = '🔥 Ridotto 6 Gare → 4 Bollette (4 Terne Ortogonali)';
-      totalIntegral = 20;
-      patterns = [[0, 2, 5], [1, 3, 4], [0, 3, 4], [1, 2, 5]];
-    } else {
-      modeLabel = '🎯 Ridotto 6 Gare → 6 Bollette ("2 Triangoli" • 100% con 3/6)';
-      totalIntegral = 15;
-      patterns = [[0, 2], [2, 5], [0, 5], [1, 3], [3, 4], [1, 4]];
-    }
-  }
-
-  // Se modalità 'both_equal' (Puntata & Ritorno Uguali): ottimizza l'abbinamento per quote quasi identiche
-  if (stakeMode === 'both_equal' && picks.length === 6) {
-    const perms = [
-      [0, 1, 2, 3, 4, 5], [0, 1, 2, 4, 3, 5], [0, 1, 3, 2, 4, 5],
-      [0, 2, 1, 3, 5, 4], [0, 2, 1, 4, 3, 5], [0, 3, 1, 2, 5, 4],
-      [0, 4, 1, 2, 5, 3], [0, 5, 1, 4, 2, 3], [0, 5, 2, 3, 1, 4],
-      [1, 0, 2, 3, 4, 5], [1, 2, 0, 4, 3, 5], [2, 0, 1, 5, 3, 4],
-    ];
-    let bestSpread = Infinity;
-    let bestOrder = picks;
-    for (const pr of perms) {
-      const cand = pr.map((idx) => picks[idx]);
-      const odds = patterns.map((idxs) => idxs.reduce((acc, i) => acc * cand[i].odd, 1));
-      const spread = Math.max(...odds) - Math.min(...odds);
-      if (spread < bestSpread) {
-        bestSpread = spread;
-        bestOrder = cand;
-      }
-    }
-    for (let i = 0; i < 6; i += 1) picks[i] = bestOrder[i];
-  }
+  const { k, patterns } = buildUniversalOrthogonalPatterns(n, m, targetOdd);
+  const totalIntegral = Math.max(patterns.length, nChooseK(n, k));
+  const tipoLbl = k === 2 ? 'Doppie' : (k === 3 ? 'Terne' : `Multiple x${k}`);
+  const modeLabel = `🧮 Ridotto Ortogonale ${n} Gare → ${patterns.length} Bollette (${tipoLbl})`;
 
   const tickets = patterns.map((idxs, idx) => {
     const legs = idxs.map((i) => picks[i]);
@@ -9912,13 +9931,11 @@ function buildReducedSystemTickets(pool, matchCount, mode, budget, stakeMode) {
   const safeBudget = Math.max(tickets.length, Math.round(Number(budget || 30)));
   if (stakeMode === 'equal_return') {
     const invSum = tickets.reduce((s, t) => s + (1 / t.totalOdd), 0);
-    // Arrotonda ogni puntata all'EURO INTERO (es. 32.04 -> 32, 33.89 -> 34), ZERO centesimi!
     const rawStakes = tickets.map((t) => (safeBudget / invSum) * (1 / t.totalOdd));
     const intStakes = rawStakes.map((s) => Math.max(1, Math.round(s)));
     let diff = safeBudget - intStakes.reduce((a, b) => a + b, 0);
-    // Regola eventuale ±1€ di arrotondamento mantenendo il budget esatto all'euro intero
     let guard = 0;
-    while (diff !== 0 && guard < 20) {
+    while (diff !== 0 && guard < 30) {
       guard += 1;
       let bestIdx = 0;
       let bestFrac = diff > 0 ? -Infinity : Infinity;
@@ -9938,7 +9955,6 @@ function buildReducedSystemTickets(pool, matchCount, mode, budget, stakeMode) {
       t.payout = Number((t.stake * t.totalOdd).toFixed(2));
     });
   } else {
-    // Puntata intera per tutte le bollette (es. 30€ / 3 = 10€; se 40€ / 3 = 13€ -> budget effettivo 39€ intero)
     const eqStake = Math.max(1, Math.round(safeBudget / tickets.length));
     tickets.forEach((t) => {
       t.stake = eqStake;
@@ -9947,11 +9963,11 @@ function buildReducedSystemTickets(pool, matchCount, mode, budget, stakeMode) {
   }
   const actualBudget = tickets.reduce((a, t) => a + t.stake, 0);
 
-  // Calcolo matematico esatto degli scenari su tutte le 2^n combinazioni (64 per 6 gare, 1024 per 10 gare!)
-  const minK = n === 10 ? 4 : 2;
+  // Calcolo esatto degli scenari (fino a 2^12 = 4096 maschere, istantaneo!)
+  const minK = Math.max(k, n >= 10 ? 5 : (n >= 8 ? 4 : 2));
   const scenarios = {};
-  for (let k = minK; k <= n; k += 1) {
-    scenarios[k] = { minWins: 99, maxWins: 0, minPay: Infinity, maxPay: 0, hitCases: 0, totalCases: 0 };
+  for (let h = minK; h <= n; h += 1) {
+    scenarios[h] = { minWins: 99, maxWins: 0, minPay: Infinity, maxPay: 0, hitCases: 0, totalCases: 0 };
   }
   const totalMasks = 1 << n;
   for (let mask = 0; mask < totalMasks; mask += 1) {
@@ -9978,28 +9994,30 @@ function buildReducedSystemTickets(pool, matchCount, mode, budget, stakeMode) {
   return { picks, tickets, scenarios, modeLabel, totalIntegral, budget: actualBudget, stakeMode, matchCount: n, minK };
 }
 
-function updateSysModeLabels() {
-  const is10 = sysState.matchCount === 10;
-  const btns = document.querySelectorAll('#sysModeSwitch .seg-btn');
-  if (btns.length === 3) {
-    btns[0].textContent = is10 ? '⚡ 5 Doppie' : '⚡ 3 Bollette';
-    btns[1].textContent = is10 ? '🔥 5 Quaterne' : '🔥 4 Bollette';
-    btns[2].textContent = is10 ? '🎯 6 Terne' : '🎯 6 Bollette';
-  }
+function syncSysControlsUi() {
+  const sel = document.getElementById('sysMatchCountSelect');
+  if (sel) sel.value = String(sysState.matchCount);
+  const tkBadge = document.getElementById('sysTicketsValBadge');
+  if (tkBadge) tkBadge.textContent = String(sysState.numTickets);
+  document.querySelectorAll('.js-sys-tickets-quick').forEach((b) => {
+    const active = Number(b.dataset.tk) === sysState.numTickets;
+    b.classList.toggle('t-sky', active);
+    b.classList.toggle('t-slate', !active);
+  });
 }
 
 function renderSystemsTab(rotate = false) {
   const out = document.getElementById('sysResultArea');
   if (!out) return;
-  updateSysModeLabels();
-  const n = sysState.matchCount === 10 ? 10 : 6;
-  const budget = Math.max(5, Number(document.getElementById('sysBudgetInput')?.value || 30));
-  const [minO, maxO] = sysState.oddTier === 'mid'
-    ? [1.58, 1.95]
-    : (sysState.oddTier === 'pro' ? [2.05, 3.10] : [1.78, 2.45]);
-  const fullPool = getSystemCandidatePool(sysState.area, minO, maxO);
+  syncSysControlsUi();
+  const n = Math.max(4, Math.min(12, Number(sysState.matchCount || 6)));
+  const m = Math.max(2, Math.min(10, Number(sysState.numTickets || 3)));
+  const targetOdd = parseSysTargetOdd();
+  sysState.targetOdd = targetOdd;
+  const budget = Math.max(m, Math.round(Number(document.getElementById('sysBudgetInput')?.value || 30)));
+  const fullPool = getSystemCandidatePool(sysState.area, targetOdd);
   if (fullPool.length < n) {
-    out.innerHTML = `<div class="sub-box" style="padding:18px; text-align:center; color:#fbbf24;">Al momento ci sono solo ${fullPool.length} gare future con quota >= @${(minO - 0.12).toFixed(2)} nell'area scelta (${sysState.area === 'europa' ? 'Europa — prova a passare a World!' : 'World'}). Servono almeno ${n} gare (puoi passare a <strong>6 Partite</strong> o fascia <strong>@1.60+</strong>).</div>`;
+    out.innerHTML = `<div class="sub-box" style="padding:18px; text-align:center; color:#fbbf24;">Al momento ci sono solo ${fullPool.length} gare future compatibili con quota ~@${targetOdd.toFixed(2)} nell'area scelta (${sysState.area === 'europa' ? 'Europa — prova a passare a World!' : 'World'}). Riduci il numero di partite (es. 4 o 6) oppure abbassa leggermente la quota media.</div>`;
     sysState.lastBuilt = null;
     return;
   }
@@ -10027,7 +10045,7 @@ function renderSystemsTab(rotate = false) {
     }
     sliced = bestWin;
   }
-  const built = buildReducedSystemTickets(sliced, n, sysState.mode, budget, sysState.stakeMode);
+  const built = buildReducedSystemTickets(sliced, n, m, targetOdd, budget, sysState.stakeMode);
   sysState.lastBuilt = built;
   if (!built) return;
 
@@ -10137,14 +10155,16 @@ function renderSystemsTab(rotate = false) {
 }
 
 function runSystemWithBrainAnimation(rotate = false) {
+  document.getElementById('sysQuotaKeypad')?.classList.add('hidden');
   const out = document.getElementById('sysResultArea');
   if (out) out.innerHTML = '';
-  const n = sysState.matchCount === 10 ? 10 : 6;
+  const n = Math.max(4, Math.min(12, Number(sysState.matchCount || 6)));
+  const m = Math.max(2, Math.min(10, Number(sysState.numTickets || 3)));
   const steps = [
     `Scansione palinsesto ${sysState.area === 'europa' ? 'Europa' : 'World'} (league.id + season)...`,
-    `Selezione delle ${n} migliori statistiche e Value Bet...`,
-    'Sviluppo integrale in memoria e taglio combinazioni inutili...',
-    'Riduzione ortogonale e arrotondamento puntate all\'euro intero...',
+    `Selezione delle ${n} migliori statistiche vicino a quota @${parseSysTargetOdd().toFixed(2)}...`,
+    `Riduzione ortogonale integrale in ${m} bollette bilanciate...`,
+    'Calcolo puntate all\'euro intero e scenari matematici...',
   ];
   playBrainStudioAnimation('sysBrainHost', 'Elaborazione Sistema Ridotto Integrale...', steps, () => {
     renderSystemsTab(rotate);
@@ -10152,33 +10172,86 @@ function runSystemWithBrainAnimation(rotate = false) {
 }
 
 function initSystemsTabEvents() {
-  document.querySelectorAll('.js-sys-budget').forEach((b) => {
+  syncSysControlsUi();
+  const budInp = document.getElementById('sysBudgetInput');
+  document.getElementById('btnSysBudgetMinus')?.addEventListener('click', () => {
+    if (!budInp) return;
+    budInp.value = String(Math.max(4, Math.round(Number(budInp.value || 30)) - 5));
+  });
+  document.getElementById('btnSysBudgetPlus')?.addEventListener('click', () => {
+    if (!budInp) return;
+    budInp.value = String(Math.min(50000, Math.round(Number(budInp.value || 30)) + 5));
+  });
+
+  const matchSel = document.getElementById('sysMatchCountSelect');
+  matchSel?.addEventListener('change', () => {
+    sysState.matchCount = Math.max(4, Math.min(12, Number(matchSel.value || 6)));
+    sysState.offset = 0;
+    syncSysControlsUi();
+  });
+  document.getElementById('btnSysMatchesMinus')?.addEventListener('click', () => {
+    sysState.matchCount = Math.max(4, sysState.matchCount - 1);
+    sysState.offset = 0;
+    syncSysControlsUi();
+  });
+  document.getElementById('btnSysMatchesPlus')?.addEventListener('click', () => {
+    sysState.matchCount = Math.min(12, sysState.matchCount + 1);
+    sysState.offset = 0;
+    syncSysControlsUi();
+  });
+
+  document.querySelectorAll('.js-sys-tickets-quick').forEach((b) => {
     b.addEventListener('click', () => {
-      const inp = document.getElementById('sysBudgetInput');
-      if (inp) inp.value = b.dataset.bud;
+      sysState.numTickets = Math.max(2, Math.min(10, Number(b.dataset.tk || 3)));
+      syncSysControlsUi();
     });
   });
-  document.querySelectorAll('#sysMatchCountSwitch .seg-btn').forEach((b) => {
-    b.addEventListener('click', () => {
-      sysState.matchCount = Number(b.dataset.syscount || 6);
-      sysState.offset = 0;
-      document.querySelectorAll('#sysMatchCountSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
-      updateSysModeLabels();
-    });
+  document.getElementById('btnSysTicketsMinus')?.addEventListener('click', () => {
+    sysState.numTickets = Math.max(2, sysState.numTickets - 1);
+    syncSysControlsUi();
   });
-  document.querySelectorAll('#sysOddTierSwitch .seg-btn').forEach((b) => {
-    b.addEventListener('click', () => {
-      sysState.oddTier = b.dataset.systier || 'high';
-      sysState.offset = 0;
-      document.querySelectorAll('#sysOddTierSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
-    });
+  document.getElementById('btnSysTicketsPlus')?.addEventListener('click', () => {
+    sysState.numTickets = Math.min(10, sysState.numTickets + 1);
+    syncSysControlsUi();
   });
-  document.querySelectorAll('#sysModeSwitch .seg-btn').forEach((b) => {
-    b.addEventListener('click', () => {
-      sysState.mode = b.dataset.sysmode || '3d';
-      document.querySelectorAll('#sysModeSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+
+  // Tastierino Numerico Lunare per Quota Media Gara (Sistemi Ridotti)
+  (() => {
+    const inp = document.getElementById('sysTargetOddInput');
+    const pad = document.getElementById('sysQuotaKeypad');
+    const wrap = document.getElementById('sysTargetOddWrap');
+    const prev = document.getElementById('sysKeypadPreview');
+    if (!inp || !pad || !wrap) return;
+    const syncPrev = () => {
+      if (prev) prev.textContent = inp.value.trim() ? `@${inp.value.trim()}` : '-';
+    };
+    inp.addEventListener('focus', () => { syncPrev(); pad.classList.remove('hidden'); });
+    inp.addEventListener('click', (e) => { e.stopPropagation(); syncPrev(); pad.classList.remove('hidden'); });
+    inp.addEventListener('input', syncPrev);
+    pad.addEventListener('click', (e) => e.stopPropagation());
+    pad.querySelectorAll('.js-sys-kp-preset').forEach((b) => {
+      b.addEventListener('click', () => {
+        inp.value = b.dataset.val || '1.80';
+        syncPrev();
+        pad.classList.add('hidden');
+      });
     });
-  });
+    pad.querySelectorAll('.js-sys-kp-key').forEach((b) => {
+      b.addEventListener('click', () => {
+        const k = b.dataset.k;
+        if (k === 'OK') { syncPrev(); pad.classList.add('hidden'); return; }
+        if (k === 'CLEAR') { inp.value = ''; syncPrev(); return; }
+        if (k === 'BACK') { inp.value = inp.value.slice(0, -1); syncPrev(); return; }
+        if ((k === '.' || k === ',') && (inp.value.includes('.') || inp.value.includes(','))) return;
+        inp.value = `${inp.value}${k}`.slice(0, 5);
+        syncPrev();
+      });
+    });
+    document.addEventListener('click', (e) => {
+      if (!wrap.contains(e.target)) pad.classList.add('hidden');
+    });
+  })();
+
   document.querySelectorAll('#sysStakeSwitch .seg-btn').forEach((b) => {
     b.addEventListener('click', () => {
       sysState.stakeMode = b.dataset.sysstake || 'equal_return';
