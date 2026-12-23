@@ -9068,7 +9068,7 @@ function runAdminFullHealthCheck(silent = false) {
       const cm = /^CORNER_MATCH_(\d+(?:\.\d+)?)$/.exec(rc);
       if (cm && m.cornerSummary) {
         const line = Number(cm[1]);
-        const sumFor = Number(m.cornerSummary.homeForAvg || 0) + Number(m.cornerSummary.awayForAvg || 0);
+        const sumFor = Number(m.cornerSummary.homeFor ?? m.cornerSummary.homeForAvg ?? 0) + Number(m.cornerSummary.awayFor ?? m.cornerSummary.awayForAvg ?? 0);
         if (sumFor > 0 && sumFor * 0.70 + 0.01 < line) cornerViolations += 1;
       }
     }
@@ -9092,7 +9092,7 @@ function runAdminFullHealthCheck(silent = false) {
       const mC = /^MG_CASA_(\d+)_(\d+)$/.exec(rc);
       const mA = /^MG_AWAY_(\d+)_(\d+)$/.exec(rc);
       if (!mC && !mA) continue;
-      if (!passesOptionQualityGuard(m, o)) continue;
+      if (!passesStrictHighGoalsRule(m, rc)) continue;
       const isCasa = Boolean(mC);
       const minG = Number((mC || mA)[1]);
       const gf = Number(isCasa ? (m.goalHomeAvg ?? 0) : (m.goalAwayAvg ?? 0));
@@ -9682,9 +9682,12 @@ function initAdminHealthEvents() {
   });
   document.getElementById('btnAdminHealthCheck')?.addEventListener('click', () => {
     if (state.profile?.role !== 'admin') return;
-    syncAdminAiConnectorUi();
-    runAdminFullHealthCheck(false);
     modal?.classList.remove('hidden');
+    try { syncAdminAiConnectorUi(); } catch {}
+    try { runAdminFullHealthCheck(false); } catch (err) {
+      const sum = document.getElementById('adminHealthSummary');
+      if (sum) sum.textContent = `⚠️ Errore durante la perlustrazione: ${err?.message || err}`;
+    }
   });
   document.getElementById('btnRunAdminHealthNow')?.addEventListener('click', () => {
     runAdminFullHealthCheck(false);
