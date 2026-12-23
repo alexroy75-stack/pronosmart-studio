@@ -9893,18 +9893,24 @@ function getSystemCandidatePool(area, targetOdd) {
       .filter((o) => {
         const rc = String(o?.ruleCode || '');
         if (!rc) return false;
+        // Nei Sistemi Ridotti escludi i Pareggi (X) difficili (soprattutto quota > 2.55 o bassa probabilità)
+        if (rc === 'X') return false;
         if ((rc.startsWith('HT_') || rc.startsWith('SH_') || rc.startsWith('HTFT_')) && m.htDataAvailable === false) return false;
         if (rc.startsWith('CORNER_') && m.cornerDataAvailable === false) return false;
         if (!passesStrictHighGoalsRule(m, rc)) return false;
         return true;
       })
       .map((o) => {
+        const rc = String(o?.ruleCode || '');
         const odd = Number(o.numericOdd || 0) > 1.05 ? Number(o.numericOdd) : Number(Math.max(1.22, Math.min(4.00, 0.96 / Math.max(0.24, (o.probPct || 62) / 100))).toFixed(2));
         const inBand = odd >= targetMin && odd <= targetMax;
         const dist = Math.abs(odd - targetOdd);
         const prob = Number(o.probPct || 62);
-        const valBonus = o.isValueBet ? 14 : 0;
-        const score = (inBand ? 55 : 0) + prob * 0.85 + valBonus - dist * 28;
+        const valBonus = o.isValueBet ? 26 : 0;
+        const isCombo = rc.includes('_OVER_') || rc.includes('_UNDER_') || rc.startsWith('COMBO_');
+        const isPreferred = rc === '1' || rc === '2' || rc === 'OVER_2.5' || rc === 'OVER_3.5' || rc === 'GG' || rc === 'GOAL_GG' || rc.startsWith('MG_') || rc.startsWith('HCP_');
+        const mktBonus = isCombo ? 16 : (isPreferred ? 12 : 0);
+        const score = (inBand ? 55 : 0) + prob * 0.90 + valBonus + mktBonus - dist * 28;
         return { match: m, opt: o, odd, prob, score, isValueBet: Boolean(o.isValueBet) };
       })
       .filter((c) => c.odd >= hardMinOdd && c.odd <= 4.30)
