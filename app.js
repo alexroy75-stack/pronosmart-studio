@@ -4380,6 +4380,374 @@ function applyAutoTicketToActiveMasa(rotate = false, withAnim = false) {
   return true;
 }
 
+function closeMasaLegEditorModal() {
+  document.getElementById('masaLegEditorModal')?.classList.add('hidden');
+}
+
+function applyUpdatedPendingTicketToActiveMasa(newLegs) {
+  const m = state.activeMasa;
+  if (!m) return;
+  const cleanLegs = Array.isArray(newLegs) ? newLegs.filter(Boolean) : [];
+  m.pendingTicket = cleanLegs;
+  const totalOdd = cleanLegs.length
+    ? Math.max(1.05, Number(cleanLegs.reduce((acc, l) => acc * Number(l.odd || 1), 1).toFixed(2)))
+    : Number(m.q || 1.75);
+  m.pendingOdd = totalOdd;
+  const topEl = document.getElementById('activeStepOdd');
+  if (topEl) topEl.value = totalOdd.toFixed(2);
+  renderActiveMasa();
+  persistPlan(m);
+}
+
+function findMatchForMasaLeg(leg) {
+  const matches = state.data?.matches || [];
+  if (!leg) return null;
+  if (leg.fixtureId != null && String(leg.fixtureId).trim()) {
+    const byId = matches.find((x) => String(x.fixtureId) === String(leg.fixtureId));
+    if (byId) return byId;
+  }
+  const mTxt = String(leg.match || '').toLowerCase().trim();
+  if (mTxt) {
+    return matches.find((x) => `${x.homeName} vs ${x.awayName}`.toLowerCase() === mTxt) || null;
+  }
+  return null;
+}
+
+function getAllSelectableMarketsForMatch(match) {
+  const byRule = new Map();
+  const pushOpt = (opt) => {
+    const rc = String(opt?.ruleCode || '').trim();
+    if (!rc) return;
+    const est = estimateLegOdd(opt);
+    const odd = Math.max(1.05, Number(est.odd || opt.numericOdd || 1.35));
+    const cleanLabel = String(opt.label || rc).replace(/\s*•\s*(?:Quota|Stima)\s*~?\d+(?:\.\d+)?/i, '').trim();
+    const probPct = Number.isFinite(Number(opt.probPct)) ? Math.round(Number(opt.probPct)) : null;
+    const existing = byRule.get(rc);
+    if (!existing || (opt.numericOdd && !existing.hasRealOdd) || ((probPct || 0) > (existing.probPct || 0))) {
+      byRule.set(rc, {
+        ruleCode: rc,
+        label: cleanLabel,
+        market: opt.market || '',
+        probPct,
+        odd: Number(odd.toFixed(2)),
+        hasRealOdd: Boolean(opt.numericOdd && Number(opt.numericOdd) > 1.01),
+        fromSuperRicerche: Boolean(opt.fromSuperRicerche),
+      });
+    }
+  };
+
+  if (match) {
+    for (const o of enrichMatchBookmakerOptions(match)) {
+      pushOpt(o);
+    }
+  }
+
+  // Calcolo Poisson base per garantire SEMPRE la presenza dei mercati principali (es. Over 1.5, Over 2.5, GG, 1X2, Multigol)
+  const lh = match?.isCupMatch && match?.cupXgHome != null
+    ? Math.max(0.20, Number(match.cupXgHome))
+    : Math.max(0.35, Number(match?.goalHomeAvg || 1.35) * 0.55 + Number(match?.goalAwayConcededAvg || 1.25) * 0.45);
+  const la = match?.isCupMatch && match?.cupXgAway != null
+    ? Math.max(0.20, Number(match.cupXgAway))
+    : Math.max(0.30, Number(match?.goalAwayAvg || 1.15) * 0.55 + Number(match?.goalHomeConcededAvg || 1.25) * 0.45);
+  const lt = lh + la;
+  let pHomeWin = 0;
+  let pDraw = 0;
+  let pAwayWin = 0;
+  let pGG = 0;
+  for (let gh = 0; gh <= 6; gh += 1) {
+    const ph = psPoissonPmf(gh, lh);
+    for (let ga = 0; ga <= 6; ga += 1) {
+      const p = ph * psPoissonPmf(ga, la);
+      if (gh > ga) pHomeWin += p;
+      else if (gh === ga) pDraw += p;
+      else pAwayWin += p;
+      if (gh >= 1 && ga >= 1) pGG += p;
+    }
+  }
+  const srO15 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'over15') : null;
+  const srO25 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'over25') : null;
+  const srGG = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'gg') : null;
+  const srU35 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'under35') : null;
+  const srU25 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'under25') : null;
+
+  const standardDefs = [
+    { ruleCode: 'OVER_1.5', label: 'Over 1.5', market: 'Under / Over', probPct: srO15?.matchPct ?? Math.min(95, Math.max(45, Math.round(psPoissonRange(lt, 2, 10) * 100))), numericOdd: srO15?.odd || null },
+    { ruleCode: 'OVER_2.5', label: 'Over 2.5', market: 'Under / Over', probPct: srO25?.matchPct ?? Math.min(90, Math.max(25, Math.round(psPoissonRange(lt, 3, 10) * 100))), numericOdd: srO25?.odd || null },
+    { ruleCode: 'UNDER_3.5', label: 'Under 3.5', market: 'Under / Over', probPct: srU35?.matchPct ?? Math.min(94, Math.max(35, Math.round(psPoissonRange(lt, 0, 3) * 100))), numericOdd: srU35?.odd || null },
+    { ruleCode: 'UNDER_2.5', label: 'Under 2.5', market: 'Under / Over', probPct: srU25?.matchPct ?? Math.min(90, Math.max(25, Math.round(psPoissonRange(lt, 0, 2) * 100))), numericOdd: srU25?.odd || null },
+    { ruleCode: 'GG', label: 'Goal (GG)', market: 'Goal / No Goal', probPct: srGG?.matchPct ?? Math.min(88, Math.max(25, Math.round(pGG * 100))), numericOdd: srGG?.odd || null },
+    { ruleCode: 'NG', label: 'No Goal (NG)', market: 'Goal / No Goal', probPct: Math.min(88, Math.max(20, Math.round((1 - pGG) * 100))), numericOdd: null },
+    { ruleCode: '1X', label: '1X', market: 'Doppia Chance', probPct: Math.min(93, Math.max(30, Math.round((pHomeWin + pDraw) * 100))), numericOdd: null },
+    { ruleCode: 'X2', label: 'X2', market: 'Doppia Chance', probPct: Math.min(93, Math.max(30, Math.round((pAwayWin + pDraw) * 100))), numericOdd: null },
+    { ruleCode: '12', label: '12 (No Pareggio)', market: 'Doppia Chance', probPct: Math.min(90, Math.max(55, Math.round((1 - pDraw) * 100))), numericOdd: null },
+    { ruleCode: '1', label: '1 (Vittoria Casa)', market: 'Esito Finale', probPct: Math.min(88, Math.max(15, Math.round(pHomeWin * 100))), numericOdd: null },
+    { ruleCode: 'X', label: 'X (Pareggio)', market: 'Esito Finale', probPct: Math.min(45, Math.max(15, Math.round(pDraw * 100))), numericOdd: null },
+    { ruleCode: '2', label: '2 (Vittoria Trasf.)', market: 'Esito Finale', probPct: Math.min(88, Math.max(15, Math.round(pAwayWin * 100))), numericOdd: null },
+    { ruleCode: 'MG_MATCH_1_3', label: 'Multigol 1-3', market: 'Multigol', probPct: Math.round(psPoissonRange(lt, 1, 3) * 100), numericOdd: null },
+    { ruleCode: 'MG_MATCH_1_4', label: 'Multigol 1-4', market: 'Multigol', probPct: Math.round(psPoissonRange(lt, 1, 4) * 100), numericOdd: null },
+    { ruleCode: 'MG_MATCH_2_4', label: 'Multigol 2-4', market: 'Multigol', probPct: Math.round(psPoissonRange(lt, 2, 4) * 100), numericOdd: null },
+    { ruleCode: 'MG_MATCH_2_5', label: 'Multigol 2-5', market: 'Multigol', probPct: Math.round(psPoissonRange(lt, 2, 5) * 100), numericOdd: null },
+    { ruleCode: 'MG_MATCH_2_6', label: 'Multigol 2-6', market: 'Multigol', probPct: Math.round(psPoissonRange(lt, 2, 6) * 100), numericOdd: null },
+    { ruleCode: 'MG_CASA_1_3', label: 'Multigol Casa 1-3', market: 'Multigol Casa', probPct: Math.round(psPoissonRange(lh, 1, 3) * 100), numericOdd: null },
+    { ruleCode: 'MG_CASA_1_2', label: 'Multigol Casa 1-2', market: 'Multigol Casa', probPct: Math.round(psPoissonRange(lh, 1, 2) * 100), numericOdd: null },
+    { ruleCode: 'MG_AWAY_1_3', label: 'Multigol Trasferta 1-3', market: 'Multigol Trasferta', probPct: Math.round(psPoissonRange(la, 1, 3) * 100), numericOdd: null },
+  ];
+  for (const def of standardDefs) {
+    if (!byRule.has(def.ruleCode)) pushOpt(def);
+  }
+
+  const priorityOrder = ['OVER_1.5', 'OVER_2.5', 'UNDER_3.5', 'UNDER_2.5', 'GG', 'NG', '1X', 'X2', '12', '1', 'X', '2', 'MG_MATCH_1_3', 'MG_MATCH_1_4', 'MG_MATCH_2_4', 'MG_MATCH_2_5', 'MG_MATCH_2_6', 'MG_CASA_1_3', 'MG_AWAY_1_3'];
+  return [...byRule.values()].sort((a, b) => {
+    const pa = priorityOrder.indexOf(a.ruleCode);
+    const pb = priorityOrder.indexOf(b.ruleCode);
+    if (pa !== -1 && pb !== -1) return pa - pb;
+    if (pa !== -1) return -1;
+    if (pb !== -1) return 1;
+    return (b.probPct || 0) - (a.probPct || 0);
+  });
+}
+
+function buildMasaLegFromMatchAndOption(match, opt, customOdd = null, fallbackLeg = null) {
+  const oddVal = Math.max(1.05, Number((customOdd || opt.odd || 1.35).toFixed(2)));
+  const cleanLabel = String(opt.label || opt.ruleCode || '').replace(/\s*•\s*(?:Quota|Stima)\s*~?\d+(?:\.\d+)?/i, '').trim();
+  if (match) {
+    return {
+      fixtureId: match.fixtureId,
+      country: match.country,
+      leagueName: match.leagueName,
+      timeHHMM: match.timeHHMM,
+      ruleCode: opt.ruleCode,
+      ruleCodes: opt.ruleCode ? [opt.ruleCode] : [],
+      matchDate: getMatchDateKey(match) || state.data?.targetDate || null,
+      meta: `${getCountryFlag(match.country)} ${match.country} • ${match.leagueName} • ${getDayTimeLabel(match.timeHHMM, match)}`,
+      match: `${match.homeName} vs ${match.awayName}`,
+      pick: `${cleanLabel} • Quota ${oddVal.toFixed(2)}`,
+      odd: oddVal,
+    };
+  }
+  return {
+    ...(fallbackLeg || {}),
+    ruleCode: opt.ruleCode,
+    ruleCodes: opt.ruleCode ? [opt.ruleCode] : [],
+    pick: `${cleanLabel} • Quota ${oddVal.toFixed(2)}`,
+    odd: oddVal,
+  };
+}
+
+function swapMasaLegAuto(legIdx) {
+  const m = state.activeMasa;
+  if (!m || !Array.isArray(m.pendingTicket) || !m.pendingTicket[legIdx]) return false;
+  const usedIds = collectPlanUsedFixtureIds(m);
+  for (const l of m.pendingTicket) {
+    if (l?.fixtureId != null) usedIds.add(String(l.fixtureId).trim());
+  }
+  const autoCfg = m.autoConfig || { targetQ: m.q || 1.75, area: 'world', style: 'safe', scheduleMode: 'single' };
+  const altPick = buildAutoTicketForConfig({ ...autoCfg, legCount: 1 }, (m._autoOffset || 0) + legIdx + 1, usedIds);
+  if (altPick?.legs?.length) {
+    const nextLegs = [...m.pendingTicket];
+    nextLegs[legIdx] = altPick.legs[0];
+    applyUpdatedPendingTicketToActiveMasa(nextLegs);
+    return true;
+  }
+  // Fallback: prendi la migliore partita upcoming non usata
+  const fallbackMatch = (state.data?.matches || []).find((x) => isMatchUpcomingForBetting(x) && !usedIds.has(String(x.fixtureId || '').trim()));
+  if (!fallbackMatch) return false;
+  const opts = getAllSelectableMarketsForMatch(fallbackMatch);
+  if (!opts.length) return false;
+  const nextLegs = [...m.pendingTicket];
+  nextLegs[legIdx] = buildMasaLegFromMatchAndOption(fallbackMatch, opts[0]);
+  applyUpdatedPendingTicketToActiveMasa(nextLegs);
+  return true;
+}
+
+function removeMasaPendingLeg(legIdx) {
+  const m = state.activeMasa;
+  if (!m || !Array.isArray(m.pendingTicket) || m.pendingTicket.length <= 1) return;
+  const nextLegs = m.pendingTicket.filter((_, idx) => idx !== legIdx);
+  applyUpdatedPendingTicketToActiveMasa(nextLegs);
+}
+
+function openMasaLegMarketPicker(legIdx, overrideMatch = null) {
+  const m = state.activeMasa;
+  const modal = document.getElementById('masaLegEditorModal');
+  const titleEl = document.getElementById('masaLegEditorTitle');
+  const bodyEl = document.getElementById('masaLegEditorBody');
+  if (!m || !modal || !titleEl || !bodyEl) return;
+
+  const isAdding = legIdx < 0;
+  const curLeg = !isAdding && Array.isArray(m.pendingTicket) ? m.pendingTicket[legIdx] : null;
+  const match = overrideMatch || findMatchForMasaLeg(curLeg);
+  const matchLabel = match ? `${match.homeName} vs ${match.awayName}` : (curLeg?.match || 'Partita selezionata');
+  const metaLabel = match
+    ? `${getCountryFlag(match.country)} ${match.country} • ${match.leagueName} • ${getDayTimeLabel(match.timeHHMM, match)}`
+    : (curLeg?.meta || '');
+  const curRule = !overrideMatch ? String(curLeg?.ruleCode || '') : '';
+  const markets = getAllSelectableMarketsForMatch(match);
+
+  titleEl.textContent = isAdding ? '🎯 Scegli Mercato (Nuova Partita)' : '🎯 Cambia Mercato';
+  bodyEl.innerHTML = `
+    <div style="padding:10px 12px; border-radius:9px; background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.28); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div>
+        <div style="font-size:11px; color:#94a3b8;">${esc(metaLabel)}</div>
+        <div style="font-size:14px; font-weight:800; color:#f8fafc; margin-top:2px;">${esc(matchLabel)}</div>
+        ${curLeg && !overrideMatch ? `<div style="font-size:11.5px; color:#38bdf8; margin-top:2px;">Attuale: ${esc(curLeg.pick || '-')}</div>` : ''}
+      </div>
+      <button type="button" id="masaEditorSwitchToMatchBtn" class="auto-leg-btn swap">🔄 Cambia Partita</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:#cbd5e1;">
+      <label for="masaCustomOddOverride" style="font-weight:700; color:#fbbf24;">Quota manuale (opzionale):</label>
+      <input id="masaCustomOddOverride" type="text" inputmode="decimal" placeholder="Es. 1.25 (lascia vuoto per quota auto)" class="masa-editor-search" style="max-width:250px; padding:5px 9px; font-size:12px;" />
+    </div>
+    <div style="font-size:11.5px; color:#94a3b8;">Clicca un mercato qui sotto per applicarlo subito alla schedina:</div>
+    <div class="masa-mkt-grid">
+      ${markets.map((opt, idx) => {
+        const isCur = curRule && opt.ruleCode === curRule;
+        const probBadge = opt.probPct != null
+          ? `<span style="font-size:11px; font-weight:800; color:${opt.probPct >= 80 ? '#4ade80' : (opt.probPct >= 65 ? '#38bdf8' : '#cbd5e1')};">${opt.probPct}%</span>`
+          : '';
+        return `
+          <button type="button" class="masa-mkt-item${isCur ? ' active' : ''}" data-pick-mkt-idx="${idx}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; width:100%;">
+              <strong style="font-size:12.5px; color:#f8fafc;">${esc(opt.label)}</strong>
+              <strong style="font-size:13px; color:#fbbf24;">@${opt.odd.toFixed(2)}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; width:100%; font-size:11px; color:#94a3b8;">
+              <span>${esc(opt.market || 'Mercato')}${isCur ? ' • Attuale' : ''}</span>
+              ${probBadge}
+            </div>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  bodyEl.querySelector('#masaEditorSwitchToMatchBtn')?.addEventListener('click', () => {
+    openMasaLegMatchPicker(legIdx);
+  });
+
+  bodyEl.querySelectorAll('[data-pick-mkt-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const opt = markets[Number(btn.dataset.pickMktIdx)];
+      if (!opt) return;
+      const customOddRaw = String(document.getElementById('masaCustomOddOverride')?.value || '').trim().replace(',', '.');
+      const customOddNum = Number(customOddRaw);
+      const customOdd = Number.isFinite(customOddNum) && customOddNum >= 1.05 ? customOddNum : null;
+      const updatedLeg = buildMasaLegFromMatchAndOption(match, opt, customOdd, curLeg);
+      const nextLegs = Array.isArray(m.pendingTicket) ? [...m.pendingTicket] : [];
+      if (isAdding) nextLegs.push(updatedLeg);
+      else nextLegs[legIdx] = updatedLeg;
+      applyUpdatedPendingTicketToActiveMasa(nextLegs);
+      closeMasaLegEditorModal();
+    });
+  });
+
+  modal.classList.remove('hidden');
+}
+
+function openMasaLegMatchPicker(legIdx) {
+  const m = state.activeMasa;
+  const modal = document.getElementById('masaLegEditorModal');
+  const titleEl = document.getElementById('masaLegEditorTitle');
+  const bodyEl = document.getElementById('masaLegEditorBody');
+  if (!m || !modal || !titleEl || !bodyEl) return;
+
+  const isAdding = legIdx < 0;
+  const curLeg = !isAdding && Array.isArray(m.pendingTicket) ? m.pendingTicket[legIdx] : null;
+  const slotInfo = m.autoConfig ? resolveActiveAutoSlot(m.autoConfig, state.data?.targetDate || null) : null;
+  const existingInTicket = new Set(
+    (m.pendingTicket || [])
+      .filter((_, i) => i !== legIdx)
+      .map((l) => String(l?.fixtureId || '').trim())
+      .filter(Boolean)
+  );
+
+  let onlySlot = false;
+  let searchQuery = '';
+
+  titleEl.textContent = isAdding ? '＋ Aggiungi Partita alla Schedina' : '🔄 Cambia Partita';
+
+  const renderMatchList = () => {
+    const q = searchQuery.trim().toLowerCase();
+    const listEl = bodyEl.querySelector('#masaMatchPickerList');
+    if (!listEl) return;
+    const allUpcoming = (state.data?.matches || []).filter((x) => {
+      if (!isMatchUpcomingForBetting(x)) return false;
+      if (existingInTicket.has(String(x.fixtureId || '').trim())) return false;
+      if (onlySlot && slotInfo && slotInfo.minMins != null && slotInfo.maxMins != null) {
+        const kMins = getMatchKickoffMinutesRome(x);
+        if (kMins == null || kMins < slotInfo.minMins || kMins > slotInfo.maxMins) return false;
+      }
+      if (q) {
+        const hay = `${x.homeName || ''} ${x.awayName || ''} ${x.leagueName || ''} ${x.country || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort((a, b) => (Number(a.timestamp || 0) - Number(b.timestamp || 0)));
+
+    if (!allUpcoming.length) {
+      listEl.innerHTML = '<div style="font-size:12px; color:#fbbf24; padding:10px;">Nessuna partita in programma trovata con questo filtro. Prova a svuotare la ricerca o disattivare il filtro fascia oraria.</div>';
+      return;
+    }
+
+    listEl.innerHTML = allUpcoming.slice(0, 120).map((match, idx) => {
+      const dt = getDayTimeLabel(match.timeHHMM, match);
+      return `
+        <button type="button" class="masa-match-row" data-pick-match-idx="${idx}">
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:11px; color:#94a3b8;">${esc(getCountryFlag(match.country))} ${esc(match.country || '')} • ${esc(match.leagueName || '')} • <strong style="color:#38bdf8;">${esc(dt)}</strong></div>
+            <div style="font-size:13px; font-weight:800; color:#f8fafc; margin-top:2px;">${esc(match.homeName)} vs ${esc(match.awayName)}</div>
+          </div>
+          <span style="font-size:11.5px; font-weight:700; color:#7dd3fc; white-space:nowrap;">Scegli Mercato →</span>
+        </button>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-pick-match-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const chosenMatch = allUpcoming[Number(btn.dataset.pickMatchIdx)];
+        if (!chosenMatch) return;
+        openMasaLegMarketPicker(legIdx, chosenMatch);
+      });
+    });
+  };
+
+  bodyEl.innerHTML = `
+    ${curLeg ? `
+      <div style="padding:8px 11px; border-radius:9px; background:rgba(15,23,42,0.8); border:1px solid rgba(251,191,36,0.28); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div style="font-size:12px; color:#e2e8f0;">Sostituisci: <strong>${esc(curLeg.match || '')}</strong></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="masaQuickAutoSwapBtn" class="auto-leg-btn swap">⚡ Sostituisci Auto (1 click)</button>
+          <button type="button" id="masaBackToMarketBtn" class="auto-leg-btn mkt">🎯 Cambia solo Mercato</button>
+        </div>
+      </div>
+    ` : ''}
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <input id="masaMatchSearchInput" type="text" class="masa-editor-search" style="flex:1; min-width:190px;" placeholder="🔍 Cerca squadra o campionato (es. Premier, Juve, Jamaica...)" />
+      ${slotInfo?.minMins != null ? `<label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:#cbd5e1; cursor:pointer; white-space:nowrap;"><input id="masaMatchSlotToggle" type="checkbox" /> Solo ${esc(slotInfo.label)}</label>` : ''}
+    </div>
+    <div id="masaMatchPickerList" class="masa-match-list"></div>
+  `;
+
+  bodyEl.querySelector('#masaQuickAutoSwapBtn')?.addEventListener('click', () => {
+    if (swapMasaLegAuto(legIdx)) closeMasaLegEditorModal();
+  });
+  bodyEl.querySelector('#masaBackToMarketBtn')?.addEventListener('click', () => {
+    openMasaLegMarketPicker(legIdx);
+  });
+  bodyEl.querySelector('#masaMatchSearchInput')?.addEventListener('input', (e) => {
+    searchQuery = e.target.value || '';
+    renderMatchList();
+  });
+  bodyEl.querySelector('#masaMatchSlotToggle')?.addEventListener('change', (e) => {
+    onlySlot = Boolean(e.target.checked);
+    renderMatchList();
+  });
+
+  renderMatchList();
+  modal.classList.remove('hidden');
+  setTimeout(() => bodyEl.querySelector('#masaMatchSearchInput')?.focus(), 30);
+}
+
 function computeAutoNKFromQuota(qVal) {
   const q = Math.max(1.15, Number(qVal || 1.75));
   const n = 25;
@@ -5439,6 +5807,15 @@ function renderActiveMasa() {
             const lostCls = info.status === 'LOSS' ? ' leg-lost' : (info.status === 'WIN' ? ' leg-won' : '');
             const dtLbl = getLegDayTimeLabel(l);
             const kickoffRow = dtLbl ? `<div class="leg-kickoff-row"><span class="slip-kickoff-pill" title="Giorno e orario partita">🕒 ${esc(dtLbl)}</span></div>` : '';
+            const canEditLeg = info.status !== 'WIN' && info.status !== 'LOSS' && info.status !== 'VOID';
+            const editBtns = canEditLeg ? `
+              <div class="auto-leg-actions">
+                <button type="button" class="auto-leg-btn mkt" data-masa-edit-mkt="${i}" title="Mantieni questa partita e cambia il mercato (es. Over 1.5, Multigol, 1X2)">🎯 Cambia Mercato</button>
+                <button type="button" class="auto-leg-btn swap" data-masa-quick-swap="${i}" title="Trova e sostituisci subito con un'altra partita (1 click)">🔄 Cambia Subito</button>
+                <button type="button" class="auto-leg-btn" data-masa-edit-match="${i}" title="Cerca e scegli manualmente un'altra partita">🔍 Scegli Partita</button>
+                ${m.pendingTicket.length > 1 ? `<button type="button" class="auto-leg-btn del" data-masa-del-leg="${i}" title="Rimuovi questa partita dalla schedina">✕</button>` : ''}
+              </div>
+            ` : '';
             return `
               <div class="auto-ticket-leg${lostCls}">
                 <div style="min-width:0; flex:1;">
@@ -5446,6 +5823,7 @@ function renderActiveMasa() {
                   <div class="leg-teams" style="font-size:13px; font-weight:800; color:#f8fafc;">${i + 1}. ${buildClickableSlipMatchHtml(l, false, { hideKickoff: true })}</div>
                   ${kickoffRow}
                   <div class="leg-pick" style="font-size:12px; font-weight:700; color:#38bdf8;">${esc(l.pick || '-')}</div>
+                  ${editBtns}
                 </div>
                 <div class="leg-right leg-right-status">
                   <strong style="color:#fbbf24; font-size:15px; white-space:nowrap;">@${Number(l.odd || 1).toFixed(2)}</strong>
@@ -5456,13 +5834,38 @@ function renderActiveMasa() {
           }).join('');
           ticketBox.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <strong style="font-size:12.5px; color:#38bdf8; letter-spacing:0.03em;">📋 SCHEDINA GENERATA PER LA GIOCATA #${m.step}</strong>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong style="font-size:12.5px; color:#38bdf8; letter-spacing:0.03em;">📋 SCHEDINA GENERATA PER LA GIOCATA #${m.step}</strong>
+                <button type="button" id="btnMasaAddLeg" class="auto-leg-btn mkt" title="Aggiungi un'altra partita alla schedina">＋ Aggiungi Partita</button>
+              </div>
               <span style="font-size:12.5px; font-weight:800; color:#fbbf24;">Quota Totale <span id="autoMasaTicketOdd">@${stepOdd.toFixed(2)}</span> • Puntata <span id="autoMasaTicketStake">${stake.toFixed(2)} €</span> • Sviluppo <span id="autoMasaTicketPayout" style="color:#4ade80;">${payout.toFixed(2)} €</span></span>
             </div>
             ${legsHtml}
           `;
+          ticketBox.querySelectorAll('[data-masa-edit-mkt]').forEach((btn) => {
+            btn.addEventListener('click', () => openMasaLegMarketPicker(Number(btn.dataset.masaEditMkt)));
+          });
+          ticketBox.querySelectorAll('[data-masa-quick-swap]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.dataset.masaQuickSwap);
+              if (!swapMasaLegAuto(idx)) openMasaLegMatchPicker(idx);
+            });
+          });
+          ticketBox.querySelectorAll('[data-masa-edit-match]').forEach((btn) => {
+            btn.addEventListener('click', () => openMasaLegMatchPicker(Number(btn.dataset.masaEditMatch)));
+          });
+          ticketBox.querySelectorAll('[data-masa-del-leg]').forEach((btn) => {
+            btn.addEventListener('click', () => removeMasaPendingLeg(Number(btn.dataset.masaDelLeg)));
+          });
+          ticketBox.querySelector('#btnMasaAddLeg')?.addEventListener('click', () => openMasaLegMatchPicker(-1));
         } else {
-          ticketBox.innerHTML = `<div class="subline" style="font-size:12px; color:#fbbf24;">Nessuna partita trovata subito con i filtri selezionati (${esc(mktLbl)} • ${esc(areaLbl)}). Premi «⚡ Genera / Alternativa Oggi» o verifica gli eventi del giorno.</div>`;
+          ticketBox.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div class="subline" style="font-size:12px; color:#fbbf24;">Nessuna partita trovata subito con i filtri selezionati (${esc(mktLbl)} • ${esc(areaLbl)}). Premi «⚡ Genera / Alternativa Oggi» o scegli manualmente.</div>
+              <button type="button" id="btnMasaAddLegEmpty" class="auto-leg-btn mkt">＋ Scegli Partita</button>
+            </div>
+          `;
+          ticketBox.querySelector('#btnMasaAddLegEmpty')?.addEventListener('click', () => openMasaLegMatchPicker(-1));
         }
       }
     }
@@ -8339,6 +8742,12 @@ async function bootstrap() {
 
   document.getElementById('closeTicketDetailsBtn').addEventListener('click', () => {
     document.getElementById('ticketDetailsModal').classList.add('hidden');
+  });
+  document.getElementById('closeMasaLegEditorBtn')?.addEventListener('click', () => {
+    closeMasaLegEditorModal();
+  });
+  document.getElementById('masaLegEditorModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'masaLegEditorModal') closeMasaLegEditorModal();
   });
   document.getElementById('closeAttachPlanBtn').addEventListener('click', () => {
     document.getElementById('attachPlanModal').classList.add('hidden');

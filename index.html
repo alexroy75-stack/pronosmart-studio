@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261222_2058" />
+  <link rel="stylesheet" href="./styles.css?v=20261223_2030" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -1420,6 +1420,17 @@
     </div>
   </div>
 
+  <!-- MODAL: CAMBIA MERCATO / CAMBIA PARTITA SCHEDINA MASANIELLO -->
+  <div id="masaLegEditorModal" class="modal-backdrop hidden">
+    <div class="lunar-card t-sky modal-box" style="max-width:680px; width:95vw; max-height:88vh; display:flex; flex-direction:column;">
+      <div class="panel-head" style="padding-bottom:10px;">
+        <h3 id="masaLegEditorTitle" style="color:#38bdf8;">Modifica Evento Schedina</h3>
+        <button id="closeMasaLegEditorBtn" type="button" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
+      </div>
+      <div id="masaLegEditorBody" style="display:flex; flex-direction:column; gap:10px; margin-top:10px; overflow-y:auto; padding-right:2px;"></div>
+    </div>
+  </div>
+
   <!-- MODAL: AGGANCIA SCHEDINA A PIANO ESISTENTE -->
   <div id="attachPlanModal" class="modal-backdrop hidden">
     <div class="lunar-card t-amber modal-box">
@@ -1615,6 +1626,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261223_1059"></script>
+  <script type="module" src="./app.js?v=20261223_2030"></script>
 </body>
 </html>

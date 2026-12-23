@@ -1841,6 +1841,120 @@ tr.masa-future-row:hover {
   background: rgba(5, 8, 17, 0.85);
   border: 1px solid rgba(148, 163, 184, 0.2);
 }
+.auto-leg-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.auto-leg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.auto-leg-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(14, 116, 144, 0.28);
+}
+.auto-leg-btn.mkt {
+  border-color: rgba(56, 189, 248, 0.42);
+  color: #7dd3fc;
+}
+.auto-leg-btn.swap {
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #fde68a;
+}
+.auto-leg-btn.swap:hover {
+  border-color: rgba(251, 191, 36, 0.78);
+  background: rgba(180, 83, 9, 0.28);
+}
+.auto-leg-btn.del {
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+  padding: 4px 7px;
+}
+.auto-leg-btn.del:hover {
+  border-color: rgba(248, 113, 113, 0.75);
+  background: rgba(185, 28, 28, 0.28);
+}
+.masa-mkt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+}
+.masa-mkt-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+.masa-mkt-item:hover {
+  border-color: rgba(56, 189, 248, 0.75);
+  background: rgba(14, 116, 144, 0.24);
+  transform: translateY(-1px);
+}
+.masa-mkt-item.active {
+  border-color: rgba(74, 222, 128, 0.8);
+  background: rgba(22, 101, 52, 0.3);
+}
+.masa-match-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.masa-match-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.82);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.masa-match-row:hover {
+  border-color: rgba(56, 189, 248, 0.7);
+  background: rgba(14, 116, 144, 0.22);
+}
+.masa-editor-search {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(2, 6, 23, 0.85);
+  color: #f8fafc;
+  font-size: 13px;
+}
+.masa-editor-search:focus {
+  outline: none;
+  border-color: #38bdf8;
+}
 
 /* ==================== SUPER RICERCHE — CLASSIFICA MULTIGOL & OVER/UNDER ==================== */
 .rk-market-tabs {
