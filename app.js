@@ -1673,7 +1673,38 @@ function enrichMatchBookmakerOptions(m) {
     });
   }
 
-  return existing.filter((o) => passesStrictHighGoalsRule(m, o.ruleCode));
+  // Filtro Unificato di Sicurezza Statistica (valido per TUTTA l'app: Multipla, SuperCombo, Cambia Partita, Sistemi e Masaniello Auto)
+  const hTotRole = (m?.goalHomeAvg != null && m?.goalHomeConcededAvg != null)
+    ? Number(m.goalHomeAvg) + Number(m.goalHomeConcededAvg)
+    : null;
+  const aTotRole = (m?.goalAwayAvg != null && m?.goalAwayConcededAvg != null)
+    ? Number(m.goalAwayAvg) + Number(m.goalAwayConcededAvg)
+    : null;
+  const srMg15Gate = m?.fixtureId ? getSuperRicercheMatchStat(m.fixtureId, 'mg_15') : null;
+
+  return existing.filter((o) => {
+    if (!passesStrictHighGoalsRule(m, o.ruleCode)) return false;
+    if (o.vsBigTeamRisk) return false;
+    const rc = String(o.ruleCode || '');
+    const isHomeSideRc = rc === '1' || rc === '1X' || rc.startsWith('1X_') || rc.startsWith('1_') || rc.startsWith('COMBO_1X_') || rc.startsWith('COMBO_1_');
+    const isAwaySideRc = rc === '2' || rc === 'X2' || rc.startsWith('X2_') || rc.startsWith('2_') || rc.startsWith('COMBO_X2_') || rc.startsWith('COMBO_2_');
+    if (isHomeSideRc && homeClearlyWeaker) return false;
+    if (isAwaySideRc && awayClearlyWeaker) return false;
+    const isDcComboRc = rc.startsWith('COMBO_1X_MG_') || rc.startsWith('COMBO_X2_MG_') || rc === '1X_OVER_1.5' || rc === 'X2_OVER_1.5';
+    if (isDcComboRc) {
+      if (hTotRole !== null && hTotRole < 1.65) return false;
+      if (aTotRole !== null && aTotRole < 1.65) return false;
+      if (srMg15Gate && (srMg15Gate.hPct < 78 || srMg15Gate.aPct < 75)) return false;
+      if ((rc.endsWith('_1_5') || rc.endsWith('_1_6')) && Number(o.numericOdd || 0) >= 1.55) return false;
+    }
+    if (rc === 'MG_CASA_1_3' || rc === 'MG_CASA_1_2') {
+      if ((m?.goalAwayConcededAvg != null && Number(m.goalAwayConcededAvg) >= 2.80) || Number(o.numericOdd || 0) >= 1.38) return false;
+    }
+    if (rc === 'MG_AWAY_1_3' || rc === 'MG_AWAY_1_2') {
+      if ((m?.goalHomeConcededAvg != null && Number(m.goalHomeConcededAvg) >= 2.80) || Number(o.numericOdd || 0) >= 1.38) return false;
+    }
+    return true;
+  });
 }
 
 function getStatisticalOptionScore(opt, selectedMarketKeys = []) {
