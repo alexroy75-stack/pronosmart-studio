@@ -4452,8 +4452,13 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
         return { match: m, opt: o, odd, score };
       })
       .filter((c) => {
-        if (c.odd < (gCfg.minOdds || 1.22) || c.odd > Math.max(targetQ * 1.55, 3.85)) return false;
         const rc = String(c.opt?.ruleCode || '');
+        const probNum = Number(c.opt?.probPct || 0);
+        // Consenti quote da 1.18 (non 1.10-1.14) su mercati élite >= 86% verificati da Super Ricerche (es. Over 0.5 1T / Over 1.5) per chiudere doppie/triple al target
+        const effMinOdd = (c.opt?.fromSuperRicerche && probNum >= 86 && (rc === 'HT_OVER_0.5' || rc === 'OVER_1.5' || rc === '1X' || rc === 'X2' || rc.startsWith('MG_MATCH_')))
+          ? 1.18
+          : (gCfg.minOdds || 1.22);
+        if (c.odd < effMinOdd || c.odd > Math.max(targetQ * 1.55, 3.85)) return false;
         // Mai usare esiti 1/2/1X/X2 sintetici inventati solo via Poisson o marcati vsBigTeamRisk nel selettore automatico Masaniello
         if (c.opt?.isSyntheticPoisson && (rc === '1' || rc === '2' || rc === '1X' || rc === 'X2')) return false;
         if (c.opt?.vsBigTeamRisk) return false;
@@ -4508,8 +4513,11 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
 
   const pushCombo = (items) => {
     const minGlobalOdd = Number(state.data?.filterConfig?.global?.minOdds || 1.22);
-    // Quota minima globale configurabile (default 1.22) per proposte giocabili
-    if (items.some((it) => Number(it.odd || 0) < minGlobalOdd)) return;
+    // Consenti 1.18 sulle gare élite >= 86% da Super Ricerche (mai sotto 1.18, scarta sempre 1.10-1.15)
+    if (items.some((it) => {
+      const floor = (it.opt?.fromSuperRicerche && Number(it.opt?.probPct || 0) >= 86) ? 1.18 : minGlobalOdd;
+      return Number(it.odd || 0) < floor;
+    })) return;
     // Stesso campionato ammesso se sono partite diverse (fixtureId distinti) e realmente le migliori del giorno
     const prod = items.reduce((a, b) => a * b.odd, 1);
     const avgProb = items.reduce((a, b) => a + (b.opt.probPct || 72), 0) / items.length;
