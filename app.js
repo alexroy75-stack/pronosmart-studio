@@ -9242,16 +9242,14 @@ function runAdminFullHealthCheck(silent = false) {
     has18 ? 'Avviso 18+ presente in pagina.' : 'Avviso 18+ non rilevato nel testo visibile.',
   );
 
-  // HC-16: Connettore AI / API Admin
+  // HC-16: Connettore AI / API + GitHub Admin
   const aiCfg = loadAdminAiConfig();
   add(
     'HC-16',
-    'AI Connector',
-    'Connettore AI / API (Diagnostica & Fix)',
-    aiCfg.apiKey ? 'ok' : 'warn',
-    aiCfg.apiKey
-      ? `AI collegata (${aiCfg.provider.toUpperCase()} • ${aiCfg.model || 'default'}) pronta per diagnostica.`
-      : 'Pronto al collegamento: incolla una chiave API nel box sopra quando vuoi attivarlo.',
+    'AI & GitHub',
+    'Connettore Zero-Code AI + GitHub',
+    aiCfg.apiKey && aiCfg.ghToken ? 'ok' : 'warn',
+    `AI=${aiCfg.apiKey ? `${aiCfg.provider.toUpperCase()} (${aiCfg.model || 'default'})` : 'Non collegata'} • GitHub=${aiCfg.ghToken ? 'Collegato (PronoSmartBot + pronosmart-studio)' : 'Non collegato (opzionale)'}.`,
   );
 
   const okCount = checks.filter((c) => c.status === 'ok').length;
@@ -9317,12 +9315,38 @@ function renderAdminHealthModal() {
 }
 
 const ADMIN_AI_STORAGE_KEY = 'pronosmart_admin_ai_connector_v1';
+const ADMIN_GH_BOT_REPO = 'alexroy75-stack/PronoSmartBot';
+const ADMIN_GH_WEB_REPO = 'alexroy75-stack/pronosmart-studio';
 const ADMIN_AI_DEFAULT_MODELS = {
   gemini: 'gemini-2.5-flash',
   openai: 'gpt-4o-mini',
   anthropic: 'claude-sonnet-4-20250514',
   custom: 'deepseek-chat',
 };
+let lastAdminAiAnswer = '';
+
+const ADMIN_AI_MASTER_INSTRUCTIONS = `Sei l'Ingegnere AI Capo di PronoSmart Studio. Il proprietario (Alessandro) NON è un programmatore: devi parlare in italiano semplicissimo, chiaro e diretto, senza tecnicismi inutili.
+
+ARCHITETTURA DELL'APP:
+1. Repository backend privato GitHub: ${ADMIN_GH_BOT_REPO} (file chiave: src/analyzer.js, src/resultsTracker.js, web/app.js, web/index.html, web/styles.css, HEALTH_CHECK_MEMORY_BANK.md, MEMORY.md).
+2. Repository pubblico GitHub Pages: ${ADMIN_GH_WEB_REPO} (copia sincronizzata di web/).
+3. Supabase Edge Function: pronosmart-auto-worker (referta ogni 5 min via API_FOOTBALL_KEY, genera step Masaniello Auto, manda Web Push + Email Resend).
+
+REGOLE INDEROGABILI DA VERIFICARE E PROTEGGERE SEMPRE:
+- Campione minimo stagionale league.id + season (played >= 10, homePlayed >= 5, awayPlayed >= 5) e 0 errori invarianti.
+- Super Ricerche: SOLO partite di oggi/future (0 gare di ieri o RINV.), barra Multigol crescente (1-2 → 2-6), colonna Nazione & Campionato sempre visibile.
+- Corner Match Over: regola ferrea -30% ((homeFor + awayFor) * 0.70 >= line), zero falsi zeri se cornerDataAvailable === false.
+- Multigol Casa/Trasferta 2+ (2-3/2-4/2-5/2-6): GF >= 2.10 nello split E oppGA >= 1.50.
+- Multigol Casa/Trasferta 1+ (1-3 ecc.): (GF >= 1.50 E oppGA >= 1.30) oppure (GF >= 1.70 E oppGA >= 1.00).
+- 1°/2° Tempo & Parziale/Finale: nascosti se htDataAvailable === false.
+- Capoliste / Sessioni: 0 squadre duplicate.
+- Generatore: sempre "Segno + Over" (mai invertito), tastierino numerico attivo, Over/Under fino a 7.5.
+- Masaniello Automatico: rispetto ASSOLUTO di selectedMarketKeys (0 mercati inventati), tetto giornaliero rigoroso (1/g, 2x, Max/g), auto-sostituzione gare RINV.
+- NON alterare MAI la grafica/colori CSS senza richiesta esplicita, NON cancellare lo storico dei piani attivi, mantieni sempre compliance 18+ (mai nomi bookmaker né promesse di vincita).
+
+COSA DEVI RESTITUIRE QUANDO ANALIZZI IL REPORT:
+1. Verdetto immediato in 2 righe (Tutto OK oppure Elenco problemi trovati).
+2. Per ogni ERRORE o AVVISO: spiega in parole semplici cos'è successo e scrivi la modifica esatta (nome file + codice pronto da applicare) per aggiustarlo.`;
 
 function loadAdminAiConfig() {
   try {
@@ -9334,10 +9358,11 @@ function loadAdminAiConfig() {
         model: p.model || ADMIN_AI_DEFAULT_MODELS[p.provider || 'gemini'] || '',
         apiKey: String(p.apiKey || ''),
         customUrl: String(p.customUrl || ''),
+        ghToken: String(p.ghToken || ''),
       };
     }
   } catch {}
-  return { provider: 'gemini', model: ADMIN_AI_DEFAULT_MODELS.gemini, apiKey: '', customUrl: '' };
+  return { provider: 'gemini', model: ADMIN_AI_DEFAULT_MODELS.gemini, apiKey: '', customUrl: '', ghToken: '' };
 }
 
 function saveAdminAiConfig(cfg) {
@@ -9352,7 +9377,10 @@ function syncAdminAiConnectorUi() {
   const mod = document.getElementById('adminAiModel');
   const key = document.getElementById('adminAiApiKey');
   const urlEl = document.getElementById('adminAiCustomUrl');
+  const ghEl = document.getElementById('adminGhToken');
   const badge = document.getElementById('adminAiStatusBadge');
+  const ghBadge = document.getElementById('adminGhStatusBadge');
+  const issueBtn = document.getElementById('btnAdminGhOpenIssue');
   if (prov) prov.value = cfg.provider;
   if (mod) mod.value = cfg.model || ADMIN_AI_DEFAULT_MODELS[cfg.provider] || '';
   if (key) key.value = cfg.apiKey || '';
@@ -9360,14 +9388,106 @@ function syncAdminAiConnectorUi() {
     urlEl.value = cfg.customUrl || '';
     urlEl.classList.toggle('hidden', cfg.provider !== 'custom');
   }
+  if (ghEl) ghEl.value = cfg.ghToken || '';
   if (badge) {
     if (cfg.apiKey) {
-      badge.textContent = `● Collegata (${cfg.provider.toUpperCase()})`;
+      badge.textContent = `● AI: ${cfg.provider.toUpperCase()}`;
       badge.style.color = '#4ade80';
     } else {
-      badge.textContent = 'Non collegata';
+      badge.textContent = 'AI: Non collegata';
       badge.style.color = '#94a3b8';
     }
+  }
+  if (ghBadge) {
+    if (cfg.ghToken) {
+      ghBadge.textContent = '● GitHub: Token salvato';
+      ghBadge.style.color = '#4ade80';
+    } else {
+      ghBadge.textContent = 'GitHub: Non collegato';
+      ghBadge.style.color = '#94a3b8';
+    }
+  }
+  if (issueBtn) issueBtn.classList.toggle('hidden', !(cfg.ghToken && lastAdminAiAnswer));
+}
+
+async function testAdminGitHubConnection() {
+  const cfg = loadAdminAiConfig();
+  const token = String(document.getElementById('adminGhToken')?.value || cfg.ghToken || '').trim();
+  const outEl = document.getElementById('adminAiOutput');
+  const ghBadge = document.getElementById('adminGhStatusBadge');
+  if (!token) {
+    if (outEl) {
+      outEl.classList.remove('hidden');
+      outEl.textContent = '⚠️ Incolla prima il GitHub Token (puoi crearlo in 1 clic dal link "🔗 Crea Token GitHub" qui sopra).';
+    }
+    return;
+  }
+  if (outEl) {
+    outEl.classList.remove('hidden');
+    outEl.textContent = '🧪 Verifica collegamento GitHub su PronoSmartBot e pronosmart-studio...';
+  }
+  try {
+    const hdrs = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' };
+    const [r1, r2] = await Promise.all([
+      fetch(`https://api.github.com/repos/${ADMIN_GH_BOT_REPO}`, { headers: hdrs }),
+      fetch(`https://api.github.com/repos/${ADMIN_GH_WEB_REPO}`, { headers: hdrs }),
+    ]);
+    const ok1 = r1.ok;
+    const ok2 = r2.ok;
+    if (ok1 && ok2) {
+      saveAdminAiConfig({ ...cfg, ghToken: token });
+      if (ghBadge) {
+        ghBadge.textContent = '● GitHub: Connesso OK';
+        ghBadge.style.color = '#4ade80';
+      }
+      if (outEl) outEl.textContent = `✅ GitHub collegato con successo!\n• ${ADMIN_GH_BOT_REPO}: OK\n• ${ADMIN_GH_WEB_REPO}: OK\nOra l'AI può leggere il Memory Bank direttamente dal repository e salvare i fix come Issue protette.`;
+    } else {
+      if (ghBadge) {
+        ghBadge.textContent = '● GitHub: Errore Token';
+        ghBadge.style.color = '#fb7185';
+      }
+      if (outEl) outEl.textContent = `❌ Token GitHub non valido o senza permesso "repo" (${ADMIN_GH_BOT_REPO}: HTTP ${r1.status}, ${ADMIN_GH_WEB_REPO}: HTTP ${r2.status}).`;
+    }
+  } catch (err) {
+    if (outEl) outEl.textContent = `❌ Errore connessione GitHub: ${err?.message || err}`;
+  }
+}
+
+async function fetchMemoryBankFromGitHub(token) {
+  if (!token) return '';
+  try {
+    const r = await fetch(`https://api.github.com/repos/${ADMIN_GH_BOT_REPO}/contents/HEALTH_CHECK_MEMORY_BANK.md`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github.raw+json' },
+    });
+    if (!r.ok) return '';
+    return (await r.text()).slice(0, 6000);
+  } catch {
+    return '';
+  }
+}
+
+async function saveAdminAiFixToGitHubIssue() {
+  const cfg = loadAdminAiConfig();
+  const outEl = document.getElementById('adminAiOutput');
+  if (!cfg.ghToken || !lastAdminAiAnswer) return;
+  const rep = lastAdminHealthReport || runAdminFullHealthCheck(true);
+  const title = `[AI Health Check ${rep?.checkedAt || ''}] ${rep?.errCount || 0} errori, ${rep?.warnCount || 0} avvisi`;
+  const body = `## Report Perlustrazione Automatica\n- Esito: **${rep?.okCount}/${rep?.total} OK** (${rep?.errCount} errori, ${rep?.warnCount} avvisi)\n\n## Diagnosi & Fix Proposto dall'AI (${cfg.provider.toUpperCase()} / ${cfg.model})\n\n${lastAdminAiAnswer}`;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${ADMIN_GH_BOT_REPO}/issues`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${cfg.ghToken}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ title, body }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j?.message || `HTTP ${r.status}`);
+    if (outEl) outEl.textContent = `🚀 Fix salvato su GitHub con successo!\nLink Issue: ${j.html_url}\n\n${lastAdminAiAnswer}`;
+  } catch (err) {
+    if (outEl) outEl.textContent = `❌ Errore salvataggio Issue GitHub: ${err?.message || err}`;
   }
 }
 
@@ -9379,7 +9499,7 @@ async function runAdminAiAnalysis() {
   if (!cfg.apiKey) {
     if (outEl) {
       outEl.classList.remove('hidden');
-      outEl.textContent = '⚠️ Prima inserisci la tua API Key qui sopra e premi "💾 Collega API".';
+      outEl.textContent = '⚠️ Prima inserisci la tua AI API Key qui sopra e premi "💾 Salva Collegamenti".';
     }
     return;
   }
@@ -9387,15 +9507,14 @@ async function runAdminAiAnalysis() {
   const reportText = `PronoSmart Studio Health Check (${rep.checkedAt}) — ${rep.okCount}/${rep.total} OK, ${rep.warnCount} warn, ${rep.errCount} err\n` +
     rep.checks.map((c) => `[${c.status.toUpperCase()}] ${c.id} (${c.area}) ${c.name}: ${c.detail}`).join('\n');
 
-  const prompt = `Sei l'ingegnere AI di PronoSmart Studio (web app di analisi statistica calcistica con Memory Bank 16 controlli).\n` +
-    `Analizza questo report in tempo reale, spiega in italiano chiaro eventuali ERRORI o AVVISI e proponi la patch/fix esatta da applicare:\n\n${reportText}`;
-
   if (outEl) {
     outEl.classList.remove('hidden');
     outEl.textContent = `🤖 Connessione a ${cfg.provider.toUpperCase()} (${cfg.model}) in corso...`;
   }
   if (btn) btn.disabled = true;
   try {
+    const ghMemoryBank = cfg.ghToken ? await fetchMemoryBankFromGitHub(cfg.ghToken) : '';
+    const prompt = `${ADMIN_AI_MASTER_INSTRUCTIONS}\n\n${ghMemoryBank ? `=== MEMORY BANK LIVE DA GITHUB ===\n${ghMemoryBank}\n\n` : ''}=== REPORT PERLUISTRAZIONE LIVE (${rep.checkedAt}) ===\n${reportText}`;
     let answer = '';
     if (cfg.provider === 'gemini') {
       const m = encodeURIComponent(cfg.model || 'gemini-2.5-flash');
@@ -9418,7 +9537,7 @@ async function runAdminAiAnalysis() {
         },
         body: JSON.stringify({
           model: cfg.model || 'claude-sonnet-4-20250514',
-          max_tokens: 1200,
+          max_tokens: 1400,
           messages: [{ role: 'user', content: prompt }],
         }),
       });
@@ -9442,7 +9561,9 @@ async function runAdminAiAnalysis() {
       if (!r.ok) throw new Error(j?.error?.message || `HTTP ${r.status}`);
       answer = j?.choices?.[0]?.message?.content || 'Nessuna risposta.';
     }
+    lastAdminAiAnswer = answer;
     if (outEl) outEl.textContent = answer;
+    syncAdminAiConnectorUi();
   } catch (err) {
     if (outEl) outEl.textContent = `❌ Errore chiamata AI: ${err?.message || err}`;
   } finally {
@@ -9465,12 +9586,20 @@ function initAdminHealthEvents() {
     const model = String(document.getElementById('adminAiModel')?.value || '').trim() || ADMIN_AI_DEFAULT_MODELS[provider] || '';
     const apiKey = String(document.getElementById('adminAiApiKey')?.value || '').trim();
     const customUrl = String(document.getElementById('adminAiCustomUrl')?.value || '').trim();
-    saveAdminAiConfig({ provider, model, apiKey, customUrl });
+    const ghToken = String(document.getElementById('adminGhToken')?.value || '').trim();
+    saveAdminAiConfig({ provider, model, apiKey, customUrl, ghToken });
     syncAdminAiConnectorUi();
     runAdminFullHealthCheck(false);
   });
+  document.getElementById('btnAdminGhTest')?.addEventListener('click', () => {
+    testAdminGitHubConnection();
+  });
+  document.getElementById('btnAdminGhOpenIssue')?.addEventListener('click', () => {
+    saveAdminAiFixToGitHubIssue();
+  });
   document.getElementById('btnAdminAiDisconnect')?.addEventListener('click', () => {
     try { localStorage.removeItem(ADMIN_AI_STORAGE_KEY); } catch {}
+    lastAdminAiAnswer = '';
     syncAdminAiConnectorUi();
     const outEl = document.getElementById('adminAiOutput');
     if (outEl) { outEl.textContent = ''; outEl.classList.add('hidden'); }
