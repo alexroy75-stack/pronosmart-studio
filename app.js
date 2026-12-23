@@ -1069,6 +1069,7 @@ function enrichMatchBookmakerOptions(m) {
     ['ng', 'NG', 'goal_ng', 'sky', 'Goal / No Goal', 'No Goal (NG)', 'goals_btts', 66],
     ['dc_12', '12', 'dc_12', 'sky', 'Doppia Chance', '12 (No Pareggio)', 'outcome_result', 74],
     ['ht_over_0_5', 'HT_OVER_0.5', 'ht_over_0_5', 'sky', '1° Tempo', 'Over 0.5 1° Tempo', 'goals_ht', 76],
+    ['ht_over_1_5', 'HT_OVER_1.5', 'ht_over_1_5', 'coral', '1° Tempo', 'Over 1.5 1° Tempo', 'goals_ht', 46],
     ['ht_under_1_5', 'HT_UNDER_1.5', 'ht_under_1_5', 'sky', '1° Tempo', 'Under 1.5 1° Tempo', 'goals_ht', 76],
     ['ht_under_2_5', 'HT_UNDER_2.5', 'ht_under_2_5', 'sky', '1° Tempo', 'Under 2.5 1° Tempo', 'goals_ht', 90],
     ['cards_o35', 'CARDS_3.5', 'cards_35', 'coral', 'Cartellini', 'Over 3.5 Cartellini', 'cards', 70],
@@ -4749,12 +4750,14 @@ function getAllSelectableMarketsForMatch(match) {
   const srU35 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'under_35') : null;
   const srU25 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'under_25') : null;
   const srHtO05 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'ht_over_0_5') : null;
+  const srHtO15 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'ht_over_1_5') : null;
   const srHtU15 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'ht_under_1_5') : null;
   const srHtU25 = match?.fixtureId ? getSuperRicercheMatchStat(match.fixtureId, 'ht_under_2_5') : null;
 
   const standardDefs = [
     { ruleCode: 'OVER_1.5', label: 'Over 1.5', market: 'Under / Over', probPct: srO15?.matchPct ?? Math.min(95, Math.max(45, Math.round(psPoissonRange(lt, 2, 10) * 100))), numericOdd: srO15?.odd || null },
     { ruleCode: 'HT_OVER_0.5', label: 'Over 0.5 1° Tempo', market: '1° Tempo', probPct: srHtO05?.matchPct ?? Math.min(92, Math.max(45, Math.round(psPoissonRange(lt * 0.45, 1, 8) * 100))), numericOdd: srHtO05?.odd || null },
+    { ruleCode: 'HT_OVER_1.5', label: 'Over 1.5 1° Tempo', market: '1° Tempo', probPct: srHtO15?.matchPct ?? Math.min(82, Math.max(20, Math.round(psPoissonRange(lt * 0.45, 2, 8) * 100))), numericOdd: srHtO15?.odd || null },
     { ruleCode: 'HT_UNDER_1.5', label: 'Under 1.5 1° Tempo', market: '1° Tempo', probPct: srHtU15?.matchPct ?? Math.min(94, Math.max(45, Math.round(psPoissonRange(lt * 0.45, 0, 1) * 100))), numericOdd: srHtU15?.odd || null },
     { ruleCode: 'HT_UNDER_2.5', label: 'Under 2.5 1° Tempo', market: '1° Tempo', probPct: srHtU25?.matchPct ?? Math.min(99, Math.max(65, Math.round(psPoissonRange(lt * 0.45, 0, 2) * 100))), numericOdd: srHtU25?.odd || 1.07 },
     { ruleCode: 'OVER_2.5', label: 'Over 2.5', market: 'Under / Over', probPct: srO25?.matchPct ?? Math.min(90, Math.max(25, Math.round(psPoissonRange(lt, 3, 10) * 100))), numericOdd: srO25?.odd || null },
@@ -4781,7 +4784,7 @@ function getAllSelectableMarketsForMatch(match) {
     if (!byRule.has(def.ruleCode)) pushOpt(def);
   }
 
-  const priorityOrder = ['OVER_1.5', 'HT_OVER_0.5', 'HT_UNDER_1.5', 'HT_UNDER_2.5', 'OVER_2.5', 'UNDER_3.5', 'UNDER_2.5', 'GG', 'NG', '1X', 'X2', '12', '1', 'X', '2', 'MG_MATCH_1_3', 'MG_MATCH_1_4', 'MG_MATCH_2_4', 'MG_MATCH_2_5', 'MG_MATCH_2_6', 'MG_CASA_1_3', 'MG_AWAY_1_3'];
+  const priorityOrder = ['OVER_1.5', 'HT_OVER_0.5', 'HT_OVER_1.5', 'HT_UNDER_1.5', 'HT_UNDER_2.5', 'OVER_2.5', 'UNDER_3.5', 'UNDER_2.5', 'GG', 'NG', '1X', 'X2', '12', '1', 'X', '2', 'MG_MATCH_1_3', 'MG_MATCH_1_4', 'MG_MATCH_2_4', 'MG_MATCH_2_5', 'MG_MATCH_2_6', 'MG_CASA_1_3', 'MG_AWAY_1_3'];
   return [...byRule.values()].sort((a, b) => {
     const pa = priorityOrder.indexOf(a.ruleCode);
     const pb = priorityOrder.indexOf(b.ruleCode);
@@ -8087,6 +8090,7 @@ const RANKING_MARKET_TABS = [
   { id: 'mg_team_13', label: 'MG Casa/Trasf. 1-3', title: 'Classifica Multigol Squadra 1-3 (Casa/Trasf.)', desc: 'Gol segnati dalla singola squadra (1-3 Casa o 1-3 Trasferta) con scudo anti-imbarcata.', uo: true },
   { id: 'over_15', label: 'Over 1.5', title: 'Classifica Over 1.5 & Value Bet', desc: 'Squadre in campo oggi con la più alta frequenza stagionale di Over 1.5 (2+ gol totali) e incrocio con l\'avversaria.', uo: true },
   { id: 'ht_over_0_5', label: '⏱️ Over 0.5 1° Tempo', title: 'Classifica Over 0.5 1° Tempo & Value Bet', desc: 'Squadre con le strisce stagionali più alte di almeno 1 gol nel 1° Tempo (dati reali HT, incrocio Casa/Trasferta).', uo: true },
+  { id: 'ht_over_1_5', label: '⏱️ Over 1.5 1° Tempo', title: 'Classifica Over 1.5 1° Tempo (Quote Alte ~2.10+)', desc: 'Squadre con la più alta frequenza stagionale di almeno 2 gol già nel 1° Tempo (dati reali HT, ideale per singole/doppie ad alta quota).', uo: true },
   { id: 'ht_under_1_5', label: '⏱️ Under 1.5 1° Tempo', title: 'Classifica Under 1.5 1° Tempo & Value Bet', desc: 'Squadre con le strisce stagionali più alte di massimo 1 gol nel 1° Tempo (0-0, 1-0, 0-1 — quote tipiche 1.20–1.35).', uo: true },
   { id: 'ht_under_2_5', label: '⏱️ Under 2.5 1° Tempo', title: 'Classifica Under 2.5 1° Tempo (95–100%)', desc: 'Squadre con strisce fino al 100% di massimo 2 gol nel 1° Tempo: ideale per Masaniello lunghi conservativi (100–150 step @1.20).', uo: true },
   { id: 'over_25', label: 'Over 2.5', title: 'Classifica Over 2.5', desc: 'Squadre in campo oggi con la più alta frequenza stagionale di Over 2.5 (3+ gol totali, solo campionato FT).', uo: true },
