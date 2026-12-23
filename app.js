@@ -9903,25 +9903,43 @@ function buildReducedSystemTickets(pool, matchCount, mode, budget, stakeMode) {
     return { num: idx + 1, idxs, legs, totalOdd, avgProb, stake: 0, payout: 0 };
   });
 
-  const safeBudget = Math.max(5, Number(budget || 30));
+  const safeBudget = Math.max(tickets.length, Math.round(Number(budget || 30)));
   if (stakeMode === 'equal_return') {
     const invSum = tickets.reduce((s, t) => s + (1 / t.totalOdd), 0);
-    let allocated = 0;
+    // Arrotonda ogni puntata all'EURO INTERO (es. 32.04 -> 32, 33.89 -> 34), ZERO centesimi!
+    const rawStakes = tickets.map((t) => (safeBudget / invSum) * (1 / t.totalOdd));
+    const intStakes = rawStakes.map((s) => Math.max(1, Math.round(s)));
+    let diff = safeBudget - intStakes.reduce((a, b) => a + b, 0);
+    // Regola eventuale ±1€ di arrotondamento mantenendo il budget esatto all'euro intero
+    let guard = 0;
+    while (diff !== 0 && guard < 20) {
+      guard += 1;
+      let bestIdx = 0;
+      let bestFrac = diff > 0 ? -Infinity : Infinity;
+      for (let i = 0; i < intStakes.length; i += 1) {
+        if (diff < 0 && intStakes[i] <= 1) continue;
+        const frac = rawStakes[i] - intStakes[i];
+        if ((diff > 0 && frac > bestFrac) || (diff < 0 && frac < bestFrac)) {
+          bestFrac = frac;
+          bestIdx = i;
+        }
+      }
+      intStakes[bestIdx] += diff > 0 ? 1 : -1;
+      diff += diff > 0 ? -1 : 1;
+    }
     tickets.forEach((t, i) => {
-      const st = i === tickets.length - 1
-        ? Number((safeBudget - allocated).toFixed(2))
-        : Number(((safeBudget / invSum) * (1 / t.totalOdd)).toFixed(2));
-      t.stake = Math.max(0.5, st);
-      allocated += t.stake;
+      t.stake = intStakes[i];
       t.payout = Number((t.stake * t.totalOdd).toFixed(2));
     });
   } else {
-    const eqStake = Number((safeBudget / tickets.length).toFixed(2));
+    // Puntata intera per tutte le bollette (es. 30€ / 3 = 10€; se 40€ / 3 = 13€ -> budget effettivo 39€ intero)
+    const eqStake = Math.max(1, Math.round(safeBudget / tickets.length));
     tickets.forEach((t) => {
       t.stake = eqStake;
       t.payout = Number((t.stake * t.totalOdd).toFixed(2));
     });
   }
+  const actualBudget = tickets.reduce((a, t) => a + t.stake, 0);
 
   // Calcolo matematico esatto degli scenari su tutte le 2^n combinazioni (64 per 6 gare, 1024 per 10 gare!)
   const minK = n === 10 ? 4 : 2;
@@ -9951,7 +9969,7 @@ function buildReducedSystemTickets(pool, matchCount, mode, budget, stakeMode) {
     if (pay > sc.maxPay) sc.maxPay = pay;
   }
 
-  return { picks, tickets, scenarios, modeLabel, totalIntegral, budget: safeBudget, stakeMode, matchCount: n, minK };
+  return { picks, tickets, scenarios, modeLabel, totalIntegral, budget: actualBudget, stakeMode, matchCount: n, minK };
 }
 
 function updateSysModeLabels() {
@@ -10060,7 +10078,7 @@ function renderSystemsTab(rotate = false) {
         </div>
         <div>${legsList}</div>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:auto; padding-top:6px; flex-wrap:wrap;">
-          <div style="font-size:12px; color:#cbd5e1;">Puntata: <strong style="color:#f8fafc;">${t.stake.toFixed(2)} €</strong> • Ritorno: <strong style="color:#4ade80;">${t.payout.toFixed(2)} €</strong></div>
+          <div style="font-size:12px; color:#cbd5e1;">Puntata: <strong style="color:#f8fafc;">${Math.round(t.stake)} €</strong> • Ritorno: <strong style="color:#4ade80;">${t.payout.toFixed(2)} €</strong></div>
           <button type="button" class="glow-btn t-slate js-copy-sys-ticket" data-tidx="${t.num - 1}" style="font-size:11px; padding:4px 9px;">📋 Copia #${t.num}</button>
         </div>
       </div>
