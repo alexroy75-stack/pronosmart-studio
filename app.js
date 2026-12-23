@@ -9790,6 +9790,7 @@ function initAdminHealthEvents() {
 const sysState = {
   matchCount: 6, // 4..12
   numTickets: 3, // 2..10
+  legsPerTicket: 'auto', // 'auto' | 2 | 3 | 4
   targetOdd: 1.80, // quota media desiderata per singola gara
   stakeMode: 'equal_return', // 'equal_return' | 'equal_stake' | 'both_equal'
   area: 'world',
@@ -9810,14 +9811,18 @@ function nChooseK(n, k) {
   return Math.round(r);
 }
 
-function buildUniversalOrthogonalPatterns(n, m, targetOdd) {
-  // Sceglie la lunghezza ideale per bolletta (2, 3 o 4 gare) così 1 sola bolletta ripaga il budget!
+function buildUniversalOrthogonalPatterns(n, m, targetOdd, forcedLegs = 'auto') {
+  // Se l'utente sceglie x2 (Doppie), x3 (Terne) o x4 (Quaterne), rispetta rigorosamente la sua scelta!
   let k = 2;
-  if (n >= 6 && m === 2) k = n >= 8 ? 4 : 3;
-  else if (n >= 6 && m === 4 && targetOdd < 2.05) k = 3;
-  else if (n >= 9 && m <= 5 && targetOdd < 1.95) k = 3;
-  else if (Math.pow(targetOdd, 2) < m * 0.92 && n >= 5) k = 3;
-  if (k > n - 1) k = Math.max(2, n - 1);
+  if (forcedLegs === 2 || forcedLegs === 3 || forcedLegs === 4) {
+    k = Math.min(forcedLegs, Math.max(2, n - 1));
+  } else {
+    if (n >= 6 && m === 2) k = n >= 8 ? 4 : 3;
+    else if (n >= 6 && m === 4 && targetOdd < 2.05) k = 3;
+    else if (n >= 9 && m <= 5 && targetOdd < 1.95) k = 3;
+    else if (Math.pow(targetOdd, 2) < m * 0.92 && n >= 5) k = 3;
+    if (k > n - 1) k = Math.max(2, n - 1);
+  }
 
   // Pattern ortogonali perfetti noti
   if (n === 6 && m === 2 && k === 3) return { k: 3, patterns: [[0, 2, 5], [1, 3, 4]] };
@@ -9916,7 +9921,7 @@ function buildReducedSystemTickets(pool, matchCount, numTickets, targetOdd, budg
   if (pool.length < n) return null;
   const picks = [...pool.slice(0, n)].sort((a, b) => b.odd - a.odd);
 
-  const { k, patterns } = buildUniversalOrthogonalPatterns(n, m, targetOdd);
+  const { k, patterns } = buildUniversalOrthogonalPatterns(n, m, targetOdd, sysState.legsPerTicket);
   const totalIntegral = Math.max(patterns.length, nChooseK(n, k));
   const tipoLbl = k === 2 ? 'Doppie' : (k === 3 ? 'Terne' : `Multiple x${k}`);
   const modeLabel = `🧮 Ridotto Ortogonale ${n} Gare → ${patterns.length} Bollette (${tipoLbl})`;
@@ -10252,6 +10257,13 @@ function initSystemsTabEvents() {
     });
   })();
 
+  document.querySelectorAll('#sysLegsPerTicketSwitch .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      const v = b.dataset.syslegs;
+      sysState.legsPerTicket = v === 'auto' ? 'auto' : Number(v);
+      document.querySelectorAll('#sysLegsPerTicketSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+    });
+  });
   document.querySelectorAll('#sysStakeSwitch .seg-btn').forEach((b) => {
     b.addEventListener('click', () => {
       sysState.stakeMode = b.dataset.sysstake || 'equal_return';
