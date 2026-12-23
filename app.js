@@ -9795,6 +9795,7 @@ const sysState = {
   stakeMode: 'equal_return', // 'equal_return' | 'equal_stake' | 'both_equal'
   area: 'world',
   offset: 0,
+  excludedFixtureIds: new Set(),
   lastBuilt: null,
 };
 
@@ -10017,10 +10018,157 @@ function syncSysControlsUi() {
   });
 }
 
+function renderSystemsBuiltResult(built) {
+  const out = document.getElementById('sysResultArea');
+  if (!out || !built) return;
+  sysState.lastBuilt = built;
+
+  const savedPct = Math.round((1 - built.tickets.length / built.totalIntegral) * 100);
+  const kList = [];
+  for (let k = built.minK; k <= built.matchCount; k += 1) kList.push(k);
+  const scenRows = kList.map((k) => {
+    const s = built.scenarios[k];
+    const covPct = Math.round((s.hitCases / Math.max(1, s.totalCases)) * 100);
+    const minStr = s.minPay === s.maxPay ? `${s.minPay.toFixed(2)} €` : `da ${s.minPay.toFixed(2)} € a ${s.maxPay.toFixed(2)} €`;
+    const winTxt = s.minWins === s.maxWins
+      ? (s.minWins === 1 ? '1 bolletta vinta' : `${s.minWins} bollette vinte`)
+      : `da ${s.minWins} a ${s.maxWins} bollette vinte`;
+    const profitColor = s.minPay >= built.budget ? '#4ade80' : (s.maxPay >= built.budget ? '#fbbf24' : '#94a3b8');
+    return `
+      <tr style="border-top:1px solid rgba(148,163,184,0.14);">
+        <td style="padding:7px 10px; font-weight:800; color:#f1f5f9;">Se ne indovini ${k} su ${built.matchCount}</td>
+        <td style="padding:7px 10px; text-align:center; color:#cbd5e1;">${covPct}% casi</td>
+        <td style="padding:7px 10px; text-align:center; color:#cbd5e1;">${winTxt}</td>
+        <td style="padding:7px 10px; text-align:right; font-weight:800; color:${profitColor};">${minStr}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const ticketsHtml = built.tickets.map((t) => {
+    const legsList = t.legs.map((l, legPos) => {
+      const pickIdx = t.idxs[legPos];
+      const valBadge = l.isValueBet
+        ? '<span style="margin-left:6px; padding:1px 6px; border-radius:999px; font-size:10px; font-weight:800; color:#00FF7F; background:rgba(0,255,127,0.12); border:1px solid rgba(0,255,127,0.4);">💎 VALUE</span>'
+        : '';
+      const pickClean = l.opt.label.split('•')[0].trim();
+      const clickableTeams = buildClickableSlipMatchHtml(
+        {
+          fixtureId: l.match.fixtureId,
+          homeName: l.match.homeName,
+          awayName: l.match.awayName,
+          homeRank: l.match.homeRank,
+          awayRank: l.match.awayRank,
+          match: `${l.match.homeName} vs ${l.match.awayName}`,
+        },
+        false,
+        { hideKickoff: true },
+      );
+      return `
+        <div style="padding:9px 0; border-bottom:1px dashed rgba(148,163,184,0.18); display:flex; flex-direction:column; gap:5px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="slip-kickoff-pill compact">🕒 ${esc(getDayTimeLabel(l.match.timeHHMM, l.match))}</span>
+            <button type="button" class="glow-btn t-slate js-swap-sys-pick" data-pidx="${pickIdx}" title="Cambia questa partita su tutto il sistema" style="font-size:10.5px; padding:3px 8px;">↻ Cambia</button>
+          </div>
+          <div style="font-size:11.5px; color:#94a3b8; font-weight:700;">${getCountryFlag(l.match.country)} ${esc(l.match.country)} • ${esc(l.match.leagueName)}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:0;">${clickableTeams}</div>
+            <span style="color:#fbbf24; font-weight:900; font-size:13.5px; white-space:nowrap;">@${l.odd.toFixed(2)}</span>
+          </div>
+          <div style="font-size:12px; color:#38bdf8; font-weight:700;">
+            ${esc(pickClean)} <span style="color:#94a3b8; font-weight:600;">(${l.prob}%)</span>${valBadge}
+          </div>
+        </div>
+      `;
+    }).join('');
+    return `
+      <div class="lunar-card t-sky" style="padding:13px 15px; display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid rgba(56,189,248,0.22); padding-bottom:7px;">
+          <div style="font-weight:900; color:#38bdf8; font-size:13.5px;">🎫 BOLLETTA #${t.num}</div>
+          <span style="font-weight:900; color:#fbbf24; font-size:13.5px;">Quota Tot @${t.totalOdd.toFixed(2)}</span>
+        </div>
+        <div>${legsList}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:auto; padding-top:6px; flex-wrap:wrap;">
+          <div style="font-size:12.5px; color:#cbd5e1;">Puntata: <strong style="color:#f8fafc;">${Math.round(t.stake)} €</strong> • Ritorno: <strong style="color:#4ade80;">${t.payout.toFixed(2)} €</strong></div>
+          <button type="button" class="glow-btn t-slate js-copy-sys-ticket" data-tidx="${t.num - 1}" style="font-size:11px; padding:4px 9px;">📋 Copia #${t.num}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  out.innerHTML = `
+    <div style="padding:10px 14px; border-radius:10px; border:1px solid rgba(74,222,128,0.35); background:rgba(5,46,22,0.22); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div style="font-size:13px; font-weight:800; color:#4ade80;">${esc(built.modeLabel)} — Risparmio -${savedPct}% rispetto all'integrale (${built.tickets.length} bollette invece di ${built.totalIntegral})</div>
+      <div style="font-size:12px; color:#e2e8f0;">Budget: <strong>${built.budget} €</strong> • Modalità: <strong>${built.stakeMode === 'equal_return' ? 'Ritorno Uguale (Livellato)' : (built.stakeMode === 'both_equal' ? 'Puntata & Ritorno Uguali' : 'Puntata Uguale')}</strong></div>
+    </div>
+
+    <div>
+      <div class="section-label" style="margin:0 0 8px;">🎫 LE TUE ${built.tickets.length} BOLLETTE PRONTE <span style="font-weight:600; color:#94a3b8; font-size:11px; text-transform:none;">(clicca su una squadra per aprire le statistiche o ↻ per cambiarla)</span></div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:12px;">${ticketsHtml}</div>
+    </div>
+
+    <div style="border-radius:10px; border:1px solid rgba(56,189,248,0.25); background:rgba(15,23,42,0.58); overflow:hidden;">
+      <div style="padding:9px 12px; font-size:12px; font-weight:800; color:#38bdf8; border-bottom:1px solid rgba(148,163,184,0.16);">📊 TABELLA SCENARI MATEMATICI (BUDGET ${built.budget} €)</div>
+      <table style="width:100%; border-collapse:collapse; font-size:12px;">
+        <thead>
+          <tr style="color:#94a3b8; font-size:11px; text-transform:uppercase;">
+            <th style="text-align:left; padding:7px 10px;">Esiti Centrati</th>
+            <th style="text-align:center; padding:7px 10px;">Copertura</th>
+            <th style="text-align:center; padding:7px 10px;">Bollette Vincenti</th>
+            <th style="text-align:right; padding:7px 10px;">Ritorno Stimato</th>
+          </tr>
+        </thead>
+        <tbody>${scenRows}</tbody>
+      </table>
+    </div>
+  `;
+
+  out.querySelectorAll('.js-copy-sys-ticket').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const t = built.tickets[Number(btn.dataset.tidx)];
+      if (!t) return;
+      const txt = `PronoSmart Studio — Bolletta #${t.num} (Quota @${t.totalOdd.toFixed(2)} • Puntata ${Math.round(t.stake)} € • Ritorno ${t.payout.toFixed(2)} €)\n` +
+        t.legs.map((l, i) => `${i + 1}) ${l.match.homeName} vs ${l.match.awayName} → ${l.opt.label}`).join('\n');
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      btn.textContent = '✓ Copiata!';
+      setTimeout(() => { btn.textContent = `📋 Copia #${t.num}`; }, 1800);
+    });
+  });
+
+  out.querySelectorAll('.js-swap-sys-pick').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      swapSingleSystemPick(Number(btn.dataset.pidx));
+    });
+  });
+}
+
+function swapSingleSystemPick(pickIdx) {
+  const cur = sysState.lastBuilt;
+  if (!cur || !Array.isArray(cur.picks) || !cur.picks[pickIdx]) return;
+  const oldPick = cur.picks[pickIdx];
+  sysState.excludedFixtureIds.add(String(oldPick.match.fixtureId));
+  const usedIds = new Set(cur.picks.map((p) => String(p.match.fixtureId)));
+  const pool = getSystemCandidatePool(sysState.area, sysState.targetOdd);
+  let replacement = pool.find((c) => !usedIds.has(String(c.match.fixtureId)) && !sysState.excludedFixtureIds.has(String(c.match.fixtureId)));
+  if (!replacement) {
+    // Se abbiamo esaurito le esclusioni, ricicla evitando solo le gare già presenti nel sistema
+    sysState.excludedFixtureIds.clear();
+    sysState.excludedFixtureIds.add(String(oldPick.match.fixtureId));
+    replacement = pool.find((c) => !usedIds.has(String(c.match.fixtureId)));
+  }
+  if (!replacement) return;
+  const nextPicks = [...cur.picks];
+  nextPicks[pickIdx] = replacement;
+  const budget = Math.max(cur.tickets.length, Math.round(Number(document.getElementById('sysBudgetInput')?.value || cur.budget || 30)));
+  const rebuilt = buildReducedSystemTickets(nextPicks, cur.matchCount, cur.tickets.length, sysState.targetOdd, budget, sysState.stakeMode);
+  if (rebuilt) renderSystemsBuiltResult(rebuilt);
+}
+
 function renderSystemsTab(rotate = false) {
   const out = document.getElementById('sysResultArea');
   if (!out) return;
   syncSysControlsUi();
+  if (!rotate) sysState.excludedFixtureIds.clear();
   const n = Math.max(4, Math.min(12, Number(sysState.matchCount || 6)));
   const m = Math.max(2, Math.min(10, Number(sysState.numTickets || 3)));
   const targetOdd = parseSysTargetOdd();
@@ -10057,119 +10205,7 @@ function renderSystemsTab(rotate = false) {
     sliced = bestWin;
   }
   const built = buildReducedSystemTickets(sliced, n, m, targetOdd, budget, sysState.stakeMode);
-  sysState.lastBuilt = built;
-  if (!built) return;
-
-  const savedPct = Math.round((1 - built.tickets.length / built.totalIntegral) * 100);
-  const picksHtml = built.picks.map((p, i) => {
-    const lbl = String.fromCharCode(65 + i);
-    const valBadge = p.isValueBet ? '<span style="margin-left:6px; padding:1px 6px; border-radius:999px; font-size:10px; font-weight:800; color:#00FF7F; background:rgba(0,255,127,0.12); border:1px solid rgba(0,255,127,0.4);">💎 VALUE</span>' : '';
-    return `
-      <div style="padding:9px 11px; border-radius:10px; border:1px solid rgba(56,189,248,0.22); background:rgba(15,23,42,0.55); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <div>
-          <span style="display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:6px; background:rgba(129,140,248,0.25); color:#c7d2fe; font-weight:900; font-size:11.5px; margin-right:6px;">${lbl}</span>
-          <strong style="color:#f8fafc; font-size:12.5px;">${getCountryFlag(p.match.country)} ${esc(p.match.homeName)} vs ${esc(p.match.awayName)}</strong>
-          <span class="slip-kickoff-pill compact" style="margin-left:6px;">🕒 ${esc(getDayTimeLabel(p.match.timeHHMM, p.match))}</span>
-          <div style="font-size:11.5px; color:#94a3b8; margin-top:3px; padding-left:28px;">${esc(p.match.country)} • ${esc(p.match.leagueName)} → <strong style="color:#38bdf8;">${esc(p.opt.label)}</strong> (${p.prob}%)${valBadge}</div>
-        </div>
-        <div style="font-weight:900; color:#fbbf24; font-size:13.5px;">@${p.odd.toFixed(2)}</div>
-      </div>
-    `;
-  }).join('');
-
-  const kList = [];
-  for (let k = built.minK; k <= built.matchCount; k += 1) kList.push(k);
-  const scenRows = kList.map((k) => {
-    const s = built.scenarios[k];
-    const covPct = Math.round((s.hitCases / Math.max(1, s.totalCases)) * 100);
-    const minStr = s.minPay === s.maxPay ? `${s.minPay.toFixed(2)} €` : `da ${s.minPay.toFixed(2)} € a ${s.maxPay.toFixed(2)} €`;
-    const winTxt = s.minWins === s.maxWins
-      ? (s.minWins === 1 ? '1 bolletta vinta' : `${s.minWins} bollette vinte`)
-      : `da ${s.minWins} a ${s.maxWins} bollette vinte`;
-    const profitColor = s.minPay >= built.budget ? '#4ade80' : (s.maxPay >= built.budget ? '#fbbf24' : '#94a3b8');
-    return `
-      <tr style="border-top:1px solid rgba(148,163,184,0.14);">
-        <td style="padding:7px 10px; font-weight:800; color:#f1f5f9;">Se ne indovini ${k} su ${built.matchCount}</td>
-        <td style="padding:7px 10px; text-align:center; color:#cbd5e1;">${covPct}% casi</td>
-        <td style="padding:7px 10px; text-align:center; color:#cbd5e1;">${winTxt}</td>
-        <td style="padding:7px 10px; text-align:right; font-weight:800; color:${profitColor};">${minStr}</td>
-      </tr>
-    `;
-  }).join('');
-
-  const ticketsHtml = built.tickets.map((t) => {
-    const legsList = t.legs.map((l) => {
-      const valBadge = l.isValueBet
-        ? '<span style="margin-left:6px; padding:1px 6px; border-radius:999px; font-size:10px; font-weight:800; color:#00FF7F; background:rgba(0,255,127,0.12); border:1px solid rgba(0,255,127,0.4);">💎 VALUE</span>'
-        : '';
-      const pickClean = l.opt.label.split('•')[0].trim();
-      return `
-        <div style="padding:9px 0; border-bottom:1px dashed rgba(148,163,184,0.18); display:flex; flex-direction:column; gap:5px;">
-          <div><span class="slip-kickoff-pill compact">🕒 ${esc(getDayTimeLabel(l.match.timeHHMM, l.match))}</span></div>
-          <div style="font-size:11.5px; color:#94a3b8; font-weight:700;">${getCountryFlag(l.match.country)} ${esc(l.match.country)} • ${esc(l.match.leagueName)}</div>
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <strong style="font-size:13px; color:#f8fafc;">${esc(l.match.homeName)} vs ${esc(l.match.awayName)}</strong>
-            <span style="color:#fbbf24; font-weight:900; font-size:13px; white-space:nowrap;">@${l.odd.toFixed(2)}</span>
-          </div>
-          <div style="font-size:12px; color:#38bdf8; font-weight:700;">
-            ${esc(pickClean)} <span style="color:#94a3b8; font-weight:600;">(${l.prob}%)</span>${valBadge}
-          </div>
-        </div>
-      `;
-    }).join('');
-    return `
-      <div class="lunar-card t-sky" style="padding:13px 15px; display:flex; flex-direction:column; gap:8px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid rgba(56,189,248,0.22); padding-bottom:7px;">
-          <div style="font-weight:900; color:#38bdf8; font-size:13.5px;">🎫 BOLLETTA #${t.num}</div>
-          <span style="font-weight:900; color:#fbbf24; font-size:13.5px;">Quota Tot @${t.totalOdd.toFixed(2)}</span>
-        </div>
-        <div>${legsList}</div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:auto; padding-top:6px; flex-wrap:wrap;">
-          <div style="font-size:12.5px; color:#cbd5e1;">Puntata: <strong style="color:#f8fafc;">${Math.round(t.stake)} €</strong> • Ritorno: <strong style="color:#4ade80;">${t.payout.toFixed(2)} €</strong></div>
-          <button type="button" class="glow-btn t-slate js-copy-sys-ticket" data-tidx="${t.num - 1}" style="font-size:11px; padding:4px 9px;">📋 Copia #${t.num}</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  out.innerHTML = `
-    <div style="padding:10px 14px; border-radius:10px; border:1px solid rgba(74,222,128,0.35); background:rgba(5,46,22,0.22); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-      <div style="font-size:13px; font-weight:800; color:#4ade80;">${esc(built.modeLabel)} — Risparmio -${savedPct}% rispetto all'integrale (${built.tickets.length} bollette invece di ${built.totalIntegral})</div>
-      <div style="font-size:12px; color:#e2e8f0;">Budget: <strong>${built.budget} €</strong> • Modalità: <strong>${built.stakeMode === 'equal_return' ? 'Ritorno Uguale (Livellato)' : (built.stakeMode === 'both_equal' ? 'Puntata & Ritorno Uguali' : 'Puntata Uguale')}</strong></div>
-    </div>
-
-    <div>
-      <div class="section-label" style="margin:0 0 8px;">🎫 LE TUE ${built.tickets.length} BOLLETTE PRONTE</div>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:12px;">${ticketsHtml}</div>
-    </div>
-
-    <div style="border-radius:10px; border:1px solid rgba(56,189,248,0.25); background:rgba(15,23,42,0.58); overflow:hidden;">
-      <div style="padding:9px 12px; font-size:12px; font-weight:800; color:#38bdf8; border-bottom:1px solid rgba(148,163,184,0.16);">📊 TABELLA SCENARI MATEMATICI (BUDGET ${built.budget} €)</div>
-      <table style="width:100%; border-collapse:collapse; font-size:12px;">
-        <thead>
-          <tr style="color:#94a3b8; font-size:11px; text-transform:uppercase;">
-            <th style="text-align:left; padding:7px 10px;">Esiti Centrati</th>
-            <th style="text-align:center; padding:7px 10px;">Copertura</th>
-            <th style="text-align:center; padding:7px 10px;">Bollette Vincenti</th>
-            <th style="text-align:right; padding:7px 10px;">Ritorno Stimato</th>
-          </tr>
-        </thead>
-        <tbody>${scenRows}</tbody>
-      </table>
-    </div>
-  `;
-
-  out.querySelectorAll('.js-copy-sys-ticket').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const t = built.tickets[Number(btn.dataset.tidx)];
-      if (!t) return;
-      const txt = `PronoSmart Studio — Bolletta #${t.num} (Quota @${t.totalOdd.toFixed(2)} • Puntata ${t.stake.toFixed(2)} € • Ritorno ${t.payout.toFixed(2)} €)\n` +
-        t.legs.map((l, i) => `${i + 1}) ${l.match.homeName} vs ${l.match.awayName} → ${l.opt.label}`).join('\n');
-      navigator.clipboard?.writeText(txt).catch(() => {});
-      btn.textContent = '✓ Copiata!';
-      setTimeout(() => { btn.textContent = `📋 Copia #${t.num}`; }, 1800);
-    });
-  });
+  if (built) renderSystemsBuiltResult(built);
 }
 
 function runSystemWithBrainAnimation(rotate = false) {
