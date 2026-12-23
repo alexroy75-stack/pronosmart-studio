@@ -9858,6 +9858,29 @@ function buildReducedSystemTickets(pool, mode, budget, stakeMode) {
     patterns = [[0, 2], [2, 5], [0, 5], [1, 3], [3, 4], [1, 4]];
   }
 
+  // Se modalità 'both_equal' (Puntata & Ritorno Uguali): ottimizza l'abbinamento delle 6 gare
+  // per rendere le quote totali di tutte le bollette il più possibile identiche tra loro!
+  if (stakeMode === 'both_equal' && picks.length === 6) {
+    const perms = [
+      [0, 1, 2, 3, 4, 5], [0, 1, 2, 4, 3, 5], [0, 1, 3, 2, 4, 5],
+      [0, 2, 1, 3, 5, 4], [0, 2, 1, 4, 3, 5], [0, 3, 1, 2, 5, 4],
+      [0, 4, 1, 2, 5, 3], [0, 5, 1, 4, 2, 3], [0, 5, 2, 3, 1, 4],
+      [1, 0, 2, 3, 4, 5], [1, 2, 0, 4, 3, 5], [2, 0, 1, 5, 3, 4],
+    ];
+    let bestSpread = Infinity;
+    let bestOrder = picks;
+    for (const pr of perms) {
+      const cand = pr.map((idx) => picks[idx]);
+      const odds = patterns.map((idxs) => idxs.reduce((acc, i) => acc * cand[i].odd, 1));
+      const spread = Math.max(...odds) - Math.min(...odds);
+      if (spread < bestSpread) {
+        bestSpread = spread;
+        bestOrder = cand;
+      }
+    }
+    for (let i = 0; i < 6; i += 1) picks[i] = bestOrder[i];
+  }
+
   const tickets = patterns.map((idxs, idx) => {
     const legs = idxs.map((i) => picks[i]);
     const totalOdd = Number(legs.reduce((acc, l) => acc * l.odd, 1).toFixed(2));
@@ -9930,7 +9953,25 @@ function renderSystemsTab(rotate = false) {
   } else if (sysState.offset > fullPool.length - 6) {
     sysState.offset = 0;
   }
-  const sliced = fullPool.slice(sysState.offset, sysState.offset + 6);
+  let sliced = fullPool.slice(sysState.offset, sysState.offset + 6);
+  // In modalità 'both_equal' (Puntata & Ritorno Uguali), sceglie le 6 gare con quote più omogenee tra loro
+  if (sysState.stakeMode === 'both_equal' && fullPool.length > 6) {
+    const byOdd = [...fullPool].sort((a, b) => a.odd - b.odd);
+    let bestWin = sliced;
+    let bestRange = Infinity;
+    const startShift = sysState.offset % Math.max(1, byOdd.length - 5);
+    for (let w = 0; w <= byOdd.length - 6; w += 1) {
+      const idx = (w + startShift) % (byOdd.length - 5);
+      const win = byOdd.slice(idx, idx + 6);
+      const avgProb = win.reduce((s, x) => s + x.prob, 0) / 6;
+      const range = (win[5].odd - win[0].odd) - (avgProb * 0.002);
+      if (range < bestRange) {
+        bestRange = range;
+        bestWin = win;
+      }
+    }
+    sliced = bestWin;
+  }
   const built = buildReducedSystemTickets(sliced, sysState.mode, budget, sysState.stakeMode);
   sysState.lastBuilt = built;
   if (!built) return;
@@ -9993,7 +10034,7 @@ function renderSystemsTab(rotate = false) {
   out.innerHTML = `
     <div style="padding:10px 14px; border-radius:10px; border:1px solid rgba(74,222,128,0.35); background:rgba(5,46,22,0.22); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
       <div style="font-size:13px; font-weight:800; color:#4ade80;">${esc(built.modeLabel)} — Risparmio -${savedPct}% rispetto all'integrale (${built.tickets.length} bollette invece di ${built.totalIntegral})</div>
-      <div style="font-size:12px; color:#e2e8f0;">Budget: <strong>${built.budget.toFixed(2)} €</strong> • Modalità: <strong>${built.stakeMode === 'equal_return' ? 'Ritorno Uguale (Livellato)' : 'Puntata Uguale'}</strong></div>
+      <div style="font-size:12px; color:#e2e8f0;">Budget: <strong>${built.budget.toFixed(2)} €</strong> • Modalità: <strong>${built.stakeMode === 'equal_return' ? 'Ritorno Uguale (Livellato)' : (built.stakeMode === 'both_equal' ? 'Puntata & Ritorno Uguali' : 'Puntata Uguale')}</strong></div>
     </div>
 
     <div>
