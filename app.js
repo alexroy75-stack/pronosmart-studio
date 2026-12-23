@@ -7768,7 +7768,10 @@ function renderRankingsTab() {
           ${overflowBadge}
           ${mk.isOverValueBet && mk.evPct > 0 ? `<div style="margin-top:4px;"><span style="display:inline-block; padding:2px 7px; border-radius:999px; font-size:10.5px; font-weight:800; color:#00FF7F; background:rgba(0,255,127,0.12); border:1px solid rgba(0,255,127,0.45);" title="Quota reale bookmaker con margine statistico positivo">💎 VALUE +${mk.evPct}% EV</span></div>` : ''}
         </td>
-        <td style="color:#cbd5e1; font-size:12px;">${esc(row.leagueName)}</td>
+        <td style="font-size:12px; line-height:1.35;">
+          <div style="font-weight:700; color:#f1f5f9;">${getCountryFlag(row.country)} ${esc(row.country || 'World')}</div>
+          <div style="color:#94a3b8; font-size:11.5px;">${esc(row.leagueName)}</div>
+        </td>
         <td style="text-align:right; white-space:nowrap;">
           <span style="font-weight:900; color:#fbbf24; margin-right:7px;">@${oddTxt}</span>
           <button type="button" class="rk-add-btn${isAdded ? ' added' : ''}" data-rk-add="${i}">${isAdded ? '✓ In Schedina' : '+ Schedina'}</button>
