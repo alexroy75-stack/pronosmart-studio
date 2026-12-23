@@ -9769,3 +9769,9 @@ function initAdminHealthEvents() {
 
 bootstrap();
 initAdminHealthEvents();
+document.querySelectorAll('.js-go-dashboard').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    switchMainTab('generator');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});

@@ -339,7 +339,7 @@
                 <button type="button" class="seg-btn" data-mm="dal">Progressione D'Alembert</button>
               </div>
               <button id="btnOpenSavedPlans" type="button" class="glow-btn t-green" style="font-size:12px; padding:8px 14px;">📋 I Miei Piani</button>
-              <button id="btnBackFromPlansToGen" type="button" class="glow-btn t-slate" style="font-size:12px; padding:8px 12px;">← Torna alla Dashboard</button>
+              <button id="btnBackFromPlansToGen" type="button" class="glow-btn t-sky js-go-dashboard" style="font-size:12px; padding:8px 12px;">🏠 Dashboard</button>
             </div>
           </div>
         </div>
@@ -592,6 +592,7 @@
               <button id="btnToggleMasaAutoSettle" type="button" class="glow-btn t-green" style="font-size:11.5px; padding:6px 11px;">Refertazione Auto: ON ✓</button>
               <button id="btnReplayVictory" type="button" class="glow-btn t-amber hidden" style="font-size:12px; padding:7px 12px;">🏆 Celebrazione Vittoria</button>
               <button id="btnBackFromMasa" type="button" class="glow-btn t-slate" style="font-size:12px; padding:7px 12px;">← Torna ai Piani</button>
+              <button type="button" class="glow-btn t-sky js-go-dashboard" style="font-size:12px; padding:7px 12px;">🏠 Dashboard</button>
             </div>
           </div>
 
@@ -759,6 +760,7 @@
               <button id="btnAutomatizzaDal" type="button" class="glow-btn t-sky" style="font-size:11.5px; padding:6px 11px;">⚡ Automatizzalo</button>
               <button id="btnToggleDalAutoSettle" type="button" class="glow-btn t-green" style="font-size:11.5px; padding:6px 11px;">Refertazione Auto: ON ✓</button>
               <button id="btnBackFromDal" type="button" class="glow-btn t-slate" style="font-size:12px; padding:7px 12px;">← Torna ai Piani</button>
+              <button type="button" class="glow-btn t-sky js-go-dashboard" style="font-size:12px; padding:7px 12px;">🏠 Dashboard</button>
             </div>
           </div>
 
@@ -846,6 +848,7 @@
               <button id="btnRkAutoDouble" type="button" class="glow-btn t-teal" style="font-size:12px;">⚡ Crea Doppia Top (~1.70)</button>
               <button id="btnRkAutoTriple" type="button" class="glow-btn t-sky" style="font-size:12px;">⚡ Crea Tripla Top (~2.15)</button>
               <span id="rkCountBadge" class="status-pill">0 squadre</span>
+              <button type="button" class="glow-btn t-sky js-go-dashboard" style="font-size:12px; padding:7px 12px;">🏠 Dashboard</button>
             </div>
           </div>
 
@@ -940,12 +943,15 @@
               <h2>Tutte le Sessioni Analizzate</h2>
               <p class="subline">Ogni sessione mantiene il proprio colore uniforme (verde acceso riservato alle VALUE BET). Passa sulle card per illuminarle.</p>
             </div>
-            <div class="seg-group" id="sessionQuickFilter">
-              <button class="seg-btn active" data-sf="all">Tutte</button>
-              <button class="seg-btn" data-sf="capolista">Capoliste</button>
-              <button class="seg-btn" data-sf="top4_testacoda">Top 4 Testa-Coda</button>
-              <button class="seg-btn" data-sf="over_75_plus">🎯 Top Over &amp; Combo DC</button>
-              <button class="seg-btn" data-sf="valuebet">Solo Value Bet</button>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div class="seg-group" id="sessionQuickFilter">
+                <button class="seg-btn active" data-sf="all">Tutte</button>
+                <button class="seg-btn" data-sf="capolista">Capoliste</button>
+                <button class="seg-btn" data-sf="top4_testacoda">Top 4 Testa-Coda</button>
+                <button class="seg-btn" data-sf="over_75_plus">🎯 Top Over &amp; Combo DC</button>
+                <button class="seg-btn" data-sf="valuebet">Solo Value Bet</button>
+              </div>
+              <button type="button" class="glow-btn t-sky js-go-dashboard" style="font-size:12px; padding:7px 12px;">🏠 Dashboard</button>
             </div>
           </div>
           <div id="sessionDayFilters" class="chips-grid" style="margin-top:10px;"></div>
@@ -964,7 +970,7 @@
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <a id="btnOpenMbFullscreen" href="./matched-betting/index.html" target="_blank" rel="noopener" class="glow-btn t-sky hidden" style="text-decoration:none; font-size:12px; padding:7px 12px;">↗ Schermo Intero</a>
-              <button id="btnBackFromMb" type="button" class="glow-btn t-slate" style="font-size:12px; padding:7px 12px;">← Torna alla Dashboard</button>
+              <button id="btnBackFromMb" type="button" class="glow-btn t-sky js-go-dashboard" style="font-size:12px; padding:7px 12px;">🏠 Dashboard</button>
             </div>
           </div>
         </div>
@@ -1000,7 +1006,7 @@
               <h2>Accesso Beta &amp; Stato Piani PRO</h2>
               <p class="subline">In questa fase di test e ampliamento (in arrivo anche la sezione Match Betting) non ci sono tariffe né abbonamenti attivi.</p>
             </div>
-            <button id="btnBackFromHistory" type="button" class="glow-btn t-slate" style="font-size:12px; padding:7px 12px;">← Torna al Generatore</button>
+            <button id="btnBackFromHistory" type="button" class="glow-btn t-sky js-go-dashboard" style="font-size:12px; padding:7px 12px;">🏠 Dashboard</button>
           </div>
           <div id="passPlansGrid" class="two-boxes" style="margin-top:14px;"></div>
         </div>
@@ -1442,6 +1448,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261223_0732"></script>
+  <script type="module" src="./app.js?v=20261223_0738"></script>
 </body>
 </html>
