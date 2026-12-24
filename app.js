@@ -8503,9 +8503,11 @@ function renderRankingsTab() {
   if (!tabsBox || !tbody) return;
 
   const activeDef = RANKING_MARKET_TABS.find((t) => t.id === state.rkMarket) || RANKING_MARKET_TABS[0];
+  const MG_TEAM_IDS = ['mg_team_12', 'mg_team_13', 'mg_team_14', 'mg_team_15', 'mg_team_23', 'mg_team_24', 'mg_team_25', 'mg_team_26', 'mg_team_35', 'mg_team_36'];
   const RK_CAT_GROUPS = [
     { key: 'mg_partita', label: 'Multigol Partita', ids: ['mg_12', 'mg_13', 'mg_14', 'mg_15', 'mg_16', 'mg_23', 'mg_24', 'mg_25', 'mg_26', 'mg_34', 'mg_35', 'mg_36', 'mg_46'] },
-    { key: 'mg_team', label: 'MG Casa / Trasf.', ids: ['mg_team_12', 'mg_team_13', 'mg_team_14', 'mg_team_15', 'mg_team_23', 'mg_team_24', 'mg_team_25', 'mg_team_26', 'mg_team_35', 'mg_team_36'] },
+    { key: 'mg_casa', label: '🏠 MG Casa', ids: MG_TEAM_IDS, forceSide: 'home', itemPrefix: 'MG Casa' },
+    { key: 'mg_trasf', label: '✈️ MG Trasferta', ids: MG_TEAM_IDS, forceSide: 'away', itemPrefix: 'MG Trasferta' },
     { key: 'uo', label: 'Over / Under', ids: ['over_05', 'over_15', 'over_25', 'over_35', 'over_45', 'over_55', 'under_15', 'under_25', 'under_35', 'under_45', 'under_55'] },
     { key: 'ht', label: '⏱️ 1° Tempo', ids: ['ht_over_0_5', 'ht_over_1_5', 'ht_over_2_5', 'ht_under_0_5', 'ht_under_1_5', 'ht_under_2_5', 'ht_1', 'ht_x', 'ht_2', 'ht_gg', 'ht_ng'] },
     { key: 'dc', label: 'Doppia Chance / 1X2', ids: ['dc_unbeaten', 'dc_12', 'win_ft', 'draw_ft'] },
@@ -8522,13 +8524,16 @@ function renderRankingsTab() {
   tabsBox.classList.add('rk-tabs-strip');
   tabsBox.innerHTML = RK_CAT_GROUPS.map((grp, gIdx) => {
     const items = grp.ids.map((id) => RANKING_MARKET_TABS.find((t) => t.id === id)).filter(Boolean);
-    const isAct = items.some((t) => t.id === activeDef.id);
+    const matchesMarket = items.some((t) => t.id === activeDef.id);
+    const isAct = grp.forceSide
+      ? (matchesMarket && (state.rkSide === grp.forceSide || (grp.forceSide === 'home' && state.rkSide !== 'away')))
+      : matchesMarket;
     const isOpen = state._rkOpenCat === grp.key;
     if (grp.direct && items.length === 1) {
       return `<button type="button" class="rk-tab-btn rk-cat-btn${isAct ? ' active' : ''}" data-rktab="${esc(items[0].id)}">${esc(grp.label)}</button>`;
     }
     const curSub = isAct ? ` • ${shortTagFor(activeDef)}` : '';
-    const alignRight = gIdx >= 4 ? ' right-align' : '';
+    const alignRight = gIdx >= 5 ? ' right-align' : '';
     return `
       <div class="rk-cat-wrap${isOpen ? ' is-open' : ''}">
         <button type="button" class="rk-tab-btn rk-cat-btn${isAct ? ' active' : ''}" data-rkcat="${esc(grp.key)}">
@@ -8537,11 +8542,15 @@ function renderRankingsTab() {
         </button>
         ${isOpen ? `
           <div class="rk-cat-menu${alignRight}">
-            ${items.map((t) => `
-              <button type="button" class="rk-cat-item${t.id === activeDef.id ? ' active' : ''}" data-rktab="${esc(t.id)}">
-                ${t.id === activeDef.id ? '✓ ' : ''}${esc(t.label)}
-              </button>
-            `).join('')}
+            ${items.map((t) => {
+              const itemLbl = grp.itemPrefix ? `${grp.itemPrefix} ${shortTagFor(t)}` : t.label;
+              const itemAct = isAct && t.id === activeDef.id;
+              return `
+                <button type="button" class="rk-cat-item${itemAct ? ' active' : ''}" data-rktab="${esc(t.id)}"${grp.forceSide ? ` data-rk-force-side="${grp.forceSide}"` : ''}>
+                  ${itemAct ? '✓ ' : ''}${esc(itemLbl)}
+                </button>
+              `;
+            }).join('')}
           </div>
         ` : ''}
       </div>
@@ -8560,6 +8569,13 @@ function renderRankingsTab() {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       state.rkMarket = btn.dataset.rktab;
+      const forceSide = btn.dataset.rkForceSide || '';
+      if (forceSide) {
+        state.rkSide = forceSide;
+        document.querySelectorAll('#rkSideSwitch .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.rkside === forceSide);
+        });
+      }
       state._rkOpenCat = null;
       renderRankingsTab();
     });
