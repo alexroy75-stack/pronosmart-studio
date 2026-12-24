@@ -2083,7 +2083,10 @@ tr.masa-future-row:hover {
   background: rgba(5, 9, 18, 0.9);
   max-height: 760px;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
+}
+html, body {
+  overscroll-behavior: none;
 }
 .rk-table {
   width: 100%;

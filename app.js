@@ -9062,6 +9062,18 @@ async function bootstrap() {
   document.getElementById('masaLegEditorModal')?.addEventListener('click', (e) => {
     if (e.target.id === 'masaLegEditorModal') closeMasaLegEditorModal();
   });
+
+  // Blocca rigorosamente lo scroll della pagina esterna quando il cursore è dentro la tabella Super Ricerche o liste interne
+  document.addEventListener('wheel', (e) => {
+    const box = e.target?.closest?.('.rk-table-wrap, .masa-match-list');
+    if (!box) return;
+    const atTop = box.scrollTop <= 0 && e.deltaY < 0;
+    const atBottom = (box.scrollTop + box.clientHeight >= box.scrollHeight - 1) && e.deltaY > 0;
+    const noOverflow = box.scrollHeight <= box.clientHeight + 1;
+    if (atTop || atBottom || noOverflow) {
+      e.preventDefault();
+    }
+  }, { passive: false });
   document.getElementById('closeAttachPlanBtn').addEventListener('click', () => {
     document.getElementById('attachPlanModal').classList.add('hidden');
   });
