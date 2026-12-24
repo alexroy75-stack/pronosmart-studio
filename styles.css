@@ -1401,6 +1401,7 @@ body {
 .masa-table-shell {
   max-height: 680px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: 12px;
   border: 2px solid #04060b;
   background: #04060b;
@@ -1921,6 +1922,7 @@ tr.masa-future-row:hover {
   gap: 7px;
   max-height: 52vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-right: 2px;
 }
 .masa-match-row {
@@ -2081,6 +2083,7 @@ tr.masa-future-row:hover {
   background: rgba(5, 9, 18, 0.9);
   max-height: 760px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .rk-table {
   width: 100%;
