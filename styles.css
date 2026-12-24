@@ -1864,9 +1864,11 @@ tr.masa-future-row:hover {
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 .auto-leg-btn:hover {
-  transform: translateY(-1px);
-  border-color: rgba(56, 189, 248, 0.65);
-  background: rgba(14, 116, 144, 0.28);
+  transform: translateY(-2px);
+  border-color: #7dd3fc;
+  background: rgba(14, 116, 144, 0.34);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.55), inset 0 0 8px rgba(56, 189, 248, 0.16);
+  color: #ffffff;
 }
 .auto-leg-btn.mkt {
   border-color: rgba(56, 189, 248, 0.42);
@@ -1877,8 +1879,10 @@ tr.masa-future-row:hover {
   color: #fde68a;
 }
 .auto-leg-btn.swap:hover {
-  border-color: rgba(251, 191, 36, 0.78);
-  background: rgba(180, 83, 9, 0.28);
+  border-color: #fcd34d;
+  background: rgba(180, 83, 9, 0.36);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.55), inset 0 0 8px rgba(251, 191, 36, 0.18);
+  color: #ffffff;
 }
 .auto-leg-btn.del {
   border-color: rgba(248, 113, 113, 0.35);
@@ -1886,8 +1890,10 @@ tr.masa-future-row:hover {
   padding: 4px 7px;
 }
 .auto-leg-btn.del:hover {
-  border-color: rgba(248, 113, 113, 0.75);
-  background: rgba(185, 28, 28, 0.28);
+  border-color: #fda4af;
+  background: rgba(185, 28, 28, 0.38);
+  box-shadow: 0 0 14px rgba(248, 113, 113, 0.55);
+  color: #ffffff;
 }
 .masa-mkt-grid {
   display: grid;
@@ -1908,9 +1914,10 @@ tr.masa-future-row:hover {
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
 }
 .masa-mkt-item:hover {
-  border-color: rgba(56, 189, 248, 0.75);
-  background: rgba(14, 116, 144, 0.24);
-  transform: translateY(-1px);
+  border-color: #7dd3fc;
+  background: rgba(14, 116, 144, 0.3);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.5), inset 0 0 8px rgba(56, 189, 248, 0.16);
+  transform: translateY(-2px);
 }
 .masa-mkt-item.active {
   border-color: rgba(74, 222, 128, 0.8);
@@ -1941,8 +1948,10 @@ tr.masa-future-row:hover {
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 .masa-match-row:hover {
-  border-color: rgba(56, 189, 248, 0.7);
-  background: rgba(14, 116, 144, 0.22);
+  border-color: #7dd3fc;
+  background: rgba(14, 116, 144, 0.28);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.48), inset 0 0 8px rgba(56, 189, 248, 0.14);
+  transform: translateY(-2px);
 }
 .masa-editor-search {
   width: 100%;
@@ -1977,9 +1986,13 @@ tr.masa-future-row:hover {
   cursor: pointer;
   transition: all 0.18s ease;
 }
-.rk-tab-btn:hover {
-  border-color: rgba(56, 189, 248, 0.65);
+.rk-tab-btn:hover,
+.rk-cat-btn:hover {
+  border-color: #7dd3fc;
+  background: rgba(14, 116, 144, 0.34);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.6), inset 0 0 10px rgba(56, 189, 248, 0.18);
   color: #ffffff;
+  transform: translateY(-2px);
 }
 .rk-tab-btn.active {
   background: linear-gradient(135deg, #2563eb, #0ea5e9);
@@ -2060,9 +2073,11 @@ tr.masa-future-row:hover {
   transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 .rk-cat-item:hover {
-  border-color: rgba(56, 189, 248, 0.65);
-  background: rgba(14, 116, 144, 0.28);
+  border-color: #7dd3fc;
+  background: rgba(14, 116, 144, 0.36);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.5), inset 0 0 8px rgba(56, 189, 248, 0.16);
   color: #ffffff;
+  transform: translateY(-1px);
 }
 .rk-cat-item.active {
   border-color: #7dd3fc;
