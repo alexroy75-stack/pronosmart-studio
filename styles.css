@@ -183,6 +183,17 @@ body {
   justify-content: center;
 }
 
+.nav-card.active,
+.lunar-card.interactive.nav-card.active {
+  transform: translateY(-2px);
+  border-color: var(--rim-bright, #38bdf8);
+  background: radial-gradient(circle at 50% 0%, var(--dome, rgba(56, 189, 248, 0.28)), rgba(11, 16, 26, 0.96));
+  box-shadow:
+    0 0 28px var(--glow, rgba(56, 189, 248, 0.65)),
+    0 0 10px var(--glow, rgba(56, 189, 248, 0.55)),
+    inset 0 0 18px var(--dome, rgba(56, 189, 248, 0.24));
+}
+
 @media (max-width: 1024px) {
   .nav-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
