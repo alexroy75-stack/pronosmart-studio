@@ -8122,7 +8122,45 @@ function isRankingRowActiveToday(r) {
 
 function getEffectiveSeasonRankings() {
   if (Array.isArray(state.data?.teamSeasonRankings) && state.data.teamSeasonRankings.length > 0) {
-    return state.data.teamSeasonRankings.filter(isRankingRowActiveToday);
+    const activeRows = state.data.teamSeasonRankings.filter(isRankingRowActiveToday);
+    const matchByFix = new Map((state.data?.matches || []).map((m) => [String(m.fixtureId), m]));
+    for (const r of activeRows) {
+      if (!r?.markets || r.markets.cards_o35) continue;
+      const mm = matchByFix.get(String(r.fixtureId));
+      const cm = mm?.cardsMeta;
+      if (!cm) continue;
+      const matchY = Number(cm.matchYellowAvg || 0);
+      if (!Number.isFinite(matchY) || matchY < 2.2) continue;
+      const isH = r.side === 'home';
+      const ownY = Number((isH ? cm.homeYellowAvg : cm.awayYellowAvg) || 0) || (matchY / 2);
+      const oppY = Number((isH ? cm.awayYellowAvg : cm.homeYellowAvg) || 0) || (matchY / 2);
+      const line = matchY >= 5.2 ? '4.5' : (matchY >= 4.0 ? '3.5' : '2.5');
+      const minG = Math.ceil(Number(line));
+      const pCard = Math.min(94, Math.max(58, Math.round(psPoissonRange(matchY, minG, 14) * 100)));
+      const estOdd = Number(Math.max(1.18, Math.min(1.95, 0.92 / Math.max(0.48, pCard / 100))).toFixed(2));
+      const playedC = Number(r.playedTotal || 10);
+      r.markets.cards_o35 = {
+        h: Math.round((pCard / 100) * playedC),
+        hh: Math.round((pCard / 100) * (r.playedHome || 5)),
+        ah: Math.round((pCard / 100) * (r.playedAway || 5)),
+        pct: pCard,
+        hPct: pCard,
+        aPct: pCard,
+        sidePct: pCard,
+        oppSidePct: pCard,
+        oppSeasonPct: pCard,
+        matchPct: pCard,
+        avgYellows: Number(ownY.toFixed(2)),
+        oppAvgYellows: Number(oppY.toFixed(2)),
+        matchYellowAvg: matchY,
+        last: 1,
+        lastSide: 1,
+        odd: estOdd,
+        ruleCode: `CARDS_${line}`,
+        label: `Over ${line} Cartellini (${ownY.toFixed(1)}+${oppY.toFixed(1)} g/p) • Quota ${estOdd.toFixed(2)}`,
+      };
+    }
+    return activeRows;
   }
   // Fallback synthesis from state.data.matches if an older JSON doesn't have teamSeasonRankings yet
   const matches = state.data?.matches || [];
