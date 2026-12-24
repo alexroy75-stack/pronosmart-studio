@@ -95,10 +95,14 @@ body {
 
 .glow-btn:hover,
 .glow-btn.active {
-  transform: translateY(-1px);
-  border-color: var(--rim-bright, #38bdf8);
-  background: radial-gradient(circle at 50% 0%, var(--dome, rgba(56, 189, 248, 0.24)), rgba(11, 16, 26, 0.96));
-  box-shadow: 0 0 18px var(--glow, rgba(56, 189, 248, 0.45));
+  transform: translateY(-2px);
+  border-color: var(--rim-bright, #4ade80);
+  background: radial-gradient(circle at 50% 0%, var(--dome, rgba(74, 222, 128, 0.26)), rgba(11, 16, 26, 0.96));
+  box-shadow:
+    0 0 24px var(--glow, rgba(74, 222, 128, 0.58)),
+    0 0 8px var(--glow, rgba(74, 222, 128, 0.48)),
+    inset 0 0 14px var(--dome, rgba(74, 222, 128, 0.20));
+  color: #ffffff;
 }
 
 /* Temi per sessione (uniformi, zero effetto arlecchino) */
