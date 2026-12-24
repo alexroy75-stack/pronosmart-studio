@@ -8431,15 +8431,76 @@ function renderRankingsTab() {
   if (!tabsBox || !tbody) return;
 
   const activeDef = RANKING_MARKET_TABS.find((t) => t.id === state.rkMarket) || RANKING_MARKET_TABS[0];
-  tabsBox.innerHTML = RANKING_MARKET_TABS.map((t) => `
-    <button type="button" class="rk-tab-btn${t.uo ? ' uo-tab' : ''}${t.id === activeDef.id ? ' active' : ''}" data-rktab="${esc(t.id)}">${esc(t.label)}</button>
-  `).join('');
-  tabsBox.querySelectorAll('[data-rktab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.rkMarket = btn.dataset.rktab;
+  const RK_CAT_GROUPS = [
+    { key: 'mg_partita', label: 'Multigol Partita', ids: ['mg_12', 'mg_13', 'mg_14', 'mg_15', 'mg_16', 'mg_23', 'mg_24', 'mg_25', 'mg_26'] },
+    { key: 'mg_team', label: 'MG Casa / Trasf.', ids: ['mg_team_13', 'mg_team_25'] },
+    { key: 'uo', label: 'Over / Under', ids: ['over_15', 'over_25', 'under_25', 'under_35'] },
+    { key: 'ht', label: '⏱️ 1° Tempo', ids: ['ht_over_0_5', 'ht_over_1_5', 'ht_under_1_5', 'ht_under_2_5'] },
+    { key: 'dc', label: 'Doppia Chance', ids: ['dc_unbeaten', 'dc_12'] },
+    { key: 'gg_combo', label: 'Goal / Combo', ids: ['gg', 'ng', 'dc_over_15', 'dc_mg_15'] },
+    { key: 'cards', label: '🟨 Cartellini', ids: ['cards_o35'], direct: true },
+  ];
+  const shortTagFor = (t) => String(t.label || '')
+    .replace(/^Multigol\s+/i, '')
+    .replace(/^MG Casa\/Trasf\.\s*/i, '')
+    .replace(/^⏱️\s*/, '')
+    .replace(/\s*1° Tempo$/i, '')
+    .trim();
+
+  tabsBox.classList.add('rk-tabs-strip');
+  tabsBox.innerHTML = RK_CAT_GROUPS.map((grp, gIdx) => {
+    const items = grp.ids.map((id) => RANKING_MARKET_TABS.find((t) => t.id === id)).filter(Boolean);
+    const isAct = items.some((t) => t.id === activeDef.id);
+    const isOpen = state._rkOpenCat === grp.key;
+    if (grp.direct && items.length === 1) {
+      return `<button type="button" class="rk-tab-btn rk-cat-btn${isAct ? ' active' : ''}" data-rktab="${esc(items[0].id)}">${esc(grp.label)}</button>`;
+    }
+    const curSub = isAct ? ` • ${shortTagFor(activeDef)}` : '';
+    const alignRight = gIdx >= 4 ? ' right-align' : '';
+    return `
+      <div class="rk-cat-wrap${isOpen ? ' is-open' : ''}">
+        <button type="button" class="rk-tab-btn rk-cat-btn${isAct ? ' active' : ''}" data-rkcat="${esc(grp.key)}">
+          <span>${esc(grp.label)}${esc(curSub)}</span>
+          <span class="rk-cat-caret">▾</span>
+        </button>
+        ${isOpen ? `
+          <div class="rk-cat-menu${alignRight}">
+            ${items.map((t) => `
+              <button type="button" class="rk-cat-item${t.id === activeDef.id ? ' active' : ''}" data-rktab="${esc(t.id)}">
+                ${t.id === activeDef.id ? '✓ ' : ''}${esc(t.label)}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+
+  tabsBox.querySelectorAll('[data-rkcat]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const k = btn.dataset.rkcat;
+      state._rkOpenCat = state._rkOpenCat === k ? null : k;
       renderRankingsTab();
     });
   });
+  tabsBox.querySelectorAll('[data-rktab]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.rkMarket = btn.dataset.rktab;
+      state._rkOpenCat = null;
+      renderRankingsTab();
+    });
+  });
+  if (!window._rkCatOutsideBound) {
+    window._rkCatOutsideBound = true;
+    document.addEventListener('click', (e) => {
+      if (state._rkOpenCat && !e.target?.closest?.('.rk-cat-wrap')) {
+        state._rkOpenCat = null;
+        renderRankingsTab();
+      }
+    });
+  }
 
   const titleEl = document.getElementById('rkTitle');
   const subEl = document.getElementById('rkSubtitle');
