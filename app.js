@@ -537,6 +537,7 @@ function renderAccessStatus() {
   document.getElementById('adminInviteBox')?.classList.toggle('hidden', !isAdmin);
   document.getElementById('btnQuickCopyInvite10d')?.classList.toggle('hidden', !isAdmin);
   document.getElementById('btnAdminHealthCheck')?.classList.toggle('hidden', !isAdmin);
+  document.getElementById('btnAdminSyncNow')?.classList.toggle('hidden', !isAdmin);
   if (isAdmin && !window.__psAdminHealthBooted) {
     window.__psAdminHealthBooted = true;
     setTimeout(() => { try { runAdminFullHealthCheck(true); } catch {} }, 3500);
@@ -10594,6 +10595,43 @@ function initAdminHealthEvents() {
     try { runAdminFullHealthCheck(false); } catch (err) {
       const sum = document.getElementById('adminHealthSummary');
       if (sum) sum.textContent = `⚠️ Errore durante la perlustrazione: ${err?.message || err}`;
+    }
+  });
+  document.getElementById('btnAdminSyncNow')?.addEventListener('click', async () => {
+    if (state.profile?.role !== 'admin') return;
+    const btn = document.getElementById('btnAdminSyncNow');
+    const ok = await psLunarConfirm(
+      'Avviare subito uno scarico completo di tutte le partite, quote e Super Statistiche (1° Tempo, Cartellini, Specialiste, Combo)? Ci vorranno circa 2–4 minuti per vedere i dati aggiornati online.',
+      { title: '⚡ Scarico Completo PronoSmart', confirmText: 'Sì, Avvia Scarico', cancelText: 'Annulla' }
+    );
+    if (!ok) return;
+    const origTxt = btn?.textContent || '⚡ Scarica Dati Ora';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ Avvio scarico...';
+    }
+    try {
+      const res = await sbFetch('/rest/v1/rpc/admin_trigger_pronosmart_sync', {
+        method: 'POST',
+        body: JSON.stringify({ sync_mode: 'full' }),
+      });
+      if (btn) {
+        btn.textContent = '✓ Scarico avviato (~3 min)';
+        setTimeout(() => {
+          btn.textContent = origTxt;
+          btn.disabled = false;
+        }, 12000);
+      }
+      console.log('Admin sync triggered:', res);
+    } catch (err) {
+      console.error('Admin sync error:', err);
+      if (btn) {
+        btn.textContent = '⚠ Errore avvio';
+        setTimeout(() => {
+          btn.textContent = origTxt;
+          btn.disabled = false;
+        }, 4000);
+      }
     }
   });
   document.getElementById('btnRunAdminHealthNow')?.addEventListener('click', () => {
