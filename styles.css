@@ -1999,17 +1999,24 @@ tr.masa-future-row:hover {
 }
 .rk-tab-btn:hover,
 .rk-cat-btn:hover {
-  border-color: #34d399;
-  background: rgba(6, 95, 70, 0.36);
-  box-shadow: 0 0 18px rgba(16, 185, 129, 0.55), inset 0 0 10px rgba(52, 211, 153, 0.18);
-  color: #ffffff;
   transform: translateY(-2px);
+  border-color: #4ade80;
+  background: radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.22), rgba(11, 16, 26, 0.96));
+  box-shadow:
+    0 0 24px rgba(74, 222, 128, 0.58),
+    0 0 8px rgba(74, 222, 128, 0.48),
+    inset 0 0 14px rgba(34, 197, 94, 0.18);
+  color: #ffffff;
 }
 .rk-tab-btn.active {
-  background: linear-gradient(135deg, #065f46, #10b981);
-  border-color: #6ee7b7;
+  transform: translateY(-1px);
+  border-color: #4ade80;
+  background: radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.26), rgba(11, 16, 26, 0.96));
   color: #ffffff;
-  box-shadow: 0 0 20px rgba(16, 185, 129, 0.58), inset 0 0 10px rgba(110, 231, 183, 0.22);
+  box-shadow:
+    0 0 24px rgba(74, 222, 128, 0.58),
+    0 0 8px rgba(74, 222, 128, 0.48),
+    inset 0 0 16px rgba(34, 197, 94, 0.22);
 }
 .rk-tab-btn.uo-tab.active {
   background: linear-gradient(135deg, #0d9488, #14b8a6);
@@ -2062,8 +2069,11 @@ tr.masa-future-row:hover {
   padding: 7px;
   border-radius: 11px;
   background: rgba(7, 12, 24, 0.98);
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72), 0 0 16px rgba(16, 185, 129, 0.22);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.78),
+    0 0 22px rgba(74, 222, 128, 0.28),
+    inset 0 0 12px rgba(34, 197, 94, 0.10);
   z-index: 600;
 }
 .rk-cat-menu.right-align {
@@ -2075,25 +2085,32 @@ tr.masa-future-row:hover {
   text-align: left;
   padding: 7px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(11, 16, 26, 0.92);
   color: #e2e8f0;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
 }
 .rk-cat-item:hover {
-  border-color: #34d399;
-  background: rgba(6, 95, 70, 0.38);
-  box-shadow: 0 0 14px rgba(16, 185, 129, 0.5), inset 0 0 8px rgba(52, 211, 153, 0.16);
+  transform: translateY(-2px);
+  border-color: #4ade80;
+  background: radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.24), rgba(11, 16, 26, 0.96));
+  box-shadow:
+    0 0 20px rgba(74, 222, 128, 0.58),
+    0 0 7px rgba(74, 222, 128, 0.46),
+    inset 0 0 12px rgba(34, 197, 94, 0.18);
   color: #ffffff;
-  transform: translateY(-1px);
 }
 .rk-cat-item.active {
-  border-color: #6ee7b7;
-  background: linear-gradient(135deg, rgba(6, 95, 70, 0.92), rgba(16, 185, 129, 0.9));
-  color: #ffffff;
+  border-color: #4ade80;
+  background: radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.28), rgba(11, 16, 26, 0.96));
+  box-shadow:
+    0 0 18px rgba(74, 222, 128, 0.55),
+    0 0 6px rgba(74, 222, 128, 0.45),
+    inset 0 0 12px rgba(34, 197, 94, 0.22);
+  color: #4ade80;
 }
 
 .rk-filters-bar {
