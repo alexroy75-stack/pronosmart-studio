@@ -6066,26 +6066,29 @@ function renderActiveMasa() {
   const ticketBox = document.getElementById('autoMasaTodayTicketCard');
   if (autoBar) {
     const isAuto = Boolean(m.autoConfig);
-    autoBar.classList.toggle('hidden', !isAuto);
-    if (ticketBox) ticketBox.classList.toggle('hidden', !isAuto || stats.wonCycle || stats.lostCycle);
-    if (isAuto) {
-      const areaLbl = m.autoConfig.area === 'world' ? 'World (Europa + Mondo)' : 'Europa';
-      const styleLbl = m.autoConfig.style === 'multi' ? 'Multipla 2-3 gare' : 'Alta Probabilità';
-      const schedLbl = formatAutoScheduleLabel(m.autoConfig);
-      const curSchedLive = m.autoConfig.scheduleMode || 'single';
-      document.querySelectorAll('#liveAutoScheduleSwitch .seg-btn').forEach((b) => {
-        b.classList.toggle('active', b.dataset.lsched === curSchedLive);
-      });
-      const mktLbl = formatAutoMarketLabels(m.autoConfig);
-      const hasLegs = Array.isArray(m.pendingTicket) && m.pendingTicket.length > 0;
-      const statusHint = stats.wonCycle || stats.lostCycle
-        ? 'Ciclo concluso.'
-        : hasLegs
-        ? `Schedina #${m.step}${m.activeSlotLabel ? ` (${m.activeSlotLabel})` : ''} pronta (${m.pendingTicket.length} ${m.pendingTicket.length === 1 ? 'evento' : 'eventi'} @${stepOdd.toFixed(2)}).`
-        : `Passo #${m.step} pronto: clicca «⚡ Genera / Alternativa Oggi» per creare la schedina.`;
-      setText('autoMasaBarInfo', `Quota ~${Number(m.autoConfig.targetQ || m.q).toFixed(2)} • ${areaLbl} • ${mktLbl} • ${styleLbl} • ${schedLbl} — ${statusHint}`);
+    const hasLegs = Array.isArray(m.pendingTicket) && m.pendingTicket.length > 0;
+    // Mostra SEMPRE la barra Turni Giornalieri (1/g, 2x Weekend, 2x Ogni Giorno, Max/g) + Modifica Mercati su TUTTI i piani Masaniello
+    autoBar.classList.remove('hidden');
+    if (ticketBox) ticketBox.classList.toggle('hidden', stats.wonCycle || stats.lostCycle || (!isAuto && !hasLegs));
+    const effCfg = m.autoConfig || { targetQ: m.q || 1.75, area: 'world', style: 'safe', scheduleMode: 'single', market: 'all', markets: null };
+    const areaLbl = effCfg.area === 'world' ? 'World (Europa + Mondo)' : 'Europa';
+    const styleLbl = effCfg.style === 'multi' ? 'Multipla 2-3 gare' : 'Alta Probabilità';
+    const schedLbl = formatAutoScheduleLabel(effCfg);
+    const curSchedLive = effCfg.scheduleMode || 'single';
+    document.querySelectorAll('#liveAutoScheduleSwitch .seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.lsched === curSchedLive);
+    });
+    const mktLbl = formatAutoMarketLabels(effCfg);
+    const statusHint = stats.wonCycle || stats.lostCycle
+      ? 'Ciclo concluso.'
+      : hasLegs
+      ? `Schedina #${m.step}${m.activeSlotLabel ? ` (${m.activeSlotLabel})` : ''} pronta (${m.pendingTicket.length} ${m.pendingTicket.length === 1 ? 'evento' : 'eventi'} @${stepOdd.toFixed(2)}).`
+      : isAuto
+      ? `Passo #${m.step} pronto: clicca «⚡ Genera / Alternativa Oggi» per creare la schedina.`
+      : `Piano manuale: scegli i turni giornalieri qui sotto o clicca «⚡ Genera / Alternativa Oggi» per automatizzarlo.`;
+    setText('autoMasaBarInfo', `Quota ~${Number(effCfg.targetQ || m.q).toFixed(2)} • ${areaLbl} • ${mktLbl} • ${styleLbl} • ${schedLbl} — ${statusHint}`);
 
-      if (ticketBox && !stats.wonCycle && !stats.lostCycle) {
+    if (ticketBox && !stats.wonCycle && !stats.lostCycle && (isAuto || hasLegs)) {
         if (hasLegs) {
           const legsHtml = m.pendingTicket.map((l, i) => {
             const info = getLegOutcomeInfo(l);
@@ -6157,7 +6160,6 @@ function renderActiveMasa() {
           ticketBox.querySelector('#btnMasaAddLegEmpty')?.addEventListener('click', () => openMasaLegMatchPicker(-1));
         }
       }
-    }
   }
   document.getElementById('masaLogPills').innerHTML = m.logs
     .map((l) => {
@@ -9354,13 +9356,25 @@ async function bootstrap() {
     e.target.dataset.userEdited = '1';
   });
   document.getElementById('btnCreateAutoMasa').addEventListener('click', createAutoMasaPlan);
-  document.getElementById('btnAutoMasaRegen').addEventListener('click', () => applyAutoTicketToActiveMasa(true, true));
+  document.getElementById('btnAutoMasaRegen').addEventListener('click', () => {
+    const m = state.activeMasa;
+    if (m && !m.autoConfig) {
+      m.autoConfig = { targetQ: Number(m.q || 1.75), area: 'world', style: 'safe', scheduleMode: 'single', market: 'all', markets: null, selectedMarketKeys: null };
+    }
+    applyAutoTicketToActiveMasa(true, true);
+  });
   document.querySelectorAll('#liveAutoScheduleSwitch .seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const m = state.activeMasa;
-      if (!m || !m.autoConfig) return;
+      if (!m) return;
       m.autoConfig = {
-        ...m.autoConfig,
+        targetQ: Number(m.q || 1.75),
+        area: 'world',
+        style: 'safe',
+        market: 'all',
+        markets: null,
+        selectedMarketKeys: null,
+        ...(m.autoConfig || {}),
         scheduleMode: btn.dataset.lsched || 'single',
       };
       m.updatedAt = new Date().toISOString();
