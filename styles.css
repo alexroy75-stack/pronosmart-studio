@@ -76,6 +76,22 @@ body {
     0 0 8px var(--glow, rgba(56, 189, 248, 0.45)),
     inset 0 0 14px var(--dome, rgba(56, 189, 248, 0.15));
 }
+.ticket-leg,
+.auto-ticket-leg {
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.ticket-leg.scroll-glow,
+.ticket-leg.touch-glow,
+.auto-ticket-leg.scroll-glow,
+.auto-ticket-leg.touch-glow {
+  transform: translateY(-2px);
+  border-color: #4ade80 !important;
+  background: radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.22), rgba(5, 8, 17, 0.95)) !important;
+  box-shadow:
+    0 0 22px rgba(74, 222, 128, 0.56),
+    0 0 8px rgba(74, 222, 128, 0.45),
+    inset 0 0 12px rgba(34, 197, 94, 0.18) !important;
+}
 
 .glow-btn {
   display: inline-flex;

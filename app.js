@@ -9230,6 +9230,45 @@ async function bootstrap() {
       e.preventDefault();
     }
   }, { passive: false });
+
+  // Illuminazione automatica allo scroll su smartphone per TUTTE le card partita (Schedine Multipla, SuperCombo, Masaniello Auto e Analisi)
+  let _mobileScrollGlowRaf = 0;
+  const updateMobileTicketScrollGlow = () => {
+    _mobileScrollGlowRaf = 0;
+    if (!window.matchMedia('(hover: none), (max-width: 900px)').matches) return;
+    const cards = Array.from(document.querySelectorAll('.ticket-leg, .auto-ticket-leg, .match-card'))
+      .filter((el) => el.offsetParent !== null);
+    if (!cards.length) return;
+    const focusY = window.innerHeight * 0.46;
+    let bestCard = null;
+    let bestDist = Infinity;
+    for (const c of cards) {
+      const r = c.getBoundingClientRect();
+      if (r.bottom < window.innerHeight * 0.12 || r.top > window.innerHeight * 0.88) continue;
+      const mid = (r.top + r.bottom) / 2;
+      const dist = Math.abs(mid - focusY);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestCard = c;
+      }
+    }
+    for (const c of cards) {
+      c.classList.toggle('scroll-glow', c === bestCard);
+    }
+  };
+  window.addEventListener('scroll', () => {
+    if (!_mobileScrollGlowRaf) _mobileScrollGlowRaf = requestAnimationFrame(updateMobileTicketScrollGlow);
+  }, { passive: true });
+  document.addEventListener('touchstart', (e) => {
+    const legCard = e.target?.closest?.('.ticket-leg, .auto-ticket-leg');
+    if (!legCard) return;
+    document.querySelectorAll('.ticket-leg.touch-glow, .auto-ticket-leg.touch-glow').forEach((el) => {
+      if (el !== legCard) el.classList.remove('touch-glow');
+    });
+    legCard.classList.add('touch-glow');
+    clearTimeout(legCard._touchGlowTimer);
+    legCard._touchGlowTimer = setTimeout(() => legCard.classList.remove('touch-glow'), 1600);
+  }, { passive: true });
   document.getElementById('closeAttachPlanBtn').addEventListener('click', () => {
     document.getElementById('attachPlanModal').classList.add('hidden');
   });
