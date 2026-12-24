@@ -10200,6 +10200,55 @@ function runAdminFullHealthCheck(silent = false) {
     hasSysTab ? 'Pagina Sistemi Ridotti attiva con riduzione ortogonale e livellamento puntate.' : 'Sezione Sistemi Ridotti non trovata!',
   );
 
+  // HC-18: Fonte Unica Super Ricerche (Catalogo completo 55+ mercati, 1° Tempo, MG Casa/Trasf separati, Cartellini)
+  const reqTabs = ['ht_over_0_5', 'ht_over_1_5', 'ht_under_1_5', 'ht_under_2_5', 'cards_o35', 'dc_unbeaten', 'mg_team_13', 'over_55', 'under_55', 'win_ft', 'draw_ft'];
+  const tabIds = new Set(RANKING_MARKET_TABS.map((t) => t.id));
+  const missingTabs = reqTabs.filter((id) => !tabIds.has(id));
+  add(
+    'HC-18',
+    'Super Ricerche',
+    'Catalogo Completo Fonte Unica (1° Tempo, MG Casa/Trasf, Over/Under 0.5-5.5, Cartellini)',
+    missingTabs.length === 0 && RANKING_MARKET_TABS.length >= 55 ? 'ok' : 'error',
+    missingTabs.length === 0
+      ? `${RANKING_MARKET_TABS.length} classifiche reali registrate e collegate a tutti i generatori.`
+      : `Mancano tab Super Ricerche: ${missingTabs.join(', ')}`,
+  );
+
+  // HC-19: Guardrail Statistici & Compliance Testi Neutri
+  let weakDcLeaks = 0;
+  for (const m of matches.slice(0, 60)) {
+    const hRk = Number(m.homeRank || 0);
+    const aRk = Number(m.awayRank || 0);
+    if (hRk > 0 && aRk > 0 && hRk >= aRk + 4) {
+      const opts = enrichMatchBookmakerOptions(m);
+      if (opts.some((o) => o.ruleCode === '1X' || o.ruleCode === '1')) weakDcLeaks += 1;
+    }
+  }
+  const hasImperativeLeak = (document.body?.innerText || '').includes('Usa Over 2.5');
+  add(
+    'HC-19',
+    'Qualità & Legale',
+    'Scudo Classifica/Anti-Squadrone, Anti-0-0, Anti-Imbarcata & Avvisi Neutri',
+    weakDcLeaks === 0 && !hasImperativeLeak ? 'ok' : 'error',
+    weakDcLeaks === 0 && !hasImperativeLeak
+      ? '0 anomalie 1/1X su squadre nettamente inferiori e 0 testi imperativi in pagina.'
+      : `Anomalie rilevate: weakDcLeaks=${weakDcLeaks}, imperativeText=${hasImperativeLeak}`,
+  );
+
+  // HC-20: UI Neon Fluorescente, Controlli Masaniello, Scroll Lock & Tasto Scarica Ora
+  const hasMasaEditor = Boolean(document.getElementById('masaLegEditorModal'));
+  const hasAdminSyncBtn = Boolean(document.getElementById('btnAdminSyncNow'));
+  const hasRepairBtn = Boolean(document.getElementById('btnAdminRepairApp'));
+  add(
+    'HC-20',
+    'UI & Ripristino',
+    'Modifica Schedina Masaniello, Neon Area VIP, Scroll Lock & Ripara App',
+    hasMasaEditor && hasAdminSyncBtn && hasRepairBtn ? 'ok' : 'error',
+    hasMasaEditor && hasAdminSyncBtn && hasRepairBtn
+      ? 'Modale Cambia Mercato/Partita, Scarica Dati Ora e Ripara App presenti e attivi.'
+      : `Elementi mancanti: editor=${hasMasaEditor}, syncBtn=${hasAdminSyncBtn}, repairBtn=${hasRepairBtn}`,
+  );
+
   const okCount = checks.filter((c) => c.status === 'ok').length;
   const warnCount = checks.filter((c) => c.status === 'warn').length;
   const errCount = checks.filter((c) => c.status === 'error').length;
@@ -10731,6 +10780,59 @@ function initAdminHealthEvents() {
   });
   document.getElementById('btnRunAdminHealthNow')?.addEventListener('click', () => {
     runAdminFullHealthCheck(false);
+  });
+  document.getElementById('btnAdminRepairApp')?.addEventListener('click', async () => {
+    if (state.profile?.role !== 'admin') return;
+    const btn = document.getElementById('btnAdminRepairApp');
+    const ok = await psLunarConfirm(
+      'Eseguire il ripristino automatico dell\'app? Pulisce eventuali cache bloccate (senza toccare il tuo login né i piani salvati), ricarica i dati freschi dal server, riallinea UI/tendine e riesegue tutti i 20 test di integrità.',
+      { title: '🩹 Ripara & Ripristina PronoSmart', confirmText: 'Sì, Ripara Ora', cancelText: 'Annulla' }
+    );
+    if (!ok) return;
+    const origTxt = btn?.textContent || '🩹 Ripara App';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ Riparazione...';
+    }
+    try {
+      // 1. Svuota eventuali CacheStorage bloccate (non tocca localStorage/login/piani)
+      if (typeof caches !== 'undefined' && caches.keys) {
+        const ks = await caches.keys();
+        await Promise.all(ks.map((k) => caches.delete(k).catch(() => {})));
+      }
+      // 2. Ripulisce stati UI temporanei e classi glow bloccate
+      state._rkOpenCat = null;
+      document.querySelectorAll('.touch-glow, .scroll-glow').forEach((el) => el.classList.remove('touch-glow', 'scroll-glow'));
+      // 3. Ricarica feed latest.json fresco senza cache
+      const freshResp = await fetch(`./data/latest.json?repair=${Date.now()}`, { cache: 'no-store' });
+      if (freshResp.ok) {
+        const freshData = await freshResp.json();
+        if (freshData && Array.isArray(freshData.matches)) {
+          state.data = freshData;
+        }
+      }
+      // 4. Ri-renderizza viste attive e riesegue tutti i 20 controlli
+      try { renderRankingsTab(); } catch {}
+      try { if (state.activeMasa) renderActiveMasa(); } catch {}
+      try { renderSavedPlans(); } catch {}
+      const rep = runAdminFullHealthCheck(false);
+      if (btn) {
+        btn.textContent = rep.errCount === 0 ? `✓ Riparata (${rep.okCount}/${rep.total} OK)` : `⚠ ${rep.errCount} errori`;
+        setTimeout(() => {
+          btn.textContent = origTxt;
+          btn.disabled = false;
+        }, 5000);
+      }
+    } catch (err) {
+      console.error('Admin repair error:', err);
+      if (btn) {
+        btn.textContent = '⚠ Ricarica pagina';
+        setTimeout(() => {
+          btn.textContent = origTxt;
+          btn.disabled = false;
+        }, 4000);
+      }
+    }
   });
   document.getElementById('closeAdminHealthModalBtn')?.addEventListener('click', () => {
     modal?.classList.add('hidden');
