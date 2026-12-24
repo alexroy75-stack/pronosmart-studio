@@ -8534,7 +8534,7 @@ function renderRankingsTab() {
     const oddTxt = mk.odd ? Number(mk.odd).toFixed(2) : '1.32';
     const showOverflowWarn = (state.rkMarket === 'mg_25' && row.overflowRisk) || (state.rkMarket === 'mg_26' && row.severeOverflow65);
     const overflowBadge = showOverflowWarn
-      ? `<div class="rk-overflow-warn" data-rk-alt="${i}" title="Clicca per mettere in schedina lo scudo anti-esubero al posto del Multigol Partita">⚠️ Rischio 6+ gol → ${esc((row.overflowAdvice || 'Usa Over 2.5').split(' •')[0])}</div>`
+      ? `<div class="rk-overflow-warn" title="Segnalazione statistica: lo storico di almeno una delle due squadre presenta partite con 6 o più gol totali (alta varianza)">⚠️ Rischio 6+ gol (alta varianza)</div>`
       : '';
     const rowKey = `${row.teamId}_${state.rkMarket}`;
     const isExp = Boolean(state.rkExpanded[rowKey]);
