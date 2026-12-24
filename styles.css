@@ -1999,17 +1999,17 @@ tr.masa-future-row:hover {
 }
 .rk-tab-btn:hover,
 .rk-cat-btn:hover {
-  border-color: #7dd3fc;
-  background: rgba(14, 116, 144, 0.34);
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.6), inset 0 0 10px rgba(56, 189, 248, 0.18);
+  border-color: #34d399;
+  background: rgba(6, 95, 70, 0.36);
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.55), inset 0 0 10px rgba(52, 211, 153, 0.18);
   color: #ffffff;
   transform: translateY(-2px);
 }
 .rk-tab-btn.active {
-  background: linear-gradient(135deg, #2563eb, #0ea5e9);
-  border-color: #7dd3fc;
+  background: linear-gradient(135deg, #065f46, #10b981);
+  border-color: #6ee7b7;
   color: #ffffff;
-  box-shadow: 0 0 16px rgba(14, 165, 233, 0.5);
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.58), inset 0 0 10px rgba(110, 231, 183, 0.22);
 }
 .rk-tab-btn.uo-tab.active {
   background: linear-gradient(135deg, #0d9488, #14b8a6);
@@ -2062,8 +2062,8 @@ tr.masa-future-row:hover {
   padding: 7px;
   border-radius: 11px;
   background: rgba(7, 12, 24, 0.98);
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72), 0 0 16px rgba(14, 165, 233, 0.22);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72), 0 0 16px rgba(16, 185, 129, 0.22);
   z-index: 600;
 }
 .rk-cat-menu.right-align {
@@ -2084,15 +2084,15 @@ tr.masa-future-row:hover {
   transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 .rk-cat-item:hover {
-  border-color: #7dd3fc;
-  background: rgba(14, 116, 144, 0.36);
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.5), inset 0 0 8px rgba(56, 189, 248, 0.16);
+  border-color: #34d399;
+  background: rgba(6, 95, 70, 0.38);
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.5), inset 0 0 8px rgba(52, 211, 153, 0.16);
   color: #ffffff;
   transform: translateY(-1px);
 }
 .rk-cat-item.active {
-  border-color: #7dd3fc;
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.85), rgba(14, 165, 233, 0.85));
+  border-color: #6ee7b7;
+  background: linear-gradient(135deg, rgba(6, 95, 70, 0.92), rgba(16, 185, 129, 0.9));
   color: #ffffff;
 }
 
