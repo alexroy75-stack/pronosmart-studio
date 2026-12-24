@@ -9027,6 +9027,13 @@ async function bootstrap() {
       } else if (btn.id === 'nav-masaniello') {
         setMoneyMode('masa');
       }
+      const targetSec = document.getElementById(`tab-${btn.dataset.tab}`);
+      if (targetSec) {
+        requestAnimationFrame(() => {
+          const y = targetSec.getBoundingClientRect().top + window.scrollY - 8;
+          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        });
+      }
     });
   });
 
