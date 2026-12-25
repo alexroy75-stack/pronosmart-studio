@@ -4628,8 +4628,8 @@ function applyAutoTicketToActiveMasa(rotate = false, withAnim = false) {
     const usedIds = collectPlanUsedFixtureIds(m);
     const pick = buildAutoTicketForConfig(m.autoConfig, m._autoOffset, usedIds);
     if (!pick.legs.length) {
+      renderActiveMasa();
       if (withAnim) {
-        renderActiveMasa();
         openMasaWorkspace();
       }
       return false;
@@ -7291,10 +7291,18 @@ function renderSavedPlans() {
       if (p.planType === 'masaniello') {
         state.activeMasa = p;
         const initOdd = Math.max(1.05, Number(p.pendingOdd || p.q || 1.85));
-        document.getElementById('activeStepOdd').value = initOdd.toFixed(2);
-        if (p.autoConfig && !p.pendingTicket && p.remK > 0 && p.remK <= p.remN && (state.data?.matches || []).length) {
-          applyAutoTicketToActiveMasa(false);
-        } else {
+        const oddInput = document.getElementById('activeStepOdd');
+        if (oddInput) oddInput.value = initOdd.toFixed(2);
+        const hasPendingLegs = Array.isArray(p.pendingTicket) && p.pendingTicket.length > 0;
+        let autoRendered = false;
+        if (p.autoConfig && !hasPendingLegs && p.remK > 0 && p.remK <= p.remN && (state.data?.matches || []).length) {
+          try {
+            autoRendered = Boolean(applyAutoTicketToActiveMasa(false));
+          } catch (err) {
+            console.warn('Auto ticket build on open failed:', err);
+          }
+        }
+        if (!autoRendered) {
           renderActiveMasa();
         }
         openMasaWorkspace();
@@ -8939,6 +8947,12 @@ function setMoneyMode(mm) {
 }
 
 function openMasaWorkspace() {
+  if (state.activeMasa) {
+    const curTitle = String(document.getElementById('activeMasaTitle')?.textContent || '').trim();
+    if (!curTitle || curTitle === 'Masaniello Pro' || !curTitle.includes(state.activeMasa.name || '')) {
+      try { renderActiveMasa(); } catch (err) { console.warn('openMasaWorkspace safety render:', err); }
+    }
+  }
   document.getElementById('mainNavGrid')?.classList.add('hidden');
   document.getElementById('moneyHeaderBanner')?.classList.add('hidden');
   document.getElementById('plansHomeView')?.classList.add('hidden');
