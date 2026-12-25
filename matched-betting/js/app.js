@@ -1577,6 +1577,93 @@ function renderOperators() {
 }
 
 let activeGuidePromo = null;
+let guidePickedMatches = [];
+let guideMatchOffset = 0;
+
+function selectMatchesForGuide(minOdd, count, offset = 0) {
+  const pool = Array.isArray(realMatchPool) ? realMatchPool : [];
+  if (!pool.length) return [];
+  const eligible = pool.filter((m) => Number(m.backOdd || 0) >= Math.max(1.20, minOdd));
+  const list = (eligible.length >= count ? eligible : pool).slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+  if (!list.length) return [];
+  const rotated = list.slice(offset % list.length).concat(list.slice(0, offset % list.length));
+  if (count <= 1) return [rotated[0]];
+  const chosen = [];
+  for (const cand of rotated) {
+    if (!chosen.length) {
+      chosen.push(cand);
+    } else {
+      const lastTs = chosen[chosen.length - 1].timestamp || 0;
+      if (!lastTs || !cand.timestamp || Math.abs(cand.timestamp - lastTs) >= 7200) {
+        chosen.push(cand);
+      }
+    }
+    if (chosen.length === count) break;
+  }
+  if (chosen.length < count) {
+    for (const cand of rotated) {
+      if (!chosen.includes(cand)) chosen.push(cand);
+      if (chosen.length === count) break;
+    }
+  }
+  return chosen;
+}
+
+function renderEmailInboxSpotlight() {
+  const box = document.getElementById('mbEmailInboxSpotlight');
+  const badge = document.getElementById('sbPromosCountBadge');
+  const all = [...cloudPromos, ...(state.promos || [])];
+  if (badge) {
+    badge.textContent = String(all.length);
+    badge.classList.toggle('hidden', all.length === 0);
+  }
+  if (!box) return;
+  if (!all.length) {
+    box.classList.add('hidden');
+    return;
+  }
+  const seen = new Set();
+  const top = [];
+  for (const p of all) {
+    const key = `${String(p.operatore || '').toLowerCase()}_${String(p.tipo_promo || '').toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    top.push(p);
+    if (top.length >= 4) break;
+  }
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+      <div>
+        <span class="hero-kicker">📬 LETTE IN AUTOMATICO DALLA TUA EMAIL (${all.length} PROMO TROVATE)</span>
+        <h2 class="card-title" style="font-size:18px; margin:2px 0 0;">Promozioni pronte da eseguire ora — clicca e segui i passi esatti</h2>
+      </div>
+      <button type="button" class="mini-btn" data-jump-tab="promos">Vedi tutte (${all.length}) →</button>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px;">
+      ${top.map((p, i) => {
+        const amt = Number(p.bonus_importo || p.importo_min || 0);
+        const dateStr = p.created_at ? new Date(p.created_at).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        return `
+          <div class="item-card" style="margin:0; display:flex; flex-direction:column; gap:6px;">
+            <div class="item-head" style="margin-bottom:0;">
+              <span>${esc(p.operatore || 'Bookmaker ADM')}</span>
+              <span class="tag" style="color:var(--green);">${amt > 0 ? `${amt} €` : esc(p.tipo_promo || 'Promo')}</span>
+            </div>
+            <div class="muted" style="margin:0; font-size:11.5px;">${esc(p.tipo_promo || 'Promozione')} ${dateStr ? `• ${dateStr}` : ''}</div>
+            <button type="button" class="btn-neon-green" style="padding:7px 10px; font-size:12px; margin-top:auto;" data-spot-promo="${i}">🧭 Dimmi Esattamente Cosa Fare →</button>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+  box.querySelectorAll('[data-spot-promo]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = top[Number(btn.dataset.spotPromo)];
+      if (p) openPromoGuideModal(p);
+    });
+  });
+}
 
 function findOperatorSelectValueByName(opName) {
   const needle = String(opName || '').trim().toLowerCase();
@@ -1616,15 +1703,23 @@ function jumpFromPromoGuide(stepKind) {
     ['seqOdd1', 'seqOdd2', 'seqOdd3', 'seqOdd4'].forEach((id, i) => {
       const el = document.getElementById(id);
       if (!el) return;
-      el.value = i < numEvents ? String(legOdd) : '';
+      if (i < numEvents) {
+        const picked = guidePickedMatches[i];
+        el.value = picked ? Number(picked.backOdd).toFixed(2) : String(legOdd);
+      } else {
+        el.value = '';
+      }
     });
-    document.querySelector('.tab-btn[data-tab="sequential"]')?.click();
+    switchTab('seq');
     renderSeqPreview();
     return;
   }
 
   const targetStake = stepKind === 'qual' ? stakeQual : (stepKind === 'extra_fb' ? extraFb : bonusAmt);
-  const suggestedOdd = stepKind === 'extra_fb' ? Math.max(4.0, minOdd) : Math.max(2.0, minOdd);
+  const picked0 = guidePickedMatches[0];
+  const suggestedOdd = stepKind === 'extra_fb'
+    ? Math.max(4.0, minOdd)
+    : (picked0 ? Number(picked0.backOdd) : Math.max(2.0, minOdd));
   const calcOp1 = document.getElementById('calcOp1');
   const calcStake = document.getElementById('calcStake');
   const calcBackOdd = document.getElementById('calcBackOdd');
@@ -1633,9 +1728,15 @@ function jumpFromPromoGuide(stepKind) {
   if (calcOp1 && opVal) calcOp1.value = opVal;
   if (calcStake) calcStake.value = String(targetStake);
   if (calcBackOdd) calcBackOdd.value = suggestedOdd.toFixed(2);
-  if (calcHedgeOdd) calcHedgeOdd.value = (suggestedOdd + 0.04).toFixed(2);
+  if (calcHedgeOdd) calcHedgeOdd.value = round2(suggestedOdd * 1.03).toFixed(2);
   if (calcIsPromo) calcIsPromo.value = '1';
-  document.querySelector('.tab-btn[data-tab="calc"]')?.click();
+  if (picked0 && stepKind !== 'extra_fb') {
+    const lgEl = document.getElementById('calcLeague');
+    const mtEl = document.getElementById('calcMatch');
+    if (lgEl) lgEl.value = picked0.league || 'Serie A';
+    if (mtEl) mtEl.value = picked0.match || '';
+  }
+  switchTab('calc');
   renderCalculatorPreview();
 }
 
@@ -1702,15 +1803,54 @@ function renderPromoGuideSteps() {
     ? `Appena ricevi la Free Bet da <strong>${fmtEur(bonus)}</strong>, giocala a <strong>quota alta (3.50–5.00)</strong> e banca sull'Exchange in modalità SNR: monetizzi circa il <strong>72%</strong> (${fmtEur(bonusNet)}).`
     : `Se perdi la scommessa qualificante ricevi il rimborso di <strong>${fmtEur(bonus)}</strong>: rigiocalo seguendo il Calcolatore per monetizzare circa il <strong>70%</strong> (${fmtEur(bonusNet)}).`;
 
+  guidePickedMatches = selectMatchesForGuide(minOdd, events, guideMatchOffset);
+  const commPct = Number(state.profile.defaultExchangeCommission || 5);
+  let readyMatchHtml = '';
+  if (guidePickedMatches.length) {
+    if (events === 1) {
+      const pm = guidePickedMatches[0];
+      const backO = Number(pm.backOdd || minOdd);
+      const layO = round2(backO * 1.03);
+      const hedge = calcExchangeHedge(stake, backO, layO, commPct);
+      readyMatchHtml = `
+        <div style="margin:8px 0 10px; padding:10px 12px; border-radius:10px; background:rgba(34,197,94,0.12); border:1px solid rgba(74,222,128,0.45); font-size:12.5px; line-height:1.5;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+            <strong style="color:var(--green);">⚡ MOSSA PRONTA CALCOLATA IN AUTOMATICO:</strong>
+            <button type="button" class="mini-btn" id="btnGuideSwapMatch">🔄 Cambia Partita</button>
+          </div>
+          <div>🏟️ <strong>Partita:</strong> ${esc(pm.match)} ${pm.timeHHMM ? `(${esc(pm.timeHHMM)})` : ''} — <em>${esc(pm.league)}</em></div>
+          <div>1️⃣ <strong>Punta ${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong> a quota <strong>@${backO.toFixed(2)}</strong></div>
+          <div>2️⃣ <strong>Banca ${fmtEur(hedge?.layStake || stake)}</strong> su <strong>BetFlag / Betfair Exchange</strong> (quota stimata ~@${layO.toFixed(2)} • Responsabilità: <strong>${fmtEur(hedge?.liability || 0)}</strong>)</div>
+        </div>
+      `;
+    } else {
+      const oddsArr = guidePickedMatches.map((m) => Number(m.backOdd || minOdd));
+      const seqPlan = calcSequentialPlan(stake, oddsArr, commPct);
+      const leg1 = seqPlan?.steps?.[0];
+      readyMatchHtml = `
+        <div style="margin:8px 0 10px; padding:10px 12px; border-radius:10px; background:rgba(34,197,94,0.12); border:1px solid rgba(74,222,128,0.45); font-size:12.5px; line-height:1.5;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+            <strong style="color:var(--green);">⚡ MULTIPLA SFALSATA PRONTA IN AUTOMATICO:</strong>
+            <button type="button" class="mini-btn" id="btnGuideSwapMatch">🔄 Cambia Partite</button>
+          </div>
+          ${guidePickedMatches.map((pm, idx) => `<div><strong>Partita ${idx + 1}</strong> ${pm.timeHHMM ? `(${esc(pm.timeHHMM)})` : ''}: ${esc(pm.match)} — <strong>@${Number(pm.backOdd).toFixed(2)}</strong></div>`).join('')}
+          <div style="margin-top:5px;">1️⃣ <strong>Piazza questa multipla da ${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong></div>
+          ${leg1 ? `<div>2️⃣ <strong>Banca SOLO la Partita 1: ${fmtEur(leg1.layStake)}</strong> su <strong>BetFlag / Betfair Exchange</strong> (Responsabilità: <strong>${fmtEur(leg1.liability)}</strong>)</div>` : ''}
+        </div>
+      `;
+    }
+  }
+
   stepsBox.innerHTML = `
     <div class="item-card" style="border-color:rgba(56,189,248,0.4);">
       <div class="item-head"><span>1️⃣ PASSO 1 — Scommessa Qualificante (${fmtEur(stake)})</span></div>
-      <div class="muted" style="line-height:1.45; margin-bottom:8px;">
+      <div class="muted" style="line-height:1.45; margin-bottom:6px;">
         Deposita/prepara <strong>${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong> (usa carta o bonifico; controlla sempre se serve cliccare "Aderisci" / "Scegli Bonus Scommesse").<br/>
-        Punta <strong>${fmtEur(stake)}</strong> ${modeLabel}. Perdi solo ~${fmtEur(qualCost)} di spread ma sblocchi il bonus!
+        Punta <strong>${fmtEur(stake)}</strong> ${modeLabel}. Scarto stimato ~${fmtEur(qualCost)} per sbloccare il bonus.
       </div>
+      ${readyMatchHtml}
       <button type="button" class="btn-primary" data-pg-jump="qual">
-        ▶ ${events >= 2 ? 'Precompila Sequenziale (Passo 1)' : 'Precompila Calcolatore (Passo 1)'}
+        ▶ ${events >= 2 ? 'Carica subito in Sequenziale (Passo 1)' : 'Carica subito nel Calcolatore (Passo 1)'}
       </button>
     </div>
 
@@ -1736,10 +1876,15 @@ function renderPromoGuideSteps() {
   stepsBox.querySelectorAll('[data-pg-jump]').forEach((btn) => {
     btn.addEventListener('click', () => jumpFromPromoGuide(btn.dataset.pgJump));
   });
+  stepsBox.querySelector('#btnGuideSwapMatch')?.addEventListener('click', () => {
+    guideMatchOffset += 1;
+    renderPromoGuideSteps();
+  });
 }
 
-function openPromoGuideModal(promo) {
+async function openPromoGuideModal(promo) {
   activeGuidePromo = promo;
+  guideMatchOffset = 0;
   const modal = document.getElementById('promoGuideModal');
   if (!modal) return;
   const titleEl = document.getElementById('pgTitle');
@@ -1758,12 +1903,14 @@ function openPromoGuideModal(promo) {
   document.getElementById('pgEvents').value = String(Math.min(4, Math.max(1, Number(promo.num_eventi_min || 1))));
   document.getElementById('pgExtraFb').value = String(defaultExtraFb);
 
+  await loadPronoSmartTopMatches();
   renderPromoGuideSteps();
   modal.classList.remove('hidden');
 }
 
 // ==================== TAB 4: PROMO & ALIAS EMAIL ====================
 function renderPromos() {
+  renderEmailInboxSpotlight();
   const quickOpSel = document.getElementById('quickPromoOp');
   if (quickOpSel) {
     const prev = quickOpSel.value;

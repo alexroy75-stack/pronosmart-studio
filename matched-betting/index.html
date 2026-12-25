@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261226_0036" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261226_0048" />
 </head>
 <body>
   <div id="app" class="app-layout">
@@ -40,7 +40,7 @@
         <button class="sb-nav-btn tab-btn" data-tab="calc"><span>🧮</span> Calcola &amp; Registra</button>
         <button class="sb-nav-btn tab-btn" data-tab="seq"><span>🔗</span> Multiple Sequenziali</button>
         <button class="sb-nav-btn tab-btn" data-tab="ops"><span>🏦</span> Conti ADM &amp; Profilazione</button>
-        <button class="sb-nav-btn tab-btn" data-tab="promos"><span>📧</span> Promo &amp; Email Auto</button>
+        <button class="sb-nav-btn tab-btn" data-tab="promos"><span>📧</span> Promo &amp; Email Auto <span id="sbPromosCountBadge" class="tag hidden" style="margin-left:auto; background:rgba(74,222,128,0.22); color:#4ade80; border:1px solid rgba(74,222,128,0.5);">0</span></button>
       </nav>
 
       <div class="sb-section-lbl">STRUMENTI &amp; SUPPORTO</div>
@@ -131,8 +131,11 @@
 
       <!-- Navigazione gestita dalla Sidebar Sinistra -->
 
-      <!-- TAB 0: INIZIA QUI (Storia del Matched Betting + Calcolatore 41 Book + 3 Bonus Gratuiti + Roadmap 3 Fasi + Profili + Giorno 0) -->
+      <!-- TAB 0: INIZIA QUI (Promo Email Pronte + Storia + Calcolatore 41 Book + 3 Bonus Gratuiti + Roadmap 3 Fasi + Profili + Giorno 0) -->
       <section id="tab-start" class="tab-panel">
+        <!-- BOX AUTOMATICO: PROMO LETTE DALLA TUA EMAIL PRONTE DA ESEGUIRE -->
+        <div id="mbEmailInboxSpotlight" class="card t-green hidden" style="margin-bottom:14px;"></div>
+
         <!-- CHICCA INIZIALE: STORIA DEL MATCHED BETTING (DA LONDRA 2000 ALL'ITALIA ADM) -->
         <div class="card t-teal history-mb-card" id="mbHistoryCard" style="margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
@@ -885,6 +888,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261226_0036"></script>
+  <script type="module" src="./js/app.js?v=20261226_0048"></script>
 </body>
 </html>
