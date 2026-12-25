@@ -2226,7 +2226,8 @@ tr.masa-future-row:hover {
   overscroll-behavior: none;
 }
 html, body {
-  overscroll-behavior: none;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: auto;
 }
 .rk-table {
   width: 100%;
