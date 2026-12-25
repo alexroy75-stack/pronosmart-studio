@@ -609,7 +609,426 @@ textarea { resize: vertical; font-family: inherit; }
 .gloss-desc { margin: 0 0 6px; font-size: 12.5px; color: #cbd5e1; line-height: 1.5; }
 .gloss-example { font-size: 12px; color: #86efac; background: rgba(20, 83, 45, 0.22); border-left: 3px solid #4ade80; padding: 6px 9px; border-radius: 6px; }
 
+/* ==================== DUAL THEME: 3 TEMI CHIARI RIGOROSAMENTE NON BIANCHI ==================== */
+.theme-switcher {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid var(--border);
+}
+.theme-pill {
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+.theme-pill:hover {
+  color: var(--text);
+  border-color: var(--rim-bright, #38bdf8);
+}
+.theme-pill.active {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #fff;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+}
+
+/* 1. Ardesia Ghiaccio: Base #D3DCE6 · Card #E3EBF3 · Bordi Ciano Elettrico / Indaco */
+body[data-theme="ardesia"] {
+  --bg: #D3DCE6;
+  --surface: #E3EBF3;
+  --surface-2: #D9E3EE;
+  --border: rgba(30, 58, 138, 0.22);
+  --text: #0f172a;
+  --muted: #334155;
+  --sky: #0284c7;
+  --teal: #0d9488;
+  --amber: #b45309;
+  --green: #059669;
+  --coral: #be123c;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(2, 132, 199, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 88% 8%, rgba(79, 70, 229, 0.13) 0%, transparent 48%),
+    #D3DCE6;
+}
+/* 2. Salvia Minerale: Base #D5DFD8 · Card #E4ECE6 · Bordi Smeraldo / Lime + Ambra */
+body[data-theme="salvia"] {
+  --bg: #D5DFD8;
+  --surface: #E4ECE6;
+  --surface-2: #DAE5DD;
+  --border: rgba(6, 95, 70, 0.22);
+  --text: #0f172a;
+  --muted: #2f4538;
+  --sky: #059669;
+  --teal: #047857;
+  --amber: #b45309;
+  --green: #15803d;
+  --coral: #be123c;
+  background:
+    radial-gradient(circle at 14% 0%, rgba(16, 185, 129, 0.16) 0%, transparent 46%),
+    radial-gradient(circle at 88% 10%, rgba(217, 119, 6, 0.12) 0%, transparent 48%),
+    #D5DFD8;
+}
+/* 3. Pietra / Sabbia Calda: Base #E2DBD0 · Card #EDE8DF · Bordi Viola Elettrico / Teal */
+body[data-theme="pietra"] {
+  --bg: #E2DBD0;
+  --surface: #EDE8DF;
+  --surface-2: #E5DED3;
+  --border: rgba(91, 33, 182, 0.22);
+  --text: #1c1917;
+  --muted: #44403c;
+  --sky: #7c3aed;
+  --teal: #0d9488;
+  --amber: #b45309;
+  --green: #0f766e;
+  --coral: #be123c;
+  background:
+    radial-gradient(circle at 14% 0%, rgba(124, 58, 237, 0.13) 0%, transparent 46%),
+    radial-gradient(circle at 88% 10%, rgba(13, 148, 136, 0.13) 0%, transparent 48%),
+    #E2DBD0;
+}
+
+/* Adattamento completo Light Fintech (card luminose non bianche + testi scuri nitidi) */
+body[data-theme="ardesia"] .topbar,
+body[data-theme="salvia"] .topbar,
+body[data-theme="pietra"] .topbar,
+body[data-theme="ardesia"] .lunar-card,
+body[data-theme="salvia"] .lunar-card,
+body[data-theme="pietra"] .lunar-card,
+body[data-theme="ardesia"] .metric-card,
+body[data-theme="salvia"] .metric-card,
+body[data-theme="pietra"] .metric-card,
+body[data-theme="ardesia"] .card,
+body[data-theme="salvia"] .card,
+body[data-theme="pietra"] .card,
+body[data-theme="ardesia"] .onb-card,
+body[data-theme="salvia"] .onb-card,
+body[data-theme="pietra"] .onb-card,
+body[data-theme="ardesia"] .level-card,
+body[data-theme="salvia"] .level-card,
+body[data-theme="pietra"] .level-card {
+  background: radial-gradient(120% 80% at 50% 0%, var(--dome, rgba(2, 132, 199, 0.12)) 0%, var(--surface) 68%, var(--surface-2) 100%);
+  border-color: var(--rim-bright, var(--sky));
+  color: var(--text);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.03);
+}
+body[data-theme="ardesia"] .mb-hero-title,
+body[data-theme="salvia"] .mb-hero-title,
+body[data-theme="pietra"] .mb-hero-title,
+body[data-theme="ardesia"] .section-heading,
+body[data-theme="salvia"] .section-heading,
+body[data-theme="pietra"] .section-heading,
+body[data-theme="ardesia"] .level-title,
+body[data-theme="salvia"] .level-title,
+body[data-theme="pietra"] .level-title,
+body[data-theme="ardesia"] .day0-item strong,
+body[data-theme="salvia"] .day0-item strong,
+body[data-theme="pietra"] .day0-item strong,
+body[data-theme="ardesia"] .gps-step-box strong,
+body[data-theme="salvia"] .gps-step-box strong,
+body[data-theme="pietra"] .gps-step-box strong,
+body[data-theme="ardesia"] .gloss-item-title,
+body[data-theme="salvia"] .gloss-item-title,
+body[data-theme="pietra"] .gloss-item-title {
+  color: var(--text);
+}
+body[data-theme="ardesia"] .theme-switcher,
+body[data-theme="salvia"] .theme-switcher,
+body[data-theme="pietra"] .theme-switcher,
+body[data-theme="ardesia"] .tab-btn,
+body[data-theme="salvia"] .tab-btn,
+body[data-theme="pietra"] .tab-btn,
+body[data-theme="ardesia"] .pill-btn,
+body[data-theme="salvia"] .pill-btn,
+body[data-theme="pietra"] .pill-btn,
+body[data-theme="ardesia"] .btn-secondary,
+body[data-theme="salvia"] .btn-secondary,
+body[data-theme="pietra"] .btn-secondary,
+body[data-theme="ardesia"] .quick-jump-btn,
+body[data-theme="salvia"] .quick-jump-btn,
+body[data-theme="pietra"] .quick-jump-btn,
+body[data-theme="ardesia"] .seg-btn,
+body[data-theme="salvia"] .seg-btn,
+body[data-theme="pietra"] .seg-btn,
+body[data-theme="ardesia"] .preset-chip,
+body[data-theme="salvia"] .preset-chip,
+body[data-theme="pietra"] .preset-chip {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+body[data-theme="ardesia"] .theme-pill.active,
+body[data-theme="salvia"] .theme-pill.active,
+body[data-theme="pietra"] .theme-pill.active,
+body[data-theme="ardesia"] .tab-btn.active,
+body[data-theme="salvia"] .tab-btn.active,
+body[data-theme="pietra"] .tab-btn.active,
+body[data-theme="ardesia"] .preset-chip.active,
+body[data-theme="salvia"] .preset-chip.active,
+body[data-theme="pietra"] .preset-chip.active {
+  background: var(--sky);
+  border-color: var(--sky);
+  color: #f8fafc;
+  box-shadow: 0 0 14px rgba(2, 132, 199, 0.35);
+}
+body[data-theme="ardesia"] input,
+body[data-theme="salvia"] input,
+body[data-theme="pietra"] input,
+body[data-theme="ardesia"] select,
+body[data-theme="salvia"] select,
+body[data-theme="pietra"] select,
+body[data-theme="ardesia"] textarea,
+body[data-theme="salvia"] textarea,
+body[data-theme="pietra"] textarea,
+body[data-theme="ardesia"] .result-box,
+body[data-theme="salvia"] .result-box,
+body[data-theme="pietra"] .result-box,
+body[data-theme="ardesia"] .fast-track-box,
+body[data-theme="salvia"] .fast-track-box,
+body[data-theme="pietra"] .fast-track-box,
+body[data-theme="ardesia"] .day0-item,
+body[data-theme="salvia"] .day0-item,
+body[data-theme="pietra"] .day0-item,
+body[data-theme="ardesia"] .gps-step-box,
+body[data-theme="salvia"] .gps-step-box,
+body[data-theme="pietra"] .gps-step-box,
+body[data-theme="ardesia"] .prov-row,
+body[data-theme="salvia"] .prov-row,
+body[data-theme="pietra"] .prov-row,
+body[data-theme="ardesia"] .starter3-card,
+body[data-theme="salvia"] .starter3-card,
+body[data-theme="pietra"] .starter3-card,
+body[data-theme="ardesia"] .roadmap-step,
+body[data-theme="salvia"] .roadmap-step,
+body[data-theme="pietra"] .roadmap-step,
+body[data-theme="ardesia"] .sim41-out-box,
+body[data-theme="salvia"] .sim41-out-box,
+body[data-theme="pietra"] .sim41-out-box,
+body[data-theme="ardesia"] .sim41-book-chip,
+body[data-theme="salvia"] .sim41-book-chip,
+body[data-theme="pietra"] .sim41-book-chip,
+body[data-theme="ardesia"] .gloss-item,
+body[data-theme="salvia"] .gloss-item,
+body[data-theme="pietra"] .gloss-item,
+body[data-theme="ardesia"] .alias-box,
+body[data-theme="salvia"] .alias-box,
+body[data-theme="pietra"] .alias-box,
+body[data-theme="ardesia"] .item-card,
+body[data-theme="salvia"] .item-card,
+body[data-theme="pietra"] .item-card {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+body[data-theme="ardesia"] .fast-track-text,
+body[data-theme="salvia"] .fast-track-text,
+body[data-theme="pietra"] .fast-track-text,
+body[data-theme="ardesia"] .level-meta,
+body[data-theme="salvia"] .level-meta,
+body[data-theme="pietra"] .level-meta,
+body[data-theme="ardesia"] .privacy-shield-box,
+body[data-theme="salvia"] .privacy-shield-box,
+body[data-theme="pietra"] .privacy-shield-box,
+body[data-theme="ardesia"] .snowball-box,
+body[data-theme="salvia"] .snowball-box,
+body[data-theme="pietra"] .snowball-box,
+body[data-theme="ardesia"] .gloss-desc,
+body[data-theme="salvia"] .gloss-desc,
+body[data-theme="pietra"] .gloss-desc {
+  color: var(--text);
+}
+body[data-theme="ardesia"] .fast-track-text strong,
+body[data-theme="salvia"] .fast-track-text strong,
+body[data-theme="pietra"] .fast-track-text strong,
+body[data-theme="ardesia"] .privacy-shield-box strong,
+body[data-theme="salvia"] .privacy-shield-box strong,
+body[data-theme="pietra"] .privacy-shield-box strong,
+body[data-theme="ardesia"] .hero-kicker,
+body[data-theme="salvia"] .hero-kicker,
+body[data-theme="pietra"] .hero-kicker {
+  color: var(--green);
+}
+body[data-theme="ardesia"] .gloss-term,
+body[data-theme="salvia"] .gloss-term,
+body[data-theme="pietra"] .gloss-term {
+  background: rgba(5, 150, 105, 0.14);
+  border-color: rgba(5, 150, 105, 0.5);
+  color: #065f46;
+}
+body[data-theme="ardesia"] .btn-neon-green,
+body[data-theme="salvia"] .btn-neon-green,
+body[data-theme="pietra"] .btn-neon-green,
+body[data-theme="ardesia"] .pill-btn.neon-green,
+body[data-theme="salvia"] .pill-btn.neon-green,
+body[data-theme="pietra"] .pill-btn.neon-green {
+  background: var(--green);
+  border-color: var(--green);
+  color: #f8fafc;
+}
+body[data-theme="ardesia"] .gloss-example,
+body[data-theme="salvia"] .gloss-example,
+body[data-theme="pietra"] .gloss-example {
+  color: #065f46;
+  background: rgba(5, 150, 105, 0.12);
+}
+body[data-theme="ardesia"] .modal-card,
+body[data-theme="salvia"] .modal-card,
+body[data-theme="pietra"] .modal-card {
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* ==================== CALCOLATORE 41 BOOK, 3 BONUS GRATUITI & ROADMAP 3 FASI ==================== */
+.calc41-controls {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.calc41-budget-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.calc41-label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.calc41-input-row { display: flex; align-items: center; gap: 6px; max-width: 240px; }
+.calc41-input-row input { font-size: 18px; font-weight: 800; padding: 9px 12px; }
+.eur-badge {
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  font-weight: 800;
+  font-size: 15px;
+}
+.calc41-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.preset-chip {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(7, 11, 20, 0.8);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.preset-chip:hover,
+.preset-chip.active {
+  transform: translateY(-1px);
+  border-color: #4ade80;
+  color: #fff;
+  box-shadow: 0 0 14px rgba(74, 222, 128, 0.4);
+}
+
+.sim41-list-wrap {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(7, 11, 20, 0.45);
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.sim41-books-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 7px;
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.sim41-book-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, opacity 0.15s ease;
+}
+.sim41-book-chip:hover { border-color: #4ade80; }
+.sim41-book-chip.excluded {
+  opacity: 0.48;
+  text-decoration: line-through;
+  border-color: rgba(251, 113, 133, 0.45);
+}
+.sim41-book-val { font-size: 11px; color: var(--green); white-space: nowrap; }
+.sim41-book-chip.excluded .sim41-book-val { color: var(--coral); }
+
+.sim41-output-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.sim41-out-box {
+  padding: 14px;
+  border-radius: 13px;
+  background: rgba(7, 11, 20, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+.sim41-out-box.phase-a { border-color: rgba(74, 222, 128, 0.5); }
+.sim41-out-box.phase-b { border-color: rgba(192, 132, 252, 0.45); }
+.sim41-big-num { font-size: 24px; font-weight: 800; color: var(--green); margin: 4px 0; }
+.sim41-meta-row { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.calc41-footer-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.starter3-grid, .roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.starter3-card, .roadmap-step {
+  padding: 13px;
+  border-radius: 12px;
+  background: rgba(7, 11, 20, 0.78);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.starter3-card.done { border-color: rgba(74, 222, 128, 0.65); box-shadow: 0 0 14px rgba(74, 222, 128, 0.22); }
+.starter3-head { display: flex; justify-content: space-between; align-items: center; }
+.starter3-chk { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.starter3-chk input { width: 15px; height: 15px; accent-color: #4ade80; }
+.starter3-card h4, .roadmap-step h4 { margin: 0; font-size: 14.5px; font-weight: 800; }
+.starter3-card p, .roadmap-step p { margin: 0; font-size: 12.2px; color: var(--muted); line-height: 1.45; flex: 1; }
+.rm-num { font-size: 11px; font-weight: 800; color: #c084fc; letter-spacing: 0.5px; }
+.rm-sub { font-size: 11.5px; font-weight: 700; color: var(--sky) !important; flex: 0 !important; }
+.snowball-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(168, 85, 247, 0.11);
+  border: 1px solid rgba(192, 132, 252, 0.4);
+  font-size: 12.2px;
+  line-height: 1.5;
+  color: #e2e8f0;
+}
+
 @media (max-width: 820px) {
-  .metrics-grid, .two-col, .form-grid, .level-grid, .gps-steps-grid { grid-template-columns: 1fr; }
+  .metrics-grid, .two-col, .form-grid, .level-grid, .gps-steps-grid, .calc41-controls, .sim41-output-grid, .starter3-grid, .roadmap-grid { grid-template-columns: 1fr; }
   .field.span-2 { grid-column: span 1; }
 }

@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261225_0750" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261225_0935" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -22,6 +22,12 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <div class="theme-switcher" id="mbThemeSwitcher" title="Cambia tema visivo">
+          <button type="button" class="theme-pill active" data-theme="dark">🌙 Scuro</button>
+          <button type="button" class="theme-pill" data-theme="ardesia">❄️ Ardesia</button>
+          <button type="button" class="theme-pill" data-theme="salvia">🌿 Salvia</button>
+          <button type="button" class="theme-pill" data-theme="pietra">🪨 Pietra</button>
+        </div>
         <span id="mbCloudSyncBadge" class="pill-btn subtle" style="cursor:default; font-size:11px;">☁️ Connessione...</span>
         <button id="btnOpenGlossary" type="button" class="pill-btn neon-green">📖 Glossario</button>
         <button id="btnGlobalPause" type="button" class="pill-btn">⏸ Pausa</button>
@@ -86,32 +92,131 @@
         <button class="tab-btn" data-tab="settings">5. Notifiche &amp; Orari</button>
       </nav>
 
-      <!-- TAB 0: INIZIA QUI (Percorso Guidato + Alternativa Esperti + Checklist Giorno 0) -->
+      <!-- TAB 0: INIZIA QUI (1ª Card Calcolatore 41 Book + 3 Bonus Gratuiti + Roadmap 3 Fasi + Profili + Giorno 0) -->
       <section id="tab-start" class="tab-panel">
-        <!-- Hero & Fast Track per chi ha già i conti -->
-        <div class="card t-green mb-hero-card">
+        <!-- 1ª CARD ASSOLUTA: CALCOLATORE ONESTO DEI 41 BOOKMAKER ADM -->
+        <div class="card t-sky calc41-card" style="margin-bottom:16px;">
           <div class="mb-hero-top">
             <div>
-              <span class="hero-kicker">🧭 PERCORSO GUIDATO • ZERO CONFUSIONE</span>
-              <h2 class="mb-hero-title">Matched Betting &amp; Profilazione, un passo alla volta</h2>
+              <span class="hero-kicker">🧮 CALCOLATORE ONESTO • 41 BOOKMAKER ADM</span>
+              <h2 class="mb-hero-title">Stima il tuo percorso in base alla Liquidità Temporanea</h2>
               <p class="muted" style="margin-bottom:0;">
-                Scegli il tuo livello qui sotto per seguire il percorso guidato passo-passo, oppure tocca qualsiasi parola sottolineata (es.
-                <button type="button" class="gloss-term" data-gloss="qualificante">Qualificante</button>,
-                <button type="button" class="gloss-term" data-gloss="bancata">Bancare</button>,
-                <button type="button" class="gloss-term" data-gloss="snr">SNR</button>,
-                <button type="button" class="gloss-term" data-gloss="br">BR</button>,
-                <button type="button" class="gloss-term" data-gloss="alta_profilazione">Alta Profilazione</button>)
-                per capirla al volo con esempi semplici.
+                La cifra che inserisci qui sotto <strong>NON è un costo né un investimento a rischio</strong>: è la
+                <button type="button" class="gloss-term" data-gloss="fondo_coperture">liquidità temporanea (cassa di rotazione)</button>
+                che resta sui tuoi conti e rientra a fine operazione, al netto di eventuali errori umani.
               </p>
             </div>
-            <button id="btnHeroGlossary" type="button" class="btn-neon-green">📖 Apri Glossario Completo</button>
+            <button id="btnHeroGlossary" type="button" class="btn-neon-green">📖 Glossario Completo</button>
           </div>
 
-          <!-- Alternativa esplicita per chi ha già i conti o arriva da altri servizi -->
-          <div class="fast-track-box">
+          <!-- Input Liquidità Temporanea + Preset rapidi -->
+          <div class="calc41-controls">
+            <div class="calc41-budget-box">
+              <label class="calc41-label" for="sim41BudgetInput">
+                <strong>La tua Liquidità Temporanea di partenza (€):</strong>
+                <span class="muted" style="margin:0; font-size:11.5px;">Più cassa di rotazione hai, più velocemente completi qualificanti e rollover.</span>
+              </label>
+              <div class="calc41-input-row">
+                <input id="sim41BudgetInput" type="number" min="30" max="10000" step="10" value="250" />
+                <span class="eur-badge">€</span>
+              </div>
+              <div class="calc41-presets" id="sim41Presets">
+                <button type="button" class="preset-chip" data-sim-budget="40">30–50 € · Test</button>
+                <button type="button" class="preset-chip active" data-sim-budget="250">200–300 € · Agile</button>
+                <button type="button" class="preset-chip" data-sim-budget="750">500–1.000 € · Veloce</button>
+                <button type="button" class="preset-chip" data-sim-budget="2500">2.000–3.000 €+ · Profilazione</button>
+              </div>
+            </div>
+
+            <div class="calc41-books-ctrl">
+              <label class="day0-item" style="margin-bottom:8px;">
+                <input id="sim41NoBooksChk" type="checkbox" checked />
+                <div>
+                  <strong>Non sono registrato a nessun Bookmaker (tutti i 41 ADM inclusi)</strong>
+                  <p>Se invece hai già alcuni conti aperti, togli la spunta o clicca i bookmaker qui sotto per escluderli dal calcolo Benvenuto.</p>
+                </div>
+              </label>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <button id="btnToggle41List" type="button" class="btn-secondary" style="padding:7px 12px; font-size:12px;">📋 Seleziona / Escludi tra i 41 Bookmaker ADM</button>
+                <span id="sim41CountBadge" class="tag">41/41 bookmaker disponibili</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Griglia espandibile 41 Bookmaker ADM -->
+          <div id="sim41BookListWrap" class="sim41-list-wrap hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <input id="sim41SearchInput" type="search" placeholder="🔍 Cerca un bookmaker ADM (es. Sisal, SNAI, bet365, Eurobet...)" style="max-width:340px;" />
+              <span class="muted" style="margin:0; font-size:11.5px;">Clicca un bookmaker se sei <strong>già registrato</strong> (verrà escluso dai benvenuto)</span>
+            </div>
+            <div id="sim41BooksGrid" class="sim41-books-grid"></div>
+          </div>
+
+          <!-- Output diviso in 2 Blocchi Distinti (A: Benvenuto Una Tantum | B: Ricorrenti + Profilazione) -->
+          <div id="sim41OutputBlocks" class="sim41-output-grid"></div>
+
+          <!-- Trasparenza SPID/CIE + 1-Click Applica al Piano -->
+          <div class="calc41-footer-bar">
+            <span class="muted" style="margin:0; font-size:12px;">
+              🆔 <strong>Trasparenza SPID/CIE:</strong> ti registri ai 41 book in pochi giorni; i tempi reali di sblocco dipendono dalla <strong>cassa di rotazione</strong>. Valori indicativi soggetti ai T&amp;C vigenti di ciascun concessionario ADM (18+).
+            </span>
+            <button id="btnApplySim41ToPlan" type="button" class="btn-primary" style="white-space:nowrap;">✓ Applica Cassa &amp; Conti al mio Piano</button>
+          </div>
+          <div id="sim41Feedback" class="feedback-line"></div>
+        </div>
+
+        <!-- FUNNEL "3 BONUS GRATUITI" (0/3 -> 3/3) + ALTERNATIVA ESPERTI -->
+        <div class="card t-green" style="margin-bottom:16px;">
+          <div class="mb-hero-top" style="margin-bottom:10px;">
+            <div>
+              <span class="hero-kicker">🎁 PROVA PRIMA DI COMPRARE • PERCORSO 3 BONUS GRATUITI</span>
+              <h3 class="card-title" style="font-size:18px; margin-bottom:4px;">Inizia con 3 Starter Bonus a bassissima liquidità</h3>
+              <p class="muted" style="margin-bottom:0;">Invece di 50 ore di teoria o un solo bonus di prova, qui testi il metodo su 3 bonus reali guidati (3–5 minuti ciascuno) prima di attivare l’ecosistema completo sui restanti 38 bookmaker + automazione email.</p>
+            </div>
+            <span id="starter3Badge" class="tag" style="font-size:12.5px; padding:6px 12px; border:1px solid rgba(74,222,128,0.5);">0/3 completati</span>
+          </div>
+
+          <div class="progress-bar" style="height:9px; margin-bottom:12px;">
+            <div id="starter3Bar" class="progress-fill" style="width:0%;"></div>
+          </div>
+
+          <div class="starter3-grid" id="starter3Grid">
+            <div class="starter3-card" data-starter-idx="0">
+              <div class="starter3-head">
+                <span class="level-badge" style="color:var(--green);">BONUS #1</span>
+                <label class="starter3-chk"><input type="checkbox" data-starter="b1" /> <span>Fatto</span></label>
+              </div>
+              <h4>Rompi la diffidenza</h4>
+              <p>Liquidità temporanea <strong>10–30 €</strong> (~8–9 € stimati). Verifichi subito con i tuoi occhi che la cassa rientra + primo margine reale.</p>
+              <button type="button" class="mini-btn" data-jump-tab="calc">🧮 Apri Calcolatore →</button>
+            </div>
+
+            <div class="starter3-card" data-starter-idx="1">
+              <div class="starter3-head">
+                <span class="level-badge" style="color:var(--sky);">BONUS #2</span>
+                <label class="starter3-chk"><input type="checkbox" data-starter="b2" /> <span>Fatto</span></label>
+              </div>
+              <h4>Crea l’automatismo sull’app</h4>
+              <p>Liquidità temporanea <strong>20–40 €</strong>. Togli il dubbio del "caso fortuito" e impari in 5 minuti Calcolatore, <button type="button" class="gloss-term" data-gloss="bancata">Bancata</button> e Diario.</p>
+              <button type="button" class="mini-btn" data-jump-tab="promos">🤖 Analizza Promo →</button>
+            </div>
+
+            <div class="starter3-card" data-starter-idx="2">
+              <div class="starter3-head">
+                <span class="level-badge" style="color:var(--amber);">BONUS #3</span>
+                <label class="starter3-chk"><input type="checkbox" data-starter="b3" /> <span>Fatto</span></label>
+              </div>
+              <h4>Primo cuscinetto operativo</h4>
+              <p>Liquidità temporanea <strong>30–50 €</strong>. Accumuli un primo margine che alleggerisce il passaggio ai restanti 38 bookmaker + ricorrenti + automazione email.</p>
+              <button type="button" class="mini-btn" data-jump-tab="ops">🏦 I Miei Conti ADM →</button>
+            </div>
+          </div>
+
+          <!-- Alternativa esplicita per chi ha già i conti o arriva da NinjaBet / altri servizi -->
+          <div class="fast-track-box" style="margin-top:12px;">
             <div class="fast-track-text">
-              <strong>⚡ Hai già i conti aperti o preferisci gestire tu?</strong>
-              <span>Il percorso guidato qui sotto è <em>consigliato per la massima facilità e automazione</em>, ma puoi procedere liberamente: usa subito Calcolatore, Lettura Promo automatica e Diario del netto mensile.</span>
+              <strong>⚡ Hai già i conti aperti o vieni da NinjaBet / altri servizi?</strong>
+              <span>Puoi saltare la guida iniziale e usare subito l’ecosistema completo: <em>Lettura automatica Email Promo (41 bookmaker)</em>, Analizzatore T&amp;C AI, Calcolatore e Diario del netto mensile.</span>
             </div>
             <div class="fast-track-actions">
               <button type="button" class="quick-jump-btn" data-jump-tab="calc">🧮 Vai al Calcolatore</button>
@@ -121,7 +226,39 @@
           </div>
         </div>
 
-        <!-- 4 Card Livello (inclusa voce Esperto / da NinjaBet) -->
+        <!-- ROADMAP IN 3 FASI + REGOLA DEL REINVESTIMENTO (EFFETTO VALANGA VS EFFETTO TAPPO) -->
+        <div class="card t-violet" style="margin-bottom:16px;">
+          <span class="hero-kicker" style="color:#c084fc;">🗺️ ROADMAP IN 3 FASI &amp; REGOLA DEL BANKROLL</span>
+          <h3 class="card-title" style="margin-bottom:10px;">Come si costruisce la cassa passo dopo passo (un solo profilo personale)</h3>
+          <div class="roadmap-grid">
+            <div class="roadmap-step">
+              <span class="rm-num">FASE 1</span>
+              <h4>Bonus di Benvenuto</h4>
+              <p class="rm-sub">Una tantum · Costruisci la cassa</p>
+              <p>Porta d’ingresso agile (test anche con 30–40 €, partenza agile con 200–300 €). I margini generati qui servono a creare il tuo bankroll operativo.</p>
+            </div>
+            <div class="roadmap-step">
+              <span class="rm-num">FASE 2</span>
+              <h4>Bonus Ricorrenti</h4>
+              <p class="rm-sub">Mensile base · Continuità</p>
+              <p>Promo settimanali/periodiche, offerte personalizzate intercettate in automatico dalla nostra <strong>Automazione Email</strong> sui 41 bookmaker e bonus speciali (es. compleanno).</p>
+            </div>
+            <div class="roadmap-step">
+              <span class="rm-num">FASE 3</span>
+              <h4>Profilazione Mirata</h4>
+              <p class="rm-sub">Livello avanzato · Scelta dei book giusti</p>
+              <p>PronoSmart ti indica i bookmaker giusti su cui fare <button type="button" class="gloss-term" data-gloss="alta_profilazione">Profilazione</button> ordinata. Richiede cassa di rotazione dedicata (avvio da ~1.000 €, ottimale 2.000–3.000 €).</p>
+            </div>
+          </div>
+
+          <div class="snowball-box">
+            <strong>❄️ Regola del Reinvestimento — Effetto Valanga vs Effetto Tappo:</strong>
+            Se parti da 200–300 € e spendi subito i primi 300–500 € di margine, resti bloccato sull’<em>Effetto Tappo</em> e non costruirai mai i 2.000–3.000 € di cassa di rotazione per la Fase 3. Accantonando i primi margini nella cassa operativa, sblocchi l’<em>Effetto Valanga</em>.
+            <br/><span style="opacity:0.88;">⚖️ <strong>Trasparenza operativa:</strong> l’unico rischio reale è l’<strong>errore umano</strong> (importo o bancata sbagliata) che i nostri calcolatori riducono al minimo. Sempre e solo <strong>un singolo profilo personale (1 ID)</strong> per operatore ADM.</span>
+          </div>
+        </div>
+
+        <!-- 4 Card Profilo Operativo (inclusa voce Esperto / da NinjaBet) -->
         <div class="section-label-row">
           <h3 class="section-heading">1. Scegli il tuo profilo (puoi cambiarlo quando vuoi)</h3>
           <span class="muted" style="margin:0; font-size:12px;">💡 Le cifre sotto <strong>NON sono il prezzo dell’app</strong>: sono i tuoi soldi operativi sui conti</span>
@@ -638,6 +775,6 @@
     </footer>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261225_0750"></script>
+  <script type="module" src="./js/app.js?v=20261225_0935"></script>
 </body>
 </html>

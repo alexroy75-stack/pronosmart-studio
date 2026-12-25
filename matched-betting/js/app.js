@@ -95,6 +95,9 @@ function defaultState() {
       promoAliasEnabled: false,
       experienceLevel: 'neofita',
       day0: { spid: false, card: false, gmail: false, exchange: false },
+      starter3: { b1: false, b2: false, b3: false },
+      sim41Budget: 250,
+      sim41Excluded: [],
     },
     operators: [
       {
@@ -461,6 +464,167 @@ function getWarmupInfo(op) {
   return { stage: 'Fascia alta', pct: 100, label: 'Fascia alta' };
 }
 
+// ==================== TEMA DUAL (SCURO + 3 TEMI CHIARI NON BIANCHI) ====================
+const THEME_STORAGE_KEY = 'mb_theme_v1';
+function applyMbTheme(themeName) {
+  const valid = ['dark', 'ardesia', 'salvia', 'pietra'];
+  const t = valid.includes(themeName) ? themeName : 'dark';
+  if (t === 'dark') {
+    document.body.removeAttribute('data-theme');
+  } else {
+    document.body.setAttribute('data-theme', t);
+  }
+  localStorage.setItem(THEME_STORAGE_KEY, t);
+  document.querySelectorAll('#mbThemeSwitcher .theme-pill').forEach((p) => {
+    p.classList.toggle('active', p.dataset.theme === t);
+  });
+}
+
+// ==================== CALCOLATORE ONESTO DEI 41 BOOKMAKER ADM ====================
+const ADM_41_WELCOME = [
+  { slug: 'betflag', name: 'BetFlag', valLow: 30, valHigh: 80, mins: 60 },
+  { slug: 'eurobet', name: 'Eurobet', valLow: 14, valHigh: 70, mins: 60 },
+  { slug: 'williamhill', name: 'William Hill', valLow: 24, valHigh: 70, mins: 25 },
+  { slug: 'sisal', name: 'Sisal', valLow: 12, valHigh: 65, mins: 25 },
+  { slug: 'pokerstars', name: 'PokerStars', valLow: 12, valHigh: 60, mins: 20 },
+  { slug: 'daznbet', name: 'DAZNBET', valLow: 10, valHigh: 53, mins: 25 },
+  { slug: 'bet365', name: 'bet365', valLow: 10, valHigh: 50, mins: 60 },
+  { slug: 'lottomatica', name: 'Lottomatica / Better', valLow: 8, valHigh: 35, mins: 30 },
+  { slug: 'goldbet', name: 'GoldBet', valLow: 8, valHigh: 35, mins: 30 },
+  { slug: 'planetwin365', name: 'Planetwin365', valLow: 8, valHigh: 35, mins: 30 },
+  { slug: 'betsson', name: 'Betsson', valLow: 10, valHigh: 30, mins: 20 },
+  { slug: 'stanleybet', name: 'Stanleybet', valLow: 8, valHigh: 30, mins: 25 },
+  { slug: 'snai', name: 'SNAI', valLow: 15, valHigh: 26, mins: 20 },
+  { slug: 'quigioco', name: 'QuiGioco', valLow: 7, valHigh: 25, mins: 20 },
+  { slug: 'mylotteries', name: 'MyLotteries Play', valLow: 12, valHigh: 20, mins: 15 },
+  { slug: 'netwin', name: 'Netwin', valLow: 5, valHigh: 20, mins: 30 },
+  { slug: 'eplay24', name: 'E-play24', valLow: 10, valHigh: 14, mins: 20 },
+  { slug: 'zonagioco', name: 'Zona Gioco', valLow: 4, valHigh: 13, mins: 20 },
+  { slug: 'bwin', name: 'bwin', valLow: 10, valHigh: 10, mins: 20 },
+  { slug: '888sport', name: '888sport', valLow: 8, valHigh: 25, mins: 25 },
+  { slug: 'admiralbet', name: 'AdmiralBet', valLow: 8, valHigh: 25, mins: 25 },
+  { slug: 'leovegas', name: 'LeoVegas', valLow: 10, valHigh: 30, mins: 25 },
+  { slug: 'betfair', name: 'Betfair', valLow: 8, valHigh: 20, mins: 25 },
+  { slug: 'netbet', name: 'NetBet', valLow: 7, valHigh: 22, mins: 25 },
+  { slug: 'starvegas', name: 'StarVegas', valLow: 6, valHigh: 18, mins: 20 },
+  { slug: 'starcasino', name: 'StarCasinò Sport', valLow: 6, valHigh: 18, mins: 20 },
+  { slug: 'marathonbet', name: 'Marathonbet', valLow: 6, valHigh: 16, mins: 20 },
+  { slug: 'giocodigitale', name: 'Gioco Digitale', valLow: 6, valHigh: 15, mins: 20 },
+  { slug: 'codere', name: 'Codere', valLow: 6, valHigh: 15, mins: 20 },
+  { slug: 'vincitu', name: 'Vincitù', valLow: 5, valHigh: 15, mins: 20 },
+  { slug: 'domusbet', name: 'DomusBet', valLow: 5, valHigh: 15, mins: 20 },
+  { slug: 'betitaly', name: 'BetItaly', valLow: 5, valHigh: 14, mins: 20 },
+  { slug: 'betpassion', name: 'Betpassion', valLow: 5, valHigh: 14, mins: 20 },
+  { slug: 'betpoint', name: 'Betpoint', valLow: 5, valHigh: 14, mins: 20 },
+  { slug: 'betwin360', name: 'Betwin360', valLow: 5, valHigh: 12, mins: 20 },
+  { slug: 'bgame', name: 'Bgame', valLow: 5, valHigh: 12, mins: 20 },
+  { slug: 'fastbet', name: 'Fastbet', valLow: 5, valHigh: 12, mins: 20 },
+  { slug: 'sportbet', name: 'Sportbet', valLow: 5, valHigh: 12, mins: 20 },
+  { slug: 'sunbet', name: 'Sunbet', valLow: 4, valHigh: 12, mins: 20 },
+  { slug: 'totosi', name: 'Totosì', valLow: 4, valHigh: 12, mins: 20 },
+  { slug: 'winbet', name: 'WinBet', valLow: 4, valHigh: 12, mins: 20 },
+];
+
+function calcBookValueForBudget(book, budget) {
+  const b = Math.max(30, Number(budget || 250));
+  if (b <= 60) {
+    // Modalità Test: stima molto prudente a bassissima liquidità
+    return Math.max(3, Math.round(book.valLow * 0.55));
+  }
+  if (b <= 250) {
+    const ratio = (b - 60) / 190;
+    return Math.round(book.valLow * (0.55 + 0.45 * ratio));
+  }
+  const ratio = Math.min(1, (b - 250) / 1250);
+  return Math.round(book.valLow + (book.valHigh - book.valLow) * ratio);
+}
+
+function renderSim41Calculator() {
+  const budget = Math.max(30, Number(state.profile.sim41Budget || 250));
+  const excluded = new Set(Array.isArray(state.profile.sim41Excluded) ? state.profile.sim41Excluded : []);
+  const inp = document.getElementById('sim41BudgetInput');
+  if (inp && document.activeElement !== inp) inp.value = String(budget);
+
+  const noChk = document.getElementById('sim41NoBooksChk');
+  if (noChk) noChk.checked = excluded.size === 0;
+
+  document.querySelectorAll('#sim41Presets .preset-chip').forEach((c) => {
+    const pb = Number(c.dataset.simBudget || 0);
+    const active =
+      (pb === 40 && budget < 120) ||
+      (pb === 250 && budget >= 120 && budget < 450) ||
+      (pb === 750 && budget >= 450 && budget < 1500) ||
+      (pb === 2500 && budget >= 1500);
+    c.classList.toggle('active', active);
+  });
+
+  const avail = ADM_41_WELCOME.filter((b) => !excluded.has(b.slug));
+  const totalVal = avail.reduce((s, b) => s + calcBookValueForBudget(b, budget), 0);
+  const totalMins = avail.reduce((s, b) => s + b.mins, 0);
+  const totalHours = Math.max(0.5, totalMins / 60);
+  const hourly = Math.round(totalVal / totalHours);
+  const finalBankroll = Math.round(budget + totalVal);
+
+  let paceText = '1–2 settimane (ritmo veloce)';
+  let phaseBAdvice = 'Con questa cassa di rotazione puoi già attivare Fase 2 (Ricorrenti) e avviare la Fase 3 (Profilazione mirata sui book principali).';
+  if (budget < 120) {
+    paceText = 'Modalità Test: completa prima i 3 Starter Bonus (10–50 €), poi accantona i margini.';
+    phaseBAdvice = 'Inizia dai 3 Bonus Gratuiti per far crescere la cassa senza sforzo; appena raggiungi 200–300 € sblocchi il ritmo agile sui restanti bookmaker.';
+  } else if (budget < 450) {
+    paceText = '4–8 settimane (rotazione cassa agile: 1–2 promo alla volta)';
+    phaseBAdvice = 'Accantonando i margini della Fase 1 (Effetto Valanga) costruisci il bankroll per Fase 2 (Ricorrenti via email) e poi Fase 3 (Profilazione da ~1.000 €+).';
+  } else if (budget < 1500) {
+    paceText = '2–4 settimane (più promo in parallelo con cassa media)';
+    phaseBAdvice = 'Ottima base per passare subito ai Ricorrenti (Automazione Email 41 book) e iniziare la Profilazione mirata appena raggiungi 1.000–2.000 € di cassa.';
+  } else {
+    paceText = '1–2 settimane (registrazione SPID/CIE rapida + sblocco in parallelo)';
+    phaseBAdvice = 'Cassa operativa già pronta per lavorare in parallelo su Fase 2 (Ricorrenti) + Fase 3 (Profilazione mirata su più concessionari ADM).';
+  }
+
+  const countBadge = document.getElementById('sim41CountBadge');
+  if (countBadge) countBadge.textContent = `${avail.length}/${ADM_41_WELCOME.length} bookmaker disponibili`;
+
+  const q = String(document.getElementById('sim41SearchInput')?.value || '').trim().toLowerCase();
+  const grid = document.getElementById('sim41BooksGrid');
+  if (grid) {
+    const filtered = ADM_41_WELCOME.filter((b) => !q || b.name.toLowerCase().includes(q));
+    grid.innerHTML = filtered.map((b) => {
+      const isEx = excluded.has(b.slug);
+      const val = calcBookValueForBudget(b, budget);
+      return `
+        <button type="button" class="sim41-book-chip ${isEx ? 'excluded' : ''}" data-sim-book="${b.slug}">
+          <span>${isEx ? '✕' : '✓'} ${esc(b.name)}</span>
+          <span class="sim41-book-val">~${val} € · ${b.mins}m</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  const out = document.getElementById('sim41OutputBlocks');
+  if (out) {
+    out.innerHTML = `
+      <div class="sim41-out-box phase-a">
+        <div class="level-badge" style="color:var(--green);">BLOCCO A • FASE 1 UNA TANTUM (BENVENUTO)</div>
+        <div class="sim41-big-num">~${totalVal} € <span style="font-size:13px; font-weight:600; color:var(--muted);">stima teorica su ${avail.length} book</span></div>
+        <div class="sim41-meta-row">
+          <span>💰 Cassa finale stimata: <strong>~${finalBankroll} €</strong></span>
+          <span>⏱ Tempo operativo: <strong>~${Math.round(totalHours)} ore</strong> (~${hourly} €/ora teor.)</span>
+        </div>
+        <p class="muted" style="margin:8px 0 0; font-size:12px;">📅 <strong>Ritmo realistico:</strong> ${paceText}</p>
+      </div>
+      <div class="sim41-out-box phase-b">
+        <div class="level-badge" style="color:#c084fc;">BLOCCO B • FASE 2–3 (RICORRENTI + PROFILAZIONE)</div>
+        <div style="font-size:15px; font-weight:800; margin:6px 0 4px;">Continuità mensile su 1 singolo profilo personale</div>
+        <p class="muted" style="margin:0; font-size:12.2px; line-height:1.45;">${phaseBAdvice}</p>
+        <div class="sim41-meta-row">
+          <span>📧 <strong>Automazione Email:</strong> 41 book inclusi</span>
+          <span>🎯 <strong>Cassa Profilazione:</strong> avvio ~1.000 € · ottimale 2.000–3.000 €</span>
+        </div>
+      </div>
+    `;
+  }
+}
+
 // ==================== GLOSSARIO MATCHED BETTING & SINONIMI ITALIANI ====================
 const MB_GLOSSARY = [
   {
@@ -767,8 +931,25 @@ function renderStartHub() {
   const tag = document.getElementById('day0ProgressTag');
   if (tag) {
     tag.textContent = `${doneCount}/4 completati`;
-    tag.style.color = doneCount === 4 ? '#4ade80' : '#f8fafc';
+    tag.style.color = doneCount === 4 ? '#4ade80' : '';
   }
+
+  // Starter 3 Bonus Gratuiti (0/3 -> 3/3)
+  const st3 = state.profile.starter3 || { b1: false, b2: false, b3: false };
+  let sDone = 0;
+  document.querySelectorAll('#starter3Grid input[data-starter]').forEach((chk) => {
+    const k = chk.dataset.starter;
+    const isDone = Boolean(st3[k]);
+    chk.checked = isDone;
+    chk.closest('.starter3-card')?.classList.toggle('done', isDone);
+    if (isDone) sDone += 1;
+  });
+  const sBadge = document.getElementById('starter3Badge');
+  if (sBadge) sBadge.textContent = `${sDone}/3 completati`;
+  const sBar = document.getElementById('starter3Bar');
+  if (sBar) sBar.style.width = `${Math.round((sDone / 3) * 100)}%`;
+
+  renderSim41Calculator();
 }
 
 // ==================== ONBOARDING RAPIDO (1 SCHERMATA CHIARA 18+ & SCELTA LIVELLO) ====================
@@ -1489,6 +1670,92 @@ function initEvents() {
   // Tabs
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Theme Switcher (Dark + Ardesia / Salvia / Pietra)
+  applyMbTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'dark');
+  document.querySelectorAll('#mbThemeSwitcher .theme-pill').forEach((pill) => {
+    pill.addEventListener('click', () => applyMbTheme(pill.dataset.theme));
+  });
+
+  // Calcolatore Onesto dei 41 Bookmaker ADM
+  document.getElementById('sim41BudgetInput')?.addEventListener('input', (e) => {
+    const v = Math.max(30, Number(e.target.value || 250));
+    state.profile.sim41Budget = v;
+    saveState();
+    renderSim41Calculator();
+  });
+  document.querySelectorAll('#sim41Presets .preset-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      state.profile.sim41Budget = Number(chip.dataset.simBudget || 250);
+      saveState();
+      renderSim41Calculator();
+    });
+  });
+  document.getElementById('sim41NoBooksChk')?.addEventListener('change', (e) => {
+    if (e.target.checked) {
+      state.profile.sim41Excluded = [];
+      saveState();
+      renderSim41Calculator();
+    } else {
+      document.getElementById('sim41BookListWrap')?.classList.remove('hidden');
+    }
+  });
+  document.getElementById('btnToggle41List')?.addEventListener('click', () => {
+    document.getElementById('sim41BookListWrap')?.classList.toggle('hidden');
+  });
+  document.getElementById('sim41SearchInput')?.addEventListener('input', renderSim41Calculator);
+  document.getElementById('sim41BooksGrid')?.addEventListener('click', (e) => {
+    const chip = e.target.closest?.('[data-sim-book]');
+    if (!chip) return;
+    const slug = chip.dataset.simBook;
+    const set = new Set(Array.isArray(state.profile.sim41Excluded) ? state.profile.sim41Excluded : []);
+    if (set.has(slug)) set.delete(slug);
+    else set.add(slug);
+    state.profile.sim41Excluded = Array.from(set);
+    saveState();
+    renderSim41Calculator();
+  });
+  document.getElementById('btnApplySim41ToPlan')?.addEventListener('click', () => {
+    const b = Math.max(30, Number(state.profile.sim41Budget || 250));
+    state.profile.poolTotal = round2(b);
+    const excl = Array.isArray(state.profile.sim41Excluded) ? state.profile.sim41Excluded : [];
+    let added = 0;
+    for (const slug of excl) {
+      if (!state.operators.some((o) => o.slug === slug)) {
+        state.operators.push({
+          id: `op_${slug}_${Date.now()}_${added}`,
+          slug,
+          name: OPERATOR_NAMES[slug] || slug,
+          balance: 0,
+          monthlyCap: 15,
+          monthlyUsed: 0,
+          warmupStartedAt: new Date(Date.now() - 15 * 86400000).toISOString(),
+          warmupTargetDays: 14,
+          isPaused: false,
+        });
+        added += 1;
+      }
+    }
+    saveState();
+    renderAll();
+    const fb = document.getElementById('sim41Feedback');
+    if (fb) {
+      fb.className = 'feedback-line';
+      fb.textContent = `✓ Cassa impostata a ${fmtEur(b)}${added ? ` e ${added} conti già aperti importati nel Tab 3 (Conti ADM)` : ''}!`;
+    }
+  });
+
+  // Funnel 3 Bonus Gratuiti (0/3 -> 3/3)
+  document.querySelectorAll('#starter3Grid input[data-starter]').forEach((chk) => {
+    chk.addEventListener('change', () => {
+      if (!state.profile.starter3 || typeof state.profile.starter3 !== 'object') {
+        state.profile.starter3 = { b1: false, b2: false, b3: false };
+      }
+      state.profile.starter3[chk.dataset.starter] = chk.checked;
+      saveState();
+      renderStartHub();
+    });
   });
 
   // Level Cards (Tab 0: Inizia Qui)
