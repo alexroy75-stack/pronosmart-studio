@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261225_1032" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261225_1050" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -146,14 +146,16 @@
           <!-- Tabella SUBITO VISIBILE dei 41 Bookmaker ADM (Bookmaker | Stima | Tempo) -->
           <div id="sim41BookListWrap" class="sim41-list-wrap">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-              <input id="sim41SearchInput" type="search" placeholder="🔍 Cerca un bookmaker ADM (es. Sisal, SNAI, bet365, Eurobet...)" style="max-width:340px;" />
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <span class="muted" style="margin:0; font-size:11.5px;">Clicca una riga se sei <strong>già registrato</strong> (verrà escluso)</span>
-                <button id="btnToggle41Expand" type="button" class="mini-btn">Mostra tutti i 41 bookmaker ↓</button>
+              <input id="sim41SearchInput" type="search" placeholder="🔍 Cerca un bookmaker ADM (es. Sisal, SNAI, bet365, Eurobet...)" style="max-width:300px;" />
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;" id="sim41GroupFilters">
+                <button type="button" class="preset-chip active" data-sim-group="all">Tutti (41)</button>
+                <button type="button" class="preset-chip" data-sim-group="cash">⚡ Fai Cassa (33)</button>
+                <button type="button" class="preset-chip" data-sim-group="treasure">🏆 Tesoro Profilaz. (8)</button>
+                <button id="btnToggle41Expand" type="button" class="mini-btn">Mostra tutti i 41 ↓</button>
               </div>
             </div>
             <div class="sim41-table-head">
-              <span>Bookmaker ADM</span>
+              <span>Bookmaker ADM &amp; Strategia</span>
               <span>Guadagno (circa)</span>
               <span>Tempo</span>
             </div>
@@ -162,6 +164,13 @@
 
           <!-- Output diviso in 2 Blocchi Distinti (A: Benvenuto Una Tantum | B: Ricorrenti + Profilazione) -->
           <div id="sim41OutputBlocks" class="sim41-output-grid"></div>
+
+          <!-- Strategia Anti-Bruciatura 2-3 Mesi: 33 Fai Cassa vs 8 Tesoro -->
+          <div class="snowball-box" style="margin-top:0; margin-bottom:12px; border-color:rgba(74,222,128,0.45); background:rgba(34,197,94,0.09);">
+            <strong>🧠 Strategia Professionale (2–3 mesi da zero): NON bruciare i conti migliori!</strong><br/>
+            • <strong>⚡ 33 Bookmaker “Fai Cassa” (Mese 1):</strong> li fai per primi per costruire la cassa di rotazione — qui puoi prelevare liberamente appena sbloccato il bonus (e fare qualche piccolo ricorrente se capita).<br/>
+            • <strong>🏆 8 Bookmaker “Tesoro Profilazione” (Sisal, SNAI, bet365, Eurobet, Lottomatica, GoldBet, BetFlag, William Hill — Mesi 2–3):</strong> li apri solo quando hai cassa, <strong>uno alla volta</strong>, senza mai svuotarli a zero dopo il benvenuto, così non vieni marcato come “cacciatore di bonus”.
+          </div>
 
           <!-- Trasparenza SPID/CIE + 1-Click Applica al Piano -->
           <div class="calc41-footer-bar">
@@ -211,12 +220,12 @@
 
             <div class="starter3-card" data-starter-idx="2">
               <div class="starter3-head">
-                <span class="level-badge" style="color:var(--amber);">BONUS #3 • CONSIGLIATO: SNAI</span>
+                <span class="level-badge" style="color:var(--amber);">BONUS #3 • CONSIGLIATO: QuiGioco</span>
                 <label class="starter3-chk"><input type="checkbox" data-starter="b3" /> <span>Fatto</span></label>
               </div>
-              <h4>Primo cuscinetto (Ingresso 20–30 €)</h4>
-              <p><strong>Book consigliato: SNAI</strong> (o MyLotteries Play). Liquidità temporanea <strong>30–50 €</strong>. Accumuli il primo margine operativo prima di passare ai restanti 38 bookmaker + automazione email.</p>
-              <button type="button" class="mini-btn" data-starter-setup="snai" data-starter-stake="20">⚡ Prepara SNAI (20 €) →</button>
+              <h4>Primo cuscinetto (Ingresso 20 €)</h4>
+              <p><strong>Book consigliato: QuiGioco</strong> (o MyLotteries Play — tutti nel gruppo <em>⚡ Fai Cassa</em>). Liquidità temporanea <strong>30–50 €</strong>. Accumuli il primo margine senza toccare gli 8 Bookmaker Tesoro.</p>
+              <button type="button" class="mini-btn" data-starter-setup="quigioco" data-starter-stake="20">⚡ Prepara QuiGioco (20 €) →</button>
             </div>
           </div>
 
@@ -788,6 +797,6 @@
     </footer>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261225_1032"></script>
+  <script type="module" src="./js/app.js?v=20261225_1050"></script>
 </body>
 </html>

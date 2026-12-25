@@ -1038,6 +1038,39 @@ body[data-theme="pietra"] .modal-card {
 .sim41-row-val { color: var(--green); font-weight: 800; }
 .sim41-book-row.excluded .sim41-row-val { color: var(--coral); }
 .sim41-row-time { color: var(--muted); font-size: 12px; font-weight: 600; }
+.book-role-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+.book-role-badge.treasure {
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fbbf24;
+}
+.book-role-badge.cash {
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+}
+body[data-theme="ardesia"] .book-role-badge.treasure,
+body[data-theme="salvia"] .book-role-badge.treasure,
+body[data-theme="pietra"] .book-role-badge.treasure {
+  background: rgba(217, 119, 6, 0.16);
+  border-color: #b45309;
+  color: #92400e;
+}
+body[data-theme="ardesia"] .book-role-badge.cash,
+body[data-theme="salvia"] .book-role-badge.cash,
+body[data-theme="pietra"] .book-role-badge.cash {
+  background: rgba(2, 132, 199, 0.14);
+  border-color: #0284c7;
+  color: #075985;
+}
 body[data-theme="ardesia"] .sim41-list-wrap,
 body[data-theme="salvia"] .sim41-list-wrap,
 body[data-theme="pietra"] .sim41-list-wrap {

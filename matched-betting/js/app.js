@@ -539,7 +539,9 @@ function calcBookValueForBudget(book, budget) {
   return Math.round(book.valLow + (book.valHigh - book.valLow) * ratio);
 }
 
+const TREASURE_SLUGS = new Set(['sisal', 'snai', 'bet365', 'eurobet', 'lottomatica', 'goldbet', 'betflag', 'williamhill']);
 let sim41ShowAll = false;
+let sim41GroupFilter = 'all';
 
 function renderSim41Calculator() {
   const budget = Math.max(30, Number(state.profile.sim41Budget || 250));
@@ -587,19 +589,33 @@ function renderSim41Calculator() {
   if (countBadge) countBadge.textContent = `${avail.length}/${ADM_41_WELCOME.length} bookmaker inclusi`;
 
   const expBtn = document.getElementById('btnToggle41Expand');
-  if (expBtn) expBtn.textContent = sim41ShowAll ? 'Riduci a Top 19 ↑' : `Mostra tutti i ${ADM_41_WELCOME.length} bookmaker ↓`;
+  if (expBtn) expBtn.textContent = sim41ShowAll ? 'Riduci a Top 19 ↑' : `Mostra tutti i ${ADM_41_WELCOME.length} ↓`;
+
+  document.querySelectorAll('#sim41GroupFilters [data-sim-group]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.simGroup === sim41GroupFilter);
+  });
 
   const q = String(document.getElementById('sim41SearchInput')?.value || '').trim().toLowerCase();
   const grid = document.getElementById('sim41BooksGrid');
   if (grid) {
-    let filtered = ADM_41_WELCOME.filter((b) => !q || b.name.toLowerCase().includes(q));
-    if (!q && !sim41ShowAll) filtered = filtered.slice(0, 19);
+    let filtered = ADM_41_WELCOME.filter((b) => {
+      if (q && !b.name.toLowerCase().includes(q)) return false;
+      const isTr = TREASURE_SLUGS.has(b.slug);
+      if (sim41GroupFilter === 'treasure' && !isTr) return false;
+      if (sim41GroupFilter === 'cash' && isTr) return false;
+      return true;
+    });
+    if (!q && !sim41ShowAll && sim41GroupFilter === 'all') filtered = filtered.slice(0, 19);
     grid.innerHTML = filtered.map((b) => {
       const isEx = excluded.has(b.slug);
       const val = calcBookValueForBudget(b, budget);
+      const isTr = TREASURE_SLUGS.has(b.slug);
+      const roleHtml = isTr
+        ? '<span class="book-role-badge treasure">🏆 Tesoro • Preserva</span>'
+        : '<span class="book-role-badge cash">⚡ Fai Cassa</span>';
       return `
         <button type="button" class="sim41-book-row ${isEx ? 'excluded' : ''}" data-sim-book="${b.slug}">
-          <span>${isEx ? '✕' : '✓'} ${esc(b.name)}</span>
+          <span>${isEx ? '✕' : '✓'} ${esc(b.name)} ${roleHtml}</span>
           <span class="sim41-row-val">~${val} €</span>
           <span class="sim41-row-time">${b.mins} min</span>
         </button>
@@ -1713,6 +1729,12 @@ function initEvents() {
   document.getElementById('btnToggle41Expand')?.addEventListener('click', () => {
     sim41ShowAll = !sim41ShowAll;
     renderSim41Calculator();
+  });
+  document.querySelectorAll('#sim41GroupFilters [data-sim-group]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sim41GroupFilter = btn.dataset.simGroup || 'all';
+      renderSim41Calculator();
+    });
   });
   document.getElementById('sim41SearchInput')?.addEventListener('input', renderSim41Calculator);
   document.getElementById('sim41BooksGrid')?.addEventListener('click', (e) => {
