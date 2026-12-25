@@ -832,8 +832,8 @@ const LEVEL_GUIDES = {
         cta: { label: '🤖 Analizzatore Promo AI', tab: 'promos' },
       },
       {
-        title: '3. Monitora Fondo & Budget Mensile',
-        body: 'Tieni sempre separati il <button type="button" class="gloss-term" data-gloss="fondo_coperture">Capitale Coperture</button> (denaro tuo sui conti) dal <button type="button" class="gloss-term" data-gloss="budget_mensile">Tetto Costi Mensili</button> (piccolo scarto matematico delle coperture, es. max 40 €/mese).',
+        title: '3. Priorità Maggiorate/Punta-Punta + 1 Book alla volta',
+        body: 'In <button type="button" class="gloss-term" data-gloss="alta_profilazione">Alta Profilazione</button> si concentra la cassa su <strong>1 bookmaker alla volta</strong>: il software cerca prima <strong>Quote Maggiorate e Punta-Punta (0% commissioni)</strong> per profilarti riducendo al minimo gli scarti, affiancate a micro-multiple da 1 € e Multiple Sequenziali.',
         cta: { label: '🧮 Apri Calcolatore PRO', tab: 'calc' },
       },
     ],
