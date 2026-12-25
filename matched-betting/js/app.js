@@ -611,13 +611,13 @@ function renderSim41Calculator() {
   if (out) {
     out.innerHTML = `
       <div class="sim41-out-box phase-a">
-        <div class="level-badge" style="color:var(--green);">BLOCCO A • FASE 1 UNA TANTUM (BENVENUTO)</div>
-        <div class="sim41-big-num">~${totalVal} € <span style="font-size:13px; font-weight:600; color:var(--muted);">stima teorica su ${avail.length} bookmaker</span></div>
-        <div class="sim41-meta-row">
-          <span>💰 Cassa finale stimata: <strong>~${finalBankroll} €</strong></span>
-          <span>⏱ Media teorica: <strong>~${hourly} €/ora</strong> (~${Math.round(totalHours)}h tot.)</span>
+        <div class="level-badge" style="color:var(--green);">BLOCCO A • GUADAGNO DAI BONUS DI BENVENUTO (CIRCA)</div>
+        <div class="sim41-hero-pill">Guadagno totale: circa ~${totalVal} €</div>
+        <div class="sim41-meta-row" style="margin-top:10px; font-size:13px;">
+          <span>💰 <strong>Budget finale:</strong> circa ~${finalBankroll} €</span>
+          <span>⏱ <strong>Media all’ora:</strong> circa ~${hourly} €/ora (~${Math.round(totalHours)}h su ${avail.length} book)</span>
         </div>
-        <p class="muted" style="margin:8px 0 0; font-size:12px;">📅 <strong>Ritmo realistico:</strong> ${paceText}</p>
+        <p class="muted" style="margin:8px 0 0; font-size:12px;">📅 <strong>Tempo stimato:</strong> ${paceText} <em>(cifre indicative: variano in base ai T&amp;C attuali di ciascun bookmaker)</em>.</p>
       </div>
       <div class="sim41-out-box phase-b">
         <div class="level-badge" style="color:#c084fc;">BLOCCO B • FASE 2–3 (RICORRENTI + PROFILAZIONE)</div>

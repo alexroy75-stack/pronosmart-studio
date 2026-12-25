@@ -391,6 +391,20 @@ textarea { resize: vertical; font-family: inherit; }
   margin-bottom: 5px;
 }
 .mb-hero-title { margin: 0 0 6px; font-size: 21px; font-weight: 800; color: #fff; }
+.calc41-big-headline { font-size: 26px !important; line-height: 1.2; letter-spacing: -0.3px; }
+.sim41-big-num { font-size: 30px; font-weight: 900; color: var(--green); margin: 6px 0; letter-spacing: -0.4px; }
+.sim41-hero-pill {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.24), rgba(16, 185, 129, 0.16));
+  border: 1.5px solid var(--green);
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--green);
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.28);
+}
 
 .fast-track-box {
   display: flex;

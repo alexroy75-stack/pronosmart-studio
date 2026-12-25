@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261225_1028" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261225_1032" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -94,27 +94,27 @@
 
       <!-- TAB 0: INIZIA QUI (1ª Card Calcolatore 41 Book + 3 Bonus Gratuiti + Roadmap 3 Fasi + Profili + Giorno 0) -->
       <section id="tab-start" class="tab-panel">
-        <!-- 1ª CARD ASSOLUTA: CALCOLATORE ONESTO DEI 41 BOOKMAKER ADM -->
+        <!-- 1ª CARD ASSOLUTA: CALCOLATORE QUANTO PUOI GUADAGNARE (41 BOOKMAKER ADM) -->
         <div class="card t-sky calc41-card" style="margin-bottom:16px;">
           <div class="mb-hero-top">
             <div>
-              <span class="hero-kicker">🧮 CALCOLATORE ONESTO • 41 BOOKMAKER ADM</span>
-              <h2 class="mb-hero-title">Stima il tuo percorso in base alla Liquidità Temporanea</h2>
-              <p class="muted" style="margin-bottom:0;">
-                La cifra che inserisci qui sotto <strong>NON è un costo né un investimento a rischio</strong>: è la
-                <button type="button" class="gloss-term" data-gloss="fondo_coperture">liquidità temporanea (cassa di rotazione)</button>
-                che resta sui tuoi conti e rientra a fine operazione, al netto di eventuali errori umani.
+              <span class="hero-kicker">🧮 SIMULATORE BONUS DI BENVENUTO • 41 BOOKMAKER ADM</span>
+              <h2 class="mb-hero-title calc41-big-headline">Calcola quanto puoi guadagnare (circa) con il tuo budget</h2>
+              <p class="muted" style="margin-bottom:0; font-size:13.5px;">
+                Inserisci il tuo <strong>Budget Iniziale</strong> (la
+                <button type="button" class="gloss-term" data-gloss="fondo_coperture">liquidità temporanea</button>
+                che resta sempre tua sui conti) e spunta i bookmaker a cui sei già iscritto: vedi subito <strong>quanto puoi incassare circa</strong> dai Bonus di Benvenuto.
               </p>
             </div>
             <button id="btnHeroGlossary" type="button" class="btn-neon-green">📖 Glossario Completo</button>
           </div>
 
-          <!-- Input Liquidità Temporanea + Preset rapidi -->
+          <!-- Input Budget Iniziale + Preset rapidi -->
           <div class="calc41-controls">
             <div class="calc41-budget-box">
               <label class="calc41-label" for="sim41BudgetInput">
-                <strong>La tua Liquidità Temporanea di partenza (€):</strong>
-                <span class="muted" style="margin:0; font-size:11.5px;">Più cassa di rotazione hai, più velocemente completi qualificanti e rollover.</span>
+                <strong style="font-size:14.5px;">Il tuo Budget Iniziale disponibile (€):</strong>
+                <span class="muted" style="margin:0; font-size:12px;">Soldi tuoi che ruotano sui conti (non è una spesa). Più budget hai, prima sblocchi i bonus.</span>
               </label>
               <div class="calc41-input-row">
                 <input id="sim41BudgetInput" type="number" min="30" max="10000" step="10" value="250" />
@@ -154,7 +154,7 @@
             </div>
             <div class="sim41-table-head">
               <span>Bookmaker ADM</span>
-              <span>Stima Benvenuto</span>
+              <span>Guadagno (circa)</span>
               <span>Tempo</span>
             </div>
             <div id="sim41BooksGrid" class="sim41-table-body"></div>
@@ -788,6 +788,6 @@
     </footer>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261225_1028"></script>
+  <script type="module" src="./js/app.js?v=20261225_1032"></script>
 </body>
 </html>
