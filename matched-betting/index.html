@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261225_0735" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -23,8 +23,9 @@
       </div>
       <div class="topbar-actions">
         <span id="mbCloudSyncBadge" class="pill-btn subtle" style="cursor:default; font-size:11px;">☁️ Connessione...</span>
+        <button id="btnOpenGlossary" type="button" class="pill-btn neon-green">📖 Glossario</button>
         <button id="btnGlobalPause" type="button" class="pill-btn">⏸ Pausa</button>
-        <button id="btnReopenOnboarding" type="button" class="pill-btn subtle">ℹ Guida</button>
+        <button id="btnReopenOnboarding" type="button" class="pill-btn subtle">ℹ Regole 18+</button>
       </div>
     </header>
 
@@ -77,15 +78,180 @@
 
       <!-- Navigation Tabs -->
       <nav class="tab-bar" role="tablist">
-        <button class="tab-btn active" data-tab="calc">1. Calcola &amp; Registra</button>
+        <button class="tab-btn active" data-tab="start">🚀 Inizia Qui</button>
+        <button class="tab-btn" data-tab="calc">1. Calcola &amp; Registra</button>
         <button class="tab-btn" data-tab="seq">2. Multiple Sequenziali</button>
         <button class="tab-btn" data-tab="ops">3. Conti ADM</button>
-        <button class="tab-btn" data-tab="promos">4. Promo &amp; Alias Email</button>
+        <button class="tab-btn" data-tab="promos">4. Promo &amp; Email</button>
         <button class="tab-btn" data-tab="settings">5. Notifiche &amp; Orari</button>
       </nav>
 
+      <!-- TAB 0: INIZIA QUI (Percorso Guidato + Alternativa Esperti + Checklist Giorno 0) -->
+      <section id="tab-start" class="tab-panel">
+        <!-- Hero & Fast Track per chi ha già i conti -->
+        <div class="card t-green mb-hero-card">
+          <div class="mb-hero-top">
+            <div>
+              <span class="hero-kicker">🧭 PERCORSO GUIDATO • ZERO CONFUSIONE</span>
+              <h2 class="mb-hero-title">Matched Betting &amp; Profilazione, un passo alla volta</h2>
+              <p class="muted" style="margin-bottom:0;">
+                Scegli il tuo livello qui sotto per seguire il percorso guidato passo-passo, oppure tocca qualsiasi parola sottolineata (es.
+                <button type="button" class="gloss-term" data-gloss="qualificante">Qualificante</button>,
+                <button type="button" class="gloss-term" data-gloss="bancata">Bancare</button>,
+                <button type="button" class="gloss-term" data-gloss="snr">SNR</button>,
+                <button type="button" class="gloss-term" data-gloss="br">BR</button>,
+                <button type="button" class="gloss-term" data-gloss="alta_profilazione">Alta Profilazione</button>)
+                per capirla al volo con esempi semplici.
+              </p>
+            </div>
+            <button id="btnHeroGlossary" type="button" class="btn-neon-green">📖 Apri Glossario Completo</button>
+          </div>
+
+          <!-- Alternativa esplicita per chi ha già i conti o arriva da altri servizi -->
+          <div class="fast-track-box">
+            <div class="fast-track-text">
+              <strong>⚡ Hai già i conti aperti o preferisci gestire tu?</strong>
+              <span>Il percorso guidato qui sotto è <em>consigliato per la massima facilità e automazione</em>, ma puoi procedere liberamente: usa subito Calcolatore, Lettura Promo automatica e Diario del netto mensile.</span>
+            </div>
+            <div class="fast-track-actions">
+              <button type="button" class="quick-jump-btn" data-jump-tab="calc">🧮 Vai al Calcolatore</button>
+              <button type="button" class="quick-jump-btn" data-jump-tab="promos">🤖 Analizza Promo</button>
+              <button type="button" class="quick-jump-btn" data-jump-tab="ops">🏦 I Miei Conti ADM</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Card Livello -->
+        <div class="section-label-row">
+          <h3 class="section-heading">1. Scegli il tuo punto di partenza</h3>
+          <span class="muted" style="margin:0; font-size:12px;">Puoi cambiare livello in qualsiasi momento</span>
+        </div>
+        <div class="level-grid" id="mbLevelGrid">
+          <button type="button" class="level-card t-green" data-level="neofita">
+            <div class="level-head">
+              <span class="level-badge">🟢 LIVELLO 1</span>
+              <span class="level-tag">Parto da zero</span>
+            </div>
+            <h4 class="level-title">Neofita Guidato</h4>
+            <p class="level-desc">Non sai ancora cos’è una bancata o una qualificante? Ti guidiamo dal 1° conto fino alla prima promo chiusa senza errori.</p>
+            <div class="level-meta">Fondo consigliato: <strong>200 €</strong> • Budget: <strong>10 €/mese</strong></div>
+          </button>
+
+          <button type="button" class="level-card t-sky" data-level="intermedio">
+            <div class="level-head">
+              <span class="level-badge">🔵 LIVELLO 2</span>
+              <span class="level-tag">Già conosco le basi</span>
+            </div>
+            <h4 class="level-title">Intermedio &amp; Ricorrenti</h4>
+            <p class="level-desc">Conosci già Punta &amp; Banca o arrivi da altri servizi. Qui automatizzi le promo email, le multiple sequenziali e il diario mensile.</p>
+            <div class="level-meta">Fondo consigliato: <strong>500 €</strong> • Budget: <strong>20 €/mese</strong></div>
+          </button>
+
+          <button type="button" class="level-card t-violet" data-level="pro">
+            <div class="level-head">
+              <span class="level-badge">🟣 LIVELLO 3</span>
+              <span class="level-tag">Anche da zero</span>
+            </div>
+            <h4 class="level-title">PRO • Alta Profilazione</h4>
+            <p class="level-desc">Imposti i conti sin dall’inizio in ottica <strong>Alta Profilazione</strong>: contorni ordinati, importi tondi, zero pattern ripetitivi e gestione promo esclusive.</p>
+            <div class="level-meta">Fondo consigliato: <strong>1.200 €</strong> • Budget: <strong>40 €/mese</strong></div>
+          </button>
+        </div>
+
+        <!-- GPS Operativo Dinamico in base al livello -->
+        <div id="mbLevelNextSteps" class="card t-sky" style="margin-bottom:14px;"></div>
+
+        <!-- Checklist Giorno 0 + Provider Email & Privacy -->
+        <div class="two-col">
+          <div class="card t-teal">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <h3 class="card-title" style="margin:0;">2. Checklist “Giorno 0” (Prima di aprire i conti)</h3>
+              <span id="day0ProgressTag" class="tag">0/4 completati</span>
+            </div>
+            <p class="muted">Questi 4 accorgimenti ti fanno risparmiare ore e ti evitano blocchi o promo perse. <em>(Opzionali se hai già tutto pronto)</em></p>
+
+            <div class="day0-list" id="day0Checklist">
+              <label class="day0-item">
+                <input type="checkbox" data-day0="spid" />
+                <div>
+                  <strong>🆔 Tieni pronto SPID o CIE (Carta d’Identità Elettronica)</strong>
+                  <p>Quando apri 15–30 conti ADM, con SPID o CIE ti registri in 30 secondi senza dover fotografare e inviare i documenti ogni volta.</p>
+                </div>
+              </label>
+
+              <label class="day0-item">
+                <input type="checkbox" data-day0="card" />
+                <div>
+                  <strong>💳 Usa una Carta / IBAN dedicata (intestata a te)</strong>
+                  <p>Scegli una prepagata con IBAN o carta bancaria a tuo nome. <strong>Attenzione:</strong> evita Skrill, Neteller o Paysafecard sui primi depositi perché molti bookmaker li escludono dai bonus.</p>
+                </div>
+              </label>
+
+              <label class="day0-item">
+                <input type="checkbox" data-day0="gmail" />
+                <div>
+                  <strong>📧 Apri una Gmail gratuita dedicata solo al Matched Betting</strong>
+                  <p>Con 20–40 bookmaker arrivano decine di email a settimana. Una Gmail dedicata (es. <code>tuonome.mb@gmail.com</code>) tiene pulita la tua posta personale e ti permette l’inoltro automatico gratis.</p>
+                </div>
+              </label>
+
+              <label class="day0-item">
+                <input type="checkbox" data-day0="exchange" />
+                <div>
+                  <strong>⚖️ Prepara 1 conto Exchange + il tuo 1° Bookmaker ADM</strong>
+                  <p>Per coprire le puntate serve un conto <button type="button" class="gloss-term" data-gloss="exchange">Exchange</button> (BetFlag o Betfair) oppure un 2° bookmaker in <button type="button" class="gloss-term" data-gloss="punta_punta">Punta-Punta</button>.</p>
+                </div>
+              </label>
+            </div>
+
+            <div class="action-row" style="margin-top:12px;">
+              <button type="button" class="btn-primary" data-jump-tab="ops">🏦 Vai a I Tuoi Conti ADM →</button>
+              <button type="button" class="btn-secondary" data-jump-tab="promos">📧 Collega Email Promo →</button>
+            </div>
+          </div>
+
+          <div class="card t-amber">
+            <h3 class="card-title">📧 Quale Email usare &amp; Garanzia Privacy Assoluta</h3>
+            <p class="muted">Prima di registrarti sui bookmaker controlla il tuo provider: alcuni bloccano l’automazione sul piano gratuito.</p>
+
+            <div class="provider-table">
+              <div class="prov-row good">
+                <span><strong>🥇 Gmail</strong> (Consigliata)</span>
+                <span>15 GB • Inoltro e filtri <strong>100% gratis</strong></span>
+              </div>
+              <div class="prov-row ok">
+                <span><strong>🥈 Outlook.com</strong></span>
+                <span>Gratis • Richiede 2FA, limiti giornalieri</span>
+              </div>
+              <div class="prov-row warn">
+                <span><strong>⚠️ Tiscali / iCloud</strong></span>
+                <span>Tiscali blocca dopo 90gg inattività • iCloud solo 5 GB</span>
+              </div>
+              <div class="prov-row bad">
+                <span><strong>❌ Libero / Virgilio Free</strong></span>
+                <span>Inoltro esterno <strong>bloccato</strong> (serve Mail Plus a pagamento)</span>
+              </div>
+            </div>
+
+            <div class="privacy-shield-box">
+              <strong>🛡️ Garanzia di Riservatezza Assoluta</strong>
+              <ul>
+                <li>PronoSmart <strong>non chiede mai</strong> password della tua email né dei tuoi conti gioco.</li>
+                <li>L’app <strong>non può vedere</strong> i tuoi conti ADM né leggere la tua posta personale.</li>
+                <li>Riceve solo le email promozionali che tu inoltri e <strong>scarta/distrugge automaticamente</strong> codici OTP, reset password, documenti o conferme di prelievo.</li>
+              </ul>
+            </div>
+
+            <div class="action-row" style="margin-top:10px;">
+              <a href="https://www.youtube.com/results?search_query=gmail+inoltro+automatico+filtro+email+italiano" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="text-decoration:none;">▶ Video Guida YouTube (Filtro Gmail)</a>
+              <button type="button" class="btn-primary" data-jump-tab="promos">⚙ Configura Inoltro Ora →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- TAB 1: Calcolatore & Diario -->
-      <section id="tab-calc" class="tab-panel">
+      <section id="tab-calc" class="tab-panel hidden">
         <div class="two-col">
           <div class="card t-sky">
             <h2 class="card-title">Mini-Scheda Operativa (Calcolo Deterministico)</h2>
@@ -282,8 +448,8 @@
           </div>
 
           <div class="card t-sky">
-            <h2 class="card-title">Collegamento Automatico Email (Libero Mail Free + Make.com)</h2>
-            <p class="muted">Zero password nell'app e filtro GDPR automatico lato server: le email con OTP, password, documenti o prelievi vengono scartate senza salvare nulla.</p>
+            <h2 class="card-title">📧 Collegamento Automatico Email Promo</h2>
+            <p class="muted"><strong>Zero password nell'app</strong> e filtro GDPR automatico lato server: l’app non può vedere i tuoi conti né la tua posta personale. Le email con OTP, password, documenti o prelievi vengono scartate all’istante.</p>
             <div class="alias-box">
               <code id="promoAliasText" style="word-break:break-all; font-size:11px;">Caricamento Webhook personale...</code>
               <div class="action-row" style="flex-wrap:wrap; gap:6px; margin-top:8px;">
@@ -293,11 +459,12 @@
               </div>
               <div id="promoWebhookFb" class="feedback-line" style="margin-top:6px;"></div>
             </div>
-            <div class="muted" style="font-size:11.5px; line-height:1.45; margin:10px 0; padding:10px; border-radius:10px; background:rgba(15,23,42,0.65); border:1px solid rgba(56,189,248,0.25);">
-              <strong style="color:#7dd3fc;">Setup rapido in 3 minuti (Libero Mail Free):</strong><br/>
-              1. Su <strong>Libero Mail</strong> crea la cartella <code>PromoADM</code> + regola gratuita (mittenti <em>bet365, snai, sisal...</em> → sposta in <code>PromoADM</code>).<br/>
-              2. Su <strong>Make.com</strong> (gratis) aggiungi <em>Email → Watch Emails</em> (<code>imapmail.libero.it</code>, porta <code>993</code>, SSL, cartella <code>PromoADM</code>).<br/>
-              3. Collega un modulo <em>HTTP → Make a request</em> in <strong>POST</strong> verso il tuo <strong>Webhook URL</strong> qui sopra con JSON <code>{"from","subject","text","html"}</code>.
+            <div class="muted" style="font-size:11.5px; line-height:1.5; margin:10px 0; padding:10px 12px; border-radius:10px; background:rgba(15,23,42,0.65); border:1px solid rgba(74,222,128,0.28);">
+              <strong style="color:#4ade80;">🥇 Metodo consigliato — Gmail dedicata gratuita (3 minuti):</strong><br/>
+              1. Usa una <strong>Gmail dedicata</strong> al Matched Betting (es. <code>nome.mb@gmail.com</code>) per registrarti ai bookmaker ADM.<br/>
+              2. Su <strong>Make.com</strong> (gratis) o tramite filtro Gmail, inoltra solo le email promo (es. <em>bonus, freebet, rimborso, promo</em>) al tuo <strong>Webhook URL</strong> qui sopra in POST JSON <code>{"from","subject","text","html"}</code>.<br/>
+              <span style="color:#fbbf24;">⚠️ Nota Libero / Virgilio Free:</span> l’inoltro automatico esterno è bloccato sul piano gratuito (serve Gmail oppure lettura via cartella IMAP <code>PromoADM</code> su Make.com). Se preferisci non collegare la mail, puoi sempre usare il <strong>Copia-Incolla o Screenshot</strong> qui a sinistra!<br/>
+              <a href="https://www.youtube.com/results?search_query=gmail+inoltro+automatico+filtro+email+italiano" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; font-weight:700; display:inline-block; margin-top:5px;">▶ Guarda Video Tutorial YouTube su come creare il filtro Gmail →</a>
             </div>
             <h3 class="sub-title">Promozioni Estratte</h3>
             <div id="promosList" class="stack-list"></div>
@@ -415,11 +582,40 @@
       </div>
     </div>
 
+    <!-- Glossary Modal (Ricercabile + Sinonimi Italiani) -->
+    <div id="glossaryModal" class="modal-backdrop hidden">
+      <div class="modal-card glossary-modal-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+          <h3 class="card-title" style="margin:0;">📖 Glossario Matched Betting &amp; Sinonimi Italiani</h3>
+          <button id="btnCloseGlossary" type="button" class="btn-secondary" style="padding:6px 12px; font-size:12px;">✕ Chiudi</button>
+        </div>
+        <p class="muted" style="margin-bottom:10px;">Ogni termine spiegato in italiano semplice, con i vari nomi usati nei gruppi/siti ed esempi pratici.</p>
+        <input id="glossarySearchInput" type="search" placeholder="🔍 Cerca un termine (es. qualificante, bancare, SNR, BR, rollover, profilazione...)" style="margin-bottom:12px;" />
+        <div id="glossaryList" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Edit Pool Modal (Zero prompt() nativo) -->
+    <div id="editPoolModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h3 class="card-title">Aggiorna Fondo Coperture Dedicato</h3>
+        <p class="muted">Inserisci il capitale totale dedicato alle coperture (Exchange + 2° operatore).</p>
+        <label class="field" style="margin-bottom:12px;">
+          <span>Nuovo importo totale (€)</span>
+          <input id="editPoolInput" type="number" step="50" min="0" value="500" />
+        </label>
+        <div class="action-row" style="justify-content:flex-end;">
+          <button id="btnCancelPoolModal" type="button" class="btn-secondary">Annulla</button>
+          <button id="btnSavePoolModal" type="button" class="btn-primary">✓ Salva Fondo</button>
+        </div>
+      </div>
+    </div>
+
     <footer class="footer-note">
       Strumento esclusivamente informativo, tecnico e di gestione personale del budget (18+). Nessun legame con concessionari, nessuna promessa di guadagni o status VIP. Rispetta i T&amp;C ADM (1 conto personale per operatore).
     </footer>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261222_0155"></script>
+  <script type="module" src="./js/app.js?v=20261225_0735"></script>
 </body>
 </html>

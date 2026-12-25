@@ -93,6 +93,8 @@ function defaultState() {
       isPaused: false,
       promoAlias: '',
       promoAliasEnabled: false,
+      experienceLevel: 'neofita',
+      day0: { spid: false, card: false, gmail: false, exchange: false },
     },
     operators: [
       {
@@ -459,7 +461,281 @@ function getWarmupInfo(op) {
   return { stage: 'Fascia alta', pct: 100, label: 'Fascia alta' };
 }
 
-// ==================== ONBOARDING (5 SCHEDE) ====================
+// ==================== GLOSSARIO MATCHED BETTING & SINONIMI ITALIANI ====================
+const MB_GLOSSARY = [
+  {
+    id: 'qualificante',
+    term: 'Puntata Qualificante',
+    aka: 'Scommessa Sbloccante • Qualifying Bet',
+    desc: 'È la prima puntata fatta con soldi veri che serve a "sbloccare" un bonus (es. Deposita 20 € e gioca 20 € per ricevere 20 € di bonus). Si copre con una bancata o Punta-Punta per minimizzare il costo di sblocco.',
+    example: 'Esempio: punti 20 € su Inter vincente @2.10 sul bookmaker e banchi 20 € su Exchange @2.14. Costo matematico ~0,90 €, ma sblocchi un bonus da 20 €.',
+  },
+  {
+    id: 'bancata',
+    term: 'Bancare (Lay)',
+    aka: 'Scommettere Contro • Copertura Exchange',
+    desc: 'Significa puntare sul fatto che un evento NON accada. Se sul bookmaker punti "Inter vince", sull’Exchange banchi "Inter NON vince" (quindi vinci se finisce pareggio o vince l’avversaria). In questo modo copri tutti i risultati possibili.',
+    example: 'Esempio: Punta 1 sul bookmaker + Banca 1 sull’Exchange = qualsiasi cosa succeda in campo, i conti si bilanciano.',
+  },
+  {
+    id: 'responsabilita',
+    term: 'Responsabilità (Garanzia)',
+    aka: 'Fondo di Garanzia • Liability • Saldo Impegnato',
+    desc: 'È la somma che l’Exchange congela temporaneamente sul tuo saldo quando banchi un evento. Non è una spesa persa: torna subito libera appena la partita finisce (o si sposta sul bookmaker se lì vinci).',
+    example: 'Esempio: banchi 20 € a quota 2.50 → Responsabilità = 20 × (2.50 − 1) = 30 € bloccati fino al 90°.',
+  },
+  {
+    id: 'snr',
+    term: 'SNR (Stake Not Returned)',
+    aka: 'Free Bet • Scommessa Gratuita • Solo Vincita Netta',
+    desc: 'Un bonus in cui, se la puntata sul bookmaker vince, incassi SOLO la vincita netta e NON ti restituiscono l’importo del bonus giocato. Si sfrutta meglio a quote un po’ più alte (es. 3.50–5.50) per estrarre una percentuale più alta.',
+    example: 'Esempio: 20 € Free Bet SNR @4.00 → se vince ricevi 60 € netti (non 80 €). Con copertura corretta monetizzi circa il 65–75% del valore.',
+  },
+  {
+    id: 'br',
+    term: 'BR (Bonus Real)',
+    aka: 'Real Bonus • Stake Returned (SR) • Saldo Bonus Prelevabile 1x',
+    desc: 'Un bonus dove, se la puntata sul bookmaker vince, incassi TUTTA la vincita compresa la puntata iniziale (come denaro reale). Spesso va rigiocato 1 volta (rollover 1x) prima del prelievo.',
+    example: 'Esempio: 20 € Bonus Real @2.00 → se vince ricevi 40 € interi prelevabili. Si può coprire anche a quote medie (1.80–2.50) con altissima resa.',
+  },
+  {
+    id: 'rollover',
+    term: 'Rollover',
+    aka: 'Rigiro • Playthrough • Volume di Gioco • Requisito 1x / 3x / 5x',
+    desc: 'Indica quante volte devi rigiocare un bonus (o deposito + bonus) prima che diventi saldo prelevabile. "1x" significa una sola volta; "5x" significa cinque volte l’importo.',
+    example: 'Esempio: 50 € bonus con Rollover 3x → devi generare 150 € di volume puntate prima di poter prelevare.',
+  },
+  {
+    id: 'quota_minima',
+    term: 'Quota Minima',
+    aka: 'Min Odd • Quota minima per selezione',
+    desc: 'La quota più bassa accettata dai Termini & Condizioni affinché la puntata sia valida per sbloccare o rigiocare il bonus. Nelle multiple controlla sempre se vale sul totale o su ogni singola partita.',
+    example: 'Esempio: "Multipla 3 eventi, quota min. 1.50 per evento" → se anche solo 1 partita è @1.45, il bonus NON viene accreditato!',
+  },
+  {
+    id: 'scadenza',
+    term: 'Scadenza Bonus',
+    aka: 'Validità • Giorni utili • Termine promo',
+    desc: 'Il numero di giorni (es. 7 gg o 14 gg) entro cui devi usare e/o refertare il bonus prima che venga azzerato. Attenzione: alcuni bookmaker richiedono che la partita si CONCLUDA prima della scadenza.',
+    example: 'Consiglio: imposta sempre partite che terminano almeno 12–24 ore prima della scadenza.',
+  },
+  {
+    id: 'rating',
+    term: 'Rating',
+    aka: 'Percentuale di Copertura • Qualità Abbinamento',
+    desc: 'Indica quanto sono vicine la quota del bookmaker e la quota di copertura. Più il rating è vicino al 100% (es. 96%–99%), minore è il costo della copertura.',
+    example: 'Esempio: Book @2.10 e Exchange @2.12 → Rating ~96,7% (ottimo abbinamento).',
+  },
+  {
+    id: 'exchange',
+    term: 'Exchange (Betting Exchange)',
+    aka: 'Borsa Scommesse • BetFlag Exchange • Betfair Exchange',
+    desc: 'Piattaforma autorizzata ADM dove gli utenti si scambiano quote tra loro e dove puoi "Bancare" (scommettere contro). Applica una piccola commissione (di solito 2%–5%) solo sulle vincite nette.',
+    example: 'In Italia gli Exchange autorizzati ADM sono BetFlag e Betfair.',
+  },
+  {
+    id: 'punta_punta',
+    term: 'Punta-Punta (Dutching)',
+    aka: 'Copertura su 2° Bookmaker • Copertura Senza Exchange',
+    desc: 'Alternativa all’Exchange: punti un esito sul Bookmaker 1 (es. Over 2.5) e l’esito esattamente opposto sul Bookmaker 2 (es. Under 2.5). Comodissimo se non hai saldo sull’Exchange o su mercati con poca liquidità.',
+    example: 'Esempio: Book 1 Over 2.5 @2.05 + Book 2 Under 2.5 @1.95 (nel tab 1 seleziona "Punta-Punta").',
+  },
+  {
+    id: 'multipla_seq',
+    term: 'Multipla Sequenziale',
+    aka: 'Copertura Sfalsata • Multipla a Orari Diversi',
+    desc: 'Quando una promo richiede una multipla (es. 3 eventi), si scelgono partite che NON si sovrappongono come orario. Si copre solo la Partita 1: se perde sul bookmaker ti fermi subito senza bancare le altre!',
+    example: 'Partita 1 ore 15:00 → Partita 2 ore 18:00 → Partita 3 ore 20:45 (gestita in automatico nel Tab 2).',
+  },
+  {
+    id: 'contorno',
+    term: 'Contorno (Mug Bet)',
+    aka: 'Giocata Ordinaria • Puntata di Profilazione',
+    desc: 'Una normale giocata su campionati principali (Serie A, Champions, Premier) fatta con importi tondi e coperta a costo quasi zero, senza usare bonus. Serve a mantenere il conto sano e "naturale".',
+    example: 'Regola d’oro: alterna sempre 1–2 contorni ordinari tra una promo e l’altra.',
+  },
+  {
+    id: 'profilazione',
+    term: 'Profilazione Base',
+    aka: 'Mantenimento Conto • Gestione Ordinata',
+    desc: 'L’insieme di buone abitudini per evitare limitazioni precoci dei conti: cifre tonde (step 5 €), campionati top, zero prelievi immediati a conto azzerato e alternanza tra promo e giocate ordinarie.',
+    example: 'Su PronoSmart il semaforo "Salute Conto" (🟢/🟡/🔴) nel Tab 3 ti avvisa subito quando fare 1 contorno.',
+  },
+  {
+    id: 'alta_profilazione',
+    term: 'Alta Profilazione',
+    aka: 'Profilazione Avanzata • Conto Maturo • Fascia Esclusiva',
+    desc: 'Strategia disciplinata fin dal Giorno 1 per costruire uno storico coerente sui concessionari ADM: riscaldamento iniziale (14–21 gg), varietà di mercati/sport principali, saldo residuo sempre presente, zero surebet evidenti e rispetto rigoroso del budget mensile dedicato.',
+    example: 'Non garantisce status VIP (deciso solo dai concessionari), ma è il metodo professionale per preservare i conti nel lungo periodo.',
+  },
+];
+
+const LEVEL_GUIDES = {
+  neofita: {
+    tier: 'start',
+    title: '🟢 Percorso Attivo: Neofita Guidato (Partenza da Zero)',
+    subtitle: 'Nessuna fretta e zero paroloni: segui questi 3 passi in ordine e tocca ogni parola verde se hai un dubbio.',
+    steps: [
+      {
+        title: '1. Prepara il Giorno 0',
+        body: 'Spunta la checklist qui sotto (SPID/CIE, carta dedicata e Gmail dedicata gratuita). Se hai già tutto, salta pure al passo 2.',
+        cta: null,
+      },
+      {
+        title: '2. Aggiungi 1 Bookmaker + Exchange',
+        body: 'Vai in <strong>Conti ADM</strong>, inserisci il tuo primo bookmaker e il tuo Fondo Coperture iniziale (consigliato 200 €).',
+        cta: { label: '🏦 Apri Conti ADM', tab: 'ops' },
+      },
+      {
+        title: '3. Analizza la 1ª Promo & Calcola',
+        body: 'Incolla il testo o uno screenshot della promo nel Tab 4: il sistema ti apre la guida passo-passo per <button type="button" class="gloss-term" data-gloss="qualificante">Qualificante</button> e <button type="button" class="gloss-term" data-gloss="bancata">Bancata</button>.',
+        cta: { label: '🤖 Analizza 1ª Promo', tab: 'promos' },
+      },
+    ],
+  },
+  intermedio: {
+    tier: 'standard',
+    title: '🔵 Percorso Attivo: Intermedio & Ricorrenti',
+    subtitle: 'Conosci già le basi: usa l’automazione promo, le multiple sequenziali e il diario mensile per risparmiare tempo.',
+    steps: [
+      {
+        title: '1. Carica i tuoi conti già aperti',
+        body: 'Nel Tab 3 registra i conti ADM che usi già con i rispettivi saldi: il semaforo salute ti ricorda quando alternare un <button type="button" class="gloss-term" data-gloss="contorno">Contorno</button>.',
+        cta: { label: '🏦 Carica Conti ADM', tab: 'ops' },
+      },
+      {
+        title: '2. Collega Email Promo o Incolla T&C',
+        body: 'Collega il filtro Gmail gratuito (oppure usa Copia-Incolla/Screenshot) per estrarre subito <button type="button" class="gloss-term" data-gloss="rollover">Rollover</button>, <button type="button" class="gloss-term" data-gloss="quota_minima">Quota Minima</button> e piano operativo.',
+        cta: { label: '📧 Vai a Promo & Email', tab: 'promos' },
+      },
+      {
+        title: '3. Calcolatore + Multiple Sequenziali',
+        body: 'Usa il Calcolatore (Exchange o <button type="button" class="gloss-term" data-gloss="punta_punta">Punta-Punta</button>) e il Tab 2 per gestire le <button type="button" class="gloss-term" data-gloss="multipla_seq">Multiple Sequenziali</button> senza fogli Excel.',
+        cta: { label: '🧮 Apri Calcolatore', tab: 'calc' },
+      },
+    ],
+  },
+  pro: {
+    tier: 'avanzata',
+    title: '🟣 Percorso Attivo: PRO • Alta Profilazione',
+    subtitle: 'Impostazione professionale fin dal primo giorno: disciplina, varietà e controllo del budget per preservare i conti nel tempo.',
+    steps: [
+      {
+        title: '1. Rispetta Riscaldamento & Cifre Tonde',
+        body: 'Sui conti nuovi mantieni 14–21 gg di riscaldamento con importi step 5 € su Top League, senza svuotare mai del tutto il saldo.',
+        cta: { label: '🏦 Controlla Salute Conti', tab: 'ops' },
+      },
+      {
+        title: '2. Alterna Contorni & Promo Personali',
+        body: 'Quando ricevi promo personali via email o nell’area riservata del bookmaker, incollale o inoltrale nel Tab 4 per valutare subito <button type="button" class="gloss-term" data-gloss="snr">SNR</button> vs <button type="button" class="gloss-term" data-gloss="br">BR</button>.',
+        cta: { label: '🤖 Analizzatore Promo AI', tab: 'promos' },
+      },
+      {
+        title: '3. Monitora Fondo & Budget Mensile',
+        body: 'Tieni sempre separati il Fondo Coperture (capitale tuo che gira) dal Tetto Budget di <button type="button" class="gloss-term" data-gloss="alta_profilazione">Alta Profilazione</button> (es. 40 €/mese).',
+        cta: { label: '🧮 Apri Calcolatore PRO', tab: 'calc' },
+      },
+    ],
+  },
+};
+
+function switchTab(tabName) {
+  const btn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+  const panel = document.getElementById(`tab-${tabName}`);
+  if (!btn || !panel) return;
+  document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+  panel.classList.remove('hidden');
+  btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  const bar = document.querySelector('.tab-bar');
+  if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderGlossaryModal(query = '', focusId = '') {
+  const listEl = document.getElementById('glossaryList');
+  if (!listEl) return;
+  const q = String(query || '').trim().toLowerCase();
+  const items = MB_GLOSSARY.filter((g) => {
+    if (!q) return true;
+    return (
+      g.term.toLowerCase().includes(q) ||
+      g.aka.toLowerCase().includes(q) ||
+      g.desc.toLowerCase().includes(q)
+    );
+  });
+  if (!items.length) {
+    listEl.innerHTML = `<div class="muted" style="text-align:center; padding:18px;">Nessun termine trovato per "${esc(query)}". Prova con: qualificante, bancata, SNR, BR, rollover, profilazione.</div>`;
+    return;
+  }
+  listEl.innerHTML = items.map((g) => `
+    <div class="gloss-item ${focusId === g.id ? 'highlight' : ''}" data-gloss-card="${g.id}">
+      <div class="gloss-item-head">
+        <span class="gloss-item-title">${esc(g.term)}</span>
+        <span class="gloss-aka">${esc(g.aka)}</span>
+      </div>
+      <p class="gloss-desc">${esc(g.desc)}</p>
+      <div class="gloss-example">${esc(g.example)}</div>
+    </div>
+  `).join('');
+  if (focusId) {
+    const target = listEl.querySelector(`[data-gloss-card="${focusId}"]`);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function openGlossary(focusId = '') {
+  const modal = document.getElementById('glossaryModal');
+  const inp = document.getElementById('glossarySearchInput');
+  if (!modal) return;
+  if (inp) inp.value = '';
+  renderGlossaryModal('', focusId);
+  modal.classList.remove('hidden');
+}
+
+function renderStartHub() {
+  const lvl = LEVEL_GUIDES[state.profile.experienceLevel] ? state.profile.experienceLevel : 'neofita';
+  document.querySelectorAll('#mbLevelGrid .level-card').forEach((card) => {
+    card.classList.toggle('active', card.dataset.level === lvl);
+  });
+
+  const guide = LEVEL_GUIDES[lvl];
+  const box = document.getElementById('mbLevelNextSteps');
+  if (box && guide) {
+    box.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+        <h3 class="card-title" style="margin:0;">${guide.title}</h3>
+        <span class="tag" style="border:1px solid rgba(74,222,128,0.4); color:#86efac;">GPS Operativo</span>
+      </div>
+      <p class="muted" style="margin-bottom:8px;">${guide.subtitle}</p>
+      <div class="gps-steps-grid">
+        ${guide.steps.map((s) => `
+          <div class="gps-step-box">
+            <strong>${s.title}</strong>
+            <div>${s.body}</div>
+            ${s.cta ? `<button type="button" class="mini-btn" data-jump-tab="${s.cta.tab}" style="margin-top:9px;">${s.cta.label} →</button>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  const day0 = state.profile.day0 || { spid: false, card: false, gmail: false, exchange: false };
+  let doneCount = 0;
+  document.querySelectorAll('#day0Checklist input[data-day0]').forEach((chk) => {
+    const key = chk.dataset.day0;
+    const isDone = Boolean(day0[key]);
+    chk.checked = isDone;
+    chk.closest('.day0-item')?.classList.toggle('done', isDone);
+    if (isDone) doneCount += 1;
+  });
+  const tag = document.getElementById('day0ProgressTag');
+  if (tag) {
+    tag.textContent = `${doneCount}/4 completati`;
+    tag.style.color = doneCount === 4 ? '#4ade80' : '#f8fafc';
+  }
+}
+
+// ==================== ONBOARDING RAPIDO (1 SCHERMATA CHIARA 18+ & SCELTA LIVELLO) ====================
 function renderOnboarding() {
   const view = document.getElementById('onboardingView');
   const dash = document.getElementById('dashboardView');
@@ -471,49 +747,22 @@ function renderOnboarding() {
   view.classList.remove('hidden');
   dash.classList.add('hidden');
 
-  const step = state.onbStep || 1;
-  let bodyHtml = '';
+  const curLvl = LEVEL_GUIDES[state.profile.experienceLevel] ? state.profile.experienceLevel : 'neofita';
 
-  if (step === 1) {
-    bodyHtml = `
-      <span class="onb-step-pill">Scheda 1 di 5 • Trasparenza</span>
-      <h2 class="card-title" style="margin-top:8px;">Cos’è questo strumento (e cosa non è)</h2>
-      <ul class="onb-list">
-        <li>Strumento personale di <strong>calcolo, calendario e gestione del budget</strong> su concessionari ADM per utenti <strong>18+</strong>.</li>
-        <li><strong>Non è un bookmaker</strong>, non piazza giocate in automatico e <strong>non promette guadagni garantiti</strong>, rendimenti certi o status VIP assicurati.</li>
-        <li>Nessuna credenziale bookmaker viene mai chiesta o salvata.</li>
-      </ul>
-    `;
-  } else if (step === 2) {
-    bodyHtml = `
-      <span class="onb-step-pill">Scheda 2 di 5 • I Due Cassetti</span>
-      <h2 class="card-title" style="margin-top:8px;">Separazione netta tra Capitale e Budget</h2>
-      <ul class="onb-list">
-        <li><strong>Fondo Coperture / Capitale Operativo:</strong> denaro che resta tuo sui conti e gira tra bookmaker ed Exchange (non è una spesa).</li>
-        <li><strong>Budget Mensile di Profilazione:</strong> tetto massimo di piccola perdita matematica accettata al mese per gestire i conti in modo ordinato. L’app non propone mai operazioni che sforano questo tetto o la liquidità libera.</li>
-      </ul>
-    `;
-  } else if (step === 3) {
-    bodyHtml = `
-      <span class="onb-step-pill">Scheda 3 di 5 • Come Funziona</span>
-      <h2 class="card-title" style="margin-top:8px;">Copertura Exchange o Punta-Punta + Zero Memoria</h2>
-      <ul class="onb-list">
-        <li>Ogni operazione abbina una puntata su un operatore ADM a una copertura opposta su <strong>Exchange (BetFlag / Betfair)</strong> oppure in <strong>Punta-Punta</strong> su un secondo operatore diverso.</li>
-        <li>L’app ricorda scadenze, partite successive delle multiple sequenziali e saldi impegnati, inviando notifiche solo nelle tue fasce libere.</li>
-      </ul>
-    `;
-  } else if (step === 4) {
-    bodyHtml = `
-      <span class="onb-step-pill">Scheda 4 di 5 • Il Tuo Piano</span>
-      <h2 class="card-title" style="margin-top:8px;">Scegli Fascia &amp; Fondo Coperture Dedicato</h2>
-      <div class="seg-row" id="onbTierRow">
-        ${Object.entries(TIER_PRESETS).map(([k, v]) => `
-          <button type="button" class="seg-btn ${state.profile.tier === k ? 'active' : ''}" data-onb-tier="${k}">
-            ${v.label} (${v.pool} € • ${v.monthlyBudget} €/m)
-          </button>
-        `).join('')}
+  view.innerHTML = `
+    <div class="onb-card t-green">
+      <span class="onb-step-pill" style="color:#4ade80;">🚀 Benvenuto in Matched Betting PRO • 18+</span>
+      <h2 class="card-title" style="margin-top:8px; font-size:20px;">Configurazione rapida in 30 secondi</h2>
+      <p class="muted">Strumento personale di <strong>calcolo, lettura promo e gestione del budget</strong> su operatori ADM. Nessuna credenziale richiesta, nessuna puntata automatica e nessuna promessa di guadagni garantiti.</p>
+
+      <div style="margin:14px 0 10px; font-size:12.5px; font-weight:800; color:#e2e8f0;">1. Scegli come vuoi partire (potrai cambiare quando vuoi):</div>
+      <div class="seg-row" id="onbLevelRow">
+        <button type="button" class="seg-btn ${curLvl === 'neofita' ? 'active' : ''}" data-onb-level="neofita">🟢 Neofita (200 €)</button>
+        <button type="button" class="seg-btn ${curLvl === 'intermedio' ? 'active' : ''}" data-onb-level="intermedio">🔵 Intermedio (500 €)</button>
+        <button type="button" class="seg-btn ${curLvl === 'pro' ? 'active' : ''}" data-onb-level="pro">🟣 PRO Alta Profilaz. (1.200 €)</button>
       </div>
-      <div class="form-grid">
+
+      <div class="form-grid" style="margin-bottom:14px;">
         <label class="field">
           <span>Fondo Coperture Dedicato (€)</span>
           <input id="onbPoolInput" type="number" step="50" min="50" value="${state.profile.poolTotal}" />
@@ -522,89 +771,55 @@ function renderOnboarding() {
           <span>Tetto Budget Profilazione (€/mese)</span>
           <input id="onbBudgetInput" type="number" step="5" min="5" value="${state.profile.monthlyBudget}" />
         </label>
-        <label class="field">
-          <span>Orizzonte fondo dedicato</span>
-          <select id="onbHorizonInput">
-            <option value="1_mese" ${state.profile.horizon === '1_mese' ? 'selected' : ''}>1 mese</option>
-            <option value="2_mesi" ${state.profile.horizon === '2_mesi' ? 'selected' : ''}>2 mesi</option>
-            <option value="continuativo" ${state.profile.horizon === 'continuativo' ? 'selected' : ''}>Continuativo</option>
-          </select>
-        </label>
-        <label class="field">
-          <span>Commissione Exchange (%)</span>
-          <input id="onbCommInput" type="number" step="0.5" min="0" max="20" value="${state.profile.defaultExchangeCommission}" />
-        </label>
       </div>
-    `;
-  } else {
-    bodyHtml = `
-      <span class="onb-step-pill">Scheda 5 di 5 • Regole ADM &amp; Consensi</span>
-      <h2 class="card-title" style="margin-top:8px;">Controllo totale e rispetto T&amp;C ADM</h2>
+
+      <div style="margin:10px 0 6px; font-size:12.5px; font-weight:800; color:#e2e8f0;">2. Conferme obbligatorie (ADM &amp; Privacy):</div>
       <label class="check-row">
         <input id="chkAdult" type="checkbox" ${state.profile.isAdult ? 'checked' : ''} />
-        <span>Confermo di essere maggiorenne (<strong>18+</strong>) e di usare lo strumento esclusivamente per calcolo e controllo del mio budget personale.</span>
+        <span>Confermo di essere maggiorenne (<strong>18+</strong>) e di usare lo strumento esclusivamente per calcolo e gestione del mio budget personale.</span>
       </label>
       <label class="check-row">
         <input id="chkSingle" type="checkbox" ${state.profile.singleAccountAck ? 'checked' : ''} />
-        <span>Comprendo che è consentito <strong>un solo conto personale per operatore ADM</strong> e che i T&amp;C prevedono limiti su nucleo familiare, residenza e metodi di pagamento.</span>
+        <span>Rispetto i T&amp;C ADM: massimo <strong>1 conto personale per concessionario</strong>.</span>
       </label>
       <label class="check-row">
         <input id="chkGdpr" type="checkbox" ${state.profile.gdprAck ? 'checked' : ''} />
-        <span>Accetto l’informativa GDPR: nessuna credenziale salvata, cancellazione immediata di eventuali testi promo grezzi dopo l’estrazione JSON.</span>
+        <span>Accetto l’informativa <strong>Privacy &amp; GDPR</strong>: zero password salvate, scarto automatico di OTP/documenti/prelievi.</span>
       </label>
       <div id="onbErr" class="feedback-line err"></div>
-    `;
-  }
 
-  view.innerHTML = `
-    <div class="onb-card">
-      ${bodyHtml}
-      <div class="action-row" style="justify-content:space-between; margin-top:18px;">
-        <button id="onbPrev" type="button" class="btn-secondary" ${step === 1 ? 'disabled' : ''}>← Indietro</button>
-        <button id="onbNext" type="button" class="btn-primary">${step === 5 ? 'Entra nella Dashboard →' : 'Avanti →'}</button>
+      <div class="action-row" style="justify-content:flex-end; margin-top:16px;">
+        <button id="onbEnterBtn" type="button" class="btn-neon-green" style="padding:11px 18px; font-size:14px;">🚀 Entra nella Dashboard →</button>
       </div>
     </div>
   `;
 
-  view.querySelectorAll('[data-onb-tier]').forEach((btn) => {
+  view.querySelectorAll('[data-onb-level]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const k = btn.dataset.onbTier;
-      state.profile.tier = k;
-      state.profile.poolTotal = TIER_PRESETS[k].pool;
-      state.profile.monthlyBudget = TIER_PRESETS[k].monthlyBudget;
+      const lv = btn.dataset.onbLevel;
+      const tierKey = LEVEL_GUIDES[lv]?.tier || 'standard';
+      state.profile.experienceLevel = lv;
+      state.profile.tier = tierKey;
+      state.profile.poolTotal = TIER_PRESETS[tierKey].pool;
+      state.profile.monthlyBudget = TIER_PRESETS[tierKey].monthlyBudget;
       saveState();
       renderOnboarding();
     });
   });
 
-  document.getElementById('onbPrev')?.addEventListener('click', () => {
-    state.onbStep = Math.max(1, step - 1);
-    renderOnboarding();
-  });
-
-  document.getElementById('onbNext')?.addEventListener('click', () => {
-    if (step === 4) {
-      state.profile.poolTotal = Math.max(50, Number(document.getElementById('onbPoolInput').value || 200));
-      state.profile.monthlyBudget = Math.max(5, Number(document.getElementById('onbBudgetInput').value || 10));
-      state.profile.horizon = document.getElementById('onbHorizonInput').value;
-      state.profile.defaultExchangeCommission = Number(document.getElementById('onbCommInput').value || 5);
-    }
-    if (step === 5) {
-      state.profile.isAdult = document.getElementById('chkAdult').checked;
-      state.profile.singleAccountAck = document.getElementById('chkSingle').checked;
-      state.profile.gdprAck = document.getElementById('chkGdpr').checked;
-      if (!state.profile.isAdult || !state.profile.singleAccountAck || !state.profile.gdprAck) {
-        document.getElementById('onbErr').textContent = 'Conferma tutte e tre le caselle obbligatorie per continuare.';
-        return;
-      }
-      state.onboarded = true;
-      saveState();
-      renderAll();
+  document.getElementById('onbEnterBtn')?.addEventListener('click', () => {
+    state.profile.poolTotal = Math.max(50, Number(document.getElementById('onbPoolInput')?.value || 200));
+    state.profile.monthlyBudget = Math.max(5, Number(document.getElementById('onbBudgetInput')?.value || 10));
+    state.profile.isAdult = Boolean(document.getElementById('chkAdult')?.checked);
+    state.profile.singleAccountAck = Boolean(document.getElementById('chkSingle')?.checked);
+    state.profile.gdprAck = Boolean(document.getElementById('chkGdpr')?.checked);
+    if (!state.profile.isAdult || !state.profile.singleAccountAck || !state.profile.gdprAck) {
+      document.getElementById('onbErr').textContent = 'Conferma tutte e tre le caselle obbligatorie per accedere.';
       return;
     }
-    state.onbStep = step + 1;
+    state.onboarded = true;
     saveState();
-    renderOnboarding();
+    renderAll();
   });
 }
 
@@ -1221,6 +1436,7 @@ function renderAll() {
   renderOnboarding();
   if (!state.onboarded) return;
   renderKpis();
+  renderStartHub();
   populateOperatorSelects();
   renderCalculatorPreview();
   renderOperationsList();
@@ -1235,11 +1451,61 @@ function renderAll() {
 function initEvents() {
   // Tabs
   document.querySelectorAll('.tab-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
-      document.getElementById(`tab-${btn.dataset.tab}`)?.classList.remove('hidden');
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Level Cards (Tab 0: Inizia Qui)
+  document.querySelectorAll('#mbLevelGrid .level-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      const lv = card.dataset.level;
+      if (!LEVEL_GUIDES[lv]) return;
+      const tierKey = LEVEL_GUIDES[lv].tier;
+      state.profile.experienceLevel = lv;
+      state.profile.tier = tierKey;
+      state.profile.poolTotal = TIER_PRESETS[tierKey].pool;
+      state.profile.monthlyBudget = TIER_PRESETS[tierKey].monthlyBudget;
+      saveState();
+      renderAll();
     });
+  });
+
+  // Checklist Giorno 0
+  document.querySelectorAll('#day0Checklist input[data-day0]').forEach((chk) => {
+    chk.addEventListener('change', () => {
+      if (!state.profile.day0 || typeof state.profile.day0 !== 'object') {
+        state.profile.day0 = { spid: false, card: false, gmail: false, exchange: false };
+      }
+      state.profile.day0[chk.dataset.day0] = chk.checked;
+      saveState();
+      renderStartHub();
+    });
+  });
+
+  // Glossary Modal + Global Delegated Clicks (.gloss-term & [data-jump-tab])
+  document.getElementById('btnOpenGlossary')?.addEventListener('click', () => openGlossary(''));
+  document.getElementById('btnHeroGlossary')?.addEventListener('click', () => openGlossary(''));
+  document.getElementById('btnCloseGlossary')?.addEventListener('click', () => {
+    document.getElementById('glossaryModal')?.classList.add('hidden');
+  });
+  document.getElementById('glossaryModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'glossaryModal') e.target.classList.add('hidden');
+  });
+  document.getElementById('glossarySearchInput')?.addEventListener('input', (e) => {
+    renderGlossaryModal(e.target.value, '');
+  });
+  document.addEventListener('click', (e) => {
+    const glossBtn = e.target.closest?.('.gloss-term');
+    if (glossBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      openGlossary(glossBtn.dataset.gloss || '');
+      return;
+    }
+    const jumpBtn = e.target.closest?.('[data-jump-tab]');
+    if (jumpBtn) {
+      e.preventDefault();
+      switchTab(jumpBtn.dataset.jumpTab);
+    }
   });
 
   // Global Pause
@@ -1258,16 +1524,25 @@ function initEvents() {
     renderOnboarding();
   });
 
-  // Edit Pool
+  // Edit Pool (Modal dark neon — zero prompt() nativo)
   document.getElementById('btnEditPool').addEventListener('click', () => {
-    const val = prompt('Inserisci il nuovo Fondo Coperture Dedicato totale (€):', String(state.profile.poolTotal));
-    if (val === null) return;
-    const num = Number(val.replace(',', '.'));
+    const inp = document.getElementById('editPoolInput');
+    if (inp) inp.value = String(state.profile.poolTotal || 0);
+    document.getElementById('editPoolModal')?.classList.remove('hidden');
+    inp?.focus();
+  });
+  document.getElementById('btnCancelPoolModal')?.addEventListener('click', () => {
+    document.getElementById('editPoolModal')?.classList.add('hidden');
+  });
+  document.getElementById('btnSavePoolModal')?.addEventListener('click', () => {
+    const raw = document.getElementById('editPoolInput')?.value || '0';
+    const num = Number(String(raw).replace(',', '.'));
     if (Number.isFinite(num) && num >= 0) {
       state.profile.poolTotal = round2(num);
       saveState();
       renderAll();
     }
+    document.getElementById('editPoolModal')?.classList.add('hidden');
   });
 
   // Hedge mode switch
