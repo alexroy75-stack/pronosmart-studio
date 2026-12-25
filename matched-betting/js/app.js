@@ -760,9 +760,9 @@ const LEVEL_GUIDES = {
         cta: null,
       },
       {
-        title: '2. Aggiungi 1 Bookmaker + Exchange',
-        body: 'Vai in <strong>Conti ADM</strong>, inserisci il tuo primo bookmaker e il tuo Fondo Coperture iniziale (consigliato 200 €).',
-        cta: { label: '🏦 Apri Conti ADM', tab: 'ops' },
+        title: '2. Parti SOLO da 1 Book leggero (10 €) + Exchange',
+        body: 'Inizia da <strong>bwin</strong> (ingresso 10 €) + <strong>BetFlag Exchange</strong> (o Betfair, con 20–30 € di garanzia). <strong>Non aprire subito</strong> book con bonus grandi (es. Eurobet, Sisal, bet365) finché non hai più cassa di rotazione!',
+        cta: { label: '⚡ Prepara bwin (10 €) nel Calcolatore', tab: 'calc', starterBook: 'bwin', starterStake: 10 },
       },
       {
         title: '3. Analizza la 1ª Promo & Calcola',
@@ -912,7 +912,9 @@ function renderStartHub() {
           <div class="gps-step-box">
             <strong>${s.title}</strong>
             <div>${s.body}</div>
-            ${s.cta ? `<button type="button" class="mini-btn" data-jump-tab="${s.cta.tab}" style="margin-top:9px;">${s.cta.label} →</button>` : ''}
+            ${s.cta ? (s.cta.starterBook
+              ? `<button type="button" class="mini-btn" data-starter-setup="${s.cta.starterBook}" data-starter-stake="${s.cta.starterStake || 10}" style="margin-top:9px;">${s.cta.label} →</button>`
+              : `<button type="button" class="mini-btn" data-jump-tab="${s.cta.tab}" style="margin-top:9px;">${s.cta.label} →</button>`) : ''}
           </div>
         `).join('')}
       </div>
@@ -1803,6 +1805,42 @@ function initEvents() {
       e.preventDefault();
       e.stopPropagation();
       openGlossary(glossBtn.dataset.gloss || '');
+      return;
+    }
+    const starterBtn = e.target.closest?.('[data-starter-setup]');
+    if (starterBtn) {
+      e.preventDefault();
+      const slug = starterBtn.dataset.starterSetup;
+      const stake = Number(starterBtn.dataset.starterStake || 10);
+      if (slug && !state.operators.some((o) => o.slug === slug)) {
+        state.operators.push({
+          id: `op_${slug}_${Date.now()}`,
+          slug,
+          name: OPERATOR_NAMES[slug] || slug,
+          balance: stake,
+          monthlyCap: 10,
+          monthlyUsed: 0,
+          warmupStartedAt: new Date().toISOString(),
+          warmupTargetDays: 14,
+          isPaused: false,
+        });
+        saveState();
+        renderAll();
+      }
+      const opObj = state.operators.find((o) => o.slug === slug);
+      const sel = document.getElementById('calcOp1');
+      if (sel && opObj) sel.value = opObj.id;
+      const stInp = document.getElementById('calcStake');
+      if (stInp) stInp.value = String(stake);
+      const promoSel = document.getElementById('calcIsPromo');
+      if (promoSel) promoSel.value = '1';
+      renderCalculatorPreview();
+      switchTab('calc');
+      const fb = document.getElementById('calcFeedback');
+      if (fb) {
+        fb.className = 'feedback-line';
+        fb.textContent = `✓ Calcolatore pronto per ${OPERATOR_NAMES[slug] || slug} (Qualificante da ${stake} €). Verifica la quota reale e copri su BetFlag/Betfair Exchange!`;
+      }
       return;
     }
     const jumpBtn = e.target.closest?.('[data-jump-tab]');
