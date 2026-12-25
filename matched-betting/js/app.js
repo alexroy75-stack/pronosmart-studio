@@ -192,12 +192,23 @@ async function fetchCloudPromos() {
 
 function getSupabaseSessionFromStorage() {
   try {
+    // 1. Chiave primaria di PronoSmart Studio (ps_profile)
+    const psRaw = localStorage.getItem('ps_profile');
+    if (psRaw) {
+      const p = JSON.parse(psRaw);
+      const tok = p?.accessToken || p?.access_token || '';
+      const uid = p?.userId || p?.user_id || p?.id || '';
+      if (tok && uid) {
+        return { token: tok, userId: String(uid), email: p?.email || '', name: p?.full_name || p?.name || p?.username || '' };
+      }
+    }
+    // 2. Fallback standard supabase-js (sb-*-auth-token)
     const key = Object.keys(localStorage).find((k) => /^sb-[a-z0-9]+-auth-token$/i.test(k));
     if (!key) return null;
     const parsed = JSON.parse(localStorage.getItem(key) || 'null');
     const sess = parsed?.currentSession || parsed;
     if (!sess?.access_token || !sess?.user?.id) return null;
-    return { token: sess.access_token, userId: sess.user.id, email: sess.user.email || '' };
+    return { token: sess.access_token, userId: sess.user.id, email: sess.user.email || '', name: '' };
   } catch {
     return null;
   }
@@ -456,6 +467,8 @@ async function loadPronoSmartTopMatches() {
         match: `${m.homeName} - ${m.awayName} • ${String(chosen.label || chosen.ruleCode).split('•')[0].trim()}`,
         backOdd: Number(chosen.numericOdd),
         timeHHMM: m.timeHHMM || '',
+        timestamp: Number(m.timestamp || 0),
+        dayLabel: m.dayLabel || m.dateStr || '',
       });
     }
     realMatchPool = candidates;
@@ -484,6 +497,55 @@ async function pickNextRealTopMatch() {
     hint.textContent = `Caricata ${realMatchCursor > pool.length ? ((realMatchCursor - 1) % pool.length) + 1 : realMatchCursor}/${pool.length}: ${picked.league}${picked.timeHHMM ? ` (${picked.timeHHMM})` : ''}`;
   }
   renderCalculatorPreview();
+}
+
+async function pickStaggeredSeqMatches() {
+  const hint = document.getElementById('pickSeqMatchHint');
+  const box = document.getElementById('seqPickedMatchesBox');
+  if (hint) hint.textContent = 'Ricerca 3 partite sfalsate di almeno 2 ore...';
+  const pool = await loadPronoSmartTopMatches();
+  if (!pool.length) {
+    if (hint) hint.textContent = 'Nessuna partita Top League imminente nel feed attuale.';
+    return;
+  }
+  const sorted = [...pool].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+  const chosen = [];
+  for (const cand of sorted) {
+    if (!chosen.length) {
+      chosen.push(cand);
+    } else {
+      const lastTs = chosen[chosen.length - 1].timestamp || 0;
+      if (!lastTs || !cand.timestamp || (cand.timestamp - lastTs) >= 7200) {
+        chosen.push(cand);
+      }
+    }
+    if (chosen.length === 3) break;
+  }
+  if (chosen.length < 3) {
+    for (const cand of sorted) {
+      if (!chosen.includes(cand)) chosen.push(cand);
+      if (chosen.length === 3) break;
+    }
+  }
+  if (chosen[0]) document.getElementById('seqOdd1').value = chosen[0].backOdd.toFixed(2);
+  if (chosen[1]) document.getElementById('seqOdd2').value = chosen[1].backOdd.toFixed(2);
+  if (chosen[2]) document.getElementById('seqOdd3').value = chosen[2].backOdd.toFixed(2);
+  if (hint) {
+    hint.textContent = `✓ Trovate ${chosen.length} partite Top League! Ora gioca la multipla sul bookmaker e banca SOLO la Partita 1.`;
+  }
+  if (box) {
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <div style="font-weight:800; color:var(--green); margin-bottom:6px;">📋 3 Partite Sfalsate Pronte per la Multipla:</div>
+      ${chosen.map((c, idx) => `
+        <div style="margin-bottom:4px;">
+          <strong>Partita ${idx + 1}</strong> ${c.timeHHMM ? `(${esc(c.timeHHMM)})` : ''}: <strong>${esc(c.match)}</strong> — <em>${esc(c.league)}</em> · Quota <strong>@${c.backOdd.toFixed(2)}</strong>
+        </div>
+      `).join('')}
+      <div class="muted" style="margin:6px 0 0; font-size:11.5px;">👉 <strong>Cosa fare adesso:</strong> 1) Piazza questa multipla da 3 eventi sul bookmaker; 2) Banca <strong>SOLO la Partita 1</strong> sull’Exchange con l’importo calcolato qui sotto; 3) Clicca <strong>▶ Avvia Sequenza</strong>.</div>
+    `;
+  }
+  renderSeqPreview();
 }
 
 function getWarmupInfo(op) {
@@ -2399,6 +2461,7 @@ function initEvents() {
 
   document.getElementById('btnLoadMySetup')?.addEventListener('click', loadAlessandroStarterSetup);
   document.getElementById('btnPickRealMatch')?.addEventListener('click', pickNextRealTopMatch);
+  document.getElementById('btnPickSeqMatches')?.addEventListener('click', pickStaggeredSeqMatches);
 
   // Settings
   document.getElementById('btnSaveSettings').addEventListener('click', () => {
