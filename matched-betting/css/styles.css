@@ -643,10 +643,10 @@ textarea { resize: vertical; font-family: inherit; }
 
 /* 1. Ardesia Ghiaccio: Base #D3DCE6 · Card #E3EBF3 · Bordi Ciano Elettrico / Indaco */
 body[data-theme="ardesia"] {
-  --bg: #D3DCE6;
-  --surface: #E3EBF3;
-  --surface-2: #D9E3EE;
-  --border: rgba(30, 58, 138, 0.22);
+  --bg: #C8D4E2;
+  --surface: #E5EDF6;
+  --surface-2: #D8E4F0;
+  --border: rgba(30, 64, 175, 0.34);
   --text: #0f172a;
   --muted: #334155;
   --sky: #0284c7;
@@ -654,49 +654,58 @@ body[data-theme="ardesia"] {
   --amber: #b45309;
   --green: #059669;
   --coral: #be123c;
+  --light-rim: #0284c7;
+  --light-rim-2: #4f46e5;
+  --light-glow: rgba(2, 132, 199, 0.45);
   background:
-    radial-gradient(circle at 12% 0%, rgba(2, 132, 199, 0.14) 0%, transparent 45%),
-    radial-gradient(circle at 88% 8%, rgba(79, 70, 229, 0.13) 0%, transparent 48%),
-    #D3DCE6;
+    radial-gradient(circle at 12% 0%, rgba(2, 132, 199, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 88% 8%, rgba(79, 70, 229, 0.16) 0%, transparent 48%),
+    #C8D4E2;
 }
 /* 2. Salvia Minerale: Base #D5DFD8 · Card #E4ECE6 · Bordi Smeraldo / Lime + Ambra */
 body[data-theme="salvia"] {
-  --bg: #D5DFD8;
-  --surface: #E4ECE6;
-  --surface-2: #DAE5DD;
-  --border: rgba(6, 95, 70, 0.22);
+  --bg: #CAD7CE;
+  --surface: #E6EFE9;
+  --surface-2: #D8E5DC;
+  --border: rgba(6, 95, 70, 0.34);
   --text: #0f172a;
-  --muted: #2f4538;
+  --muted: #263d30;
   --sky: #059669;
   --teal: #047857;
   --amber: #b45309;
   --green: #15803d;
   --coral: #be123c;
+  --light-rim: #059669;
+  --light-rim-2: #d97706;
+  --light-glow: rgba(5, 150, 105, 0.45);
   background:
-    radial-gradient(circle at 14% 0%, rgba(16, 185, 129, 0.16) 0%, transparent 46%),
-    radial-gradient(circle at 88% 10%, rgba(217, 119, 6, 0.12) 0%, transparent 48%),
-    #D5DFD8;
+    radial-gradient(circle at 14% 0%, rgba(16, 185, 129, 0.20) 0%, transparent 46%),
+    radial-gradient(circle at 88% 10%, rgba(217, 119, 6, 0.15) 0%, transparent 48%),
+    #CAD7CE;
 }
 /* 3. Pietra / Sabbia Calda: Base #E2DBD0 · Card #EDE8DF · Bordi Viola Elettrico / Teal */
 body[data-theme="pietra"] {
-  --bg: #E2DBD0;
-  --surface: #EDE8DF;
-  --surface-2: #E5DED3;
-  --border: rgba(91, 33, 182, 0.22);
+  --bg: #D9D0C2;
+  --surface: #EFEAE1;
+  --surface-2: #E4DDD1;
+  --border: rgba(109, 40, 217, 0.34);
   --text: #1c1917;
-  --muted: #44403c;
+  --muted: #3f3b37;
   --sky: #7c3aed;
   --teal: #0d9488;
   --amber: #b45309;
   --green: #0f766e;
   --coral: #be123c;
+  --light-rim: #7c3aed;
+  --light-rim-2: #0d9488;
+  --light-glow: rgba(124, 58, 237, 0.42);
   background:
-    radial-gradient(circle at 14% 0%, rgba(124, 58, 237, 0.13) 0%, transparent 46%),
-    radial-gradient(circle at 88% 10%, rgba(13, 148, 136, 0.13) 0%, transparent 48%),
-    #E2DBD0;
+    radial-gradient(circle at 14% 0%, rgba(124, 58, 237, 0.16) 0%, transparent 46%),
+    radial-gradient(circle at 88% 10%, rgba(13, 148, 136, 0.16) 0%, transparent 48%),
+    #D9D0C2;
 }
 
-/* Adattamento completo Light Fintech (card luminose non bianche + testi scuri nitidi) */
+/* Adattamento completo Light Fintech (card luminose non bianche + bordi fulminescenti ben visibili + hover acceso) */
 body[data-theme="ardesia"] .topbar,
 body[data-theme="salvia"] .topbar,
 body[data-theme="pietra"] .topbar,
@@ -715,10 +724,38 @@ body[data-theme="pietra"] .onb-card,
 body[data-theme="ardesia"] .level-card,
 body[data-theme="salvia"] .level-card,
 body[data-theme="pietra"] .level-card {
-  background: radial-gradient(120% 80% at 50% 0%, var(--dome, rgba(2, 132, 199, 0.12)) 0%, var(--surface) 68%, var(--surface-2) 100%);
-  border-color: var(--rim-bright, var(--sky));
+  background: linear-gradient(165deg, var(--surface) 0%, var(--surface-2) 100%);
+  border: 2px solid var(--light-rim);
   color: var(--text);
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.03);
+  box-shadow:
+    0 8px 22px rgba(15, 23, 42, 0.10),
+    0 0 12px var(--light-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+body[data-theme="ardesia"] .metric-card:hover,
+body[data-theme="salvia"] .metric-card:hover,
+body[data-theme="pietra"] .metric-card:hover,
+body[data-theme="ardesia"] .card:hover,
+body[data-theme="salvia"] .card:hover,
+body[data-theme="pietra"] .card:hover,
+body[data-theme="ardesia"] .level-card:hover,
+body[data-theme="salvia"] .level-card:hover,
+body[data-theme="pietra"] .level-card:hover,
+body[data-theme="ardesia"] .level-card.active,
+body[data-theme="salvia"] .level-card.active,
+body[data-theme="pietra"] .level-card.active,
+body[data-theme="ardesia"] .starter3-card:hover,
+body[data-theme="salvia"] .starter3-card:hover,
+body[data-theme="pietra"] .starter3-card:hover,
+body[data-theme="ardesia"] .roadmap-step:hover,
+body[data-theme="salvia"] .roadmap-step:hover,
+body[data-theme="pietra"] .roadmap-step:hover {
+  transform: translateY(-3px);
+  border-color: var(--light-rim-2);
+  box-shadow:
+    0 0 0 2px var(--light-rim-2),
+    0 0 26px var(--light-glow),
+    0 12px 26px rgba(15, 23, 42, 0.16);
 }
 body[data-theme="ardesia"] .mb-hero-title,
 body[data-theme="salvia"] .mb-hero-title,
@@ -932,42 +969,80 @@ body[data-theme="pietra"] .modal-card {
 .sim41-list-wrap {
   padding: 12px;
   border-radius: 12px;
-  background: rgba(7, 11, 20, 0.45);
+  background: rgba(7, 11, 20, 0.5);
   border: 1px solid var(--border);
   margin-bottom: 12px;
 }
-.sim41-books-grid {
+.sim41-table-head {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-  gap: 7px;
-  max-height: 250px;
+  grid-template-columns: 1.5fr 0.8fr 0.7fr;
+  gap: 8px;
+  padding: 7px 12px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+.sim41-table-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 310px;
   overflow-y: auto;
+  padding-top: 6px;
   padding-right: 4px;
 }
-.sim41-book-chip {
-  display: flex;
-  justify-content: space-between;
+.sim41-book-row {
+  display: grid;
+  grid-template-columns: 1.5fr 0.8fr 0.7fr;
   align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
-  border-radius: 9px;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
   background: rgba(15, 23, 42, 0.9);
-  border: 1px solid rgba(74, 222, 128, 0.35);
+  border: 1px solid rgba(74, 222, 128, 0.32);
   color: var(--text);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
-.sim41-book-chip:hover { border-color: #4ade80; }
-.sim41-book-chip.excluded {
-  opacity: 0.48;
+.sim41-book-row:hover {
+  transform: translateY(-1px);
+  border-color: #4ade80;
+  box-shadow: 0 0 14px rgba(74, 222, 128, 0.35);
+}
+.sim41-book-row.excluded {
+  opacity: 0.45;
   text-decoration: line-through;
   border-color: rgba(251, 113, 133, 0.45);
 }
-.sim41-book-val { font-size: 11px; color: var(--green); white-space: nowrap; }
-.sim41-book-chip.excluded .sim41-book-val { color: var(--coral); }
+.sim41-row-val { color: var(--green); font-weight: 800; }
+.sim41-book-row.excluded .sim41-row-val { color: var(--coral); }
+.sim41-row-time { color: var(--muted); font-size: 12px; font-weight: 600; }
+body[data-theme="ardesia"] .sim41-list-wrap,
+body[data-theme="salvia"] .sim41-list-wrap,
+body[data-theme="pietra"] .sim41-list-wrap {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+}
+body[data-theme="ardesia"] .sim41-book-row,
+body[data-theme="salvia"] .sim41-book-row,
+body[data-theme="pietra"] .sim41-book-row {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--text);
+}
+body[data-theme="ardesia"] .sim41-book-row:hover,
+body[data-theme="salvia"] .sim41-book-row:hover,
+body[data-theme="pietra"] .sim41-book-row:hover {
+  border-color: var(--light-rim);
+  box-shadow: 0 0 14px var(--light-glow);
+}
 
 .sim41-output-grid {
   display: grid;

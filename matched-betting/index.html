@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261225_0956" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261225_1028" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -137,19 +137,27 @@
                 </div>
               </label>
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                <button id="btnToggle41List" type="button" class="btn-secondary" style="padding:7px 12px; font-size:12px;">📋 Seleziona / Escludi tra i 41 Bookmaker ADM</button>
+                <span class="muted" style="margin:0; font-size:12px;">Tabella attiva qui sotto: clicca qualsiasi bookmaker già aperto per escluderlo.</span>
                 <span id="sim41CountBadge" class="tag">41/41 bookmaker disponibili</span>
               </div>
             </div>
           </div>
 
-          <!-- Griglia espandibile 41 Bookmaker ADM -->
-          <div id="sim41BookListWrap" class="sim41-list-wrap hidden">
+          <!-- Tabella SUBITO VISIBILE dei 41 Bookmaker ADM (Bookmaker | Stima | Tempo) -->
+          <div id="sim41BookListWrap" class="sim41-list-wrap">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
               <input id="sim41SearchInput" type="search" placeholder="🔍 Cerca un bookmaker ADM (es. Sisal, SNAI, bet365, Eurobet...)" style="max-width:340px;" />
-              <span class="muted" style="margin:0; font-size:11.5px;">Clicca un bookmaker se sei <strong>già registrato</strong> (verrà escluso dai benvenuto)</span>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="muted" style="margin:0; font-size:11.5px;">Clicca una riga se sei <strong>già registrato</strong> (verrà escluso)</span>
+                <button id="btnToggle41Expand" type="button" class="mini-btn">Mostra tutti i 41 bookmaker ↓</button>
+              </div>
             </div>
-            <div id="sim41BooksGrid" class="sim41-books-grid"></div>
+            <div class="sim41-table-head">
+              <span>Bookmaker ADM</span>
+              <span>Stima Benvenuto</span>
+              <span>Tempo</span>
+            </div>
+            <div id="sim41BooksGrid" class="sim41-table-body"></div>
           </div>
 
           <!-- Output diviso in 2 Blocchi Distinti (A: Benvenuto Una Tantum | B: Ricorrenti + Profilazione) -->
@@ -250,9 +258,9 @@
             </div>
             <div class="roadmap-step">
               <span class="rm-num">FASE 3</span>
-              <h4>Profilazione Mirata</h4>
-              <p class="rm-sub">Livello avanzato · Scelta dei book giusti</p>
-              <p>PronoSmart ti indica i bookmaker giusti su cui fare <button type="button" class="gloss-term" data-gloss="alta_profilazione">Profilazione</button> ordinata. Richiede cassa di rotazione dedicata (avvio da ~1.000 €, ottimale 2.000–3.000 €).</p>
+              <h4>Profilazione Mirata (Piani PRO)</h4>
+              <p class="rm-sub">Parti da 1 bookmaker · Costruisci continuità</p>
+              <p>Solo quando la cassa è cresciuta si passa ai piani operativi: si parte <strong>da 1 bookmaker alla volta</strong> fino a profilarsi su più operatori, puntando nel tempo a costruire <strong>un’entrata extra affiancabile al proprio stipendio</strong> su un singolo profilo personale (cassa avvio ~1.000 €, ottimale 2.000–3.000 €).</p>
             </div>
           </div>
 
@@ -780,6 +788,6 @@
     </footer>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261225_0956"></script>
+  <script type="module" src="./js/app.js?v=20261225_1028"></script>
 </body>
 </html>

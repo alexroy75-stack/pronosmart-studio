@@ -539,6 +539,8 @@ function calcBookValueForBudget(book, budget) {
   return Math.round(book.valLow + (book.valHigh - book.valLow) * ratio);
 }
 
+let sim41ShowAll = false;
+
 function renderSim41Calculator() {
   const budget = Math.max(30, Number(state.profile.sim41Budget || 250));
   const excluded = new Set(Array.isArray(state.profile.sim41Excluded) ? state.profile.sim41Excluded : []);
@@ -566,35 +568,40 @@ function renderSim41Calculator() {
   const finalBankroll = Math.round(budget + totalVal);
 
   let paceText = '1–2 settimane (ritmo veloce)';
-  let phaseBAdvice = 'Con questa cassa di rotazione puoi già attivare Fase 2 (Ricorrenti) e avviare la Fase 3 (Profilazione mirata sui book principali).';
+  let phaseBAdvice = 'Quando la cassa cresce, passi ai piani operativi (Ricorrenti + Profilazione): si parte da 1 bookmaker alla volta per costruire nel tempo un’entrata extra affiancabile al proprio stipendio su 1 singolo ID.';
   if (budget < 120) {
     paceText = 'Modalità Test: completa prima i 3 Starter Bonus (10–50 €), poi accantona i margini.';
-    phaseBAdvice = 'Inizia dai 3 Bonus Gratuiti per far crescere la cassa senza sforzo; appena raggiungi 200–300 € sblocchi il ritmo agile sui restanti bookmaker.';
+    phaseBAdvice = 'Parti dai 3 Bonus Gratuiti per verificare il metodo; appena raggiungi 200–300 € completi i benvenuto e poi passi ai piani operativi (Ricorrenti + Profilazione) su 1 singolo profilo personale.';
   } else if (budget < 450) {
-    paceText = '4–8 settimane (rotazione cassa agile: 1–2 promo alla volta)';
-    phaseBAdvice = 'Accantonando i margini della Fase 1 (Effetto Valanga) costruisci il bankroll per Fase 2 (Ricorrenti via email) e poi Fase 3 (Profilazione da ~1.000 €+).';
+    paceText = '1 mese o poco più (rotazione cassa agile: 1–2 promo alla volta)';
+    phaseBAdvice = 'I bonus di benvenuto servono a costruire la cassa di rotazione. Poi nei piani operativi parti da 1 bookmaker di profilazione alla volta, puntando nel tempo a un’entrata extra affiancabile al proprio stipendio (1 singolo ID).';
   } else if (budget < 1500) {
     paceText = '2–4 settimane (più promo in parallelo con cassa media)';
-    phaseBAdvice = 'Ottima base per passare subito ai Ricorrenti (Automazione Email 41 book) e iniziare la Profilazione mirata appena raggiungi 1.000–2.000 € di cassa.';
+    phaseBAdvice = 'Ottima base per completare i benvenuto in poche settimane e passare a Ricorrenti (Automazione Email 41 book) + Profilazione mirata partendo da 1 bookmaker alla volta.';
   } else {
     paceText = '1–2 settimane (registrazione SPID/CIE rapida + sblocco in parallelo)';
-    phaseBAdvice = 'Cassa operativa già pronta per lavorare in parallelo su Fase 2 (Ricorrenti) + Fase 3 (Profilazione mirata su più concessionari ADM).';
+    phaseBAdvice = 'Cassa di rotazione già pronta per lavorare su Fase 2 (Ricorrenti) + Fase 3 (Profilazione mirata su più concessionari ADM) per costruire un’entrata extra affiancabile al proprio stipendio su 1 singolo ID.';
   }
 
   const countBadge = document.getElementById('sim41CountBadge');
-  if (countBadge) countBadge.textContent = `${avail.length}/${ADM_41_WELCOME.length} bookmaker disponibili`;
+  if (countBadge) countBadge.textContent = `${avail.length}/${ADM_41_WELCOME.length} bookmaker inclusi`;
+
+  const expBtn = document.getElementById('btnToggle41Expand');
+  if (expBtn) expBtn.textContent = sim41ShowAll ? 'Riduci a Top 19 ↑' : `Mostra tutti i ${ADM_41_WELCOME.length} bookmaker ↓`;
 
   const q = String(document.getElementById('sim41SearchInput')?.value || '').trim().toLowerCase();
   const grid = document.getElementById('sim41BooksGrid');
   if (grid) {
-    const filtered = ADM_41_WELCOME.filter((b) => !q || b.name.toLowerCase().includes(q));
+    let filtered = ADM_41_WELCOME.filter((b) => !q || b.name.toLowerCase().includes(q));
+    if (!q && !sim41ShowAll) filtered = filtered.slice(0, 19);
     grid.innerHTML = filtered.map((b) => {
       const isEx = excluded.has(b.slug);
       const val = calcBookValueForBudget(b, budget);
       return `
-        <button type="button" class="sim41-book-chip ${isEx ? 'excluded' : ''}" data-sim-book="${b.slug}">
+        <button type="button" class="sim41-book-row ${isEx ? 'excluded' : ''}" data-sim-book="${b.slug}">
           <span>${isEx ? '✕' : '✓'} ${esc(b.name)}</span>
-          <span class="sim41-book-val">~${val} € · ${b.mins}m</span>
+          <span class="sim41-row-val">~${val} €</span>
+          <span class="sim41-row-time">${b.mins} min</span>
         </button>
       `;
     }).join('');
@@ -605,16 +612,16 @@ function renderSim41Calculator() {
     out.innerHTML = `
       <div class="sim41-out-box phase-a">
         <div class="level-badge" style="color:var(--green);">BLOCCO A • FASE 1 UNA TANTUM (BENVENUTO)</div>
-        <div class="sim41-big-num">~${totalVal} € <span style="font-size:13px; font-weight:600; color:var(--muted);">stima teorica su ${avail.length} book</span></div>
+        <div class="sim41-big-num">~${totalVal} € <span style="font-size:13px; font-weight:600; color:var(--muted);">stima teorica su ${avail.length} bookmaker</span></div>
         <div class="sim41-meta-row">
           <span>💰 Cassa finale stimata: <strong>~${finalBankroll} €</strong></span>
-          <span>⏱ Tempo operativo: <strong>~${Math.round(totalHours)} ore</strong> (~${hourly} €/ora teor.)</span>
+          <span>⏱ Media teorica: <strong>~${hourly} €/ora</strong> (~${Math.round(totalHours)}h tot.)</span>
         </div>
         <p class="muted" style="margin:8px 0 0; font-size:12px;">📅 <strong>Ritmo realistico:</strong> ${paceText}</p>
       </div>
       <div class="sim41-out-box phase-b">
         <div class="level-badge" style="color:#c084fc;">BLOCCO B • FASE 2–3 (RICORRENTI + PROFILAZIONE)</div>
-        <div style="font-size:15px; font-weight:800; margin:6px 0 4px;">Continuità mensile su 1 singolo profilo personale</div>
+        <div style="font-size:15px; font-weight:800; margin:6px 0 4px;">Entrata extra affiancabile allo stipendio (1 singolo ID)</div>
         <p class="muted" style="margin:0; font-size:12.2px; line-height:1.45;">${phaseBAdvice}</p>
         <div class="sim41-meta-row">
           <span>📧 <strong>Automazione Email:</strong> 41 book inclusi</span>
@@ -1703,8 +1710,9 @@ function initEvents() {
       document.getElementById('sim41BookListWrap')?.classList.remove('hidden');
     }
   });
-  document.getElementById('btnToggle41List')?.addEventListener('click', () => {
-    document.getElementById('sim41BookListWrap')?.classList.toggle('hidden');
+  document.getElementById('btnToggle41Expand')?.addEventListener('click', () => {
+    sim41ShowAll = !sim41ShowAll;
+    renderSim41Calculator();
   });
   document.getElementById('sim41SearchInput')?.addEventListener('input', renderSim41Calculator);
   document.getElementById('sim41BooksGrid')?.addEventListener('click', (e) => {
