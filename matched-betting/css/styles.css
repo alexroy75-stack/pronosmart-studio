@@ -208,9 +208,10 @@ body {
 .app-shell {
   flex: 1;
   min-width: 0;
-  max-width: 1220px;
-  margin: 0 auto;
-  padding: 16px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 18px 26px 28px;
 }
 
 /* Light theme adaptation for Sidebar */

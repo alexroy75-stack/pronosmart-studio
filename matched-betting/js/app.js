@@ -903,9 +903,15 @@ function updateSidebarUserIdentity() {
   if (!nickEl) return;
   let nick = '';
   try {
-    const rawEmail = sess?.email || '';
-    if (rawEmail) nick = rawEmail.split('@')[0];
+    const qpNick = new URLSearchParams(window.location.search).get('nick');
+    if (qpNick && qpNick.trim()) nick = qpNick.trim();
   } catch {}
+  if (!nick) {
+    try {
+      const rawEmail = sess?.email || '';
+      if (rawEmail) nick = rawEmail.split('@')[0];
+    } catch {}
+  }
   if (!nick) nick = 'Utente PRO';
   nickEl.textContent = nick;
   if (avEl) avEl.textContent = nick.charAt(0).toUpperCase();

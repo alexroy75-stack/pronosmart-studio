@@ -2229,6 +2229,30 @@ html, body {
   overscroll-behavior-x: none;
   overscroll-behavior-y: auto;
 }
+body.mb-full-open {
+  overflow: hidden !important;
+}
+.mb-frame-wrap.mb-fullscreen-mode {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: #070b14 !important;
+  z-index: 950 !important;
+}
+.mb-frame-wrap.mb-fullscreen-mode .mb-iframe {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100vh !important;
+  border: none !important;
+  border-radius: 0 !important;
+  display: block !important;
+}
 .rk-table {
   width: 100%;
   border-collapse: collapse;

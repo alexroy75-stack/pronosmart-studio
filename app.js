@@ -8877,14 +8877,25 @@ function renderMatchedBettingTab() {
   const fullBtn = document.getElementById('btnOpenMbFullscreen');
   const allowed = hasMatchedBettingAccess();
   if (paywall) paywall.classList.toggle('hidden', allowed);
-  if (frameWrap) frameWrap.classList.toggle('hidden', !allowed);
+  if (frameWrap) {
+    frameWrap.classList.toggle('hidden', !allowed);
+    frameWrap.classList.toggle('mb-fullscreen-mode', allowed);
+  }
+  document.body.classList.toggle('mb-full-open', allowed);
   if (fullBtn) fullBtn.classList.toggle('hidden', !allowed);
   if (allowed && iframe && !iframe.getAttribute('src')) {
-    iframe.setAttribute('src', './matched-betting/index.html?v=20261226_0015');
+    const rawNick = String(state.profile?.full_name || state.profile?.username || state.user?.email?.split('@')[0] || 'Alessandro').trim();
+    const roleSuffix = state.profile?.role === 'admin' ? ' • ADMIN' : '';
+    const nickParam = encodeURIComponent(`${rawNick}${roleSuffix}`);
+    iframe.setAttribute('src', `./matched-betting/index.html?v=20261226_0024&nick=${nickParam}`);
   }
 }
 
 function switchMainTab(tab, activeNavId = null) {
+  if (tab !== 'matched-betting') {
+    document.body.classList.remove('mb-full-open');
+    document.getElementById('mbFrameWrap')?.classList.remove('mb-fullscreen-mode');
+  }
   const isStandaloneView = tab === 'history' || tab === 'matched-betting';
   document.querySelector('.ps-hero-banner')?.classList.toggle('hidden', isStandaloneView);
   document.getElementById('mainNavGrid')?.classList.toggle('hidden', isStandaloneView);
