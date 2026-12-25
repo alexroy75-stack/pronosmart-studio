@@ -896,6 +896,36 @@ const LEVEL_GUIDES = {
   },
 };
 
+function updateSidebarUserIdentity() {
+  const sess = getSupabaseSessionFromStorage();
+  const nickEl = document.getElementById('mbUserNickname');
+  const avEl = document.getElementById('mbUserAvatar');
+  if (!nickEl) return;
+  let nick = '';
+  try {
+    const rawEmail = sess?.email || '';
+    if (rawEmail) nick = rawEmail.split('@')[0];
+  } catch {}
+  if (!nick) nick = 'Utente PRO';
+  nickEl.textContent = nick;
+  if (avEl) avEl.textContent = nick.charAt(0).toUpperCase();
+}
+
+function goBackToPronoSmart() {
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'PRONOM_BACK_HOME' }, '*');
+      return;
+    }
+  } catch {}
+  window.location.href = '../index.html';
+}
+
+function closeMobileSidebar() {
+  document.getElementById('mbSidebar')?.classList.remove('mobile-open');
+  document.getElementById('mbSidebarBackdrop')?.classList.add('hidden');
+}
+
 function switchTab(tabName) {
   const btn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
   const panel = document.getElementById(`tab-${tabName}`);
@@ -903,9 +933,8 @@ function switchTab(tabName) {
   document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
   document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
   panel.classList.remove('hidden');
-  btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-  const bar = document.querySelector('.tab-bar');
-  if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  closeMobileSidebar();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function renderGlossaryModal(query = '', focusId = '') {
@@ -1753,10 +1782,25 @@ function renderAll() {
 
 // ==================== EVENT BINDINGS ====================
 function initEvents() {
-  // Tabs
+  // Tabs + Sidebar toggle + Back to PronoSmart
+  updateSidebarUserIdentity();
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
+  document.getElementById('btnBackToPronoSmart')?.addEventListener('click', goBackToPronoSmart);
+  document.getElementById('btnTopBackPronoSmart')?.addEventListener('click', goBackToPronoSmart);
+  document.getElementById('btnToggleSidebar')?.addEventListener('click', () => {
+    if (window.innerWidth <= 980) {
+      const sb = document.getElementById('mbSidebar');
+      const bd = document.getElementById('mbSidebarBackdrop');
+      const open = sb?.classList.toggle('mobile-open');
+      bd?.classList.toggle('hidden', !open);
+    } else {
+      document.getElementById('app')?.classList.toggle('sidebar-collapsed');
+    }
+  });
+  document.getElementById('btnCloseMobileSidebar')?.addEventListener('click', closeMobileSidebar);
+  document.getElementById('mbSidebarBackdrop')?.addEventListener('click', closeMobileSidebar);
 
   // Theme Switcher (Dark + Ardesia / Salvia / Pietra)
   applyMbTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'dark');

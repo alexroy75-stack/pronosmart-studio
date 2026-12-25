@@ -8880,7 +8880,7 @@ function renderMatchedBettingTab() {
   if (frameWrap) frameWrap.classList.toggle('hidden', !allowed);
   if (fullBtn) fullBtn.classList.toggle('hidden', !allowed);
   if (allowed && iframe && !iframe.getAttribute('src')) {
-    iframe.setAttribute('src', './matched-betting/index.html?v=20261226_0005');
+    iframe.setAttribute('src', './matched-betting/index.html?v=20261226_0015');
   }
 }
 
@@ -9481,6 +9481,13 @@ async function bootstrap() {
   document.getElementById('btnClearMasaForm')?.addEventListener('click', clearMasaForm);
   document.getElementById('btnClearAutoMasaForm')?.addEventListener('click', clearAutoMasaForm);
   document.getElementById('btnClearDalForm')?.addEventListener('click', clearDalForm);
+  window.addEventListener('message', (ev) => {
+    if (ev?.data?.type === 'PRONOM_BACK_HOME') {
+      switchMainTab('generator');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+
   document.getElementById('btnMasaDeletePlan')?.addEventListener('click', deleteActiveMasaPlan);
   document.getElementById('btnDalDeletePlan')?.addEventListener('click', deleteActiveDalPlan);
   document.getElementById('btnDeleteAllPlans')?.addEventListener('click', deleteAllSavedPlans);
