@@ -9307,7 +9307,19 @@ async function bootstrap() {
     setGeneratorReadyPrompt();
   });
   document.getElementById('btnMarketsClear')?.addEventListener('click', () => {
-    MARKET_FILTERS.forEach((f) => { f.on = false; });
+    MARKET_FILTERS.forEach((f) => {
+      f.on = false;
+      f.selectedOpts = [];
+      f.mgRanges = [];
+      if ('mgRange' in f) f.mgRange = 'all';
+    });
+    if (Array.isArray(BASE_FILTERS)) {
+      BASE_FILTERS.forEach((b) => { b.on = false; });
+    }
+    if (typeof swappedOutFixtureIds !== 'undefined' && swappedOutFixtureIds?.clear) {
+      swappedOutFixtureIds.clear();
+    }
+    state.openMgCardId = null;
     renderFilterChips();
     setGeneratorReadyPrompt();
   });
@@ -9317,7 +9329,13 @@ async function bootstrap() {
     updateAutoMarketSummaryHint();
   });
   document.getElementById('btnAutoMarketsClear')?.addEventListener('click', () => {
-    AUTO_MARKET_FILTERS.forEach((f) => { f.on = false; });
+    AUTO_MARKET_FILTERS.forEach((f) => {
+      f.on = false;
+      f.selectedOpts = [];
+      f.mgRanges = [];
+      if ('mgRange' in f) f.mgRange = 'all';
+    });
+    state.openMgCardId = null;
     renderAutoMarketChips();
     updateAutoMarketSummaryHint();
   });
