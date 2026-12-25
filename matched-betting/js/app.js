@@ -1703,6 +1703,22 @@ function initEvents() {
     pill.addEventListener('click', () => applyMbTheme(pill.dataset.theme));
   });
 
+  // Storia del Matched Betting (collapse/expand con memoria locale)
+  const histBody = document.getElementById('mbHistoryBody');
+  const histBtn = document.getElementById('btnToggleHistoryCard');
+  if (histBody && histBtn) {
+    const applyHistCollapsed = (collapsed) => {
+      histBody.classList.toggle('hidden', collapsed);
+      histBtn.textContent = collapsed ? '▾ Leggi la storia' : '▴ Riduci';
+    };
+    applyHistCollapsed(localStorage.getItem('mb_history_collapsed') === '1');
+    histBtn.addEventListener('click', () => {
+      const next = !histBody.classList.contains('hidden');
+      localStorage.setItem('mb_history_collapsed', next ? '1' : '0');
+      applyHistCollapsed(next);
+    });
+  }
+
   // Calcolatore Onesto dei 41 Bookmaker ADM
   document.getElementById('sim41BudgetInput')?.addEventListener('input', (e) => {
     const v = Math.max(30, Number(e.target.value || 250));

@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261225_1050" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261225_1116" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -92,9 +92,43 @@
         <button class="tab-btn" data-tab="settings">5. Notifiche &amp; Orari</button>
       </nav>
 
-      <!-- TAB 0: INIZIA QUI (1ª Card Calcolatore 41 Book + 3 Bonus Gratuiti + Roadmap 3 Fasi + Profili + Giorno 0) -->
+      <!-- TAB 0: INIZIA QUI (Storia del Matched Betting + Calcolatore 41 Book + 3 Bonus Gratuiti + Roadmap 3 Fasi + Profili + Giorno 0) -->
       <section id="tab-start" class="tab-panel">
-        <!-- 1ª CARD ASSOLUTA: CALCOLATORE QUANTO PUOI GUADAGNARE (41 BOOKMAKER ADM) -->
+        <!-- CHICCA INIZIALE: STORIA DEL MATCHED BETTING (DA LONDRA 2000 ALL'ITALIA ADM) -->
+        <div class="card t-teal history-mb-card" id="mbHistoryCard" style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+            <div>
+              <span class="hero-kicker" style="color:var(--teal);">📜 OLTRE 25 ANNI DI STORIA • MATEMATICA, NON AZZARDO</span>
+              <h2 class="card-title" style="font-size:19px; margin:2px 0 3px;">Storia del Matched Betting: da Londra (2000) all’Italia ADM</h2>
+              <p class="muted" style="margin:0; font-size:12.5px;">Non è una moda nata ieri sui social: è un metodo matematico nato nel Regno Unito oltre 25 anni fa e riconosciuto come legale.</p>
+            </div>
+            <button id="btnToggleHistoryCard" type="button" class="mini-btn" style="white-space:nowrap;">▴ Riduci</button>
+          </div>
+          <div id="mbHistoryBody" class="history-timeline">
+            <div class="hist-step">
+              <span class="hist-year">🇬🇧 2000 · LONDRA</span>
+              <strong>Nasce Betfair Exchange</strong>
+              <p>Andrew Black ed Edward Wray lanciano la prima borsa scommesse al mondo: per la prima volta chiunque può <em>bancare</em> (puntare contro un esito).</p>
+            </div>
+            <div class="hist-step">
+              <span class="hist-year">🎓 2002–2006 · CAMPUS UK</span>
+              <strong>L’intuizione degli studenti</strong>
+              <p>Nei campus inglesi gli studenti uniscono i bonus dei bookmaker alle bancate su Betfair: il risultato in campo non conta più e ci si paga affitto e università.</p>
+            </div>
+            <div class="hist-step">
+              <span class="hist-year">📰 2010–2016 · STAMPA UK</span>
+              <strong>The Guardian, Telegraph &amp; Software</strong>
+              <p>I grandi quotidiani britannici raccontano il fenomeno confermandone la piena legalità. Nascono i primi software e la disciplina della <em>profilazione</em>.</p>
+            </div>
+            <div class="hist-step">
+              <span class="hist-year">🇮🇹 2014–OGGI · ITALIA ADM</span>
+              <strong>Regolamentazione &amp; Automazione</strong>
+              <p>Nel 2014 l’ADM regolamenta il Betting Exchange in Italia (Betfair, BetFlag). Oggi con calcolatori, email automatiche e metodo ordinato è accessibile anche a chi lavora.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1ª CARD OPERATIVA: CALCOLATORE QUANTO PUOI GUADAGNARE (41 BOOKMAKER ADM) -->
         <div class="card t-sky calc41-card" style="margin-bottom:16px;">
           <div class="mb-hero-top">
             <div>
@@ -797,6 +831,6 @@
     </footer>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261225_1050"></script>
+  <script type="module" src="./js/app.js?v=20261225_1116"></script>
 </body>
 </html>
