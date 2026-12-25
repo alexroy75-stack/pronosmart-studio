@@ -332,20 +332,40 @@ let realMatchCursor = 0;
 function getOperatorHealth(op) {
   const ops = state.operations.filter((o) => o.operatorId === op.id && o.status !== 'voided');
   const promoCount = ops.filter((o) => o.isPromo).length;
-  const mugCount = ops.length - promoCount;
+  const microCount = Array.isArray(op.microLogs) ? op.microLogs.length : 0;
+  const mugCount = (ops.length - promoCount) + microCount;
   let badge = '🟢 Sano';
   let color = '#4ade80';
   if (promoCount >= 2 && mugCount === 0) {
     badge = '🔴 Troppe promo';
     color = '#fb7185';
   } else if (promoCount > mugCount) {
-    badge = '🟡 Fai 1 contorno';
+    badge = '🟡 Fai 1 contorno / micro';
     color = '#fbbf24';
   }
   const days = Math.floor((Date.now() - new Date(op.warmupStartedAt || Date.now()).getTime()) / (1000 * 60 * 60 * 24));
   const target = op.warmupTargetDays || 14;
   const level = PROFILING_LEVELS[op.level] ? Number(op.level) : (days >= target ? 2 : 1);
-  return { badge, color, promoCount, mugCount, level, days, target };
+  return { badge, color, promoCount, mugCount, microCount, level, days, target };
+}
+
+const PROFILING_MICRO_ACTIONS = [
+  { key: 'multipla2', short: '🎟️ Multipla 2€', desc: 'Micro-Multipla Sport da 2 € (5–6 partite secche Top League)' },
+  { key: 'slot10', short: '🎰 Slot 0,10€', desc: 'Slot da 0,10 €/giro (almeno 20–30 giri)' },
+  { key: 'roulette10', short: '🎡 Roulette 0,10€', desc: 'Roulette da 0,10 € Rosso/Nero (20–30 tiri)' },
+  { key: 'virtual1', short: '⚽ Virtual 1€', desc: 'Virtual Sport da 1 € (1 giocata rapida)' },
+  { key: 'gratta10', short: '🎫 Gratta 0,10€', desc: 'Gratta e Vinci da 0,10 € (10–15 tiri)' },
+];
+
+function getNextProfilingAdvice(op, h) {
+  const logs = Array.isArray(op.microLogs) ? op.microLogs : [];
+  const lastKey = logs.length ? logs[logs.length - 1].key : '';
+  const idx = PROFILING_MICRO_ACTIONS.findIndex((a) => a.key === lastKey);
+  const nextAct = PROFILING_MICRO_ACTIONS[(idx + 1) % PROFILING_MICRO_ACTIONS.length];
+  if (h.promoCount > h.mugCount) {
+    return `⚡ Prima cerca 1 Quota Maggiorata / Punta-Punta (0% comm.), poi fai: ${nextAct.desc}`;
+  }
+  return `🎯 Prossima mossa algoritmo: ${nextAct.desc} (oppure 1 Quota Maggiorata in Punta-Punta)`;
 }
 
 function loadAlessandroStarterSetup() {
@@ -832,9 +852,9 @@ const LEVEL_GUIDES = {
         cta: { label: '🤖 Analizzatore Promo AI', tab: 'promos' },
       },
       {
-        title: '3. Priorità Maggiorate/Punta-Punta + 1 Book alla volta',
-        body: 'In <button type="button" class="gloss-term" data-gloss="alta_profilazione">Alta Profilazione</button> si concentra la cassa su <strong>1 bookmaker alla volta</strong>: il software cerca prima <strong>Quote Maggiorate e Punta-Punta (0% commissioni)</strong> per profilarti riducendo al minimo gli scarti, affiancate a micro-multiple da 1 € e Multiple Sequenziali.',
-        cta: { label: '🧮 Apri Calcolatore PRO', tab: 'calc' },
+        title: '3. Priorità Maggiorate/Punta-Punta + Micro-Azioni Algoritmo',
+        body: 'In <button type="button" class="gloss-term" data-gloss="alta_profilazione">Alta Profilazione</button> si concentra la cassa su <strong>1 bookmaker alla volta</strong>: prima <strong>Quote Maggiorate e Punta-Punta (0% comm.)</strong>, affiancate a <strong>Multipla 2 € (5–6 gare)</strong>, <strong>Slot/Roulette 0,10 € (20–30 giri)</strong>, <strong>Virtual 1 €</strong> e <strong>Gratta e Vinci 0,10 €</strong>.',
+        cta: { label: '🏦 Apri Profilazione Conti', tab: 'ops' },
       },
     ],
   },
@@ -1372,17 +1392,29 @@ function renderOperators() {
     const noteText = isVipTier && VIP_BOOK_NOTES[op.slug]
       ? VIP_BOOK_NOTES[op.slug]
       : 'Segui esattamente le operazioni indicate passo dopo passo rispettando cifre tonde e tempi.';
+    const isTr = TREASURE_SLUGS.has(op.slug);
+    const roleTag = isTr
+      ? '<span class="book-role-badge treasure">🏆 Tesoro • Preserva</span>'
+      : '<span class="book-role-badge cash">⚡ Fai Cassa</span>';
+    const adviceTxt = getNextProfilingAdvice(op, h);
+    const microBtnsHtml = PROFILING_MICRO_ACTIONS.map(
+      (a) => `<button type="button" class="micro-act-btn" data-micro-op="${op.id}" data-micro-key="${a.key}" title="${esc(a.desc)}">${a.short}</button>`
+    ).join('');
     return `
       <div class="item-card">
         <div class="item-head" style="gap:6px; flex-wrap:wrap;">
-          <span>${esc(op.name)}</span>
+          <span>${esc(op.name)} ${roleTag}</span>
           <span class="tag" style="color:${h.color}; border-color:${h.color}55;">${h.badge}</span>
         </div>
         <div class="muted" style="margin-bottom:6px;">
-          Saldo conto: <strong>${fmtEur(op.balance)}</strong> • Tetto profilo: ${fmtEur(op.monthlyCap)}/mese • Promo/Contorno: ${h.promoCount}/${h.mugCount}
+          Saldo conto: <strong>${fmtEur(op.balance)}</strong> • Promo/Contorni: <strong>${h.promoCount}/${h.mugCount}</strong> • Micro-azioni: <strong>${h.microCount}</strong>
         </div>
         <div class="progress-bar"><div class="progress-fill" style="width:${lvlInfo.pct}%"></div></div>
         <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">${esc(lvlInfo.label)} • ${esc(m.label)}</div>
+        <div class="op-advice-box">${esc(adviceTxt)}</div>
+        <div class="micro-act-row" title="Segna in 1 click la micro-azione completata per aggiornare l’algoritmo di profilazione">
+          ${microBtnsHtml}
+        </div>
         <label class="field" style="margin-bottom:8px;">
           <span style="font-size:10.5px;">Livello di Profilazione</span>
           <select data-op-level="${op.id}">
@@ -1396,6 +1428,24 @@ function renderOperators() {
       </div>
     `;
   }).join('');
+
+  box.querySelectorAll('[data-micro-op]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const op = state.operators.find((x) => x.id === btn.dataset.microOp);
+      if (!op) return;
+      const act = PROFILING_MICRO_ACTIONS.find((a) => a.key === btn.dataset.microKey);
+      if (!act) return;
+      if (!Array.isArray(op.microLogs)) op.microLogs = [];
+      op.microLogs.push({ key: act.key, label: act.short, at: new Date().toISOString() });
+      saveState();
+      renderAll();
+      const fb = document.getElementById('opFeedback');
+      if (fb) {
+        fb.className = 'feedback-line';
+        fb.textContent = `✓ Registrata su ${op.name}: ${act.desc}. Algoritmo salute aggiornato!`;
+      }
+    });
+  });
 
   box.querySelectorAll('[data-op-level]').forEach((sel) => {
     sel.addEventListener('change', () => {
