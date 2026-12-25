@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261225_2345" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261226_0005" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -30,6 +30,7 @@
         </div>
         <span id="mbCloudSyncBadge" class="pill-btn subtle" style="cursor:default; font-size:11px;">☁️ Connessione...</span>
         <button id="btnOpenGlossary" type="button" class="pill-btn neon-green">📖 Glossario</button>
+        <button id="btnResetAllTop" type="button" class="pill-btn subtle" title="Azzera capitale, conti e diario per ripartire da zero">🧹 Azzera Tutto</button>
         <button id="btnGlobalPause" type="button" class="pill-btn">⏸ Pausa</button>
         <button id="btnReopenOnboarding" type="button" class="pill-btn subtle">ℹ Regole 18+</button>
       </div>
@@ -61,12 +62,12 @@
 
         <article class="metric-card accent-amber">
           <div class="metric-head">
-            <span>Tetto Costi Coperture / Mese</span>
+            <span>Diario &amp; Attività del Mese</span>
             <span class="tag" id="kpiTierBadge">Start</span>
           </div>
-          <div class="metric-big" id="kpiMonthlyRemaining">0,00 €</div>
+          <div class="metric-big" id="kpiMonthlyRemaining">0 operaz.</div>
           <div class="metric-sub">
-            Residuo mese (non è l’abbonamento) • Max <strong id="kpiMonthlyCap">0 €</strong> • Usato <strong id="kpiMonthlyUsed">0 €</strong>
+            Scarto coperture: <strong id="kpiMonthlyUsed">0,00 €</strong> • Micro-azioni: <strong id="kpiMonthlyMicro">0</strong>
           </div>
         </article>
 
@@ -627,7 +628,6 @@
               <option value="betsson">Betsson</option>
             </select>
             <input id="newOpBalance" type="number" min="0" step="5" placeholder="Saldo iniziale € (es. 100)" />
-            <input id="newOpCap" type="number" min="5" step="5" placeholder="Tetto profilo €/mese (es. 15)" />
             <button id="btnAddOp" type="button" class="btn-primary">+ Aggiungi Conto</button>
           </div>
           <div id="opFeedback" class="feedback-line"></div>
@@ -827,11 +827,23 @@
       </div>
     </div>
 
+    <!-- Full Reset Confirmation Modal (Zero confirm() nativo) -->
+    <div id="resetAllModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h3 class="card-title">🧹 Azzera Tutto e Riparti da Zero</h3>
+        <p class="muted">Questa azione azzera completamente <strong>Capitale Coperture (0 €)</strong>, <strong>tutti i Conti ADM</strong>, <strong>Operazioni</strong>, <strong>Multiple Sequenziali</strong> e <strong>Checklist</strong> (sia in locale che sul Cloud), così puoi ripartire da zero pulito.</p>
+        <div class="action-row" style="justify-content:flex-end; margin-top:14px;">
+          <button id="btnCancelResetAll" type="button" class="btn-secondary">Annulla</button>
+          <button id="btnConfirmResetAll" type="button" class="btn-danger">🧹 Conferma Azzeramento Totale</button>
+        </div>
+      </div>
+    </div>
+
     <footer class="footer-note">
       Strumento esclusivamente informativo, tecnico e di gestione personale del budget (18+). Nessun legame con concessionari, nessuna promessa di guadagni o status VIP. Rispetta i T&amp;C ADM (1 conto personale per operatore).
     </footer>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261225_2345"></script>
+  <script type="module" src="./js/app.js?v=20261226_0005"></script>
 </body>
 </html>

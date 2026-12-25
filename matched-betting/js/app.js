@@ -129,6 +129,20 @@ function defaultState() {
   };
 }
 
+function emptyZeroState() {
+  const base = defaultState();
+  base.onboarded = false;
+  base.profile.poolTotal = 0;
+  base.profile.monthlyUsed = 0;
+  base.operators = [];
+  base.operations = [];
+  base.sequences = [];
+  base.promos = [];
+  base.profile.day0 = { spid: false, card: false, gmail: false, exchange: false };
+  base.profile.starter3 = { b1: false, b2: false, b3: false };
+  base.profile.sim41Excluded = [];
+  return base;
+}
 let state = loadState();
 let hedgeMode = 'exchange';
 let pendingSettleOpId = null;
@@ -363,9 +377,9 @@ function getNextProfilingAdvice(op, h) {
   const idx = PROFILING_MICRO_ACTIONS.findIndex((a) => a.key === lastKey);
   const nextAct = PROFILING_MICRO_ACTIONS[(idx + 1) % PROFILING_MICRO_ACTIONS.length];
   if (h.promoCount > h.mugCount) {
-    return `⚡ Prima cerca 1 Quota Maggiorata / Punta-Punta (0% comm.), poi fai: ${nextAct.desc}`;
+    return `⚡ Prima cerca 1 Quota Maggiorata / Punta-Punta (0% comm.). Poi, in questa sessione (1 micro-azione al giorno, mai tutte insieme): ${nextAct.desc}`;
   }
-  return `🎯 Prossima mossa algoritmo: ${nextAct.desc} (oppure 1 Quota Maggiorata in Punta-Punta)`;
+  return `🎯 Prossima sessione (1 sola al giorno, ruotale tra una qualificante e l’altra): ${nextAct.desc}`;
 }
 
 function loadAlessandroStarterSetup() {
@@ -1026,13 +1040,9 @@ function renderOnboarding() {
       </div>
 
       <div class="form-grid" style="margin-bottom:14px;">
-        <label class="field">
-          <span>Capitale tuo sui conti per coperture (€ — resta tuo)</span>
-          <input id="onbPoolInput" type="number" step="50" min="50" value="${state.profile.poolTotal}" />
-        </label>
-        <label class="field">
-          <span>Tetto max costi matematici coperture (€/mese)</span>
-          <input id="onbBudgetInput" type="number" step="5" min="5" value="${state.profile.monthlyBudget}" />
+        <label class="field span-2">
+          <span>Cassa di rotazione iniziale sui tuoi conti (€ — resta sempre tua, puoi mettere anche 0 € e inserirla dopo)</span>
+          <input id="onbPoolInput" type="number" step="50" min="0" value="${state.profile.poolTotal}" />
         </label>
       </div>
 
@@ -1071,8 +1081,7 @@ function renderOnboarding() {
   });
 
   document.getElementById('onbEnterBtn')?.addEventListener('click', () => {
-    state.profile.poolTotal = Math.max(50, Number(document.getElementById('onbPoolInput')?.value || 200));
-    state.profile.monthlyBudget = Math.max(5, Number(document.getElementById('onbBudgetInput')?.value || 10));
+    state.profile.poolTotal = Math.max(0, Number(document.getElementById('onbPoolInput')?.value || 0));
     state.profile.isAdult = Boolean(document.getElementById('chkAdult')?.checked);
     state.profile.singleAccountAck = Boolean(document.getElementById('chkSingle')?.checked);
     state.profile.gdprAck = Boolean(document.getElementById('chkGdpr')?.checked);
@@ -1089,16 +1098,20 @@ function renderOnboarding() {
 // ==================== DASHBOARD & KPI ====================
 function renderKpis() {
   const pool = getPoolStats();
-  const rem = round2(Math.max(0, state.profile.monthlyBudget - state.profile.monthlyUsed));
+  const totalMicro = state.operators.reduce((s, o) => s + (Array.isArray(o.microLogs) ? o.microLogs.length : 0), 0);
+  const totalOps = state.operations.filter((o) => o.status !== 'voided').length;
 
   document.getElementById('kpiPoolFree').textContent = fmtEur(pool.free);
   document.getElementById('kpiPoolTotal').textContent = fmtEur(pool.total);
   document.getElementById('kpiPoolLocked').textContent = fmtEur(pool.locked);
 
   document.getElementById('kpiTierBadge').textContent = TIER_PRESETS[state.profile.tier]?.label || 'Start';
-  document.getElementById('kpiMonthlyRemaining').textContent = fmtEur(rem);
-  document.getElementById('kpiMonthlyCap').textContent = fmtEur(state.profile.monthlyBudget);
-  document.getElementById('kpiMonthlyUsed').textContent = fmtEur(state.profile.monthlyUsed);
+  const remEl = document.getElementById('kpiMonthlyRemaining');
+  if (remEl) remEl.textContent = `${totalOps} ${totalOps === 1 ? 'operaz.' : 'operaz.'}`;
+  const usedEl = document.getElementById('kpiMonthlyUsed');
+  if (usedEl) usedEl.textContent = fmtEur(state.profile.monthlyUsed);
+  const microEl = document.getElementById('kpiMonthlyMicro');
+  if (microEl) microEl.textContent = String(totalMicro);
 
   document.getElementById('kpiBookTotal').textContent = fmtEur(getBookTotal());
   document.getElementById('kpiOpsCount').textContent = `${state.operators.length} conti`;
@@ -1186,21 +1199,19 @@ function renderCalculatorPreview() {
   const sameOpError = hedgeMode === 'punta_punta'
     && document.getElementById('calcOp1').value === document.getElementById('calcOp2').value;
   const overPool = res.liability > pool.free;
-  const overBudget = res.estimatedCost > remBudget;
 
-  box.className = `result-box ${sameOpError || overPool || overBudget ? 'err' : ''}`;
+  box.className = `result-box ${sameOpError || overPool ? 'err' : ''}`;
 
   const hedgeAmt = res.mode === 'exchange' ? res.layStake : res.hedgeStake;
   const hedgeLabel = res.mode === 'exchange' ? 'Importo Bancata Exchange' : 'Puntata Opposta (2° Operatore, step 5 €)';
 
   box.innerHTML = `
     <div><strong>${hedgeLabel}:</strong> <span style="color:var(--sky);font-size:15px;">${fmtEur(hedgeAmt)}</span></div>
-    <div><strong>Impegno sul Fondo Coperture:</strong> ${fmtEur(res.liability)} (Libero reale: ${fmtEur(pool.free)})</div>
-    <div><strong>Costo stimato sul Budget Mensile:</strong> ${fmtEur(res.estimatedCost)} • Rating: <strong>${res.ratingPct}%</strong></div>
+    <div><strong>Impegno sul Capitale Coperture:</strong> ${fmtEur(res.liability)} (Libero reale: ${fmtEur(pool.free)})</div>
+    <div><strong>Scarto matematico copertura:</strong> ${fmtEur(res.estimatedCost)} • Rating: <strong>${res.ratingPct}%</strong></div>
     <div><strong>Esito netto stimato:</strong> Book vince ${fmtEur(res.netIfBookWins)} | Copertura vince ${fmtEur(res.netIfHedgeWins)}</div>
     ${sameOpError ? '<div style="color:var(--coral);margin-top:6px;">⛔ Vietato usare lo stesso operatore ADM su entrambi i lati.</div>' : ''}
-    ${overPool ? '<div style="color:var(--coral);margin-top:6px;">⛔ Impegno superiore al Fondo Coperture libero. Riduci la puntata.</div>' : ''}
-    ${overBudget ? '<div style="color:var(--coral);margin-top:6px;">⛔ Costo superiore al Budget Mensile residuo.</div>' : ''}
+    ${overPool ? '<div style="color:var(--coral);margin-top:6px;">⛔ Impegno superiore al Capitale Coperture libero. Aggiorna il Capitale in alto o riduci la puntata.</div>' : ''}
   `;
 }
 
@@ -2033,9 +2044,9 @@ function initEvents() {
       fb.textContent = 'Scegli due operatori ADM diversi per il Punta-Punta.';
       return;
     }
-    if (res.liability > pool.free || res.estimatedCost > remBudget) {
+    if (res.liability > pool.free) {
       fb.className = 'feedback-line err';
-      fb.textContent = 'Operazione bloccata: supera il Fondo Coperture libero o il Budget mensile residuo.';
+      fb.textContent = 'Operazione bloccata: supera il Capitale Coperture libero. Aggiorna il Capitale in alto se hai aggiunto fondi.';
       return;
     }
 
@@ -2162,8 +2173,8 @@ function initEvents() {
       fb.textContent = 'Operatore già presente: è consentito un solo conto personale per concessionario ADM.';
       return;
     }
-    const balance = Math.max(0, Number(document.getElementById('newOpBalance').value || 0));
-    const cap = Math.max(5, Number(document.getElementById('newOpCap').value || 15));
+    const balance = Math.max(0, Number(document.getElementById('newOpBalance')?.value || 0));
+    const cap = 50;
     state.operators.push({
       id: `op_${slug}`,
       slug,
@@ -2351,22 +2362,20 @@ function initEvents() {
     document.getElementById('settingsFeedback').textContent = 'Preferenze salvate.';
   });
 
-  const resetBtn = document.getElementById('btnResetDemo');
-  resetBtn.addEventListener('click', () => {
-    if (resetBtn.dataset.armed !== '1') {
-      resetBtn.dataset.armed = '1';
-      resetBtn.textContent = 'Conferma Azzeramento?';
-      setTimeout(() => {
-        resetBtn.dataset.armed = '0';
-        resetBtn.textContent = 'Azzera Piano Locale';
-      }, 4000);
-      return;
+  // Reset Totale (Topbar + Tab 5) -> Modal di conferma pulita, azzera locale + Supabase Cloud
+  const openResetModal = () => document.getElementById('resetAllModal')?.classList.remove('hidden');
+  document.getElementById('btnResetAllTop')?.addEventListener('click', openResetModal);
+  document.getElementById('btnResetDemo')?.addEventListener('click', openResetModal);
+  document.getElementById('btnCancelResetAll')?.addEventListener('click', () => {
+    document.getElementById('resetAllModal')?.classList.add('hidden');
+  });
+  document.getElementById('btnConfirmResetAll')?.addEventListener('click', async () => {
+    document.getElementById('resetAllModal')?.classList.add('hidden');
+    state = emptyZeroState();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (getSupabaseSessionFromStorage()) {
+      await pushStateToCloud();
     }
-    resetBtn.dataset.armed = '0';
-    resetBtn.textContent = 'Azzera Piano Locale';
-    localStorage.removeItem(STORAGE_KEY);
-    state = defaultState();
-    saveState();
     renderAll();
   });
 }
