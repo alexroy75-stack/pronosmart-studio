@@ -440,9 +440,24 @@ function loadAlessandroStarterSetup() {
 
 async function loadPronoSmartTopMatches() {
   if (Array.isArray(realMatchPool) && realMatchPool.length) return realMatchPool;
-  const topLeagues = [
-    'serie a', 'premier league', 'la liga', 'bundesliga', 'ligue 1',
-    'eredivisie', 'primeira liga', 'championship', 'serie b', 'super lig', 'jupiler pro league',
+  // Whitelist RIGIDA (paese + campionato) con priorita' ai campionati piu' liquidi su Betfair Exchange
+  const ALLOWED_LEAGUES = [
+    { prio: 1, country: 'england', league: 'premier league' },
+    { prio: 1, country: 'italy', league: 'serie a' },
+    { prio: 1, country: 'spain', league: 'la liga' },
+    { prio: 1, country: 'germany', league: 'bundesliga' },
+    { prio: 1, country: 'france', league: 'ligue 1' },
+    { prio: 1, country: 'world', league: 'champions league' },
+    { prio: 1, country: 'world', league: 'europa league' },
+    { prio: 2, country: 'england', league: 'championship' },
+    { prio: 2, country: 'italy', league: 'serie b' },
+    { prio: 2, country: 'netherlands', league: 'eredivisie' },
+    { prio: 2, country: 'portugal', league: 'primeira liga' },
+    { prio: 2, country: 'spain', league: 'segunda' },
+    { prio: 2, country: 'germany', league: '2. bundesliga' },
+    { prio: 2, country: 'belgium', league: 'jupiler pro league' },
+    { prio: 2, country: 'turkey', league: 'super lig' },
+    { prio: 2, country: 'scotland', league: 'premiership' },
   ];
   try {
     const res = await fetch(`../data/latest.json?t=${Date.now()}`);
@@ -453,17 +468,29 @@ async function loadPronoSmartTopMatches() {
     for (const m of (data?.matches || [])) {
       if (Number(m.timestamp || 0) * 1000 <= nowMs) continue;
       const lg = String(m.leagueName || '').trim().toLowerCase();
-      if (!topLeagues.some((t) => lg === t || lg.includes(t))) continue;
+      const ct = String(m.country || '').trim().toLowerCase();
+      const matchedRule = ALLOWED_LEAGUES.find(
+        (r) => (r.country === ct || (r.country === 'world' && (ct === 'world' || ct === 'europe' || !ct)))
+          && (lg === r.league || lg.includes(r.league))
+      );
+      if (!matchedRule) continue;
       const opts = (m.options || []).filter((o) => {
         const rc = String(o.ruleCode || '').toUpperCase();
         const odd = Number(o.numericOdd || 0);
-        return (rc === '1' || rc === 'X' || rc === '2' || rc === 'OVER_1.5' || rc === 'OVER_2.5') && odd >= 1.55 && odd <= 3.60;
+        // Quote pulite e liquide per qualificanti (1.50 - 2.45) evitando quote estreme ad alta responsabilita'
+        return (rc === '1' || rc === '2' || rc === 'OVER_1.5' || rc === 'OVER_2.5' || rc === 'X') && odd >= 1.50 && odd <= 2.45;
       });
       if (!opts.length) continue;
-      opts.sort((a, b) => Math.abs(Number(a.numericOdd) - 2.15) - Math.abs(Number(b.numericOdd) - 2.15));
+      // Preferisci 1/2/Over rispetto a X e quota vicina a 1.85 per bassa responsabilita' su Betfair
+      opts.sort((a, b) => {
+        const score = (o) => Math.abs(Number(o.numericOdd) - 1.85) + (String(o.ruleCode).toUpperCase() === 'X' ? 0.6 : 0);
+        return score(a) - score(b);
+      });
       const chosen = opts[0];
       candidates.push({
-        league: m.leagueName,
+        prio: matchedRule.prio,
+        country: m.country || '',
+        league: `${m.country ? `${m.country} · ` : ''}${m.leagueName}`,
         match: `${m.homeName} - ${m.awayName} • ${String(chosen.label || chosen.ruleCode).split('•')[0].trim()}`,
         backOdd: Number(chosen.numericOdd),
         timeHHMM: m.timeHHMM || '',
@@ -471,6 +498,8 @@ async function loadPronoSmartTopMatches() {
         dayLabel: m.dayLabel || m.dateStr || '',
       });
     }
+    // Prima i campionati Top 5 Europei (prio 1), poi prio 2, ordinati per quota vicina a 1.85
+    candidates.sort((a, b) => (a.prio - b.prio) || (Math.abs(a.backOdd - 1.85) - Math.abs(b.backOdd - 1.85)));
     realMatchPool = candidates;
     return candidates;
   } catch {
@@ -1584,7 +1613,11 @@ function selectMatchesForGuide(minOdd, count, offset = 0) {
   const pool = Array.isArray(realMatchPool) ? realMatchPool : [];
   if (!pool.length) return [];
   const eligible = pool.filter((m) => Number(m.backOdd || 0) >= Math.max(1.20, minOdd));
-  const list = (eligible.length >= count ? eligible : pool).slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+  // Mantieni priorita' Top 5 Europei (prio 1 prima di prio 2), e per le multiple ordina per orario
+  const list = (eligible.length >= count ? eligible : pool).slice().sort((a, b) => {
+    if (count > 1) return (a.prio - b.prio) || ((a.timestamp || 0) - (b.timestamp || 0));
+    return (a.prio - b.prio) || (Math.abs(a.backOdd - 1.85) - Math.abs(b.backOdd - 1.85));
+  });
   if (!list.length) return [];
   const rotated = list.slice(offset % list.length).concat(list.slice(0, offset % list.length));
   if (count <= 1) return [rotated[0]];
@@ -1794,7 +1827,7 @@ function renderPromoGuideSteps() {
   const stepsBox = document.getElementById('pgStepsBox');
   if (!stepsBox) return;
   const modeLabel = events === 1
-    ? `su <strong>1 partita singola</strong> (quota min. <strong>${minOdd.toFixed(2)}</strong>) coprendo sull'Exchange (BetFlag o Betfair)`
+    ? `su <strong>1 partita singola</strong> (quota min. <strong>${minOdd.toFixed(2)}</strong>) coprendo su <strong>Betfair Exchange</strong> (o BetFlag)`
     : `su una <strong>multipla da ${events} partite a orari diversi</strong> (quota min. <strong>${minOdd.toFixed(2)}</strong>) coprendo una gara alla volta nella tab <strong>Sequenziale</strong>`;
 
   const bonusAction = type === 'bonus_real'
@@ -1820,7 +1853,7 @@ function renderPromoGuideSteps() {
           </div>
           <div>🏟️ <strong>Partita:</strong> ${esc(pm.match)} ${pm.timeHHMM ? `(${esc(pm.timeHHMM)})` : ''} — <em>${esc(pm.league)}</em></div>
           <div>1️⃣ <strong>Punta ${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong> a quota <strong>@${backO.toFixed(2)}</strong></div>
-          <div>2️⃣ <strong>Banca ${fmtEur(hedge?.layStake || stake)}</strong> su <strong>BetFlag / Betfair Exchange</strong> (quota stimata ~@${layO.toFixed(2)} • Responsabilità: <strong>${fmtEur(hedge?.liability || 0)}</strong>)</div>
+          <div>2️⃣ <strong>Banca ${fmtEur(hedge?.layStake || stake)}</strong> su <strong>Betfair Exchange</strong> (o BetFlag • quota stimata ~@${layO.toFixed(2)} • Responsabilità: <strong>${fmtEur(hedge?.liability || 0)}</strong>)</div>
         </div>
       `;
     } else {
@@ -1835,7 +1868,7 @@ function renderPromoGuideSteps() {
           </div>
           ${guidePickedMatches.map((pm, idx) => `<div><strong>Partita ${idx + 1}</strong> ${pm.timeHHMM ? `(${esc(pm.timeHHMM)})` : ''}: ${esc(pm.match)} — <strong>@${Number(pm.backOdd).toFixed(2)}</strong></div>`).join('')}
           <div style="margin-top:5px;">1️⃣ <strong>Piazza questa multipla da ${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong></div>
-          ${leg1 ? `<div>2️⃣ <strong>Banca SOLO la Partita 1: ${fmtEur(leg1.layStake)}</strong> su <strong>BetFlag / Betfair Exchange</strong> (Responsabilità: <strong>${fmtEur(leg1.liability)}</strong>)</div>` : ''}
+          ${leg1 ? `<div>2️⃣ <strong>Banca SOLO la Partita 1: ${fmtEur(leg1.layStake)}</strong> su <strong>Betfair Exchange</strong> (o BetFlag • Responsabilità: <strong>${fmtEur(leg1.liability)}</strong>)</div>` : ''}
         </div>
       `;
     }
