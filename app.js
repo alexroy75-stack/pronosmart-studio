@@ -8880,7 +8880,7 @@ function renderMatchedBettingTab() {
   if (frameWrap) frameWrap.classList.toggle('hidden', !allowed);
   if (fullBtn) fullBtn.classList.toggle('hidden', !allowed);
   if (allowed && iframe && !iframe.getAttribute('src')) {
-    iframe.setAttribute('src', './matched-betting/index.html?v=20261225_1116');
+    iframe.setAttribute('src', './matched-betting/index.html?v=20261225_2218');
   }
 }
 

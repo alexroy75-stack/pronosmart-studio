@@ -840,7 +840,7 @@ const LEVEL_GUIDES = {
   },
   esperto: {
     tier: 'avanzata',
-    title: '⚡ Modalità Attiva: Già Esperto — Solo Strumenti & Automazione (es. da NinjaBet)',
+    title: '⚡ Modalità Attiva: Già Esperto — Solo Strumenti & Automazione (OddsMatcher, Dutching, Calcolatori)',
     subtitle: 'Zero guide lunghe: qui hai automazione email promo, analisi T&C istantanea con AI, calcolatore veloce e diario del netto mensile.',
     steps: [
       {
