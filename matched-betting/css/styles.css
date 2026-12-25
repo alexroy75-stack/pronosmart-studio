@@ -440,7 +440,7 @@ textarea { resize: vertical; font-family: inherit; }
 
 .level-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 14px;
 }
@@ -479,7 +479,17 @@ textarea { resize: vertical; font-family: inherit; }
 }
 .level-title { margin: 0; font-size: 16px; font-weight: 800; color: #fff; }
 .level-desc { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; flex: 1; }
-.level-meta { font-size: 11.5px; color: #cbd5e1; padding-top: 6px; border-top: 1px solid rgba(148, 163, 184, 0.16); }
+.level-meta {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.4;
+}
+.level-meta em { color: var(--muted); font-style: normal; }
 
 .gps-steps-grid {
   display: grid;

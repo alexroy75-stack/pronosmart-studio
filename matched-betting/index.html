@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261225_0735" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261225_0750" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -44,34 +44,34 @@
       <section class="metrics-grid">
         <article class="metric-card accent-sky">
           <div class="metric-head">
-            <span>Fondo Coperture Dedicato</span>
+            <span>Capitale Coperture (Resta Tuo)</span>
             <button id="btnEditPool" type="button" class="link-btn">Aggiorna</button>
           </div>
           <div class="metric-big" id="kpiPoolFree">0,00 €</div>
           <div class="metric-sub">
-            Libero reale • Totale <strong id="kpiPoolTotal">0 €</strong> • Impegnato <strong id="kpiPoolLocked">0 €</strong>
+            Libero su Exchange/2° conto • Totale <strong id="kpiPoolTotal">0 €</strong> • Bloccato <strong id="kpiPoolLocked">0 €</strong>
           </div>
         </article>
 
         <article class="metric-card accent-amber">
           <div class="metric-head">
-            <span>Budget Mensile Profilazione</span>
+            <span>Tetto Costi Coperture / Mese</span>
             <span class="tag" id="kpiTierBadge">Start</span>
           </div>
           <div class="metric-big" id="kpiMonthlyRemaining">0,00 €</div>
           <div class="metric-sub">
-            Residuo mese • Tetto <strong id="kpiMonthlyCap">0 €</strong> • Usato <strong id="kpiMonthlyUsed">0 €</strong>
+            Residuo mese (non è l’abbonamento) • Max <strong id="kpiMonthlyCap">0 €</strong> • Usato <strong id="kpiMonthlyUsed">0 €</strong>
           </div>
         </article>
 
         <article class="metric-card accent-teal">
           <div class="metric-head">
-            <span>Capitale sui Conti ADM</span>
+            <span>Saldo sui Tuoi Conti ADM</span>
             <span class="tag" id="kpiOpsCount">0 conti</span>
           </div>
           <div class="metric-big" id="kpiBookTotal">0,00 €</div>
           <div class="metric-sub">
-            Denaro operativo sui tuoi conti personali (non è una spesa)
+            Soldi tuoi sui bookmaker (non è una spesa)
           </div>
         </article>
       </section>
@@ -121,10 +121,10 @@
           </div>
         </div>
 
-        <!-- 3 Card Livello -->
+        <!-- 4 Card Livello (inclusa voce Esperto / da NinjaBet) -->
         <div class="section-label-row">
-          <h3 class="section-heading">1. Scegli il tuo punto di partenza</h3>
-          <span class="muted" style="margin:0; font-size:12px;">Puoi cambiare livello in qualsiasi momento</span>
+          <h3 class="section-heading">1. Scegli il tuo profilo (puoi cambiarlo quando vuoi)</h3>
+          <span class="muted" style="margin:0; font-size:12px;">💡 Le cifre sotto <strong>NON sono il prezzo dell’app</strong>: sono i tuoi soldi operativi sui conti</span>
         </div>
         <div class="level-grid" id="mbLevelGrid">
           <button type="button" class="level-card t-green" data-level="neofita">
@@ -133,18 +133,24 @@
               <span class="level-tag">Parto da zero</span>
             </div>
             <h4 class="level-title">Neofita Guidato</h4>
-            <p class="level-desc">Non sai ancora cos’è una bancata o una qualificante? Ti guidiamo dal 1° conto fino alla prima promo chiusa senza errori.</p>
-            <div class="level-meta">Fondo consigliato: <strong>200 €</strong> • Budget: <strong>10 €/mese</strong></div>
+            <p class="level-desc">Non sai ancora cos’è una bancata o una qualificante? Ti guidiamo passo-passo dal 1° conto fino alla prima promo chiusa senza errori.</p>
+            <div class="level-meta">
+              <div>💰 <strong>Capitale tuo sui conti:</strong> ~200 € <em>(resta sempre tuo, serve per coprire le puntate)</em></div>
+              <div>🛡️ <strong>Tetto piccoli costi coperture:</strong> max 10 €/mese <em>(scarto matematico qualificanti)</em></div>
+            </div>
           </button>
 
           <button type="button" class="level-card t-sky" data-level="intermedio">
             <div class="level-head">
               <span class="level-badge">🔵 LIVELLO 2</span>
-              <span class="level-tag">Già conosco le basi</span>
+              <span class="level-tag">Conosco le basi</span>
             </div>
             <h4 class="level-title">Intermedio &amp; Ricorrenti</h4>
-            <p class="level-desc">Conosci già Punta &amp; Banca o arrivi da altri servizi. Qui automatizzi le promo email, le multiple sequenziali e il diario mensile.</p>
-            <div class="level-meta">Fondo consigliato: <strong>500 €</strong> • Budget: <strong>20 €/mese</strong></div>
+            <p class="level-desc">Conosci già Punta &amp; Banca e vuoi gestire più promo in parallelo, multiple sequenziali e ricorrenti settimanali in ordine.</p>
+            <div class="level-meta">
+              <div>💰 <strong>Capitale tuo sui conti:</strong> ~500 € <em>(gira tra bookmaker ed Exchange, resta tuo)</em></div>
+              <div>🛡️ <strong>Tetto piccoli costi coperture:</strong> max 20 €/mese <em>(scarto matematico + contorni)</em></div>
+            </div>
           </button>
 
           <button type="button" class="level-card t-violet" data-level="pro">
@@ -153,8 +159,24 @@
               <span class="level-tag">Anche da zero</span>
             </div>
             <h4 class="level-title">PRO • Alta Profilazione</h4>
-            <p class="level-desc">Imposti i conti sin dall’inizio in ottica <strong>Alta Profilazione</strong>: contorni ordinati, importi tondi, zero pattern ripetitivi e gestione promo esclusive.</p>
-            <div class="level-meta">Fondo consigliato: <strong>1.200 €</strong> • Budget: <strong>40 €/mese</strong></div>
+            <p class="level-desc">Imposti i conti sin dall’inizio in ottica <strong>Alta Profilazione</strong>: contorni ordinati, cifre tonde, zero pattern ripetitivi e gestione promo esclusive.</p>
+            <div class="level-meta">
+              <div>💰 <strong>Capitale tuo sui conti:</strong> ~1.200 € <em>(per gestire più conti/coperture insieme)</em></div>
+              <div>🛡️ <strong>Tetto piccoli costi coperture:</strong> max 40 €/mese <em>(per mantenere i conti sani)</em></div>
+            </div>
+          </button>
+
+          <button type="button" class="level-card t-amber" data-level="esperto">
+            <div class="level-head">
+              <span class="level-badge">⚡ SOLO STRUMENTI</span>
+              <span class="level-tag">Es. da NinjaBet / altri</span>
+            </div>
+            <h4 class="level-title">Già Esperto • Automazione</h4>
+            <p class="level-desc">Hai già i conti aperti e sai già fare tutto? Salta le guide: usa subito <strong>lettura automatica Email Promo</strong>, Analizzatore AI, Calcolatore e <strong>Diario Netto Mensile</strong>.</p>
+            <div class="level-meta">
+              <div>⚙️ <strong>Capitale e tetti liberi:</strong> li imposti tu come preferisci</div>
+              <div>🚀 <strong>Focus:</strong> automazione promo, memoria di tutto e zero fogli Excel</div>
+            </div>
           </button>
         </div>
 
@@ -616,6 +638,6 @@
     </footer>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261225_0735"></script>
+  <script type="module" src="./js/app.js?v=20261225_0750"></script>
 </body>
 </html>

@@ -464,6 +464,20 @@ function getWarmupInfo(op) {
 // ==================== GLOSSARIO MATCHED BETTING & SINONIMI ITALIANI ====================
 const MB_GLOSSARY = [
   {
+    id: 'fondo_coperture',
+    term: 'Capitale Operativo / Fondo Coperture',
+    aka: 'Bankroll • Saldo Exchange • Soldi sui Tuoi Conti',
+    desc: 'È il capitale personale che tieni sui tuoi conti (bookmaker + Exchange) per poter piazzare le puntate e coprirle. NON è una spesa e NON si paga all’app: resta sempre denaro tuo che gira da un conto all’altro.',
+    example: 'Esempio: con ~200 € sui tuoi conti puoi gestire 1 promo alla volta; con ~500 € o ~1.200 € puoi gestirne più di una contemporaneamente senza aspettare i prelievi.',
+  },
+  {
+    id: 'budget_mensile',
+    term: 'Tetto Costi Coperture / Mese (Budget Profilazione)',
+    aka: 'Budget Mensile • Scarto Qualificanti • Costo Contorni',
+    desc: 'Quando fai una puntata qualificante o un contorno ordinario, tra quota Punta e quota Banca c’è un piccolissimo scarto (es. 0,60 € – 1,50 €). Questo tetto (10 / 20 / 40 € al mese) è il limite di sicurezza che imposti per non sforare mai. NON è il prezzo dell’abbonamento.',
+    example: 'Esempio: imposti max 20 €/mese → l’app ti avvisa se i piccoli costi matematici delle coperture del mese stanno per avvicinarsi a 20 €.',
+  },
+  {
     id: 'qualificante',
     term: 'Puntata Qualificante',
     aka: 'Scommessa Sbloccante • Qualifying Bet',
@@ -632,8 +646,30 @@ const LEVEL_GUIDES = {
       },
       {
         title: '3. Monitora Fondo & Budget Mensile',
-        body: 'Tieni sempre separati il Fondo Coperture (capitale tuo che gira) dal Tetto Budget di <button type="button" class="gloss-term" data-gloss="alta_profilazione">Alta Profilazione</button> (es. 40 €/mese).',
+        body: 'Tieni sempre separati il <button type="button" class="gloss-term" data-gloss="fondo_coperture">Capitale Coperture</button> (denaro tuo sui conti) dal <button type="button" class="gloss-term" data-gloss="budget_mensile">Tetto Costi Mensili</button> (piccolo scarto matematico delle coperture, es. max 40 €/mese).',
         cta: { label: '🧮 Apri Calcolatore PRO', tab: 'calc' },
+      },
+    ],
+  },
+  esperto: {
+    tier: 'avanzata',
+    title: '⚡ Modalità Attiva: Già Esperto — Solo Strumenti & Automazione (es. da NinjaBet)',
+    subtitle: 'Zero guide lunghe: qui hai automazione email promo, analisi T&C istantanea con AI, calcolatore veloce e diario del netto mensile.',
+    steps: [
+      {
+        title: '1. Automatizza le Promo (Email o Copia-Incolla)',
+        body: 'Collega l’inoltro automatico Gmail oppure incolla/allega uno screenshot dei T&C: estraiamo subito <button type="button" class="gloss-term" data-gloss="rollover">Rollover</button>, <button type="button" class="gloss-term" data-gloss="snr">SNR</button>/<button type="button" class="gloss-term" data-gloss="br">BR</button> e piano operativo.',
+        cta: { label: '🤖 Vai a Promo & Email', tab: 'promos' },
+      },
+      {
+        title: '2. Calcolatore Exchange / Punta-Punta & Sequenziali',
+        body: 'Calcola subito bancata, <button type="button" class="gloss-term" data-gloss="responsabilita">Responsabilità</button> e <button type="button" class="gloss-term" data-gloss="multipla_seq">Multiple Sequenziali</button> in 1 click, salvando tutto nel diario automatico.',
+        cta: { label: '🧮 Apri Calcolatore', tab: 'calc' },
+      },
+      {
+        title: '3. Carica i Conti già Aperti & Traccia il Netto',
+        body: 'Inserisci i conti ADM che hai già attivi nel Tab 3: il software tiene memoria di saldi, scadenze, salute del conto e andamento mensile.',
+        cta: { label: '🏦 Apri I Miei Conti ADM', tab: 'ops' },
       },
     ],
   },
@@ -755,20 +791,21 @@ function renderOnboarding() {
       <h2 class="card-title" style="margin-top:8px; font-size:20px;">Configurazione rapida in 30 secondi</h2>
       <p class="muted">Strumento personale di <strong>calcolo, lettura promo e gestione del budget</strong> su operatori ADM. Nessuna credenziale richiesta, nessuna puntata automatica e nessuna promessa di guadagni garantiti.</p>
 
-      <div style="margin:14px 0 10px; font-size:12.5px; font-weight:800; color:#e2e8f0;">1. Scegli come vuoi partire (potrai cambiare quando vuoi):</div>
+      <div style="margin:14px 0 10px; font-size:12.5px; font-weight:800; color:#e2e8f0;">1. Scegli come vuoi partire (le cifre sono il capitale sui TUOI conti, NON un costo dell’app):</div>
       <div class="seg-row" id="onbLevelRow">
-        <button type="button" class="seg-btn ${curLvl === 'neofita' ? 'active' : ''}" data-onb-level="neofita">🟢 Neofita (200 €)</button>
-        <button type="button" class="seg-btn ${curLvl === 'intermedio' ? 'active' : ''}" data-onb-level="intermedio">🔵 Intermedio (500 €)</button>
-        <button type="button" class="seg-btn ${curLvl === 'pro' ? 'active' : ''}" data-onb-level="pro">🟣 PRO Alta Profilaz. (1.200 €)</button>
+        <button type="button" class="seg-btn ${curLvl === 'neofita' ? 'active' : ''}" data-onb-level="neofita">🟢 Neofita (parto da zero)</button>
+        <button type="button" class="seg-btn ${curLvl === 'intermedio' ? 'active' : ''}" data-onb-level="intermedio">🔵 Intermedio</button>
+        <button type="button" class="seg-btn ${curLvl === 'pro' ? 'active' : ''}" data-onb-level="pro">🟣 PRO Alta Profilaz.</button>
+        <button type="button" class="seg-btn ${curLvl === 'esperto' ? 'active' : ''}" data-onb-level="esperto">⚡ Già Esperto (solo strumenti)</button>
       </div>
 
       <div class="form-grid" style="margin-bottom:14px;">
         <label class="field">
-          <span>Fondo Coperture Dedicato (€)</span>
+          <span>Capitale tuo sui conti per coperture (€ — resta tuo)</span>
           <input id="onbPoolInput" type="number" step="50" min="50" value="${state.profile.poolTotal}" />
         </label>
         <label class="field">
-          <span>Tetto Budget Profilazione (€/mese)</span>
+          <span>Tetto max costi matematici coperture (€/mese)</span>
           <input id="onbBudgetInput" type="number" step="5" min="5" value="${state.profile.monthlyBudget}" />
         </label>
       </div>
