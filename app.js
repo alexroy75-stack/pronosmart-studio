@@ -11405,8 +11405,8 @@ function buildReducedSystemTickets(pool, matchCount, numTickets, targetOdd, budg
     const intStakes = rawStakes.map((s) => Math.max(1, Math.round(s)));
     let diff = mainBudget - intStakes.reduce((a, b) => a + b, 0);
     let guard = 0;
-    // Accetta tolleranza naturale ±1 € (es. 29 € o 31 € su budget 30 €) se già quasi esatto; corregge solo se scarto > 1 €
-    while (Math.abs(diff) > 1 && guard < 30) {
+    // Usa SEMPRE l'intero budget scelto (es. 30 € -> 8 + 8 + 7 + 7 = 30 € esatti), assegnando l'euro residuo alle bollette col ritorno più basso
+    while (diff !== 0 && guard < 30) {
       guard += 1;
       let bestIdx = 0;
       let bestFrac = diff > 0 ? -Infinity : Infinity;
