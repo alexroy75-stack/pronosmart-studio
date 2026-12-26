@@ -753,12 +753,12 @@ function matchBelongsToMarket(sessionId, marketKey, ruleCode = '', filterList = 
   if (marketKey === 'over_15_only') return sid === 'over_15' || rc === 'OVER_1.5';
   if (marketKey === 'over_25_only') return sid === 'over_25' || rc === 'OVER_2.5';
   if (marketKey === 'under_35_only') return sid === 'under_35' || rc === 'UNDER_3.5';
-  if (marketKey === 'dc') return sid === '1x' || sid === 'x2' || sid === 'dc_1x' || sid === 'dc_x2' || sid === 'dc_12' || rc === '1X' || rc === 'X2' || rc === '12' || sid === 'top4_testacoda' || sid === 'capolista';
+  if (marketKey === 'dc') return rc === '1X' || rc === 'X2' || rc === '12';
   if (marketKey === 'over') return sid.startsWith('over_') || rc.startsWith('OVER_');
   if (marketKey === 'over_35') return sid === 'over_35' || rc === 'OVER_3.5';
   if (marketKey === 'under') return sid.startsWith('under_') || rc.startsWith('UNDER_');
-  if (marketKey === 'esito_1x2') return sid === 'segno_1' || sid === 'segno_x' || sid === 'segno_2' || rc === '1' || rc === 'X' || rc === '2' || sid === 'capolista';
-  if (marketKey === 'segno_12') return sid === 'segno_1' || sid === 'segno_2' || rc === '1' || rc === '2' || sid === 'capolista';
+  if (marketKey === 'esito_1x2') return rc === '1' || rc === 'X' || rc === '2';
+  if (marketKey === 'segno_12') return rc === '1' || rc === '2';
   if (marketKey === 'segno_x') return sid === 'segno_x' || rc === 'X';
   if (marketKey === 'handicap') return sid.startsWith('hcp_') || rc.startsWith('HCP_');
   if (marketKey === 'htft') return sid.startsWith('htft_') || rc.startsWith('HTFT_');
