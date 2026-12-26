@@ -8985,19 +8985,40 @@ async function refreshFeedAndAutoSettle(force = false) {
         .filter((s) => s.picks.length > 0);
     }
     state.data = fresh;
+    // HC-35: Aggiorna sottotitolo orario live + TUTTE le viste aperte (Super Ricerche, Analisi Complete, Storico, Masaniello, Notifiche)
+    try {
+      const targetStr = String(state.data.targetDate || '');
+      const itDate = /^\d{4}-\d{2}-\d{2}$/.test(targetStr) ? targetStr.split('-').reverse().join('-') : targetStr;
+      let updTime = '';
+      if (state.data.generatedAt) {
+        const genDate = new Date(state.data.generatedAt);
+        if (!Number.isNaN(genDate.getTime())) {
+          updTime = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }).format(genDate);
+        }
+      }
+      const subEl = document.getElementById('dataSubtitle');
+      if (subEl && itDate) {
+        subEl.textContent = `Dati del ${itDate} • ${state.data.matches?.length || 0} partite qualificate • Quote agg. h ${updTime || '--:--'} (auto ogni 20 min)`;
+      }
+    } catch {}
     renderDayFilters();
     populateLeagueFilterOptions();
+    populateRankingCountryOptions();
     await loadAndMergeCloudPlans();
     runClientAutoSettlement();
     renderSavedPlans();
     if (state.activeMasa) renderActiveMasa();
     if (state.dal) renderDalembert();
+    try { renderRankingsTab(); } catch {}
+    try { renderSessionsTab(); } catch {}
+    try { renderHistoryAndPassTab(); } catch {}
+    try { loadUserNotifications(); } catch {}
   } catch {
     // Keep existing feed on transient error
   }
 }
 
-// HC-34: Quando l'utente torna sulla scheda PronoSmart (PC o telefono), sincronizza subito piani refertati dal Cloud
+// HC-34/35: Live-Sync automatico su tutta l'app (ogni 5 minuti se visibile + istantaneo al ritorno sulla scheda PC/smartphone)
 let __lastVisSyncMs = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && (Date.now() - __lastVisSyncMs) > 60_000) {
@@ -9005,6 +9026,12 @@ document.addEventListener('visibilitychange', () => {
     refreshLatestFeedSilent();
   }
 });
+setInterval(() => {
+  if (document.visibilityState === 'visible') {
+    __lastVisSyncMs = Date.now();
+    refreshLatestFeedSilent();
+  }
+}, 5 * 60 * 1000);
 
 function hasMatchedBettingAccess() {
   const p = state.profile;
@@ -9031,7 +9058,7 @@ function renderMatchedBettingTab() {
     const rawNick = String(state.profile?.full_name || state.profile?.username || state.user?.email?.split('@')[0] || 'Alessandro').trim();
     const roleSuffix = state.profile?.role === 'admin' ? ' • ADMIN' : '';
     const nickParam = encodeURIComponent(`${rawNick}${roleSuffix}`);
-    iframe.setAttribute('src', `./matched-betting/index.html?v=20261226_0455&nick=${nickParam}`);
+    iframe.setAttribute('src', `./matched-betting/index.html?v=20261226_2335&nick=${nickParam}`);
   }
 }
 
@@ -9054,6 +9081,10 @@ function switchMainTab(tab, activeNavId = null) {
       navEl.classList.toggle('active', activeNavId ? navEl.id === activeNavId : t === tab);
     }
   });
+  if (tab === 'masaniello' || tab === 'history') {
+    // Sincronizza silenziosamente piani refertati e notifiche dal Cloud appena apri Masaniello o Storico
+    loadAndMergeCloudPlans().catch(() => {});
+  }
   const autoNav = document.getElementById('nav-auto-masa');
   if (autoNav) {
     autoNav.classList.toggle('active', activeNavId === 'nav-auto-masa');

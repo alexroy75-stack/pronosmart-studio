@@ -2924,3 +2924,27 @@ function initEvents() {
 initEvents();
 renderAll();
 initCloudSync();
+
+// HC-35: Live-Sync automatico anche su Matched Betting PRO (Email Promo + Quote Exchange TTL + Sync multi-scheda)
+let __mbLastAutoSyncMs = Date.now();
+const runMbSilentLiveSync = async () => {
+  if (document.visibilityState !== 'visible') return;
+  __mbLastAutoSyncMs = Date.now();
+  await fetchCloudPromos();
+  await loadLiveExchangeOdds(false);
+  updateLiveExchangeBadge();
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (Date.now() - __mbLastAutoSyncMs) > 60_000) {
+    runMbSilentLiveSync();
+  }
+});
+setInterval(() => {
+  runMbSilentLiveSync();
+}, 5 * 60 * 1000);
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_KEY && e.newValue) {
+    state = loadState();
+    renderAll();
+  }
+});
