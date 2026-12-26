@@ -11131,6 +11131,7 @@ const sysState = {
   targetOdd: 1.80, // quota media desiderata per singola gara
   stakeMode: 'equal_return', // 'equal_return' | 'equal_stake' | 'both_equal'
   area: 'world',
+  jollyRecovery: false, // 🃏 Colonna Jolly / Recupero (1 quota alta statistica + 1 base solida ~@1.40)
   offset: 0,
   excludedFixtureIds: new Set(),
   lastBuilt: null,
@@ -11273,30 +11274,131 @@ function getSystemCandidatePool(area, targetOdd, minNeeded = 4) {
   return pool;
 }
 
+function findStatisticalJollyTicket(area, usedFixtureIds = new Set()) {
+  const todayRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+  const outcomes = state.data?.settledOutcomes || {};
+  const matches = (state.data?.matches || []).filter((m) => {
+    if (!m || !m.fixtureId) return false;
+    if (area === 'europa' && m.region === 'world') return false;
+    const ts = Number(m.timestamp || 0);
+    if (ts > 0 && ts * 1000 <= Date.now() + 60_000) return false;
+    const md = m.matchDate || (ts > 0 ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(ts * 1000)) : '');
+    if (md && md < todayRome) return false;
+    const out = outcomes[String(m.fixtureId)];
+    if (out?.finished || out?.voided) return false;
+    return true;
+  });
+
+  // 1. Gamba Alta con SENSO STATISTICO (@2.35 - @3.80): Pareggio X solo su gare realmente equilibrate, oppure Value Bet / Combo / Over 2.5-3.5
+  const highCands = [];
+  const baseCands = [];
+  for (const m of matches) {
+    const fId = String(m.fixtureId);
+    const notUsedBonus = usedFixtureIds.has(fId) ? 0 : 12;
+    const enriched = enrichMatchBookmakerOptions(m);
+    const lh = Number(m.lambdaHome || 1.25);
+    const la = Number(m.lambdaAway || 1.15);
+    const rkH = Number(m.homeRank || 0);
+    const rkA = Number(m.awayRank || 0);
+    const balancedForDraw = Math.abs(lh - la) <= 0.35 && (!(rkH > 0 && rkA > 0) || Math.abs(rkH - rkA) <= 5);
+
+    for (const o of enriched) {
+      const rc = String(o?.ruleCode || '');
+      if (!rc) continue;
+      if ((rc.startsWith('HT_') || rc.startsWith('SH_') || rc.startsWith('HTFT_')) && m.htDataAvailable === false) continue;
+      if (rc.startsWith('CORNER_') && m.cornerDataAvailable === false) continue;
+      const odd = Number(o.numericOdd || 0) > 1.05 ? Number(o.numericOdd) : Number(Math.max(1.22, Math.min(4.50, 0.96 / Math.max(0.22, (o.probPct || 55) / 100))).toFixed(2));
+      const prob = Number(o.probPct || 55);
+
+      // Candidato Quota Alta Statistica
+      if (odd >= 2.35 && odd <= 3.85) {
+        if (rc === 'X') {
+          if (balancedForDraw && prob >= 28) {
+            highCands.push({ match: m, opt: o, odd, prob, isValueBet: Boolean(o.isValueBet), score: prob * 1.4 + (o.isValueBet ? 22 : 0) + notUsedBonus, reason: 'Pareggio X su gara equilibrata' });
+          }
+        } else if (o.isValueBet || rc.includes('_OVER_') || rc.startsWith('COMBO_') || rc === 'OVER_2.5' || rc === 'OVER_3.5' || rc === '1' || rc === '2') {
+          if (prob >= 38) {
+            highCands.push({ match: m, opt: o, odd, prob, isValueBet: Boolean(o.isValueBet), score: prob * 1.25 + (o.isValueBet ? 24 : 0) + notUsedBonus, reason: o.isValueBet ? 'Value Bet statistica' : 'Quota alta con supporto statistico' });
+          }
+        }
+      }
+
+      // Candidato Base Solida (~@1.28 - @1.55, alta probabilità >= 76%)
+      if (odd >= 1.26 && odd <= 1.56 && prob >= 76 && (rc === 'OVER_1.5' || rc === '1X' || rc === 'X2' || rc === 'HT_OVER_0.5' || rc.startsWith('MG_MATCH_'))) {
+        baseCands.push({ match: m, opt: o, odd, prob, isValueBet: Boolean(o.isValueBet), score: prob * 1.5 + (o.fromSuperRicerche ? 14 : 0) + notUsedBonus });
+      }
+    }
+  }
+
+  highCands.sort((a, b) => b.score - a.score);
+  baseCands.sort((a, b) => b.score - a.score);
+  if (!highCands.length || !baseCands.length) return null;
+  const highLeg = highCands[0];
+  const baseLeg = baseCands.find((b) => String(b.match.fixtureId) !== String(highLeg.match.fixtureId));
+  if (!baseLeg) return null;
+  const totalOdd = Number((highLeg.odd * baseLeg.odd).toFixed(2));
+  return {
+    isJolly: true,
+    jollyReason: highLeg.reason,
+    legs: [highLeg, baseLeg],
+    totalOdd,
+    avgProb: Math.round((highLeg.prob + baseLeg.prob) / 2),
+  };
+}
+
 function buildReducedSystemTickets(pool, matchCount, numTickets, targetOdd, budget, stakeMode) {
   const n = Math.max(4, Math.min(12, Number(matchCount || 6)));
   const m = Math.max(2, Math.min(10, Number(numTickets || 3)));
   if (pool.length < n) return null;
   const picks = [...pool.slice(0, n)].sort((a, b) => b.odd - a.odd);
 
-  const { k, patterns } = buildUniversalOrthogonalPatterns(n, m, targetOdd, sysState.legsPerTicket);
+  const useJolly = Boolean(sysState.jollyRecovery && m >= 3);
+  const mainCount = useJolly ? (m - 1) : m;
+  const { k, patterns } = buildUniversalOrthogonalPatterns(n, mainCount, targetOdd, sysState.legsPerTicket);
   const totalIntegral = Math.max(patterns.length, nChooseK(n, k));
   const tipoLbl = k === 2 ? 'Doppie' : (k === 3 ? 'Terne' : `Multiple x${k}`);
-  const modeLabel = `🧮 Ridotto Ortogonale ${n} Gare → ${patterns.length} Bollette (${tipoLbl})`;
+  const modeLabel = useJolly
+    ? `🧮 Ridotto Ortogonale Condizionato ${n} Gare → ${patterns.length} Principali (${tipoLbl}) + 1 🃏 Jolly Recupero`
+    : `🧮 Ridotto Ortogonale ${n} Gare → ${patterns.length} Bollette (${tipoLbl})`;
 
   const tickets = patterns.map((idxs, idx) => {
     const legs = idxs.map((i) => picks[i]);
     const totalOdd = Number(legs.reduce((acc, l) => acc * l.odd, 1).toFixed(2));
     const avgProb = Math.round(legs.reduce((acc, l) => acc + l.prob, 0) / legs.length);
-    return { num: idx + 1, idxs, legs, totalOdd, avgProb, stake: 0, payout: 0 };
+    return { num: idx + 1, idxs, legs, totalOdd, avgProb, stake: 0, payout: 0, isJolly: false };
   });
 
-  const safeBudget = Math.max(tickets.length, Math.round(Number(budget || 30)));
+  const safeBudget = Math.max(m, Math.round(Number(budget || 30)));
+  let jollyTicket = null;
+  let mainBudget = safeBudget;
+  if (useJolly) {
+    const usedIds = new Set(picks.map((p) => String(p.match.fixtureId)));
+    const jt = findStatisticalJollyTicket(sysState.area, usedIds);
+    if (jt) {
+      // Puntata piccola calibrata per recuperare il budget totale se entra la sorpresa (max 32% del budget)
+      const neededForRecovery = Math.ceil(safeBudget / jt.totalOdd);
+      const maxJollyStake = Math.max(2, Math.floor(safeBudget * 0.32));
+      const jStake = Math.max(1, Math.min(maxJollyStake, neededForRecovery, safeBudget - tickets.length));
+      jollyTicket = {
+        num: tickets.length + 1,
+        idxs: [],
+        legs: jt.legs,
+        totalOdd: jt.totalOdd,
+        avgProb: jt.avgProb,
+        stake: jStake,
+        payout: Number((jStake * jt.totalOdd).toFixed(2)),
+        isJolly: true,
+        jollyReason: jt.jollyReason,
+      };
+      mainBudget = Math.max(tickets.length, safeBudget - jStake);
+    }
+  }
+
   if (stakeMode === 'equal_return') {
     const invSum = tickets.reduce((s, t) => s + (1 / t.totalOdd), 0);
-    const rawStakes = tickets.map((t) => (safeBudget / invSum) * (1 / t.totalOdd));
+    const rawStakes = tickets.map((t) => (mainBudget / invSum) * (1 / t.totalOdd));
     const intStakes = rawStakes.map((s) => Math.max(1, Math.round(s)));
-    let diff = safeBudget - intStakes.reduce((a, b) => a + b, 0);
+    let diff = mainBudget - intStakes.reduce((a, b) => a + b, 0);
     let guard = 0;
     while (diff !== 0 && guard < 30) {
       guard += 1;
@@ -11319,8 +11421,8 @@ function buildReducedSystemTickets(pool, matchCount, numTickets, targetOdd, budg
     });
   } else {
     // Anche in Puntata Uguale rispetta il budget totale esatto (es. 30€ su 4 bollette -> 8, 8, 7, 7 € = 30€ esatti)
-    const baseStake = Math.max(1, Math.floor(safeBudget / tickets.length));
-    let rem = safeBudget - baseStake * tickets.length;
+    const baseStake = Math.max(1, Math.floor(mainBudget / tickets.length));
+    let rem = mainBudget - baseStake * tickets.length;
     // Se ci sono euro di resto, assegnali prima alle bollette con quota più bassa per riequilibrare il ritorno
     const orderByOddAsc = tickets.map((t, i) => ({ i, odd: t.totalOdd })).sort((a, b) => a.odd - b.odd);
     const stakes = Array(tickets.length).fill(baseStake);
@@ -11333,6 +11435,7 @@ function buildReducedSystemTickets(pool, matchCount, numTickets, targetOdd, budg
       t.payout = Number((t.stake * t.totalOdd).toFixed(2));
     });
   }
+  if (jollyTicket) tickets.push(jollyTicket);
   const actualBudget = tickets.reduce((a, t) => a + t.stake, 0);
 
   // Calcolo esatto degli scenari (fino a 2^12 = 4096 maschere, istantaneo!)
@@ -11349,6 +11452,7 @@ function buildReducedSystemTickets(pool, matchCount, numTickets, targetOdd, budg
     let wCount = 0;
     let pay = 0;
     for (const t of tickets) {
+      if (t.isJolly || !t.idxs.length) continue;
       if (t.idxs.every((i) => Boolean(mask & (1 << i)))) {
         wCount += 1;
         pay += t.payout;
@@ -11378,6 +11482,14 @@ function syncSysControlsUi() {
     b.classList.toggle('t-sky', false);
     b.classList.toggle('t-slate', !active);
   });
+  const jBtn = document.getElementById('btnSysJollyToggle');
+  if (jBtn) {
+    const on = Boolean(sysState.jollyRecovery);
+    jBtn.classList.toggle('active', on);
+    jBtn.classList.toggle('t-green', on);
+    jBtn.classList.toggle('t-slate', !on);
+    jBtn.textContent = on ? '🃏 Colonna Jolly Recupero: ON ✓' : '🃏 Colonna Jolly Recupero: OFF';
+  }
 }
 
 function renderSystemsBuiltResult(built) {
@@ -11429,7 +11541,7 @@ function renderSystemsBuiltResult(built) {
         <div style="padding:9px 0; border-bottom:1px dashed rgba(148,163,184,0.18); display:flex; flex-direction:column; gap:5px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span class="slip-kickoff-pill compact">🕒 ${esc(getDayTimeLabel(l.match.timeHHMM, l.match))}</span>
-            <button type="button" class="glow-btn t-slate js-swap-sys-pick" data-pidx="${pickIdx}" title="Cambia questa partita su tutto il sistema" style="font-size:10.5px; padding:3px 8px;">↻ Cambia</button>
+            ${t.isJolly ? `<span style="font-size:10.5px; font-weight:800; color:#fbbf24;">${legPos === 0 ? '🔥 Quota Alta Statistica' : '🛡️ Base Solida'}</span>` : `<button type="button" class="glow-btn t-slate js-swap-sys-pick" data-pidx="${pickIdx}" title="Cambia questa partita su tutto il sistema" style="font-size:10.5px; padding:3px 8px;">↻ Cambia</button>`}
           </div>
           <div style="font-size:11.5px; color:#94a3b8; font-weight:700;">${getCountryFlag(l.match.country)} ${esc(l.match.country)} • ${esc(l.match.leagueName)}</div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -11443,11 +11555,12 @@ function renderSystemsBuiltResult(built) {
       `;
     }).join('');
     return `
-      <div class="lunar-card t-sky" style="padding:13px 15px; display:flex; flex-direction:column; gap:8px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid rgba(56,189,248,0.22); padding-bottom:7px;">
-          <div style="font-weight:900; color:#38bdf8; font-size:13.5px;">🎫 BOLLETTA #${t.num}</div>
+      <div class="lunar-card ${t.isJolly ? 't-amber' : 't-sky'}" style="padding:13px 15px; display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid ${t.isJolly ? 'rgba(251,191,36,0.35)' : 'rgba(56,189,248,0.22)'}; padding-bottom:7px;">
+          <div style="font-weight:900; color:${t.isJolly ? '#fbbf24' : '#38bdf8'}; font-size:13.5px;">${t.isJolly ? `🃏 BOLLETTA #${t.num} • JOLLY RECUPERO` : `🎫 BOLLETTA #${t.num}`}</div>
           <span style="font-weight:900; color:#fbbf24; font-size:13.5px;">Quota Tot @${t.totalOdd.toFixed(2)}</span>
         </div>
+        ${t.isJolly ? `<div style="font-size:11px; color:#fde68a; background:rgba(251,191,36,0.10); border:1px solid rgba(251,191,36,0.32); border-radius:8px; padding:5px 8px;">🎯 ${esc(t.jollyReason || 'Quota alta con senso statistico')} + Base solida • Puntata ridotta calibrata per recuperare il capitale se esce la sorpresa.</div>` : ''}
         <div>${legsList}</div>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:auto; padding-top:6px; flex-wrap:wrap;">
           <div style="font-size:12.5px; color:#cbd5e1;">Puntata: <strong style="color:#f8fafc;">${Math.round(t.stake)} €</strong> • Ritorno: <strong style="color:#4ade80;">${t.payout.toFixed(2)} €</strong></div>
@@ -11686,6 +11799,11 @@ function initSystemsTabEvents() {
       sysState.area = b.dataset.sysarea || 'world';
       document.querySelectorAll('#sysAreaSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
     });
+  });
+  document.getElementById('btnSysJollyToggle')?.addEventListener('click', () => {
+    sysState.jollyRecovery = !sysState.jollyRecovery;
+    if (sysState.jollyRecovery && sysState.numTickets < 3) sysState.numTickets = 3;
+    syncSysControlsUi();
   });
   document.getElementById('btnGenerateSystem')?.addEventListener('click', () => runSystemWithBrainAnimation(false));
   document.getElementById('btnSystemAlt')?.addEventListener('click', () => runSystemWithBrainAnimation(true));
