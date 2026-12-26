@@ -1867,7 +1867,20 @@ function renderPromoGuideSteps() {
           <div>🏟️ <strong>Partita:</strong> ${esc(pm.match)} ${pm.timeHHMM ? `(${esc(pm.timeHHMM)})` : ''} — <em>${esc(pm.league)}</em></div>
           <div>1️⃣ <strong>Punta ${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong> a quota <strong>@${backO.toFixed(2)}</strong></div>
           <div>2️⃣ <strong>Banca ${fmtEur(hedge?.layStake || stake)}</strong> su <strong>BetFlag Exchange</strong> (o Betfair • quota stimata ~@${layO.toFixed(2)} • Responsabilità: <strong>${fmtEur(hedge?.liability || 0)}</strong>)</div>
-          <div class="muted" style="margin:5px 0 0; font-size:11.5px;">⚠️ <strong>Controllo Liquidità:</strong> prima di puntare sul bookmaker, verifica <strong>dentro la casella BANCA</strong> dell’Exchange che la disponibilità in € sia almeno pari alla bancata. Se è bassa, clicca <strong>🔄 Cambia Partita</strong> o <strong>⚖️ Passa a Punta-Punta</strong> (0% comm., zero limiti di liquidità!).</div>
+          <div class="muted" style="margin:5px 0 0; font-size:11.5px;">
+            ⚠️ <strong>Controllo Liquidità (esempio visivo):</strong> prima di puntare sul bookmaker, verifica <strong>dentro la casella BANCA</strong> dell’Exchange che i soldi disponibili siano almeno <strong>${fmtEur(hedge?.layStake || stake)}</strong>:
+            <div class="ex-visual-row">
+              <div class="ex-visual-item">
+                <span class="ex-visual-lbl">BetFlag (BANCA)</span>
+                <div class="ex-box betflag"><span class="ex-odd">${layO.toFixed(2)}</span><span class="ex-liq">€ ${Math.ceil(Number(hedge?.layStake || stake) + 25)}</span></div>
+              </div>
+              <div class="ex-visual-item">
+                <span class="ex-visual-lbl">Betfair (BANCA)</span>
+                <div class="ex-box betfair"><span class="ex-odd">${layO.toFixed(2)}</span><span class="ex-liq">€ ${Math.ceil(Number(hedge?.layStake || stake) + 25)}</span></div>
+              </div>
+              <span style="font-size:11px; color:var(--muted); max-width:260px;">Se il numero in € dentro la casella è più basso, <strong>NON puntare</strong>: clicca <em>🔄 Cambia Partita</em> o <em>⚖️ Passa a Punta-Punta</em>.</span>
+            </div>
+          </div>
           <div class="muted" style="margin:3px 0 0; font-size:11.5px;">🎯 <strong>Logica “Sposta su Exchange”:</strong> quota in fascia 2.20–2.80 (~${Math.round((1 - 1 / backO) * 100)}% prob. che vinca sull’Exchange evitando prelievi dal bookmaker).</div>
         </div>
       `;

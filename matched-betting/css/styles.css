@@ -914,6 +914,47 @@ body[data-theme="pietra"] .micro-act-btn:hover {
 .gloss-desc { margin: 0 0 6px; font-size: 12.5px; color: #cbd5e1; line-height: 1.5; }
 .gloss-example { font-size: 12px; color: #86efac; background: rgba(20, 83, 45, 0.22); border-left: 3px solid #4ade80; padding: 6px 9px; border-radius: 6px; }
 
+/* Mini-esempi visivi casella BANCA (BetFlag + Betfair) per neofiti */
+.ex-visual-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+.ex-visual-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.ex-visual-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: 0.3px;
+}
+.ex-box {
+  min-width: 78px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  text-align: center;
+  line-height: 1.15;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+.ex-box .ex-odd { display: block; font-size: 13.5px; font-weight: 900; }
+.ex-box .ex-liq { display: block; font-size: 10.5px; font-weight: 700; opacity: 0.9; }
+.ex-box.betflag {
+  background: #f59e0b;
+  border: 1.5px solid #fde68a;
+  color: #1c1917;
+}
+.ex-box.betfair {
+  background: #f9a8d4;
+  border: 1.5px solid #fbcfe8;
+  color: #500724;
+}
+
 /* ==================== DUAL THEME: 3 TEMI CHIARI RIGOROSAMENTE NON BIANCHI ==================== */
 .theme-switcher {
   display: flex;
