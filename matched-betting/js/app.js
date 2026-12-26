@@ -161,6 +161,157 @@ let cloudSyncTimer = null;
 let cloudUser = null;
 let cloudWebhookToken = '';
 let cloudPromos = [];
+let exchangeOddsPool = [];
+let exchangeOddsUpdatedAt = null;
+let exchangeOddsStale = false;
+let exchangeOddsProviders = [];
+
+function calcWeightedLayOdd(layLevels, layStake = 0) {
+  if (!Array.isArray(layLevels) || !layLevels.length) return 0;
+  const first = layLevels[0];
+  if (!layStake || layStake <= 0 || first.liquidity_eur == null) {
+    return Number(first.odds || 0);
+  }
+  let remaining = layStake;
+  let weightedSum = 0;
+  let filled = 0;
+  for (const lvl of layLevels) {
+    const o = Number(lvl.odds || 0);
+    const liq = Number(lvl.liquidity_eur || 0);
+    if (!(o > 1.01) || !(liq > 0)) continue;
+    const take = Math.min(remaining, liq);
+    weightedSum += take * o;
+    filled += take;
+    remaining -= take;
+    if (remaining <= 0.01) break;
+  }
+  if (filled <= 0) return Number(first.odds || 0);
+  return round2(weightedSum / filled);
+}
+
+function updateLiveExchangeBadge() {
+  const el = document.getElementById('liveExchangeStatusBadge');
+  if (!el) return;
+  if (!exchangeOddsPool.length) {
+    el.textContent = '📡 Fallback Feed PronoSmart';
+    el.style.color = '#94a3b8';
+    el.style.borderColor = 'rgba(148,163,184,0.35)';
+    return;
+  }
+  const timeStr = exchangeOddsUpdatedAt
+    ? new Date(exchangeOddsUpdatedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+    : '';
+  if (exchangeOddsStale) {
+    el.textContent = `⚠️ Dato non aggiornato (>30m${timeStr ? ` • ${timeStr}` : ''})`;
+    el.style.color = '#fbbf24';
+    el.style.borderColor = 'rgba(251,191,36,0.55)';
+  } else {
+    el.textContent = `🟢 Quote Exchange Live (${exchangeOddsPool.length} esiti${timeStr ? ` • ${timeStr}` : ''})`;
+    el.style.color = '#4ade80';
+    el.style.borderColor = 'rgba(74,222,128,0.5)';
+  }
+}
+
+async function loadLiveExchangeOdds(force = false) {
+  const sess = getSupabaseSessionFromStorage();
+  if (!sess?.token || !PRONOSMART_CONFIG?.SUPABASE_URL) {
+    updateLiveExchangeBadge();
+    return [];
+  }
+  try {
+    const url = `${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/mb-sync-exchange-odds${force ? '?force=1' : ''}`;
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${sess.token}`,
+      },
+    });
+    if (!res.ok) {
+      updateLiveExchangeBadge();
+      return [];
+    }
+    const payload = await res.json();
+    const events = Array.isArray(payload?.events) ? payload.events : [];
+    exchangeOddsProviders = Array.isArray(payload?.providers_used) ? payload.providers_used : [];
+    const nowMs = Date.now();
+    const candidates = [];
+    let newestTs = 0;
+    let anyFresh = false;
+    const TOP5_SET = new Set(['premier league', 'serie a', 'la liga', 'bundesliga', 'ligue 1']);
+
+    for (const ev of events) {
+      const startMs = new Date(ev.start_time_utc || 0).getTime();
+      if (!Number.isFinite(startMs) || startMs <= nowMs + 60000) continue;
+      const updMs = new Date(ev.last_updated_utc || 0).getTime();
+      const expMs = new Date(ev.expires_at || 0).getTime();
+      if (updMs > newestTs) newestTs = updMs;
+      const evStale = (expMs > 0 && expMs < nowMs) || (updMs > 0 && (nowMs - updMs) > 30 * 60 * 1000);
+      if (!evStale) anyFresh = true;
+
+      const compLower = String(ev.competition || '').toLowerCase();
+      const prio = TOP5_SET.has(compLower) ? 1 : 2;
+      const dt = new Date(startMs);
+      const timeHHMM = dt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      const dayLabel = dt.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });
+
+      const mkt = Array.isArray(ev.markets) ? ev.markets[0] : null;
+      const sels = Array.isArray(mkt?.selections) ? mkt.selections : [];
+      for (const s of sels) {
+        const backOdd = Number(s.best_back_odd || 0);
+        const layLevels = Array.isArray(s.lay_levels) ? s.lay_levels : [];
+        const layOdd = Number(layLevels[0]?.odds || 0);
+        if (!(backOdd >= 1.45 && backOdd <= 4.20) || !(layOdd >= 1.45)) continue;
+        const outcomeLabel = s.outcome === '1'
+          ? `1 (${s.runner_name || ev.home_team})`
+          : s.outcome === '2'
+            ? `2 (${s.runner_name || ev.away_team})`
+            : 'X (Pareggio)';
+        const ratingPct = Number(s.rating_pct || round2((backOdd / (layOdd - 0.05)) * 100));
+        candidates.push({
+          isLiveExchange: true,
+          isStale: evStale,
+          prio,
+          country: ev.country || '',
+          league: `${ev.country ? `${ev.country} · ` : ''}${ev.competition || 'Top League'}`,
+          match: `${ev.event_name} • ${outcomeLabel}`,
+          backOdd,
+          backBook: s.best_back_book || 'Bookmaker EU',
+          layOdd,
+          layLevels,
+          layExchange: s.lay_exchange || ev.exchange_source || 'Exchange',
+          liquidityEur: layLevels[0]?.liquidity_eur ?? null,
+          ratingPct,
+          timeHHMM,
+          timestamp: Math.floor(startMs / 1000),
+          dayLabel,
+          lastUpdatedUtc: ev.last_updated_utc || null,
+        });
+      }
+    }
+
+    // Ordina: prima Top 5 Europei (prio 1), poi fascia d'oro 2.20-2.80 ("Sposta su Exchange") + Rating più alto
+    candidates.sort((a, b) => {
+      if (a.prio !== b.prio) return a.prio - b.prio;
+      const gA = (a.backOdd >= 2.20 && a.backOdd <= 2.80) ? 0 : (a.backOdd >= 1.90 && a.backOdd <= 3.15 ? 1 : 2);
+      const gB = (b.backOdd >= 2.20 && b.backOdd <= 2.80) ? 0 : (b.backOdd >= 1.90 && b.backOdd <= 3.15 ? 1 : 2);
+      if (gA !== gB) return gA - gB;
+      return (b.ratingPct - a.ratingPct) || (Math.abs(a.backOdd - 2.45) - Math.abs(b.backOdd - 2.45));
+    });
+
+    exchangeOddsPool = candidates;
+    exchangeOddsUpdatedAt = newestTs ? new Date(newestTs).toISOString() : null;
+    exchangeOddsStale = candidates.length > 0 && !anyFresh;
+    if (candidates.length > 0) {
+      realMatchPool = candidates;
+    }
+    updateLiveExchangeBadge();
+    return candidates;
+  } catch {
+    updateLiveExchangeBadge();
+    return [];
+  }
+}
 
 function getWebhookUrl() {
   if (!cloudWebhookToken || !PRONOSMART_CONFIG?.SUPABASE_URL) return '';
@@ -292,6 +443,7 @@ async function initCloudSync() {
       await pushStateToCloud();
     }
     await fetchCloudPromos();
+    loadLiveExchangeOdds(false);
   } catch {
     updateCloudBadge('☁️ Salvato in Locale', false);
   }
@@ -438,9 +590,16 @@ function loadAlessandroStarterSetup() {
   }
 }
 
-async function loadPronoSmartTopMatches() {
-  if (Array.isArray(realMatchPool) && realMatchPool.length) return realMatchPool;
-  // Whitelist RIGIDA (paese + campionato) con priorita' ai campionati piu' liquidi su Betfair Exchange
+async function loadPronoSmartTopMatches(forceRefresh = false) {
+  if (!forceRefresh && Array.isArray(realMatchPool) && realMatchPool.length) return realMatchPool;
+  // 1. Prima scelta: Quote Exchange LIVE normalizzate dal nostro Multi-Exchange Adapter (Supabase)
+  const livePool = await loadLiveExchangeOdds(forceRefresh);
+  if (livePool.length) {
+    realMatchPool = livePool;
+    return livePool;
+  }
+  // 2. Fallback automatico su feed statico PronoSmart (latest.json) se offline o senza sessione
+  // Whitelist RIGIDA (paese + campionato) con priorita' ai campionati piu' liquidi su Exchange
   const ALLOWED_LEAGUES = [
     { prio: 1, country: 'england', league: 'premier league' },
     { prio: 1, country: 'italy', league: 'serie a' },
@@ -519,21 +678,31 @@ async function loadPronoSmartTopMatches() {
 
 async function pickNextRealTopMatch() {
   const hint = document.getElementById('pickRealMatchHint');
-  if (hint) hint.textContent = 'Caricamento partite reali...';
-  const pool = await loadPronoSmartTopMatches();
+  if (hint) hint.textContent = 'Caricamento quote Exchange live...';
+  const pool = await loadPronoSmartTopMatches(false);
   if (!pool.length) {
     if (hint) hint.textContent = 'Nessuna partita Top League imminente nel feed attuale.';
     return;
   }
   const picked = pool[realMatchCursor % pool.length];
   realMatchCursor += 1;
+  const stake = Number(document.getElementById('calcStake')?.value || 20);
+  const layOddVal = picked.isLiveExchange
+    ? (calcWeightedLayOdd(picked.layLevels, stake) || picked.layOdd)
+    : round2(picked.backOdd * 1.03);
   document.getElementById('calcSport').value = 'calcio';
   document.getElementById('calcLeague').value = picked.league;
   document.getElementById('calcMatch').value = picked.match;
   document.getElementById('calcBackOdd').value = picked.backOdd.toFixed(2);
-  document.getElementById('calcHedgeOdd').value = round2(picked.backOdd * 1.03).toFixed(2);
+  document.getElementById('calcHedgeOdd').value = layOddVal.toFixed(2);
   if (hint) {
-    hint.textContent = `Caricata ${realMatchCursor > pool.length ? ((realMatchCursor - 1) % pool.length) + 1 : realMatchCursor}/${pool.length}: ${picked.league}${picked.timeHHMM ? ` (${picked.timeHHMM})` : ''}`;
+    const idxNum = realMatchCursor > pool.length ? ((realMatchCursor - 1) % pool.length) + 1 : realMatchCursor;
+    const liveTag = picked.isLiveExchange
+      ? (picked.isStale
+        ? ` • ⚠️ Dato >30m • Rating ${picked.ratingPct}%`
+        : ` • ✅ Banca REALE @${layOddVal.toFixed(2)} (Rating ${picked.ratingPct}%)`)
+      : ' • quota banca stimata';
+    hint.textContent = `Caricata ${idxNum}/${pool.length}: ${picked.league}${picked.timeHHMM ? ` (${picked.timeHHMM})` : ''}${liveTag}`;
   }
   renderCalculatorPreview();
 }
@@ -1771,7 +1940,10 @@ function jumpFromPromoGuide(stepKind) {
   if (calcOp1 && opVal) calcOp1.value = opVal;
   if (calcStake) calcStake.value = String(targetStake);
   if (calcBackOdd) calcBackOdd.value = suggestedOdd.toFixed(2);
-  if (calcHedgeOdd) calcHedgeOdd.value = round2(suggestedOdd * 1.03).toFixed(2);
+  const pickedLay = (picked0 && picked0.isLiveExchange && stepKind !== 'extra_fb')
+    ? Number(calcWeightedLayOdd(picked0.layLevels, targetStake) || picked0.layOdd || round2(suggestedOdd * 1.03))
+    : round2(suggestedOdd * 1.03);
+  if (calcHedgeOdd) calcHedgeOdd.value = pickedLay.toFixed(2);
   if (calcIsPromo) calcIsPromo.value = '1';
   if (picked0 && stepKind !== 'extra_fb') {
     const lgEl = document.getElementById('calcLeague');
@@ -1853,30 +2025,46 @@ function renderPromoGuideSteps() {
     if (events === 1) {
       const pm = guidePickedMatches[0];
       const backO = Number(pm.backOdd || minOdd);
-      const layO = round2(backO * 1.03);
+      const isLive = Boolean(pm.isLiveExchange && pm.layOdd > 1.01);
+      const layO = isLive ? Number(calcWeightedLayOdd(pm.layLevels, stake) || pm.layOdd) : round2(backO * 1.03);
       const hedge = calcExchangeHedge(stake, backO, layO, commPct);
+      const liveBadgeHtml = isLive
+        ? (pm.isStale || exchangeOddsStale
+          ? `<span class="tag" style="color:#fbbf24; border-color:rgba(251,191,36,0.5);">⚠️ Dato non aggiornato (&gt; 30 min)</span>`
+          : `<span class="tag" style="color:#4ade80; border-color:rgba(74,222,128,0.5);">🟢 LIVE Exchange • Rating ${pm.ratingPct}%</span>`)
+        : `<span class="tag" style="color:#94a3b8;">Quota Banca Stimata</span>`;
+      const layMetaStr = isLive
+        ? `<strong>quota Banca REALE @${layO.toFixed(2)}</strong> • Rating <strong>${pm.ratingPct}%</strong> • Responsabilità: <strong>${fmtEur(hedge?.liability || 0)}</strong>`
+        : `quota stimata ~@${layO.toFixed(2)} • Responsabilità: <strong>${fmtEur(hedge?.liability || 0)}</strong>`;
+      const liqDisplay = pm.liquidityEur != null
+        ? `€ ${Math.round(Number(pm.liquidityEur))}`
+        : `€ ${Math.ceil(Number(hedge?.layStake || stake) + 25)}`;
       readyMatchHtml = `
         <div style="margin:8px 0 10px; padding:10px 12px; border-radius:10px; background:rgba(34,197,94,0.12); border:1px solid rgba(74,222,128,0.45); font-size:12.5px; line-height:1.5;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
-            <strong style="color:var(--green);">⚡ MOSSA PRONTA CALCOLATA IN AUTOMATICO:</strong>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <strong style="color:var(--green);">⚡ MOSSA PRONTA CALCOLATA IN AUTOMATICO:</strong>
+              ${liveBadgeHtml}
+            </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="mini-btn" id="btnGuideRefreshLive">↻ Aggiorna Quote Live</button>
               <button type="button" class="mini-btn" id="btnGuideSwapMatch">🔄 Cambia Partita</button>
               <button type="button" class="mini-btn" id="btnGuideToPuntaPunta" style="border-color:#fbbf24; color:#fef3c7;">⚖️ Poca Liquidità? Passa a Punta-Punta</button>
             </div>
           </div>
           <div>🏟️ <strong>Partita:</strong> ${esc(pm.match)} ${pm.timeHHMM ? `(${esc(pm.timeHHMM)})` : ''} — <em>${esc(pm.league)}</em></div>
-          <div>1️⃣ <strong>Punta ${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong> a quota <strong>@${backO.toFixed(2)}</strong></div>
-          <div>2️⃣ <strong>Banca ${fmtEur(hedge?.layStake || stake)}</strong> su <strong>BetFlag Exchange</strong> (o Betfair • quota stimata ~@${layO.toFixed(2)} • Responsabilità: <strong>${fmtEur(hedge?.liability || 0)}</strong>)</div>
+          <div>1️⃣ <strong>Punta ${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong> a quota <strong>@${backO.toFixed(2)}</strong>${pm.backBook ? ` <span class="muted" style="font-size:11px;">(rif. mercato: ${esc(pm.backBook)})</span>` : ''}</div>
+          <div>2️⃣ <strong>Banca ${fmtEur(hedge?.layStake || stake)}</strong> su <strong>BetFlag Exchange</strong> (o Betfair • ${layMetaStr})</div>
           <div class="muted" style="margin:5px 0 0; font-size:11.5px;">
             ⚠️ <strong>Controllo Liquidità (esempio visivo):</strong> prima di puntare sul bookmaker, verifica <strong>dentro la casella BANCA</strong> dell’Exchange che i soldi disponibili siano almeno <strong>${fmtEur(hedge?.layStake || stake)}</strong>:
             <div class="ex-visual-row">
               <div class="ex-visual-item">
                 <span class="ex-visual-lbl">BetFlag (BANCA)</span>
-                <div class="ex-box betflag"><span class="ex-odd">${layO.toFixed(2)}</span><span class="ex-liq">€ ${Math.ceil(Number(hedge?.layStake || stake) + 25)}</span></div>
+                <div class="ex-box betflag"><span class="ex-odd">${layO.toFixed(2)}</span><span class="ex-liq">${liqDisplay}</span></div>
               </div>
               <div class="ex-visual-item">
                 <span class="ex-visual-lbl">Betfair (BANCA)</span>
-                <div class="ex-box betfair"><span class="ex-odd">${layO.toFixed(2)}</span><span class="ex-liq">€ ${Math.ceil(Number(hedge?.layStake || stake) + 25)}</span></div>
+                <div class="ex-box betfair"><span class="ex-odd">${layO.toFixed(2)}</span><span class="ex-liq">${liqDisplay}</span></div>
               </div>
               <span style="font-size:11px; color:var(--muted); max-width:260px;">Se il numero in € dentro la casella è più basso, <strong>NON puntare</strong>: clicca <em>🔄 Cambia Partita</em> o <em>⚖️ Passa a Punta-Punta</em>.</span>
             </div>
@@ -1937,6 +2125,13 @@ function renderPromoGuideSteps() {
 
   stepsBox.querySelectorAll('[data-pg-jump]').forEach((btn) => {
     btn.addEventListener('click', () => jumpFromPromoGuide(btn.dataset.pgJump));
+  });
+  stepsBox.querySelector('#btnGuideRefreshLive')?.addEventListener('click', async (ev) => {
+    const b = ev.currentTarget;
+    if (b) { b.disabled = true; b.textContent = '⏳ Sync...'; }
+    await loadPronoSmartTopMatches(true);
+    guideMatchOffset = 0;
+    renderPromoGuideSteps();
   });
   stepsBox.querySelector('#btnGuideSwapMatch')?.addEventListener('click', () => {
     guideMatchOffset += 1;
@@ -2679,6 +2874,21 @@ function initEvents() {
 
   document.getElementById('btnLoadMySetup')?.addEventListener('click', loadAlessandroStarterSetup);
   document.getElementById('btnPickRealMatch')?.addEventListener('click', pickNextRealTopMatch);
+  document.getElementById('btnRefreshLiveOdds')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    const hint = document.getElementById('pickRealMatchHint');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Sync Live...'; }
+    if (hint) hint.textContent = 'Sincronizzazione quote reali dai provider B2B...';
+    realMatchPool = null;
+    realMatchCursor = 0;
+    const pool = await loadPronoSmartTopMatches(true);
+    if (btn) { btn.disabled = false; btn.textContent = '↻ Aggiorna Quote Live'; }
+    if (pool.length) {
+      await pickNextRealTopMatch();
+    } else if (hint) {
+      hint.textContent = 'Nessuna partita live disponibile al momento (verifica login o riprova tra poco).';
+    }
+  });
   document.getElementById('btnPickSeqMatches')?.addEventListener('click', pickStaggeredSeqMatches);
 
   // Settings
