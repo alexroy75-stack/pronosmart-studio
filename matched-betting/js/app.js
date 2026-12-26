@@ -1837,7 +1837,7 @@ function renderPromoGuideSteps() {
   const stepsBox = document.getElementById('pgStepsBox');
   if (!stepsBox) return;
   const modeLabel = events === 1
-    ? `su <strong>1 partita singola</strong> (quota min. <strong>${minOdd.toFixed(2)}</strong>) coprendo su <strong>Betfair Exchange</strong> (o BetFlag)`
+    ? `su <strong>1 partita singola</strong> (quota min. <strong>${minOdd.toFixed(2)}</strong>) coprendo su <strong>BetFlag Exchange</strong> (o Betfair) oppure in <strong>Punta-Punta</strong>`
     : `su una <strong>multipla da ${events} partite a orari diversi</strong> (quota min. <strong>${minOdd.toFixed(2)}</strong>) coprendo una gara alla volta nella tab <strong>Sequenziale</strong>`;
 
   const bonusAction = type === 'bonus_real'
@@ -1859,12 +1859,16 @@ function renderPromoGuideSteps() {
         <div style="margin:8px 0 10px; padding:10px 12px; border-radius:10px; background:rgba(34,197,94,0.12); border:1px solid rgba(74,222,128,0.45); font-size:12.5px; line-height:1.5;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
             <strong style="color:var(--green);">⚡ MOSSA PRONTA CALCOLATA IN AUTOMATICO:</strong>
-            <button type="button" class="mini-btn" id="btnGuideSwapMatch">🔄 Cambia Partita</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="mini-btn" id="btnGuideSwapMatch">🔄 Cambia Partita</button>
+              <button type="button" class="mini-btn" id="btnGuideToPuntaPunta" style="border-color:#fbbf24; color:#fef3c7;">⚖️ Poca Liquidità? Passa a Punta-Punta</button>
+            </div>
           </div>
           <div>🏟️ <strong>Partita:</strong> ${esc(pm.match)} ${pm.timeHHMM ? `(${esc(pm.timeHHMM)})` : ''} — <em>${esc(pm.league)}</em></div>
           <div>1️⃣ <strong>Punta ${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong> a quota <strong>@${backO.toFixed(2)}</strong></div>
-          <div>2️⃣ <strong>Banca ${fmtEur(hedge?.layStake || stake)}</strong> su <strong>Betfair Exchange</strong> (o BetFlag • quota stimata ~@${layO.toFixed(2)} • Responsabilità: <strong>${fmtEur(hedge?.liability || 0)}</strong>)</div>
-          <div class="muted" style="margin:4px 0 0; font-size:11.5px;">🎯 <strong>Logica “Sposta su Exchange”:</strong> quota in fascia 2.20–2.80 (~${Math.round((1 - 1 / backO) * 100)}% prob. che vinca su Betfair così eviti prelievi dal bookmaker e mantieni il profilo sano).</div>
+          <div>2️⃣ <strong>Banca ${fmtEur(hedge?.layStake || stake)}</strong> su <strong>BetFlag Exchange</strong> (o Betfair • quota stimata ~@${layO.toFixed(2)} • Responsabilità: <strong>${fmtEur(hedge?.liability || 0)}</strong>)</div>
+          <div class="muted" style="margin:5px 0 0; font-size:11.5px;">⚠️ <strong>Controllo Liquidità:</strong> prima di puntare sul bookmaker, verifica <strong>dentro la casella BANCA</strong> dell’Exchange che la disponibilità in € sia almeno pari alla bancata. Se è bassa, clicca <strong>🔄 Cambia Partita</strong> o <strong>⚖️ Passa a Punta-Punta</strong> (0% comm., zero limiti di liquidità!).</div>
+          <div class="muted" style="margin:3px 0 0; font-size:11.5px;">🎯 <strong>Logica “Sposta su Exchange”:</strong> quota in fascia 2.20–2.80 (~${Math.round((1 - 1 / backO) * 100)}% prob. che vinca sull’Exchange evitando prelievi dal bookmaker).</div>
         </div>
       `;
     } else {
@@ -1879,7 +1883,8 @@ function renderPromoGuideSteps() {
           </div>
           ${guidePickedMatches.map((pm, idx) => `<div><strong>Partita ${idx + 1}</strong> ${pm.timeHHMM ? `(${esc(pm.timeHHMM)})` : ''}: ${esc(pm.match)} — <strong>@${Number(pm.backOdd).toFixed(2)}</strong></div>`).join('')}
           <div style="margin-top:5px;">1️⃣ <strong>Piazza questa multipla da ${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong></div>
-          ${leg1 ? `<div>2️⃣ <strong>Banca SOLO la Partita 1: ${fmtEur(leg1.layStake)}</strong> su <strong>Betfair Exchange</strong> (o BetFlag • Responsabilità: <strong>${fmtEur(leg1.liability)}</strong>)</div>` : ''}
+          ${leg1 ? `<div>2️⃣ <strong>Banca SOLO la Partita 1: ${fmtEur(leg1.layStake)}</strong> su <strong>BetFlag Exchange</strong> (o Betfair • Responsabilità: <strong>${fmtEur(leg1.liability)}</strong>)</div>` : ''}
+          <div class="muted" style="margin:4px 0 0; font-size:11.5px;">⚠️ Verifica sempre <strong>dentro la casella BANCA</strong> dell’Exchange che la disponibilità in € copra la bancata della Partita 1 prima di piazzare la multipla!</div>
         </div>
       `;
     }
@@ -1923,6 +1928,15 @@ function renderPromoGuideSteps() {
   stepsBox.querySelector('#btnGuideSwapMatch')?.addEventListener('click', () => {
     guideMatchOffset += 1;
     renderPromoGuideSteps();
+  });
+  stepsBox.querySelector('#btnGuideToPuntaPunta')?.addEventListener('click', () => {
+    jumpFromPromoGuide('qual');
+    document.querySelector('#hedgeModeSwitch .seg-btn[data-mode="punta_punta"]')?.click();
+    const fb = document.getElementById('calcFeedback');
+    if (fb) {
+      fb.className = 'feedback-line';
+      fb.textContent = '⚖️ Modalità Punta-Punta attivata (0% commissioni, zero limiti di liquidità): scegli il 2° operatore ADM e inserisci la quota opposta!';
+    }
   });
 }
 
