@@ -4832,11 +4832,47 @@ function getAllSelectableMarketsForMatch(match) {
     { ruleCode: 'MG_CASA_1_2', label: 'Multigol Casa 1-2', market: 'Multigol Casa', probPct: Math.round(psPoissonRange(lh, 1, 2) * 100), numericOdd: null },
     { ruleCode: 'MG_AWAY_1_3', label: 'Multigol Trasferta 1-3', market: 'Multigol Trasferta', probPct: Math.round(psPoissonRange(la, 1, 3) * 100), numericOdd: null },
   ];
-  for (const def of standardDefs) {
+  // Calcolo probabilità congiunta Poisson per tutte le Combo (1X/X2/1/2 + Over/Under/Multigol)
+  const calcJointComboPct = (side, minG, maxG) => {
+    let prob = 0;
+    for (let gh = 0; gh <= 7; gh += 1) {
+      const ph = psPoissonPmf(gh, lh);
+      for (let ga = 0; ga <= 7; ga += 1) {
+        const tot = gh + ga;
+        if (tot < minG || tot > maxG) continue;
+        const okSide = side === '1X' ? gh >= ga : side === 'X2' ? ga >= gh : side === '1' ? gh > ga : ga > gh;
+        if (okSide) prob += ph * psPoissonPmf(ga, la);
+      }
+    }
+    return Math.min(92, Math.max(12, Math.round(prob * 100)));
+  };
+  const comboDefs = [
+    { ruleCode: '1X_OVER_1.5', label: '1X + Over 1.5', market: 'Combo U/O', probPct: calcJointComboPct('1X', 2, 14), numericOdd: null },
+    { ruleCode: '1X_OVER_2.5', label: '1X + Over 2.5', market: 'Combo U/O', probPct: calcJointComboPct('1X', 3, 14), numericOdd: null },
+    { ruleCode: '1X_UNDER_3.5', label: '1X + Under 3.5', market: 'Combo U/O', probPct: calcJointComboPct('1X', 0, 3), numericOdd: null },
+    { ruleCode: 'X2_OVER_1.5', label: 'X2 + Over 1.5', market: 'Combo U/O', probPct: calcJointComboPct('X2', 2, 14), numericOdd: null },
+    { ruleCode: 'X2_OVER_2.5', label: 'X2 + Over 2.5', market: 'Combo U/O', probPct: calcJointComboPct('X2', 3, 14), numericOdd: null },
+    { ruleCode: 'X2_UNDER_3.5', label: 'X2 + Under 3.5', market: 'Combo U/O', probPct: calcJointComboPct('X2', 0, 3), numericOdd: null },
+    { ruleCode: '1_OVER_1.5', label: '1 + Over 1.5', market: 'Combo U/O', probPct: calcJointComboPct('1', 2, 14), numericOdd: null },
+    { ruleCode: '1_OVER_2.5', label: '1 + Over 2.5', market: 'Combo U/O', probPct: calcJointComboPct('1', 3, 14), numericOdd: null },
+    { ruleCode: '2_OVER_1.5', label: '2 + Over 1.5', market: 'Combo U/O', probPct: calcJointComboPct('2', 2, 14), numericOdd: null },
+    { ruleCode: '2_OVER_2.5', label: '2 + Over 2.5', market: 'Combo U/O', probPct: calcJointComboPct('2', 3, 14), numericOdd: null },
+    { ruleCode: 'COMBO_1X_MG_1_4', label: '1X + Multigol 1-4', market: 'Combo Multigol', probPct: calcJointComboPct('1X', 1, 4), numericOdd: null },
+    { ruleCode: 'COMBO_1X_MG_1_5', label: '1X + Multigol 1-5', market: 'Combo Multigol', probPct: calcJointComboPct('1X', 1, 5), numericOdd: null },
+    { ruleCode: 'COMBO_1X_MG_2_4', label: '1X + Multigol 2-4', market: 'Combo Multigol', probPct: calcJointComboPct('1X', 2, 4), numericOdd: null },
+    { ruleCode: 'COMBO_1X_MG_2_5', label: '1X + Multigol 2-5', market: 'Combo Multigol', probPct: calcJointComboPct('1X', 2, 5), numericOdd: null },
+    { ruleCode: 'COMBO_1X_MG_2_6', label: '1X + Multigol 2-6', market: 'Combo Multigol', probPct: calcJointComboPct('1X', 2, 6), numericOdd: null },
+    { ruleCode: 'COMBO_X2_MG_1_4', label: 'X2 + Multigol 1-4', market: 'Combo Multigol', probPct: calcJointComboPct('X2', 1, 4), numericOdd: null },
+    { ruleCode: 'COMBO_X2_MG_1_5', label: 'X2 + Multigol 1-5', market: 'Combo Multigol', probPct: calcJointComboPct('X2', 1, 5), numericOdd: null },
+    { ruleCode: 'COMBO_X2_MG_2_4', label: 'X2 + Multigol 2-4', market: 'Combo Multigol', probPct: calcJointComboPct('X2', 2, 4), numericOdd: null },
+    { ruleCode: 'COMBO_X2_MG_2_5', label: 'X2 + Multigol 2-5', market: 'Combo Multigol', probPct: calcJointComboPct('X2', 2, 5), numericOdd: null },
+    { ruleCode: 'COMBO_X2_MG_2_6', label: 'X2 + Multigol 2-6', market: 'Combo Multigol', probPct: calcJointComboPct('X2', 2, 6), numericOdd: null },
+  ];
+  for (const def of [...standardDefs, ...comboDefs]) {
     if (!byRule.has(def.ruleCode)) pushOpt(def);
   }
 
-  const priorityOrder = ['OVER_1.5', 'HT_OVER_0.5', 'HT_OVER_1.5', 'HT_UNDER_1.5', 'HT_UNDER_2.5', 'OVER_2.5', 'UNDER_3.5', 'UNDER_2.5', 'GG', 'NG', '1X', 'X2', '12', '1', 'X', '2', 'MG_MATCH_1_3', 'MG_MATCH_1_4', 'MG_MATCH_2_4', 'MG_MATCH_2_5', 'MG_MATCH_2_6', 'MG_CASA_1_3', 'MG_AWAY_1_3'];
+  const priorityOrder = ['OVER_1.5', 'HT_OVER_0.5', 'HT_OVER_1.5', 'HT_UNDER_1.5', 'HT_UNDER_2.5', 'OVER_2.5', 'UNDER_3.5', 'UNDER_2.5', 'GG', 'NG', '1X', 'X2', '12', '1', 'X', '2', 'MG_MATCH_1_3', 'MG_MATCH_1_4', 'MG_MATCH_2_4', 'MG_MATCH_2_5', 'MG_MATCH_2_6', 'MG_CASA_1_3', 'MG_AWAY_1_3', '1X_OVER_1.5', '1X_OVER_2.5', '1X_UNDER_3.5', 'X2_OVER_1.5', 'X2_OVER_2.5', 'X2_UNDER_3.5', 'COMBO_1X_MG_1_4', 'COMBO_1X_MG_1_5', 'COMBO_1X_MG_2_4', 'COMBO_1X_MG_2_5', 'COMBO_1X_MG_2_6', 'COMBO_X2_MG_1_4', 'COMBO_X2_MG_1_5', 'COMBO_X2_MG_2_4', 'COMBO_X2_MG_2_5', 'COMBO_X2_MG_2_6', '1_OVER_1.5', '1_OVER_2.5', '2_OVER_1.5', '2_OVER_2.5'];
   return [...byRule.values()].sort((a, b) => {
     const pa = priorityOrder.indexOf(a.ruleCode);
     const pb = priorityOrder.indexOf(b.ruleCode);
@@ -4938,15 +4974,27 @@ function openMasaLegMarketPicker(legIdx, overrideMatch = null) {
       <label for="masaCustomOddOverride" style="font-weight:700; color:#fbbf24;">Quota manuale (opzionale):</label>
       <input id="masaCustomOddOverride" type="text" inputmode="decimal" placeholder="Es. 1.25 (lascia vuoto per quota auto)" class="masa-editor-search" style="max-width:250px; padding:5px 9px; font-size:12px;" />
     </div>
+    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;" id="masaMktCatBar">
+      <button type="button" class="mini-filter-btn active" data-mkt-cat="all">Tutti (${markets.length})</button>
+      <button type="button" class="mini-filter-btn" data-mkt-cat="combo">🔥 Combo 1X/X2 + Over/MG</button>
+      <button type="button" class="mini-filter-btn" data-mkt-cat="mg">🎯 Multigol</button>
+      <button type="button" class="mini-filter-btn" data-mkt-cat="goals">⚽ Over/Under &amp; GG</button>
+      <button type="button" class="mini-filter-btn" data-mkt-cat="dc">🏆 1X2 &amp; Doppia Chance</button>
+      <button type="button" class="mini-filter-btn" data-mkt-cat="ht">⏱️ 1° Tempo</button>
+    </div>
     <div style="font-size:11.5px; color:#94a3b8;">Clicca un mercato qui sotto per applicarlo subito alla schedina:</div>
-    <div class="masa-mkt-grid">
+    <div class="masa-mkt-grid" id="masaMktGridBox">
       ${markets.map((opt, idx) => {
         const isCur = curRule && opt.ruleCode === curRule;
+        const rc = String(opt.ruleCode || '');
+        const cat = (rc.startsWith('COMBO_') || rc.includes('_OVER_') || rc.includes('_UNDER_'))
+          ? 'combo'
+          : (rc.startsWith('HT_') ? 'ht' : (rc.startsWith('MG_') ? 'mg' : ((rc === '1' || rc === 'X' || rc === '2' || rc === '1X' || rc === 'X2' || rc === '12') ? 'dc' : 'goals')));
         const probBadge = opt.probPct != null
           ? `<span style="font-size:11px; font-weight:800; color:${opt.probPct >= 80 ? '#4ade80' : (opt.probPct >= 65 ? '#38bdf8' : '#cbd5e1')};">${opt.probPct}%</span>`
           : '';
         return `
-          <button type="button" class="masa-mkt-item${isCur ? ' active' : ''}" data-pick-mkt-idx="${idx}">
+          <button type="button" class="masa-mkt-item${isCur ? ' active' : ''}" data-pick-mkt-idx="${idx}" data-mkt-item-cat="${cat}">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; width:100%;">
               <strong style="font-size:12.5px; color:#f8fafc;">${esc(opt.label)}</strong>
               <strong style="font-size:13px; color:#fbbf24;">@${opt.odd.toFixed(2)}</strong>
@@ -4960,6 +5008,16 @@ function openMasaLegMarketPicker(legIdx, overrideMatch = null) {
       }).join('')}
     </div>
   `;
+
+  bodyEl.querySelectorAll('#masaMktCatBar [data-mkt-cat]').forEach((catBtn) => {
+    catBtn.addEventListener('click', () => {
+      const targetCat = catBtn.dataset.mktCat;
+      bodyEl.querySelectorAll('#masaMktCatBar [data-mkt-cat]').forEach((b) => b.classList.toggle('active', b === catBtn));
+      bodyEl.querySelectorAll('#masaMktGridBox [data-mkt-item-cat]').forEach((item) => {
+        item.classList.toggle('hidden', targetCat !== 'all' && item.dataset.mktItemCat !== targetCat);
+      });
+    });
+  });
 
   bodyEl.querySelector('#masaEditorSwitchToMatchBtn')?.addEventListener('click', () => {
     openMasaLegMatchPicker(legIdx);
