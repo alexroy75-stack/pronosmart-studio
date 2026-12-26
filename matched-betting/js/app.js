@@ -477,13 +477,17 @@ async function loadPronoSmartTopMatches() {
       const opts = (m.options || []).filter((o) => {
         const rc = String(o.ruleCode || '').toUpperCase();
         const odd = Number(o.numericOdd || 0);
-        // Quote pulite e liquide per qualificanti (1.50 - 2.45) evitando quote estreme ad alta responsabilita'
-        return (rc === '1' || rc === '2' || rc === 'OVER_1.5' || rc === 'OVER_2.5' || rc === 'X') && odd >= 1.50 && odd <= 2.45;
+        // Fascia d'oro Matched Betting & Profilazione: 2.00 - 2.85 (preferenza 2.20 - 2.80 per spostare su Betfair Exchange!)
+        return (rc === '1' || rc === '2' || rc === 'OVER_2.5' || rc === 'X' || rc === 'GG') && odd >= 2.00 && odd <= 2.90;
       });
       if (!opts.length) continue;
-      // Preferisci 1/2/Over rispetto a X e quota vicina a 1.85 per bassa responsabilita' su Betfair
+      // Centro ideale @2.45 (range 2.20-2.80): ~60% di probabilita' che vinca su Betfair Exchange evitando prelievi dal bookmaker!
       opts.sort((a, b) => {
-        const score = (o) => Math.abs(Number(o.numericOdd) - 1.85) + (String(o.ruleCode).toUpperCase() === 'X' ? 0.6 : 0);
+        const score = (o) => {
+          const odd = Number(o.numericOdd);
+          const inGold = odd >= 2.20 && odd <= 2.80 ? 0 : 0.45;
+          return inGold + Math.abs(odd - 2.45);
+        };
         return score(a) - score(b);
       });
       const chosen = opts[0];
@@ -498,8 +502,14 @@ async function loadPronoSmartTopMatches() {
         dayLabel: m.dayLabel || m.dateStr || '',
       });
     }
-    // Prima i campionati Top 5 Europei (prio 1), poi prio 2, ordinati per quota vicina a 1.85
-    candidates.sort((a, b) => (a.prio - b.prio) || (Math.abs(a.backOdd - 1.85) - Math.abs(b.backOdd - 1.85)));
+    // Prima i campionati Top 5 Europei (prio 1), poi prio 2, ordinati per fascia d'oro 2.20-2.80 (centro 2.45)
+    candidates.sort((a, b) => {
+      if (a.prio !== b.prio) return a.prio - b.prio;
+      const gA = (a.backOdd >= 2.20 && a.backOdd <= 2.80) ? 0 : 1;
+      const gB = (b.backOdd >= 2.20 && b.backOdd <= 2.80) ? 0 : 1;
+      if (gA !== gB) return gA - gB;
+      return Math.abs(a.backOdd - 2.45) - Math.abs(b.backOdd - 2.45);
+    });
     realMatchPool = candidates;
     return candidates;
   } catch {
@@ -1613,10 +1623,10 @@ function selectMatchesForGuide(minOdd, count, offset = 0) {
   const pool = Array.isArray(realMatchPool) ? realMatchPool : [];
   if (!pool.length) return [];
   const eligible = pool.filter((m) => Number(m.backOdd || 0) >= Math.max(1.20, minOdd));
-  // Mantieni priorita' Top 5 Europei (prio 1 prima di prio 2), e per le multiple ordina per orario
+  // Mantieni priorita' Top 5 Europei (prio 1 prima di prio 2), fascia d'oro 2.20-2.80 (centro 2.45 -> sposta su Betfair Exchange)
   const list = (eligible.length >= count ? eligible : pool).slice().sort((a, b) => {
     if (count > 1) return (a.prio - b.prio) || ((a.timestamp || 0) - (b.timestamp || 0));
-    return (a.prio - b.prio) || (Math.abs(a.backOdd - 1.85) - Math.abs(b.backOdd - 1.85));
+    return (a.prio - b.prio) || (Math.abs(a.backOdd - 2.45) - Math.abs(b.backOdd - 2.45));
   });
   if (!list.length) return [];
   const rotated = list.slice(offset % list.length).concat(list.slice(0, offset % list.length));
@@ -1854,6 +1864,7 @@ function renderPromoGuideSteps() {
           <div>🏟️ <strong>Partita:</strong> ${esc(pm.match)} ${pm.timeHHMM ? `(${esc(pm.timeHHMM)})` : ''} — <em>${esc(pm.league)}</em></div>
           <div>1️⃣ <strong>Punta ${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong> a quota <strong>@${backO.toFixed(2)}</strong></div>
           <div>2️⃣ <strong>Banca ${fmtEur(hedge?.layStake || stake)}</strong> su <strong>Betfair Exchange</strong> (o BetFlag • quota stimata ~@${layO.toFixed(2)} • Responsabilità: <strong>${fmtEur(hedge?.liability || 0)}</strong>)</div>
+          <div class="muted" style="margin:4px 0 0; font-size:11.5px;">🎯 <strong>Logica “Sposta su Exchange”:</strong> quota in fascia 2.20–2.80 (~${Math.round((1 - 1 / backO) * 100)}% prob. che vinca su Betfair così eviti prelievi dal bookmaker e mantieni il profilo sano).</div>
         </div>
       `;
     } else {
