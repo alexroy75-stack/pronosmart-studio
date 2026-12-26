@@ -1693,14 +1693,44 @@ function enrichMatchBookmakerOptions(m) {
     : null;
   const srMg15Gate = m?.fixtureId ? getSuperRicercheMatchStat(m.fixtureId, 'mg_15') : null;
 
+  // HC-28: Scudo Scontri Diretti (Top 5 vs Top 5 salvo +10 pt), Top 8 obbligatoria e coerenza quote su 1 / 2 / 1X / X2 e Combo direzionali
+  const passesDirectionalRankShield = (side) => {
+    const teamRk = side === 'home' ? rkH : rkA;
+    const oppRk = side === 'home' ? rkA : rkH;
+    const teamPts = side === 'home' ? ptsH : ptsA;
+    const oppPts = side === 'home' ? ptsA : ptsH;
+    const hasRanks = teamRk > 0 && oppRk > 0;
+    const hasPts = Number.isFinite(teamPts) && Number.isFinite(oppPts);
+    const ptsDiff = hasPts ? (teamPts - oppPts) : null;
+    if (teamRk > 8) return false;
+    if (hasRanks && teamRk <= 5 && oppRk <= 5) {
+      if (ptsDiff === null || ptsDiff < 10) return false;
+    }
+    if (hasRanks) {
+      const rankGap = oppRk - teamRk;
+      const bigPtsLead = ptsDiff !== null && ptsDiff >= 10;
+      const solidGap = rankGap >= 4 && (ptsDiff === null || ptsDiff >= 4);
+      if (!bigPtsLead && !solidGap) return false;
+    } else if (ptsDiff !== null && ptsDiff < 5) {
+      return false;
+    }
+    const o1 = Number(existing.find((x) => x.ruleCode === '1')?.numericOdd || 0);
+    const o2 = Number(existing.find((x) => x.ruleCode === '2')?.numericOdd || 0);
+    if (o1 > 1.01 && o2 > 1.01) {
+      if (side === 'home' && o1 > o2) return false;
+      if (side === 'away' && o2 > o1) return false;
+    }
+    return true;
+  };
+
   return existing.filter((o) => {
     if (!passesStrictHighGoalsRule(m, o.ruleCode)) return false;
     if (o.vsBigTeamRisk) return false;
     const rc = String(o.ruleCode || '');
     const isHomeSideRc = rc === '1' || rc === '1X' || rc.startsWith('1X_') || rc.startsWith('1_') || rc.startsWith('COMBO_1X_') || rc.startsWith('COMBO_1_');
     const isAwaySideRc = rc === '2' || rc === 'X2' || rc.startsWith('X2_') || rc.startsWith('2_') || rc.startsWith('COMBO_X2_') || rc.startsWith('COMBO_2_');
-    if (isHomeSideRc && homeClearlyWeaker) return false;
-    if (isAwaySideRc && awayClearlyWeaker) return false;
+    if (isHomeSideRc && (homeClearlyWeaker || !passesDirectionalRankShield('home'))) return false;
+    if (isAwaySideRc && (awayClearlyWeaker || !passesDirectionalRankShield('away'))) return false;
     const isDcComboRc = rc.startsWith('COMBO_1X_MG_') || rc.startsWith('COMBO_X2_MG_') || rc === '1X_OVER_1.5' || rc === 'X2_OVER_1.5';
     if (isDcComboRc) {
       if (hTotRole !== null && hTotRole < 1.65) return false;
@@ -4264,7 +4294,7 @@ function formatAutoMarketLabels(autoCfg) {
   }
   const list = getAutoMarketsList(autoCfg);
   if (list.length === 1) return AUTO_MARKET_LABELS[list[0]] || list[0];
-  return list.slice(0, 3).map((k) => (AUTO_MARKET_LABELS[k] || k).split(' (')[0]).join(' + ') + (list.length > 3 ? ` (+${list.length - 3})` : '');
+  return list.map((k) => (AUTO_MARKET_LABELS[k] || k).split(' (')[0]).join(' + ');
 }
 
 function getAllowedRuleCodesForSelectedKeys(selectedMarketKeys) {
@@ -4509,17 +4539,30 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
         // Mai usare esiti 1/2/1X/X2 sintetici inventati solo via Poisson o marcati vsBigTeamRisk nel selettore automatico Masaniello
         if (c.opt?.isSyntheticPoisson && (rc === '1' || rc === '2' || rc === '1X' || rc === 'X2')) return false;
         if (c.opt?.vsBigTeamRisk) return false;
-        // Coerenza classifica/punti: mai proporre 1 / 1X per una squadra nettamente inferiore in classifica (es. 13ª vs 3ª) né 2 / X2 per trasferta nettamente inferiore
+        // HC-28: Scudo Classifica, Top 8, Anti-Scontro Diretto (Top 5 vs Top 5 salvo +10 pt) e Coerenza Quote su 1/2/1X/X2 e Combo direzionali
         const hRk = Number(m.homeRank || 0);
         const aRk = Number(m.awayRank || 0);
         const hPts = Number(m.homePoints ?? NaN);
         const aPts = Number(m.awayPoints ?? NaN);
-        const homeWeaker = (hRk > 0 && aRk > 0 && hRk >= aRk + 4) || (Number.isFinite(hPts) && Number.isFinite(aPts) && (aPts - hPts) >= 5);
-        const awayWeaker = (hRk > 0 && aRk > 0 && aRk >= hRk + 4) || (Number.isFinite(hPts) && Number.isFinite(aPts) && (hPts - aPts) >= 5);
         const isHomeOutcome = rc === '1' || rc === '1X' || rc.startsWith('1X_') || rc.startsWith('1_') || rc.startsWith('COMBO_1X_') || rc.startsWith('COMBO_1_');
         const isAwayOutcome = rc === '2' || rc === 'X2' || rc.startsWith('X2_') || rc.startsWith('2_') || rc.startsWith('COMBO_X2_') || rc.startsWith('COMBO_2_');
-        if (isHomeOutcome && homeWeaker) return false;
-        if (isAwayOutcome && awayWeaker) return false;
+        if (isHomeOutcome || isAwayOutcome) {
+          const teamRk = isHomeOutcome ? hRk : aRk;
+          const oppRk = isHomeOutcome ? aRk : hRk;
+          const teamPts = isHomeOutcome ? hPts : aPts;
+          const oppPts = isHomeOutcome ? aPts : hPts;
+          const hasRk = teamRk > 0 && oppRk > 0;
+          const ptsDiff = (Number.isFinite(teamPts) && Number.isFinite(oppPts)) ? (teamPts - oppPts) : null;
+          if (teamRk > 8) return false;
+          if (hasRk && teamRk <= 5 && oppRk <= 5 && (ptsDiff === null || ptsDiff < 10)) return false;
+          if (hasRk) {
+            const bigPtsLead = ptsDiff !== null && ptsDiff >= 10;
+            const solidGap = (oppRk - teamRk) >= 4 && (ptsDiff === null || ptsDiff >= 4);
+            if (!bigPtsLead && !solidGap) return false;
+          } else if (ptsDiff !== null && ptsDiff < 5) {
+            return false;
+          }
+        }
 
         const isDcCombo = rc.startsWith('COMBO_1X_MG_') || rc.startsWith('COMBO_X2_MG_') || rc === '1X_OVER_1.5' || rc === 'X2_OVER_1.5';
         if (isDcCombo) {
