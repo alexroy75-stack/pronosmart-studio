@@ -12027,7 +12027,12 @@ function renderSysManualPickerList() {
     const allOpts = buildExtendedPickerMarketsForMatch(m).filter((o) => {
       const rc = String(o?.ruleCode || '');
       if (!rc) return false;
-      if (cat === 'best') return true;
+      if (cat === 'best') {
+        // In "🔥 Migliori" mostra solo mercati realmente giocabili (quota >= 1.28, niente Under 5.5/6.5/7.5 o Over 0.5 a @1.06)
+        if (Number(o.odd || 0) < 1.28) return false;
+        if (rc === 'OVER_0.5' || rc === 'UNDER_5.5' || rc === 'UNDER_6.5' || rc === 'UNDER_7.5' || rc === 'HT_UNDER_2.5') return false;
+        return true;
+      }
       if (sub !== 'all') return rc === sub;
       return classifySysPickerOpt(rc) === cat;
     });
