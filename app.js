@@ -11248,12 +11248,13 @@ function getSystemCandidatePool(area, targetOdd, minNeeded = 4) {
           const dist = Math.abs(odd - targetOdd);
           const prob = Number(o.probPct || 62);
           const valBonus = o.isValueBet ? 24 : 0;
-          const srBonus = o.fromSuperRicerche ? 22 : 0;
+          const srBonus = o.fromSuperRicerche ? 18 : 0;
           const isCombo = rc.includes('_OVER_') || rc.includes('_UNDER_') || rc.startsWith('COMBO_');
           const isPreferred = rc === '1' || rc === '2' || rc === 'OVER_2.5' || rc === 'OVER_3.5' || rc === 'GG' || rc === 'GOAL_GG' || rc.startsWith('MG_') || rc.startsWith('HCP_');
           const mktBonus = isCombo ? 14 : (isPreferred ? 10 : 0);
-          // HC-31: Priorità ASSOLUTA alla qualità statistica reale (mai scartare una top statistica per inseguire una quota fissa!)
-          const score = prob * 1.45 + srBonus + valBonus + mktBonus + (inBand ? 18 : 0) - dist * 9;
+          // Rispetta la fascia di Quota Media scelta dall'utente (es. @2.00 -> non scende a @1.44 se ci sono top statistiche in fascia!),
+          // ordinando DENTRO la fascia per massima qualità statistica reale
+          const score = (inBand ? 90 : 0) + prob * 1.35 + srBonus + valBonus + mktBonus - dist * 22;
           return { match: m, opt: o, odd, prob, score, isValueBet: Boolean(o.isValueBet) };
         })
         .filter((c) => c.odd >= hardMinOdd && c.odd <= hardMaxOdd)
@@ -11515,7 +11516,7 @@ function renderSystemsBuiltResult(built) {
     const profitColor = s.minPay >= built.budget ? '#4ade80' : (s.maxPay >= built.budget ? '#fbbf24' : '#94a3b8');
     return `
       <tr style="border-top:1px solid rgba(148,163,184,0.14);">
-        <td style="padding:7px 10px; font-weight:800; color:#f1f5f9;">Se ne indovini ${k} su ${built.matchCount}</td>
+        <td style="padding:7px 10px; font-weight:800; color:#f1f5f9;">Se indovini ${k} partite su ${built.matchCount}</td>
         <td style="padding:7px 10px; text-align:center; color:#cbd5e1;">${covPct}% casi</td>
         <td style="padding:7px 10px; text-align:center; color:#cbd5e1;">${winTxt}</td>
         <td style="padding:7px 10px; text-align:right; font-weight:800; color:${profitColor};">${minStr}</td>
@@ -11591,7 +11592,7 @@ function renderSystemsBuiltResult(built) {
       <table style="width:100%; border-collapse:collapse; font-size:12px;">
         <thead>
           <tr style="color:#94a3b8; font-size:11px; text-transform:uppercase;">
-            <th style="text-align:left; padding:7px 10px;">Esiti Centrati</th>
+            <th style="text-align:left; padding:7px 10px;">Partite Indovinate (su ${built.matchCount} uniche)</th>
             <th style="text-align:center; padding:7px 10px;">Copertura</th>
             <th style="text-align:center; padding:7px 10px;">Bollette Vincenti</th>
             <th style="text-align:right; padding:7px 10px;">Ritorno Stimato</th>
