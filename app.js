@@ -11547,7 +11547,7 @@ function renderSystemsBuiltResult(built) {
         <div style="padding:9px 0; border-bottom:1px dashed rgba(148,163,184,0.18); display:flex; flex-direction:column; gap:5px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span class="slip-kickoff-pill compact">🕒 ${esc(getDayTimeLabel(l.match.timeHHMM, l.match))}</span>
-            ${t.isJolly ? `<span style="font-size:10.5px; font-weight:800; color:#fbbf24;">${legPos === 0 ? '🔥 Quota Alta Statistica' : '🛡️ Base Solida'}</span>` : `<button type="button" class="glow-btn t-slate js-swap-sys-pick" data-pidx="${pickIdx}" title="Cambia questa partita su tutto il sistema" style="font-size:10.5px; padding:3px 8px;">↻ Cambia</button>`}
+            ${t.isJolly ? `<span style="font-size:10.5px; font-weight:800; color:#fbbf24;">${legPos === 0 ? '🔥 Quota Alta Statistica' : '🛡️ Base Solida'}</span>` : `<button type="button" class="glow-btn t-slate js-swap-sys-pick" data-pidx="${pickIdx}" title="Cambia questa partita su tutto il sistema" style="font-size:10.5px; padding:3px 8px;">↻ Cambia Partita</button>`}
           </div>
           <div style="font-size:11.5px; color:#94a3b8; font-weight:700;">${getCountryFlag(l.match.country)} ${esc(l.match.country)} • ${esc(l.match.leagueName)}</div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -11579,7 +11579,10 @@ function renderSystemsBuiltResult(built) {
   out.innerHTML = `
     <div style="padding:10px 14px; border-radius:10px; border:1px solid rgba(74,222,128,0.35); background:rgba(5,46,22,0.22); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
       <div style="font-size:13px; font-weight:800; color:#4ade80;">${esc(built.modeLabel)} — Risparmio -${savedPct}% rispetto all'integrale (${built.tickets.length} bollette invece di ${built.totalIntegral})</div>
-      <div style="font-size:12px; color:#e2e8f0;">Budget impegnato: <strong>${built.budget} €</strong> • Modalità: <strong>${built.stakeMode === 'equal_return' ? 'Adatta Puntate (Ritorno Livellato)' : 'Puntata Uguale'}</strong></div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div style="font-size:12px; color:#e2e8f0;">Budget impegnato: <strong>${built.budget} €</strong> • Modalità: <strong>${built.stakeMode === 'equal_return' ? 'Adatta Puntate (Ritorno Livellato)' : 'Puntata Uguale'}</strong></div>
+        <button type="button" class="glow-btn t-coral js-clear-sys-result" style="font-size:11.5px; padding:5px 11px;">🗑️ Elimina &amp; Ricomincia</button>
+      </div>
     </div>
 
     <div>
@@ -11601,7 +11604,30 @@ function renderSystemsBuiltResult(built) {
         <tbody>${scenRows}</tbody>
       </table>
     </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; padding-top:4px;">
+      <button type="button" class="glow-btn t-sky js-regen-sys-result" style="font-size:12px; padding:7px 13px;">🔄 Genera Altre Partite</button>
+      <button type="button" class="glow-btn t-coral js-clear-sys-result" style="font-size:12px; padding:7px 13px;">🗑️ Elimina Sistema &amp; Torna Su</button>
+    </div>
   `;
+
+  out.querySelectorAll('.js-clear-sys-result').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sysState.lastBuilt = null;
+      sysState.excludedFixtureIds.clear();
+      sysState.offset = 0;
+      out.innerHTML = '';
+      const sysTab = document.getElementById('tab-systems');
+      if (sysTab) {
+        const y = Math.max(0, Math.round(sysTab.getBoundingClientRect().top + window.scrollY - 12));
+        window.scrollTo({ top: y, behavior: 'smooth' });
+      }
+    });
+  });
+
+  out.querySelectorAll('.js-regen-sys-result').forEach((btn) => {
+    btn.addEventListener('click', () => runSystemWithBrainAnimation(true));
+  });
 
   out.querySelectorAll('.js-copy-sys-ticket').forEach((btn) => {
     btn.addEventListener('click', () => {
