@@ -11933,10 +11933,54 @@ function buildSysPickerDropdownMenus() {
   });
 }
 
+function renderSysPickerSlipSidebar() {
+  const slipList = document.getElementById('sysPickerSlipList');
+  const slipCount = document.getElementById('sysPickerSlipCount');
+  if (!slipList) return;
+  const needed = Math.max(4, Math.min(12, Number(sysState.matchCount || 6)));
+  const picks = Array.isArray(sysState.customPicks) ? sysState.customPicks : [];
+  if (slipCount) {
+    slipCount.textContent = `${picks.length} / ${needed}`;
+    slipCount.style.color = picks.length >= needed ? '#4ade80' : '#fbbf24';
+  }
+  if (!picks.length) {
+    slipList.innerHTML = '<div style="font-size:12px; color:#94a3b8; text-align:center; padding:24px 10px; line-height:1.5;">Nessuna partita ancora scelta.<br/>Clicca un mercato a sinistra per aggiungerla qui nella tua lista!</div>';
+    return;
+  }
+  slipList.innerHTML = picks.map((p, idx) => {
+    const m = p.match || {};
+    const cleanLbl = formatYellowCardsLabel(String(p.opt?.label || p.opt?.ruleCode || '').split('•')[0].trim());
+    return `
+      <div class="sys-slip-row">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:10.5px; color:#94a3b8;">
+          <span>${getCountryFlag(m.country)} ${esc(m.leagueName || '')} • ${esc(getDayTimeLabel(m.timeHHMM, m))}</span>
+          <button type="button" data-sp-rm-idx="${idx}" title="Rimuovi dalla lista" style="background:none; border:none; color:#fb7185; font-weight:900; font-size:13px; cursor:pointer; padding:0 3px;">✕</button>
+        </div>
+        <div style="font-size:12px; font-weight:800; color:#f8fafc;">${esc(m.homeName)} vs ${esc(m.awayName)}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:11.5px;">
+          <span style="color:#38bdf8; font-weight:700;">${esc(cleanLbl)}</span>
+          <strong style="color:#fbbf24;">@${Number(p.odd || 1.5).toFixed(2)}</strong>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  slipList.querySelectorAll('[data-sp-rm-idx]').forEach((b) => {
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = Number(b.dataset.spRmIdx);
+      sysState.customPicks = sysState.customPicks.filter((_, i) => i !== idx);
+      syncSysControlsUi();
+      renderSysManualPickerList();
+    });
+  });
+}
+
 function renderSysManualPickerList() {
   const listEl = document.getElementById('sysPickerMatchList');
   const counterEl = document.getElementById('sysPickerCounterBadge');
   if (!listEl) return;
+  renderSysPickerSlipSidebar();
 
   const needed = Math.max(4, Math.min(12, Number(sysState.matchCount || 6)));
   const selMap = new Map((sysState.customPicks || []).map((p) => [String(p.match?.fixtureId || ''), p]));

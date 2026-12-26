@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261226_0805" />
+  <link rel="stylesheet" href="./styles.css?v=20261226_0814" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -1690,30 +1690,30 @@
     </div>
   </div>
 
-  <!-- MODAL: SCEGLI TU PARTITE & MERCATI (SCHERMO AMPIO QUASI PAGINA INTERA — SISTEMI RIDOTTI) -->
-  <div id="sysManualPickerModal" class="modal-backdrop hidden">
-    <div class="lunar-card t-green modal-box" style="max-width:1480px; width:96vw; height:94vh; max-height:94vh; display:flex; flex-direction:column; gap:12px; padding:18px 20px;">
+  <!-- MODAL: SCEGLI TU PARTITE & MERCATI (SCHERMO AMPIO + COLONNA SCHEDINA A DESTRA STILE BOOKMAKER) -->
+  <div id="sysManualPickerModal" class="modal-backdrop sys-picker-backdrop hidden">
+    <div class="lunar-card t-green modal-box sys-picker-modal-box">
       <div class="panel-head" style="padding-bottom:10px; flex-shrink:0;">
         <div>
-          <h3 style="margin:0; font-size:19px; color:#4ade80;">🎯 Scegli Tu Partite &amp; Mercati — Sistemi Ridotti Integrali</h3>
-          <p class="subline" style="margin:3px 0 0;">Filtra per campionato e scegli da tutte le tendine mercato (1X2, Doppia Chance, Over/Under fino a 6.5, Multigol, Combo 1X/X2 + Over/Under 4.5, 1° Tempo, Corner e 🟨 Cartellini Gialli).</p>
+          <h3 style="margin:0; font-size:18px; color:#4ade80;">🎯 Scegli Tu Partite &amp; Mercati — Sistemi Ridotti Integrali</h3>
+          <p class="subline" style="margin:3px 0 0;">Scegli campionato e mercato dalle tendine: ogni partita selezionata compare subito nella tua lista a destra stile bookmaker.</p>
         </div>
         <button id="closeSysManualPickerBtn" type="button" class="glow-btn t-slate" style="padding:6px 12px;">✕ Chiudi</button>
       </div>
 
-      <!-- Barra Ricerca + Tendina Campionati + Area + Contatore -->
-      <div style="display:flex; flex-direction:column; gap:10px; flex-shrink:0;">
+      <!-- Barra Ricerca + Tendina Campionati + Contatore -->
+      <div style="display:flex; flex-direction:column; gap:9px; flex-shrink:0;">
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <select id="sysPickerLeagueSelect" class="rk-select" style="min-width:240px; max-width:340px; padding:7px 11px; font-size:12.5px; font-weight:800;">
+          <select id="sysPickerLeagueSelect" class="rk-select" style="min-width:220px; max-width:320px; padding:7px 11px; font-size:12.5px; font-weight:800;">
             <option value="all">🌍 Tutti i Campionati</option>
           </select>
-          <input id="sysPickerSearchInput" type="text" class="rk-search-input" placeholder="🔍 Cerca squadra..." style="flex:1; min-width:180px; max-width:280px; padding:7px 11px; font-size:12.5px;" />
-          <span id="sysPickerCounterBadge" style="margin-left:auto; padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:900; color:#4ade80; background:rgba(34,197,94,0.16); border:1px solid rgba(74,222,128,0.6);">Selezionate: 0 / 6 partite</span>
+          <input id="sysPickerSearchInput" type="text" class="rk-search-input" placeholder="🔍 Cerca squadra..." style="flex:1; min-width:170px; max-width:260px; padding:7px 11px; font-size:12.5px;" />
+          <span id="sysPickerCounterBadge" style="margin-left:auto; padding:5px 13px; border-radius:999px; font-size:12px; font-weight:900; color:#4ade80; background:rgba(34,197,94,0.16); border:1px solid rgba(74,222,128,0.6);">Selezionate: 0 / 6 partite</span>
         </div>
 
-        <!-- BARRA TENDINE TUTTI I MERCATI (1X2, DC, OVER/UNDER 6.5, MULTIGOL, COMBO U/O 4.5, COMBO MG, 1T, CORNER & GIALLI) -->
-        <div id="sysPickerCatBar" style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
-          <button type="button" class="sys-picker-cat-btn active" data-sp-cat="best" data-sp-sub="all">🔥 Migliori di Tutti</button>
+        <!-- BARRA TENDINE TUTTI I MERCATI -->
+        <div id="sysPickerCatBar" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="sys-picker-cat-btn active" data-sp-cat="best" data-sp-sub="all">🔥 Migliori</button>
           <div class="sp-dd-wrap">
             <button type="button" class="sys-picker-cat-btn sp-dd-trigger" data-sp-cat="1x2">🏆 1X2 ▾</button>
             <div class="sp-dd-menu hidden" data-sp-menu="1x2"></div>
@@ -1749,20 +1749,28 @@
         </div>
       </div>
 
-      <!-- Lista Scrollabile Partite & Mercati -->
-      <div id="sysPickerMatchList" style="flex:1; min-height:220px; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(390px, 1fr)); gap:11px; padding:4px 2px;"></div>
+      <!-- CORPO A 2 COLONNE: SINISTRA PARTITE | DESTRA SCHEDINA SCELTE STILE BOOKMAKER -->
+      <div class="sys-picker-split">
+        <div id="sysPickerMatchList" class="sys-picker-match-grid"></div>
 
-      <!-- Footer Fisso Azioni (Torna a Sistemi Ridotti senza forzare generazione) -->
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; border-top:1px solid rgba(74,222,128,0.28); padding-top:12px; flex-shrink:0;">
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="btnSysPickerClear" type="button" class="glow-btn t-coral" style="font-size:12px; padding:8px 13px;">🧹 Svuota Scelte</button>
-          <button id="btnSysPickerAutoFill" type="button" class="glow-btn t-sky" style="font-size:12px; padding:8px 13px;">⚡ Completa le Altre in Auto</button>
-        </div>
-        <button id="btnSysPickerConfirm" type="button" class="btn-hero-generate" style="padding:10px 20px; font-size:13.5px;">← Conferma Scelte &amp; Torna ai Sistemi</button>
+        <aside class="sys-picker-slip-col" aria-label="Lista scelte selezionate">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; border-bottom:1px solid rgba(74,222,128,0.3); padding-bottom:8px;">
+            <strong style="font-size:13.5px; color:#4ade80;">🎫 La Tua Lista Scelte</strong>
+            <span id="sysPickerSlipCount" style="font-size:11.5px; font-weight:900; color:#fbbf24;">0 / 6</span>
+          </div>
+          <div id="sysPickerSlipList" class="sys-picker-slip-list"></div>
+          <div style="display:flex; flex-direction:column; gap:7px; border-top:1px solid rgba(148,163,184,0.2); padding-top:10px; margin-top:auto;">
+            <div style="display:flex; gap:6px;">
+              <button id="btnSysPickerAutoFill" type="button" class="glow-btn t-sky" style="flex:1; font-size:11.5px; padding:7px 8px;">⚡ Completa Auto</button>
+              <button id="btnSysPickerClear" type="button" class="glow-btn t-coral" style="font-size:11.5px; padding:7px 10px;">🧹 Svuota</button>
+            </div>
+            <button id="btnSysPickerConfirm" type="button" class="btn-hero-generate" style="width:100%; padding:10px 12px; font-size:13px;">← Conferma Scelte &amp; Torna ai Sistemi</button>
+          </div>
+        </aside>
       </div>
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261226_0805"></script>
+  <script type="module" src="./app.js?v=20261226_0814"></script>
 </body>
 </html>
