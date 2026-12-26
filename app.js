@@ -11134,6 +11134,8 @@ const sysState = {
   jollyRecovery: false, // 🃏 Colonna Jolly / Recupero (1 quota alta statistica + 1 base solida ~@1.40)
   customPicks: [], // Partite & Mercati scelti manualmente dall'utente [{ match, opt, odd, prob, isValueBet }]
   pickerCat: 'best',
+  pickerSub: 'all', // ruleCode specifico o 'all'
+  pickerLeague: 'all',
   pickerSearch: '',
   offset: 0,
   excludedFixtureIds: new Set(),
@@ -11507,6 +11509,59 @@ function syncSysControlsUi() {
       : `🎯 Scegli Tu Partite & Mercati (0/${sysState.matchCount})`;
     mpBtn.classList.toggle('active', cnt > 0);
   }
+  renderSysCustomPicksSummary();
+}
+
+function renderSysCustomPicksSummary() {
+  const box = document.getElementById('sysCustomPicksSummary');
+  if (!box) return;
+  const list = Array.isArray(sysState.customPicks) ? sysState.customPicks : [];
+  if (!list.length) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  const needed = Math.max(4, Math.min(12, Number(sysState.matchCount || 6)));
+  const missing = Math.max(0, needed - list.length);
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <strong style="font-size:12.5px; color:#4ade80;">✅ Le Tue Partite Selezionate (${list.length}/${needed})${missing > 0 ? ` — le restanti ${missing} verranno completate in auto al clic su Genera` : ' — pronte per Generare!'}</strong>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" id="btnSysSumEdit" class="glow-btn t-sky" style="font-size:11px; padding:4px 9px;">✏️ Modifica Scelte</button>
+        <button type="button" id="btnSysSumClear" class="glow-btn t-coral" style="font-size:11px; padding:4px 9px;">🧹 Svuota</button>
+      </div>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:6px;">
+      ${list.map((p, idx) => {
+        const cleanLbl = formatYellowCardsLabel(String(p.opt?.label || p.opt?.ruleCode || '').split('•')[0].trim());
+        return `
+          <span style="display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border-radius:9px; background:rgba(15,23,42,0.92); border:1px solid rgba(74,222,128,0.45); font-size:11.5px; color:#f8fafc;">
+            <strong>${esc(p.match?.homeName)} - ${esc(p.match?.awayName)}</strong>
+            <span style="color:#38bdf8;">${esc(cleanLbl)}</span>
+            <strong style="color:#fbbf24;">@${Number(p.odd || 1.5).toFixed(2)}</strong>
+            <button type="button" data-rm-custom-idx="${idx}" style="background:none; border:none; color:#fb7185; font-weight:900; cursor:pointer; padding:0 2px;">✕</button>
+          </span>
+        `;
+      }).join('')}
+    </div>
+  `;
+  box.querySelector('#btnSysSumEdit')?.addEventListener('click', openSysManualPickerModal);
+  box.querySelector('#btnSysSumClear')?.addEventListener('click', () => {
+    sysState.customPicks = [];
+    syncSysControlsUi();
+  });
+  box.querySelectorAll('[data-rm-custom-idx]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const idx = Number(b.dataset.rmCustomIdx);
+      sysState.customPicks = sysState.customPicks.filter((_, i) => i !== idx);
+      syncSysControlsUi();
+    });
+  });
+}
+
+function formatYellowCardsLabel(lbl) {
+  return String(lbl || '').replace(/\bCartellini\b(?!\s*Gialli)/gi, '🟨 Cartellini Gialli');
 }
 
 function renderSystemsBuiltResult(built) {
@@ -11541,7 +11596,7 @@ function renderSystemsBuiltResult(built) {
       const valBadge = l.isValueBet
         ? '<span style="margin-left:6px; padding:1px 6px; border-radius:999px; font-size:10px; font-weight:800; color:#00FF7F; background:rgba(0,255,127,0.12); border:1px solid rgba(0,255,127,0.4);">💎 VALUE</span>'
         : '';
-      const pickClean = l.opt.label.split('•')[0].trim();
+      const pickClean = formatYellowCardsLabel(l.opt.label.split('•')[0].trim());
       const clickableTeams = buildClickableSlipMatchHtml(
         {
           fixtureId: l.match.fixtureId,
@@ -11725,14 +11780,157 @@ function renderSystemsTab(rotate = false) {
   if (built) renderSystemsBuiltResult(built);
 }
 
-// ==================== PICKER MANUALE PARTITE & MERCATI (SISTEMI RIDOTTI — HC-32) ====================
+// ==================== PICKER MANUALE PARTITE & MERCATI CON TENDINE COMPLETE (HC-33) ====================
+const SYS_PICKER_DROPDOWNS = {
+  '1x2': [
+    { sub: 'all', label: '🏆 Tutti 1X2', full: true },
+    { sub: '1', label: '1 (Casa)' },
+    { sub: 'X', label: 'X (Pareggio)' },
+    { sub: '2', label: '2 (Trasferta)' },
+  ],
+  dc: [
+    { sub: 'all', label: '🛡️ Tutte Doppia Chance', full: true },
+    { sub: '1X', label: '1X' },
+    { sub: 'X2', label: 'X2' },
+    { sub: '12', label: '12' },
+  ],
+  ou: [
+    { sub: 'all', label: '⚽ Tutti Over / Under & GG', full: true },
+    { sub: 'OVER_0.5', label: 'Over 0.5' }, { sub: 'UNDER_1.5', label: 'Under 1.5' },
+    { sub: 'OVER_1.5', label: 'Over 1.5' }, { sub: 'UNDER_2.5', label: 'Under 2.5' },
+    { sub: 'OVER_2.5', label: 'Over 2.5' }, { sub: 'UNDER_3.5', label: 'Under 3.5' },
+    { sub: 'OVER_3.5', label: 'Over 3.5' }, { sub: 'UNDER_4.5', label: 'Under 4.5' },
+    { sub: 'OVER_4.5', label: 'Over 4.5' }, { sub: 'UNDER_5.5', label: 'Under 5.5' },
+    { sub: 'OVER_5.5', label: 'Over 5.5' }, { sub: 'UNDER_6.5', label: 'Under 6.5' },
+    { sub: 'OVER_6.5', label: 'Over 6.5' }, { sub: 'GG', label: 'Goal (GG)' },
+    { sub: 'NG', label: 'NoGoal (NG)', full: true },
+  ],
+  mg: [
+    { sub: 'all', label: '🎯 Tutti Multigol', full: true },
+    { sub: 'MG_MATCH_1_2', label: 'MG 1-2' }, { sub: 'MG_MATCH_1_3', label: 'MG 1-3' },
+    { sub: 'MG_MATCH_1_4', label: 'MG 1-4' }, { sub: 'MG_MATCH_1_5', label: 'MG 1-5' },
+    { sub: 'MG_MATCH_2_3', label: 'MG 2-3' }, { sub: 'MG_MATCH_2_4', label: 'MG 2-4' },
+    { sub: 'MG_MATCH_2_5', label: 'MG 2-5' }, { sub: 'MG_MATCH_2_6', label: 'MG 2-6' },
+    { sub: 'MG_MATCH_3_5', label: 'MG 3-5' }, { sub: 'MG_MATCH_3_6', label: 'MG 3-6' },
+    { sub: 'MG_CASA_1_3', label: '🏠 MG Casa 1-3' }, { sub: 'MG_AWAY_1_3', label: '✈️ MG Trasf 1-3' },
+  ],
+  combo_uo: [
+    { sub: 'all', label: '⚡ Tutte Combo + Over/Under', full: true },
+    { sub: '1X_OVER_1.5', label: '1X + Over 1.5' }, { sub: 'X2_OVER_1.5', label: 'X2 + Over 1.5' },
+    { sub: '1X_OVER_2.5', label: '1X + Over 2.5' }, { sub: 'X2_OVER_2.5', label: 'X2 + Over 2.5' },
+    { sub: '1X_OVER_3.5', label: '1X + Over 3.5' }, { sub: 'X2_OVER_3.5', label: 'X2 + Over 3.5' },
+    { sub: '1X_OVER_4.5', label: '1X + Over 4.5' }, { sub: 'X2_OVER_4.5', label: 'X2 + Over 4.5' },
+    { sub: '1X_UNDER_2.5', label: '1X + Under 2.5' }, { sub: 'X2_UNDER_2.5', label: 'X2 + Under 2.5' },
+    { sub: '1X_UNDER_3.5', label: '1X + Under 3.5' }, { sub: 'X2_UNDER_3.5', label: 'X2 + Under 3.5' },
+    { sub: '1X_UNDER_4.5', label: '1X + Under 4.5' }, { sub: 'X2_UNDER_4.5', label: 'X2 + Under 4.5' },
+    { sub: '1_OVER_1.5', label: '1 + Over 1.5' }, { sub: '2_OVER_1.5', label: '2 + Over 1.5' },
+    { sub: '1_OVER_2.5', label: '1 + Over 2.5' }, { sub: '2_OVER_2.5', label: '2 + Over 2.5' },
+  ],
+  combo_mg: [
+    { sub: 'all', label: '🔥 Tutte Combo + Multigol', full: true },
+    { sub: 'COMBO_1X_MG_1_4', label: '1X + MG 1-4' }, { sub: 'COMBO_X2_MG_1_4', label: 'X2 + MG 1-4' },
+    { sub: 'COMBO_1X_MG_1_5', label: '1X + MG 1-5' }, { sub: 'COMBO_X2_MG_1_5', label: 'X2 + MG 1-5' },
+    { sub: 'COMBO_1X_MG_2_4', label: '1X + MG 2-4' }, { sub: 'COMBO_X2_MG_2_4', label: 'X2 + MG 2-4' },
+    { sub: 'COMBO_1X_MG_2_5', label: '1X + MG 2-5' }, { sub: 'COMBO_X2_MG_2_5', label: 'X2 + MG 2-5' },
+    { sub: 'COMBO_1X_MG_2_6', label: '1X + MG 2-6' }, { sub: 'COMBO_X2_MG_2_6', label: 'X2 + MG 2-6' },
+  ],
+  ht: [
+    { sub: 'all', label: '⏱️ Tutti 1° Tempo', full: true },
+    { sub: 'HT_OVER_0.5', label: 'Over 0.5 1T' }, { sub: 'HT_OVER_1.5', label: 'Over 1.5 1T' },
+    { sub: 'HT_UNDER_1.5', label: 'Under 1.5 1T' }, { sub: 'HT_UNDER_2.5', label: 'Under 2.5 1T' },
+  ],
+  extra: [
+    { sub: 'all', label: '🚩 Tutti Corner & 🟨 Gialli', full: true },
+    { sub: 'CORNER_MATCH_7.5', label: '🚩 Corner Ov 7.5' }, { sub: 'CORNER_MATCH_8.5', label: '🚩 Corner Ov 8.5' },
+    { sub: 'CORNER_MATCH_9.5', label: '🚩 Corner Ov 9.5' }, { sub: 'CORNER_MATCH_10.5', label: '🚩 Corner Ov 10.5' },
+    { sub: 'CARDS_2.5', label: '🟨 Gialli Ov 2.5' }, { sub: 'CARDS_3.5', label: '🟨 Gialli Ov 3.5' },
+    { sub: 'CARDS_4.5', label: '🟨 Gialli Ov 4.5' }, { sub: 'CARDS_5.5', label: '🟨 Gialli Ov 5.5' },
+  ],
+};
+
+function buildExtendedPickerMarketsForMatch(m) {
+  const base = getAllSelectableMarketsForMatch(m);
+  const byRc = new Map(base.map((o) => [String(o.ruleCode), { ...o, label: formatYellowCardsLabel(o.label) }]));
+  const lh = Math.max(0.35, Number(m?.lambdaHome || 1.25));
+  const la = Math.max(0.35, Number(m?.lambdaAway || 1.10));
+  const lt = lh + la;
+  const addEst = (rc, label, probFloat, market) => {
+    if (byRc.has(rc)) return;
+    const p = Math.min(95, Math.max(8, Math.round(probFloat * 100)));
+    const odd = Number(Math.max(1.06, Math.min(9.50, 0.94 / Math.max(0.10, p / 100))).toFixed(2));
+    byRc.set(rc, { ruleCode: rc, label: formatYellowCardsLabel(label), market, probPct: p, odd, isValueBet: false });
+  };
+  const jointProb = (side, minG, maxG) => {
+    let p = 0;
+    for (let gh = 0; gh <= 8; gh += 1) {
+      const ph = psPoissonPmf(gh, lh);
+      for (let ga = 0; ga <= 8; ga += 1) {
+        const tot = gh + ga;
+        if (tot < minG || tot > maxG) continue;
+        const ok = side === '1X' ? gh >= ga : side === 'X2' ? ga >= gh : side === '1' ? gh > ga : ga > gh;
+        if (ok) p += ph * psPoissonPmf(ga, la);
+      }
+    }
+    return p;
+  };
+  // Over/Under estesi fino a 6.5
+  [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5].forEach((ln) => {
+    const minG = Math.floor(ln) + 1;
+    addEst(`OVER_${ln}`, `Over ${ln}`, psPoissonRange(lt, minG, 12), 'Over / Under');
+    if (ln >= 1.5) addEst(`UNDER_${ln}`, `Under ${ln}`, psPoissonRange(lt, 0, Math.floor(ln)), 'Over / Under');
+  });
+  // Multigol estesi
+  [[1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [2, 6], [3, 5], [3, 6]].forEach(([a, b]) => {
+    addEst(`MG_MATCH_${a}_${b}`, `Multigol ${a}-${b}`, psPoissonRange(lt, a, b), 'Multigol');
+  });
+  // Combo 1X/X2 + Over/Under fino a 4.5
+  ['1X', 'X2'].forEach((sd) => {
+    [1.5, 2.5, 3.5, 4.5].forEach((ln) => {
+      addEst(`${sd}_OVER_${ln}`, `${sd} + Over ${ln}`, jointProb(sd, Math.floor(ln) + 1, 12), 'Combo U/O');
+      if (ln >= 2.5) addEst(`${sd}_UNDER_${ln}`, `${sd} + Under ${ln}`, jointProb(sd, 0, Math.floor(ln)), 'Combo U/O');
+    });
+  });
+  return [...byRc.values()];
+}
+
 function classifySysPickerOpt(ruleCode) {
   const rc = String(ruleCode || '');
-  if (rc === '1' || rc === 'X' || rc === '2' || rc === '1X' || rc === 'X2' || rc === '12') return 'dc1x2';
-  if (rc.startsWith('COMBO_') || rc.includes('_OVER_') || rc.includes('_UNDER_')) return 'combo';
+  if (rc === '1' || rc === 'X' || rc === '2') return '1x2';
+  if (rc === '1X' || rc === 'X2' || rc === '12') return 'dc';
+  if (rc.startsWith('COMBO_')) return 'combo_mg';
+  if (rc.includes('_OVER_') || rc.includes('_UNDER_')) return 'combo_uo';
   if (rc.startsWith('MG_')) return 'mg';
   if (rc.startsWith('HT_')) return 'ht';
-  return 'goals';
+  if (rc.startsWith('CORNER_') || rc.startsWith('CARDS_')) return 'extra';
+  return 'ou';
+}
+
+function populateSysPickerLeagueDropdown(upcomingMatches) {
+  const sel = document.getElementById('sysPickerLeagueSelect');
+  if (!sel) return;
+  const counts = new Map();
+  for (const m of upcomingMatches) {
+    const key = `${m.country || 'Altro'} • ${m.leagueName || 'Campionato'}`;
+    counts.set(key, { key, flag: getCountryFlag(m.country), n: (counts.get(key)?.n || 0) + 1 });
+  }
+  const sorted = [...counts.values()].sort((a, b) => a.key.localeCompare(b.key, 'it'));
+  const prev = sysState.pickerLeague || 'all';
+  sel.innerHTML = `<option value="all">${sysState.area === 'europa' ? '🇪🇺 Tutti i Campionati Europa' : '🌍 Tutti i Campionati World'} (${upcomingMatches.length} gare)</option>` +
+    sorted.map((x) => `<option value="${esc(x.key)}">${x.flag} ${esc(x.key)} (${x.n})</option>`).join('');
+  sel.value = sorted.some((x) => x.key === prev) ? prev : 'all';
+  sysState.pickerLeague = sel.value;
+}
+
+function buildSysPickerDropdownMenus() {
+  Object.entries(SYS_PICKER_DROPDOWNS).forEach(([catKey, items]) => {
+    const menu = document.querySelector(`.sp-dd-menu[data-sp-menu="${catKey}"]`);
+    if (!menu) return;
+    menu.innerHTML = items.map((it) => `
+      <button type="button" class="sp-dd-opt${it.full ? ' full' : ''}${(sysState.pickerCat === catKey && sysState.pickerSub === it.sub) ? ' active' : ''}" data-sp-pick-cat="${catKey}" data-sp-pick-sub="${it.sub}">
+        ${esc(it.label)}
+      </button>
+    `).join('');
+  });
 }
 
 function renderSysManualPickerList() {
@@ -11751,8 +11949,9 @@ function renderSysManualPickerList() {
   const outcomes = state.data?.settledOutcomes || {};
   const q = String(sysState.pickerSearch || '').trim().toLowerCase();
   const cat = sysState.pickerCat || 'best';
+  const sub = sysState.pickerSub || 'all';
 
-  const upcoming = (state.data?.matches || []).filter((m) => {
+  const baseUpcoming = (state.data?.matches || []).filter((m) => {
     if (!m || !m.fixtureId) return false;
     if (sysState.area === 'europa' && m.region === 'world') return false;
     const ts = Number(m.timestamp || 0);
@@ -11761,6 +11960,17 @@ function renderSysManualPickerList() {
     if (md && md < todayRome) return false;
     const out = outcomes[String(m.fixtureId)];
     if (out?.finished || out?.voided) return false;
+    return true;
+  });
+
+  populateSysPickerLeagueDropdown(baseUpcoming);
+  const leagueFilter = sysState.pickerLeague || 'all';
+
+  const upcoming = baseUpcoming.filter((m) => {
+    if (leagueFilter !== 'all') {
+      const k = `${m.country || 'Altro'} • ${m.leagueName || 'Campionato'}`;
+      if (k !== leagueFilter) return false;
+    }
     if (q) {
       const hay = `${m.homeName || ''} ${m.awayName || ''} ${m.leagueName || ''} ${m.country || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
@@ -11770,15 +11980,16 @@ function renderSysManualPickerList() {
 
   const rows = [];
   for (const m of upcoming) {
-    const allOpts = getAllSelectableMarketsForMatch(m).filter((o) => {
+    const allOpts = buildExtendedPickerMarketsForMatch(m).filter((o) => {
       const rc = String(o?.ruleCode || '');
       if (!rc) return false;
-      if (cat !== 'best' && classifySysPickerOpt(rc) !== cat) return false;
-      return true;
+      if (cat === 'best') return true;
+      if (sub !== 'all') return rc === sub;
+      return classifySysPickerOpt(rc) === cat;
     });
     if (!allOpts.length) continue;
     allOpts.sort((a, b) => (Number(b.probPct || 0) + (b.isValueBet ? 18 : 0)) - (Number(a.probPct || 0) + (a.isValueBet ? 18 : 0)));
-    const topOpts = allOpts.slice(0, cat === 'best' ? 6 : 8);
+    const topOpts = allOpts.slice(0, sub !== 'all' ? 3 : 8);
     const bestScore = Number(topOpts[0]?.probPct || 0) + (topOpts[0]?.isValueBet ? 15 : 0);
     rows.push({ match: m, topOpts, bestScore });
   }
@@ -11790,11 +12001,11 @@ function renderSysManualPickerList() {
   });
 
   if (!rows.length) {
-    listEl.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:24px; color:#94a3b8;">Nessuna partita trovata con questo filtro. Prova un’altra categoria o cambia ricerca.</div>';
+    listEl.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:24px; color:#94a3b8;">Nessuna partita trovata con questo filtro (es. per Corner / 🟨 Cartellini Gialli alcuni campionati non forniscono il dato). Prova un’altra tendina o campionato!</div>';
     return;
   }
 
-  listEl.innerHTML = rows.slice(0, 60).map((r) => {
+  listEl.innerHTML = rows.slice(0, 75).map((r) => {
     const m = r.match;
     const fId = String(m.fixtureId);
     const picked = selMap.get(fId);
@@ -11812,7 +12023,7 @@ function renderSysManualPickerList() {
         <div style="display:flex; flex-wrap:wrap; gap:6px;">
           ${r.topOpts.map((o) => {
             const isSel = picked && picked.opt?.ruleCode === o.ruleCode;
-            const cleanLbl = String(o.label || o.ruleCode).split('•')[0].trim();
+            const cleanLbl = formatYellowCardsLabel(String(o.label || o.ruleCode).split('•')[0].trim());
             const probStr = o.probPct != null ? ` ${o.probPct}%` : '';
             return `
               <button type="button" class="sys-picker-opt${isSel ? ' selected' : ''}" data-sp-fid="${esc(fId)}" data-sp-rc="${esc(o.ruleCode)}">
@@ -11838,9 +12049,10 @@ function renderSysManualPickerList() {
       if (existingIdx >= 0 && curList[existingIdx].opt?.ruleCode === rc) {
         curList.splice(existingIdx, 1);
       } else {
+        const cleanLbl = formatYellowCardsLabel(String(opt.label || opt.ruleCode).split('•')[0].trim());
         const entry = {
           match: row.match,
-          opt: { ...opt, label: `${String(opt.label || opt.ruleCode).split('•')[0].trim()} • Quota ${Number(opt.odd || 1.5).toFixed(2)}` },
+          opt: { ...opt, label: `${cleanLbl} • Quota ${Number(opt.odd || 1.5).toFixed(2)}` },
           odd: Number(opt.odd || 1.5),
           prob: Number(opt.probPct || 68),
           isValueBet: Boolean(opt.isValueBet),
@@ -11864,6 +12076,7 @@ function renderSysManualPickerList() {
 function openSysManualPickerModal() {
   const modal = document.getElementById('sysManualPickerModal');
   if (!modal) return;
+  buildSysPickerDropdownMenus();
   renderSysManualPickerList();
   modal.classList.remove('hidden');
 }
@@ -11997,17 +12210,53 @@ function initSystemsTabEvents() {
   document.getElementById('sysManualPickerModal')?.addEventListener('click', (e) => {
     if (e.target.id === 'sysManualPickerModal') e.target.classList.add('hidden');
   });
+  document.getElementById('sysPickerLeagueSelect')?.addEventListener('change', (e) => {
+    sysState.pickerLeague = e.target.value || 'all';
+    renderSysManualPickerList();
+  });
   document.getElementById('sysPickerSearchInput')?.addEventListener('input', (e) => {
     sysState.pickerSearch = e.target.value || '';
     renderSysManualPickerList();
   });
+  const closeAllSpDropdowns = () => {
+    document.querySelectorAll('#sysPickerCatBar .sp-dd-menu').forEach((m) => m.classList.add('hidden'));
+  };
   document.querySelectorAll('#sysPickerCatBar .sys-picker-cat-btn').forEach((b) => {
-    b.addEventListener('click', () => {
-      sysState.pickerCat = b.dataset.spCat || 'best';
-      document.querySelectorAll('#sysPickerCatBar .sys-picker-cat-btn').forEach((x) => x.classList.toggle('active', x === b));
-      renderSysManualPickerList();
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const cat = b.dataset.spCat || 'best';
+      if (cat === 'best') {
+        closeAllSpDropdowns();
+        sysState.pickerCat = 'best';
+        sysState.pickerSub = 'all';
+        document.querySelectorAll('#sysPickerCatBar .sys-picker-cat-btn').forEach((x) => x.classList.toggle('active', x === b));
+        buildSysPickerDropdownMenus();
+        renderSysManualPickerList();
+        return;
+      }
+      const menu = document.querySelector(`.sp-dd-menu[data-sp-menu="${cat}"]`);
+      const wasHidden = menu?.classList.contains('hidden');
+      closeAllSpDropdowns();
+      if (menu && wasHidden) {
+        buildSysPickerDropdownMenus();
+        menu.classList.remove('hidden');
+      }
     });
   });
+  document.getElementById('sysPickerCatBar')?.addEventListener('click', (e) => {
+    const optBtn = e.target.closest?.('.sp-dd-opt');
+    if (!optBtn) return;
+    e.stopPropagation();
+    sysState.pickerCat = optBtn.dataset.spPickCat || 'best';
+    sysState.pickerSub = optBtn.dataset.spPickSub || 'all';
+    closeAllSpDropdowns();
+    document.querySelectorAll('#sysPickerCatBar .sys-picker-cat-btn').forEach((x) => {
+      x.classList.toggle('active', x.dataset.spCat === sysState.pickerCat);
+    });
+    buildSysPickerDropdownMenus();
+    renderSysManualPickerList();
+  });
+  document.getElementById('sysManualPickerModal')?.addEventListener('click', closeAllSpDropdowns);
   document.getElementById('btnSysPickerClear')?.addEventListener('click', () => {
     sysState.customPicks = [];
     syncSysControlsUi();
@@ -12029,14 +12278,14 @@ function initSystemsTabEvents() {
     syncSysControlsUi();
     renderSysManualPickerList();
   });
+  // Torna pulito sulla pagina Sistemi Ridotti mostrando il riepilogo delle scelte (poi l'utente clicca Genera quando vuole!)
   document.getElementById('btnSysPickerConfirm')?.addEventListener('click', () => {
+    closeAllSpDropdowns();
     document.getElementById('sysManualPickerModal')?.classList.add('hidden');
-    runSystemWithBrainAnimation(false);
+    syncSysControlsUi();
   });
 
   document.getElementById('btnGenerateSystem')?.addEventListener('click', () => {
-    sysState.customPicks = [];
-    syncSysControlsUi();
     runSystemWithBrainAnimation(false);
   });
   document.getElementById('btnSystemAlt')?.addEventListener('click', () => runSystemWithBrainAnimation(true));
