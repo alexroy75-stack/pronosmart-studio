@@ -598,7 +598,7 @@
       <section id="tab-seq" class="tab-panel hidden">
         <div class="two-col">
           <div class="card t-violet">
-            <h2 class="card-title">Pianificatore Multipla Sequenziale (3–4 Partite Sfalsate)</h2>
+            <h2 class="card-title">Pianificatore Multipla Sequenziale (3–5 Partite Sfalsate)</h2>
             <p class="muted">Si copre solo la Partita 1. Se vince sul bookmaker, parte l’avviso per la Partita 2; se perde sul bookmaker, la sequenza si chiude subito senza bancare le partite successive.</p>
 
             <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -631,6 +631,10 @@
               <label class="field">
                 <span>Partita 4 (opzionale)</span>
                 <input id="seqOdd4" type="number" step="0.05" min="0" placeholder="Lascia vuoto per 3 partite" />
+              </label>
+              <label class="field">
+                <span>Partita 5 (opzionale • es. DAZNBET)</span>
+                <input id="seqOdd5" type="number" step="0.05" min="0" placeholder="Lascia vuoto per 3–4 partite" />
               </label>
             </div>
 
@@ -829,6 +833,7 @@
               <option value="2">2 — Doppia (Sequenziale)</option>
               <option value="3">3 — Tripla (Sequenziale)</option>
               <option value="4">4 — Quadrupla (Sequenziale)</option>
+              <option value="5">5 — Multipla x5 (Sequenziale • es. DAZNBET)</option>
             </select>
           </label>
           <label class="field">
@@ -871,6 +876,22 @@
       </div>
     </div>
 
+    <!-- Modal Modifica Saldo Singolo Conto ADM (zero prompt() nativo) -->
+    <div id="editOpBalanceModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h3 id="editOpBalanceTitle" class="card-title">✏️ Aggiorna Saldo Conto ADM</h3>
+        <p class="muted">Inserisci il saldo attuale reale presente sul conto del bookmaker (es. 0, 50, 200 €).</p>
+        <label class="field" style="margin-top:10px;">
+          <span>Saldo attuale (€)</span>
+          <input id="editOpBalanceInput" type="number" min="0" step="1" value="0" />
+        </label>
+        <div class="action-row" style="justify-content:flex-end; margin-top:12px;">
+          <button id="btnCancelOpBalModal" type="button" class="btn-secondary">Annulla</button>
+          <button id="btnSaveOpBalModal" type="button" class="btn-primary">✓ Salva Saldo</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Full Reset Confirmation Modal (Zero confirm() nativo) -->
     <div id="resetAllModal" class="modal-backdrop hidden">
       <div class="modal-card">
@@ -889,6 +910,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261226_2335"></script>
+  <script type="module" src="./js/app.js?v=20261227_0010"></script>
 </body>
 </html>

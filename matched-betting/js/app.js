@@ -1593,8 +1593,10 @@ function getCurrentSeqPlan() {
     Number(document.getElementById('seqOdd2').value),
     Number(document.getElementById('seqOdd3').value),
   ];
-  const o4 = Number(document.getElementById('seqOdd4').value);
+  const o4 = Number(document.getElementById('seqOdd4')?.value || 0);
   if (o4 > 1.05) odds.push(o4);
+  const o5 = Number(document.getElementById('seqOdd5')?.value || 0);
+  if (o5 > 1.05) odds.push(o5);
   if (odds.some((x) => !(x > 1.05))) return null;
 
   const legs = odds.map((o, idx) => ({
@@ -1738,9 +1740,13 @@ function renderOperators() {
           </select>
         </label>
         <div style="font-size:11px;color:${isVipTier && VIP_BOOK_NOTES[op.slug] ? '#7dd3fc' : 'var(--muted)'};margin-bottom:8px;line-height:1.35;">${esc(noteText)}</div>
-        <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:11px;" data-pause-op="${op.id}">
-          ${op.isPaused ? '▶ Riattiva operatore' : '⏸ Pausa operatore'}
-        </button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="mini-btn" style="padding:5px 9px;font-size:11px;" data-edit-op-bal="${op.id}">✏️ Aggiorna Saldo</button>
+          <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:11px;" data-pause-op="${op.id}">
+            ${op.isPaused ? '▶ Riattiva' : '⏸ Pausa'}
+          </button>
+          <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:11px; border-color:rgba(251,113,133,0.45); color:#fda4af;" data-remove-op="${op.id}">🗑️ Rimuovi</button>
+        </div>
       </div>
     `;
   }).join('');
@@ -1768,6 +1774,29 @@ function renderOperators() {
       const op = state.operators.find((x) => x.id === sel.dataset.opLevel);
       if (!op) return;
       op.level = Number(sel.value) || 1;
+      saveState();
+      renderAll();
+    });
+  });
+
+  box.querySelectorAll('[data-edit-op-bal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const op = state.operators.find((x) => x.id === btn.dataset.editOpBal);
+      if (!op) return;
+      pendingEditOpBalId = op.id;
+      const t = document.getElementById('editOpBalanceTitle');
+      const inp = document.getElementById('editOpBalanceInput');
+      if (t) t.textContent = `✏️ Aggiorna Saldo — ${op.name}`;
+      if (inp) inp.value = String(op.balance ?? 0);
+      document.getElementById('editOpBalanceModal')?.classList.remove('hidden');
+      inp?.focus();
+    });
+  });
+
+  box.querySelectorAll('[data-remove-op]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.removeOp;
+      state.operators = state.operators.filter((x) => x.id !== id);
       saveState();
       renderAll();
     });
@@ -1821,22 +1850,57 @@ function selectMatchesForGuide(minOdd, count, offset = 0) {
   return chosen;
 }
 
+let pendingEditOpBalId = null;
+let showArchivedPromos = false;
+
+function getPromoUid(p) {
+  return String(p?.id || `${p?.operatore || 'op'}_${p?.tipo_promo || 'p'}_${p?.created_at || ''}`);
+}
+
+// HC-36: Valutazione automatica scadenza & convenienza promo (nasconde scadute e micro-promo < 5 €)
+function evaluatePromoStatus(p) {
+  const dismissed = new Set(Array.isArray(state.dismissedPromoIds) ? state.dismissedPromoIds : []);
+  const uid = getPromoUid(p);
+  const isDismissed = dismissed.has(uid);
+  const isWelcome = String(p?.tipo_promo || '').toLowerCase().includes('benvenuto');
+  const maxDays = Number(p?.validita_giorni || (isWelcome ? 7 : 3));
+  const createdMs = p?.created_at ? new Date(p.created_at).getTime() : Date.now();
+  const ageDays = Number.isFinite(createdMs) ? Math.floor((Date.now() - createdMs) / 86400000) : 0;
+  const daysLeft = maxDays - ageDays;
+  const isExpired = daysLeft < 0;
+  const amt = Number(p?.bonus_importo || p?.importo_min || 0);
+  const isMicroLowValue = amt > 0 && amt < 5;
+  const isActionable = !isDismissed && !isExpired && !isMicroLowValue;
+  return { uid, isDismissed, isExpired, isMicroLowValue, isActionable, ageDays, daysLeft, maxDays, amt };
+}
+
+function dismissPromoByUid(uid) {
+  if (!uid) return;
+  if (!Array.isArray(state.dismissedPromoIds)) state.dismissedPromoIds = [];
+  if (!state.dismissedPromoIds.includes(uid)) {
+    state.dismissedPromoIds.push(uid);
+    saveState();
+    renderPromos();
+  }
+}
+
 function renderEmailInboxSpotlight() {
   const box = document.getElementById('mbEmailInboxSpotlight');
   const badge = document.getElementById('sbPromosCountBadge');
-  const all = [...cloudPromos, ...(state.promos || [])];
+  const allRaw = [...cloudPromos, ...(state.promos || [])];
+  const actionable = allRaw.filter((p) => evaluatePromoStatus(p).isActionable);
   if (badge) {
-    badge.textContent = String(all.length);
-    badge.classList.toggle('hidden', all.length === 0);
+    badge.textContent = String(actionable.length);
+    badge.classList.toggle('hidden', actionable.length === 0);
   }
   if (!box) return;
-  if (!all.length) {
+  if (!actionable.length) {
     box.classList.add('hidden');
     return;
   }
   const seen = new Set();
   const top = [];
-  for (const p of all) {
+  for (const p of actionable) {
     const key = `${String(p.operatore || '').toLowerCase()}_${String(p.tipo_promo || '').toLowerCase()}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -1847,23 +1911,26 @@ function renderEmailInboxSpotlight() {
   box.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
       <div>
-        <span class="hero-kicker">📬 LETTE IN AUTOMATICO DALLA TUA EMAIL (${all.length} PROMO TROVATE)</span>
-        <h2 class="card-title" style="font-size:18px; margin:2px 0 0;">Promozioni pronte da eseguire ora — clicca e segui i passi esatti</h2>
+        <span class="hero-kicker">📬 PROMO ATTIVE &amp; CONVENIENTI (${actionable.length} VALIDE • SCADUTE E &lt;5 € FILTRATE)</span>
+        <h2 class="card-title" style="font-size:18px; margin:2px 0 0;">Solo le promozioni ancora in tempo e che vale la pena fare</h2>
       </div>
-      <button type="button" class="mini-btn" data-jump-tab="promos">Vedi tutte (${all.length}) →</button>
+      <button type="button" class="mini-btn" data-jump-tab="promos">Vedi tutte (${actionable.length}) →</button>
     </div>
     <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px;">
       ${top.map((p, i) => {
-        const amt = Number(p.bonus_importo || p.importo_min || 0);
-        const dateStr = p.created_at ? new Date(p.created_at).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        const st = evaluatePromoStatus(p);
+        const expBadge = st.daysLeft === 0 ? '🔥 Scade oggi' : `⏱️ ~${st.daysLeft}g rimasti`;
         return `
           <div class="item-card" style="margin:0; display:flex; flex-direction:column; gap:6px;">
             <div class="item-head" style="margin-bottom:0;">
               <span>${esc(p.operatore || 'Bookmaker ADM')}</span>
-              <span class="tag" style="color:var(--green);">${amt > 0 ? `${amt} €` : esc(p.tipo_promo || 'Promo')}</span>
+              <span class="tag" style="color:var(--green);">${st.amt > 0 ? `${st.amt} €` : esc(p.tipo_promo || 'Promo')}</span>
             </div>
-            <div class="muted" style="margin:0; font-size:11.5px;">${esc(p.tipo_promo || 'Promozione')} ${dateStr ? `• ${dateStr}` : ''}</div>
-            <button type="button" class="btn-neon-green" style="padding:7px 10px; font-size:12px; margin-top:auto;" data-spot-promo="${i}">🧭 Dimmi Esattamente Cosa Fare →</button>
+            <div class="muted" style="margin:0; font-size:11.5px;">${esc(p.tipo_promo || 'Promozione')} • <strong style="color:${st.daysLeft <= 1 ? 'var(--amber)' : '#7dd3fc'};">${expBadge}</strong></div>
+            <div style="display:flex; gap:6px; margin-top:auto;">
+              <button type="button" class="btn-neon-green" style="flex:1; padding:7px 10px; font-size:12px;" data-spot-promo="${i}">🧭 Dimmi Cosa Fare →</button>
+              <button type="button" class="btn-secondary" style="padding:7px 9px; font-size:12px;" title="Archivia / Nascondi" data-spot-dismiss="${esc(st.uid)}">🗑️</button>
+            </div>
           </div>
         `;
       }).join('')}
@@ -1874,6 +1941,9 @@ function renderEmailInboxSpotlight() {
       const p = top[Number(btn.dataset.spotPromo)];
       if (p) openPromoGuideModal(p);
     });
+  });
+  box.querySelectorAll('[data-spot-dismiss]').forEach((btn) => {
+    btn.addEventListener('click', () => dismissPromoByUid(btn.dataset.spotDismiss));
   });
 }
 
@@ -1912,7 +1982,7 @@ function jumpFromPromoGuide(stepKind) {
     if (seqStakeEl) seqStakeEl.value = String(targetStake);
     if (seqOpEl && opVal) seqOpEl.value = opVal;
     const legOdd = Math.max(1.40, Number(minOdd.toFixed(2)));
-    ['seqOdd1', 'seqOdd2', 'seqOdd3', 'seqOdd4'].forEach((id, i) => {
+    ['seqOdd1', 'seqOdd2', 'seqOdd3', 'seqOdd4', 'seqOdd5'].forEach((id, i) => {
       const el = document.getElementById(id);
       if (!el) return;
       if (i < numEvents) {
@@ -2165,8 +2235,8 @@ async function openPromoGuideModal(promo) {
   document.getElementById('pgStake').value = String(defaultStake);
   document.getElementById('pgBonus').value = String(defaultBonus);
   document.getElementById('pgType').value = defaultType;
-  document.getElementById('pgMinOdd').value = String(promo.quota_min_singola || 1.50);
-  document.getElementById('pgEvents').value = String(Math.min(4, Math.max(1, Number(promo.num_eventi_min || 1))));
+  document.getElementById('pgMinOdd').value = String(promo.quota_min_singola || (isDaznWelcome ? 1.40 : 1.50));
+  document.getElementById('pgEvents').value = String(Math.min(5, Math.max(1, Number(promo.num_eventi_min || (isDaznWelcome ? 5 : 1)))));
   document.getElementById('pgExtraFb').value = String(defaultExtraFb);
 
   await loadPronoSmartTopMatches();
@@ -2193,23 +2263,42 @@ function renderPromos() {
 
   const list = document.getElementById('promosList');
   if (!list) return;
-  const combined = [
+  const combinedAll = [
     ...cloudPromos.map((p) => ({ ...p, _isCloud: true })),
     ...(state.promos || []).slice().reverse().map((p) => ({ ...p, _isCloud: false })),
   ];
+  const activeOnly = combinedAll.filter((p) => evaluatePromoStatus(p).isActionable);
+  const hiddenCount = combinedAll.length - activeOnly.length;
+  const combined = showArchivedPromos ? combinedAll : activeOnly;
+
+  const filterBarHtml = hiddenCount > 0
+    ? `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; padding:8px 10px; border-radius:9px; background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.22); font-size:12px;">
+        <span class="muted" style="margin:0;">🧹 Nascoste automaticamente <strong>${hiddenCount}</strong> promo scadute, archiviate o con valore &lt; 5 €</span>
+        <button type="button" class="mini-btn" id="btnToggleArchivedPromos">${showArchivedPromos ? 'Nascondi scadute/archiviate' : `Mostra tutte (${combinedAll.length})`}</button>
+      </div>`
+    : '';
+
   if (!combined.length) {
-    list.innerHTML = '<p class="muted">Nessuna promozione salvata.</p>';
+    list.innerHTML = `${filterBarHtml}<p class="muted">Nessuna promozione attiva e conveniente al momento. Incolla il testo o uno screenshot T&amp;C qui a sinistra!</p>`;
+    list.querySelector('#btnToggleArchivedPromos')?.addEventListener('click', () => { showArchivedPromos = !showArchivedPromos; renderPromos(); });
     return;
   }
-  list.innerHTML = combined.map((p, idx) => {
+  list.innerHTML = filterBarHtml + combined.map((p, idx) => {
+    const st = evaluatePromoStatus(p);
     const warn = p.clausole_dubbie?.length > 0;
     const srcBadge = p._isCloud ? '📩 Email Auto' : '📋 Manuale';
+    const statusTag = st.isExpired
+      ? `<span class="tag" style="color:var(--coral);">⌛ Scaduta (${st.ageDays}g fa)</span>`
+      : st.isMicroLowValue
+        ? `<span class="tag" style="color:var(--amber);">⚠️ Valore basso (${st.amt} €)</span>`
+        : `<span class="tag" style="color:var(--green);">⏱️ ~${st.daysLeft}g rimasti</span>`;
     return `
-      <div class="item-card">
+      <div class="item-card" style="${st.isActionable ? '' : 'opacity:0.65;'}">
         <div class="item-head" style="gap:6px; flex-wrap:wrap;">
           <span>${esc(p.operatore)} • ${esc(p.tipo_promo)}</span>
           <span style="display:inline-flex; gap:6px; flex-wrap:wrap;">
             <span class="tag" style="color:#7dd3fc; border-color:rgba(56,189,248,0.45);">${srcBadge}</span>
+            ${statusTag}
             <span class="tag" style="color:${warn ? 'var(--amber)' : 'var(--green)'}">
               ${warn ? '⚠ Da verificare nei T&C' : '✓ Regole chiare'}
             </span>
@@ -2220,12 +2309,21 @@ function renderPromos() {
         </div>
         ${p.mercati_esclusi?.length ? `<div style="font-size:12px;color:var(--coral);"><strong>Esclusioni:</strong> ${esc(p.mercati_esclusi.join(', '))}</div>` : ''}
         ${warn ? `<div style="font-size:12px;color:var(--amber);margin-top:4px;"><strong>Clausole dubbie:</strong> ${esc(p.clausole_dubbie.join(' • '))}</div>` : ''}
-        <div style="margin-top:8px;">
+        <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-primary" style="padding:6px 12px; font-size:12px;" data-guide-promo="${idx}">🧭 Guidami Passo-Passo →</button>
+          <button type="button" class="btn-secondary" style="padding:6px 10px; font-size:12px;" data-dismiss-promo="${esc(st.uid)}">🗑️ Archivia / Nascondi</button>
         </div>
       </div>
     `;
   }).join('');
+
+  list.querySelector('#btnToggleArchivedPromos')?.addEventListener('click', () => {
+    showArchivedPromos = !showArchivedPromos;
+    renderPromos();
+  });
+  list.querySelectorAll('[data-dismiss-promo]').forEach((btn) => {
+    btn.addEventListener('click', () => dismissPromoByUid(btn.dataset.dismissPromo));
+  });
 
   list.querySelectorAll('[data-guide-promo]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2654,9 +2752,27 @@ function initEvents() {
     document.getElementById('btnClearPromoShot')?.classList.add('hidden');
   });
 
+  // Edit Single ADM Operator Balance Modal
+  document.getElementById('btnCancelOpBalModal')?.addEventListener('click', () => {
+    pendingEditOpBalId = null;
+    document.getElementById('editOpBalanceModal')?.classList.add('hidden');
+  });
+  document.getElementById('btnSaveOpBalModal')?.addEventListener('click', () => {
+    const op = state.operators.find((x) => x.id === pendingEditOpBalId);
+    const raw = document.getElementById('editOpBalanceInput')?.value || '0';
+    const num = Number(String(raw).replace(',', '.'));
+    if (op && Number.isFinite(num) && num >= 0) {
+      op.balance = round2(num);
+      saveState();
+      renderAll();
+    }
+    pendingEditOpBalId = null;
+    document.getElementById('editOpBalanceModal')?.classList.add('hidden');
+  });
+
   // Sequential preview & start
-  ['seqStake', 'seqOdd1', 'seqOdd2', 'seqOdd3', 'seqOdd4'].forEach((id) => {
-    document.getElementById(id).addEventListener('input', renderSeqPreview);
+  ['seqStake', 'seqOdd1', 'seqOdd2', 'seqOdd3', 'seqOdd4', 'seqOdd5'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', renderSeqPreview);
   });
 
   document.getElementById('btnStartSeq').addEventListener('click', () => {

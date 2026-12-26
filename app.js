@@ -9058,7 +9058,7 @@ function renderMatchedBettingTab() {
     const rawNick = String(state.profile?.full_name || state.profile?.username || state.user?.email?.split('@')[0] || 'Alessandro').trim();
     const roleSuffix = state.profile?.role === 'admin' ? ' • ADMIN' : '';
     const nickParam = encodeURIComponent(`${rawNick}${roleSuffix}`);
-    iframe.setAttribute('src', `./matched-betting/index.html?v=20261226_2335&nick=${nickParam}`);
+    iframe.setAttribute('src', `./matched-betting/index.html?v=20261227_0010&nick=${nickParam}`);
   }
 }
 
