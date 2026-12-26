@@ -538,6 +538,14 @@ function renderAccessStatus() {
   document.getElementById('btnQuickCopyInvite10d')?.classList.toggle('hidden', !isAdmin);
   document.getElementById('btnAdminHealthCheck')?.classList.toggle('hidden', !isAdmin);
   document.getElementById('btnAdminSyncNow')?.classList.toggle('hidden', !isAdmin);
+  document.getElementById('psSbAdminGroup')?.classList.toggle('hidden', !isAdmin);
+  const sbNick = document.getElementById('psSbNickname');
+  const sbAv = document.getElementById('psSbAvatar');
+  const displayNick = state.profile?.firstName
+    ? `${state.profile.firstName}${isAdmin ? ' • ADMIN' : ''}`
+    : (state.profile?.email ? state.profile.email.split('@')[0] : 'PronoSmart Utente');
+  if (sbNick) sbNick.textContent = displayNick;
+  if (sbAv) sbAv.textContent = (displayNick.charAt(0) || 'P').toUpperCase();
   if (isAdmin && !window.__psAdminHealthBooted) {
     window.__psAdminHealthBooted = true;
     setTimeout(() => { try { runAdminFullHealthCheck(true); } catch {} }, 3500);
@@ -8887,7 +8895,7 @@ function renderMatchedBettingTab() {
     const rawNick = String(state.profile?.full_name || state.profile?.username || state.user?.email?.split('@')[0] || 'Alessandro').trim();
     const roleSuffix = state.profile?.role === 'admin' ? ' • ADMIN' : '';
     const nickParam = encodeURIComponent(`${rawNick}${roleSuffix}`);
-    iframe.setAttribute('src', `./matched-betting/index.html?v=20261226_0355&nick=${nickParam}`);
+    iframe.setAttribute('src', `./matched-betting/index.html?v=20261226_0455&nick=${nickParam}`);
   }
 }
 
@@ -8914,6 +8922,13 @@ function switchMainTab(tab, activeNavId = null) {
   if (autoNav) {
     autoNav.classList.toggle('active', activeNavId === 'nav-auto-masa');
   }
+  // Sincronizza illuminazione neon attiva nella sidebar sinistra di PronoSmart Studio
+  document.querySelectorAll('#psSidebar .ps-sb-btn[data-sb-tab]').forEach((sbBtn) => {
+    const sbNav = sbBtn.dataset.sbNav || '';
+    const sbTab = sbBtn.dataset.sbTab || '';
+    const isAct = activeNavId ? (sbNav === activeNavId) : (sbTab === tab && sbNav !== 'nav-auto-masa');
+    sbBtn.classList.toggle('active', isAct);
+  });
   if (tab === 'rankings') {
     renderRankingsTab();
   }
@@ -10813,7 +10828,7 @@ function initAdminHealthEvents() {
       { title: '⚡ Scarico Completo PronoSmart', confirmText: 'Sì, Avvia Scarico', cancelText: 'Annulla' }
     );
     if (!ok) return;
-    const origTxt = btn?.textContent || '⚡ Scarica Dati Ora';
+    const origTxt = btn?.textContent || '↻ Aggiorna Quote & Partite';
     if (btn) {
       btn.disabled = true;
       btn.textContent = '⏳ Avvio scarico...';
@@ -10842,6 +10857,51 @@ function initAdminHealthEvents() {
       }
     }
   });
+  // Sidebar Laterale PronoSmart Studio (PC full-screen + Mobile drawer + Logout)
+  const closePsMobileSidebar = () => {
+    document.getElementById('psSidebar')?.classList.remove('mobile-open');
+    document.getElementById('psSidebarBackdrop')?.classList.add('hidden');
+  };
+  document.getElementById('btnTogglePsSidebar')?.addEventListener('click', () => {
+    if (window.innerWidth <= 980) {
+      const sb = document.getElementById('psSidebar');
+      const bd = document.getElementById('psSidebarBackdrop');
+      const isOpen = sb?.classList.toggle('mobile-open');
+      bd?.classList.toggle('hidden', !isOpen);
+    } else {
+      document.getElementById('psLayout')?.classList.toggle('sidebar-collapsed');
+    }
+  });
+  document.getElementById('btnClosePsSidebar')?.addEventListener('click', closePsMobileSidebar);
+  document.getElementById('psSidebarBackdrop')?.addEventListener('click', closePsMobileSidebar);
+
+  document.querySelectorAll('#psSidebar .ps-sb-btn[data-sb-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetTab = btn.dataset.sbTab;
+      const navId = btn.dataset.sbNav || null;
+      closePsMobileSidebar();
+      switchMainTab(targetTab, navId);
+      if (btn.dataset.sbMm === 'auto') {
+        const autoSwitch = document.querySelector('#mmModeSwitch [data-mm="auto"]');
+        autoSwitch?.click();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  document.getElementById('btnPsLogout')?.addEventListener('click', async () => {
+    closePsMobileSidebar();
+    const ok = await psLunarConfirm(
+      'Vuoi uscire dal tuo account PronoSmart Studio su questo dispositivo?',
+      { title: '🚪 Conferma Logout', confirmText: 'Sì, Esci', cancelText: 'Annulla' }
+    );
+    if (!ok) return;
+    localStorage.removeItem('ps_profile');
+    state.profile = null;
+    renderAccessStatus();
+    document.getElementById('authModal')?.classList.remove('hidden');
+  });
+
   document.getElementById('btnRunAdminHealthNow')?.addEventListener('click', () => {
     runAdminFullHealthCheck(false);
   });

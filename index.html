@@ -11,40 +11,91 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261226_0024" />
+  <link rel="stylesheet" href="./styles.css?v=20261226_0455" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
-  <div class="app-wrap">
+  <div id="psLayout" class="ps-app-layout">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="psSidebarBackdrop" class="ps-sidebar-backdrop hidden"></div>
 
-    <!-- HEADER -->
-    <header class="lunar-card t-slate header-bar">
-      <div class="header-left-group">
-        <div class="brand">
-          <span class="brand-bar"></span>
-          <div>
-            <h1>PRONOSMART <span>STUDIO</span></h1>
-            <p id="dataSubtitle" class="subline">Caricamento dati statistici del giorno...</p>
+    <!-- LEFT SIDEBAR (Stile Bookmaker / Fintech Pro — Schermo Pieno PC) -->
+    <aside id="psSidebar" class="ps-sidebar" aria-label="Menu PronoSmart Studio">
+      <div class="ps-sb-top">
+        <div class="ps-sb-user-box">
+          <div id="psSbAvatar" class="ps-sb-avatar">P</div>
+          <div class="ps-sb-user-meta">
+            <div id="psSbNickname" class="ps-sb-nickname">PronoSmart Utente</div>
+            <span id="accessPill" class="ps-sb-plan-pill">Verifica accesso...</span>
           </div>
         </div>
-
-        <div class="header-actions">
-          <span id="accessPill" class="status-pill">Verifica accesso...</span>
-          <button id="btnPushAlerts" type="button" class="glow-btn t-sky" style="font-size:12px;">🔔 Avvisi Telefono <span id="notifBadge" class="hidden" style="background:#ef4444; color:#fff; border-radius:999px; padding:1px 6px; font-size:10px; font-weight:900;">0</span></button>
-          <button id="btnQuickCopyInvite10d" type="button" class="glow-btn t-green hidden" style="font-size:12px;">🔗 Copia Referral 10g</button>
-          <button id="btnAdminHealthCheck" type="button" class="glow-btn t-violet hidden" style="font-size:12px;" title="Cabina di Regia CEO & Perlustrazione 100% (solo Admin)">🛡️ Area CEO / Admin <span id="adminHealthDot" style="margin-left:3px; color:#4ade80;">●</span></button>
-          <button id="btnAdminSyncNow" type="button" class="glow-btn t-sky hidden" style="font-size:12px;" title="Avvia subito uno scarico completo di partite, quote e Super Statistiche (solo Admin)">⚡ Scarica Dati Ora</button>
-          <button id="openAuthBtn" class="glow-btn t-green" style="font-size:12px;">Pass 14 Giorni / Profilo</button>
-          <button id="openInfoBtn" class="glow-btn t-amber" style="font-size:12px;">ⓘ Informazioni</button>
-        </div>
+        <button id="btnClosePsSidebar" type="button" class="ps-sb-close-mobile" aria-label="Chiudi menu">✕</button>
       </div>
 
-      <button id="nav-history" type="button" class="lunar-card interactive t-amber nav-card ps-header-pass-card" data-tab="history">
-        <div class="ps-pass-kicker">TRASPARENZA &amp; STATISTICHE</div>
-        <div class="ps-pass-title">📊 Storico &amp; Stato PRO</div>
-        <div class="ps-pass-sub">Rese reali per sessione &amp; Beta Access</div>
-      </button>
-    </header>
+      <div class="ps-sb-section-lbl">OPERATIVITÀ &amp; ANALISI</div>
+      <nav class="ps-sb-nav">
+        <button type="button" class="ps-sb-btn active" data-sb-tab="generator" data-sb-nav="nav-generator">🎯 Generatore Multiple</button>
+        <button type="button" class="ps-sb-btn" data-sb-tab="sessions" data-sb-nav="nav-sessions">🔍 Analisi Complete &amp; Top 4</button>
+        <button type="button" class="ps-sb-btn" data-sb-tab="rankings" data-sb-nav="nav-rankings">🏆 Classifica Multigol &amp; Over</button>
+        <button type="button" class="ps-sb-btn" data-sb-tab="systems" data-sb-nav="nav-systems">🧮 Sistemi Ridotti Integrali</button>
+        <button type="button" class="ps-sb-btn" data-sb-tab="masaniello" data-sb-nav="nav-masaniello">📈 Masaniello &amp; D’Alembert</button>
+        <button type="button" class="ps-sb-btn" data-sb-tab="masaniello" data-sb-nav="nav-auto-masa" data-sb-mm="auto">⚡ Masaniello Automatico</button>
+        <button type="button" class="ps-sb-btn" data-sb-tab="history" data-sb-nav="nav-history">📊 Storico &amp; Stato PRO</button>
+      </nav>
+
+      <div class="ps-sb-section-lbl">AREA VIP</div>
+      <nav class="ps-sb-nav">
+        <button type="button" class="ps-sb-btn ps-sb-vip" data-sb-tab="matched-betting" data-sb-nav="nav-matched-betting">💎 Matched Betting PRO</button>
+      </nav>
+
+      <div class="ps-sb-section-lbl">STRUMENTI &amp; ACCOUNT</div>
+      <div class="ps-sb-nav">
+        <button id="btnPushAlerts" type="button" class="ps-sb-btn">
+          <span>🔔 Avvisi Telefono</span>
+          <span id="notifBadge" class="hidden ps-sb-badge">0</span>
+        </button>
+        <button id="btnQuickCopyInvite10d" type="button" class="ps-sb-btn hidden">🔗 Invita Amici (Referral 10g)</button>
+        <button id="openAuthBtn" type="button" class="ps-sb-btn">👤 Profilo &amp; Pass 14g</button>
+        <button id="openInfoBtn" type="button" class="ps-sb-btn">ℹ️ Informazioni &amp; Guida</button>
+      </div>
+
+      <div id="psSbAdminGroup" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
+        <div class="ps-sb-section-lbl" style="color:#4ade80;">CABINA ADMIN</div>
+        <button id="btnAdminHealthCheck" type="button" class="ps-sb-btn hidden" title="Cabina di Regia CEO &amp; Perlustrazione 100% (solo Admin)">
+          <span>🛡️ Area CEO / Admin</span>
+          <span id="adminHealthDot" style="margin-left:auto; color:#4ade80;">●</span>
+        </button>
+        <button id="btnAdminSyncNow" type="button" class="ps-sb-btn hidden" title="Aggiorna subito quote, partite e Super Statistiche dal server (solo Admin)">↻ Aggiorna Quote &amp; Partite</button>
+      </div>
+
+      <div class="ps-sb-footer">
+        <button id="btnPsLogout" type="button" class="ps-sb-btn ps-sb-logout">🚪 Esci (Logout)</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT SHELL (100% FULL-SCREEN PC) -->
+    <div class="ps-main-shell">
+      <div class="app-wrap">
+
+        <!-- HEADER PULITO & COMPATTO -->
+        <header class="lunar-card t-slate header-bar">
+          <div class="header-left-group" style="flex-direction:row; align-items:center; gap:12px;">
+            <button id="btnTogglePsSidebar" type="button" class="ps-sb-hamburger" title="Apri/Chiudi menu laterale" aria-label="Menu laterale">☰</button>
+            <div class="brand">
+              <span class="brand-bar"></span>
+              <div>
+                <h1>PRONOSMART <span>STUDIO</span></h1>
+                <p id="dataSubtitle" class="subline">Caricamento dati statistici del giorno...</p>
+              </div>
+            </div>
+          </div>
+
+          <button id="nav-history" type="button" class="lunar-card interactive t-amber nav-card ps-header-pass-card" data-tab="history">
+            <div class="ps-pass-kicker">TRASPARENZA &amp; STATISTICHE</div>
+            <div class="ps-pass-title">📊 Storico &amp; Stato PRO</div>
+            <div class="ps-pass-sub">Rese reali per sessione &amp; Beta Access</div>
+          </button>
+        </header>
 
     <div id="inAppNotifBanner" class="hidden lunar-card t-sky" style="padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
       <div id="inAppNotifText" style="font-size:12.5px; font-weight:700; color:#e0f2fe; white-space:pre-line; line-height:1.45;">-</div>
@@ -1137,7 +1188,7 @@
               <p class="subline" style="margin:3px 0 0;">Calcolatore Exchange &amp; Punta-Punta, Multiple Sequenziali, Gestione Conti ADM e Parser Promo (18+).</p>
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <a id="btnOpenMbFullscreen" href="./matched-betting/index.html?v=20261226_0320" target="_blank" rel="noopener" class="glow-btn t-sky hidden" style="text-decoration:none; font-size:12px; padding:7px 12px;">↗ Schermo Intero</a>
+              <a id="btnOpenMbFullscreen" href="./matched-betting/index.html?v=20261226_0455" target="_blank" rel="noopener" class="glow-btn t-sky hidden" style="text-decoration:none; font-size:12px; padding:7px 12px;">↗ Schermo Intero</a>
               <button id="btnBackFromMb" type="button" class="glow-btn t-sky js-go-dashboard" style="font-size:12px; padding:7px 12px;">🏠 Dashboard</button>
             </div>
           </div>
@@ -1215,7 +1266,9 @@
         <button type="button" class="mini-filter-btn" onclick="document.getElementById('privacyDocModal')?.classList.remove('hidden')">📄 Informativa &amp; Termini</button>
       </div>
     </footer>
-  </div>
+      </div><!-- end .app-wrap -->
+    </div><!-- end .ps-main-shell -->
+  </div><!-- end #psLayout -->
 
   <!-- MODAL: REGISTRAZIONE PROVA 14 GIORNI / LOGIN ESISTENTE -->
   <div id="authModal" class="modal-backdrop hidden">
@@ -1628,6 +1681,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261226_0355"></script>
+  <script type="module" src="./app.js?v=20261226_0455"></script>
 </body>
 </html>

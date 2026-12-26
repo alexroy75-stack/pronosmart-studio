@@ -47,13 +47,219 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+.ps-app-layout {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  position: relative;
+}
+
+.ps-sidebar {
+  width: 268px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: linear-gradient(180deg, rgba(10, 16, 30, 0.98) 0%, rgba(6, 10, 20, 0.99) 100%);
+  border-right: 1.5px solid rgba(74, 222, 128, 0.30);
+  box-shadow: 4px 0 26px rgba(0, 0, 0, 0.48);
+  z-index: 80;
+  transition: transform 0.22s ease, width 0.22s ease, padding 0.22s ease;
+}
+
+.ps-app-layout.sidebar-collapsed .ps-sidebar {
+  width: 0;
+  padding: 0;
+  overflow: hidden;
+  border-right: none;
+}
+
+.ps-sb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ps-sb-user-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  flex: 1;
+  min-width: 0;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(34, 197, 94, 0.18) 0%, rgba(15, 23, 42, 0.94) 75%);
+  border: 1px solid rgba(74, 222, 128, 0.42);
+  box-shadow: 0 0 14px rgba(74, 222, 128, 0.16);
+}
+
+.ps-sb-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 900;
+  color: #052e16;
+  background: linear-gradient(135deg, #4ade80, #38bdf8);
+  box-shadow: 0 0 14px rgba(74, 222, 128, 0.55);
+}
+
+.ps-sb-user-meta { min-width: 0; flex: 1; }
+.ps-sb-nickname { font-size: 13.5px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-sb-plan-pill { display: block; font-size: 10.5px; font-weight: 700; color: #4ade80; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.ps-sb-close-mobile {
+  display: none;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  background: rgba(15, 23, 42, 0.92);
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ps-sb-section-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.85px;
+  color: #94a3b8;
+  padding: 6px 6px 1px;
+  text-transform: uppercase;
+}
+
+.ps-sb-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* REGOLA GRAFICA FISSA ORIGINALE AREA VIP: TUTTE LE CARD/TASTI SIDEBAR SI ILLUMINANO ALLO STESSO IDENTICO MODO AL NEON FLUORESCENTE #4ade80 */
+.ps-sb-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: radial-gradient(120% 80% at 50% 0%, rgba(148, 163, 184, 0.08) 0%, rgba(15, 21, 32, 0.92) 60%, rgba(8, 11, 18, 0.96) 100%);
+  color: #e2e8f0;
+  font-size: 12.8px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease, background 0.18s ease;
+}
+
+.ps-sb-btn.ps-sb-vip {
+  border-color: rgba(74, 222, 128, 0.50);
+  background: radial-gradient(120% 90% at 50% 0%, rgba(34, 197, 94, 0.18) 0%, rgba(11, 16, 26, 0.95) 75%);
+  color: #86efac;
+}
+
+.ps-sb-btn:hover,
+.ps-sb-btn.active {
+  transform: translateY(-2px);
+  border-color: #4ade80 !important;
+  background: radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.28), rgba(11, 16, 26, 0.96)) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 0 24px rgba(74, 222, 128, 0.62),
+    0 0 8px rgba(74, 222, 128, 0.48),
+    inset 0 0 14px rgba(34, 197, 94, 0.22) !important;
+}
+
+.ps-sb-badge {
+  margin-left: auto;
+  background: #ef4444;
+  color: #fff;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  font-weight: 900;
+}
+
+.ps-sb-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.ps-sb-hamburger {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  background: rgba(15, 23, 42, 0.92);
+  color: #fff;
+  font-size: 19px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ps-sb-hamburger:hover {
+  transform: translateY(-2px);
+  border-color: #4ade80;
+  box-shadow: 0 0 22px rgba(74, 222, 128, 0.58), 0 0 8px rgba(74, 222, 128, 0.45);
+}
+
+.ps-sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.74);
+  z-index: 75;
+}
+
+.ps-main-shell {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
 .app-wrap {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 20px 16px 48px;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 18px 24px 48px;
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+@media (max-width: 980px) {
+  .ps-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 280px;
+    transform: translateX(-105%);
+  }
+  .ps-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+  .ps-sb-close-mobile {
+    display: inline-flex;
+  }
+  .app-wrap {
+    padding: 14px 12px 44px;
+  }
 }
 
 /* REGOLA GRAFICA FISSA: bordino fino 1px a riposo -> si solleva e illumina tutto intorno all'hover */
