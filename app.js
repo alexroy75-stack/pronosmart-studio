@@ -11207,7 +11207,7 @@ function buildUniversalOrthogonalPatterns(n, m, targetOdd, forcedLegs = 'auto') 
   return { k, patterns: chosen };
 }
 
-function getSystemCandidatePool(area, targetOdd) {
+function getSystemCandidatePool(area, targetOdd, minNeeded = 4) {
   const todayRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
   const outcomes = state.data?.settledOutcomes || {};
   const matches = (state.data?.matches || []).filter((m) => {
@@ -11222,41 +11222,55 @@ function getSystemCandidatePool(area, targetOdd) {
     return true;
   });
 
-  const targetMin = Math.max(1.38, targetOdd - 0.25);
-  const targetMax = Math.min(4.20, targetOdd + 0.45);
-  const hardMinOdd = Math.max(1.32, targetOdd - 0.35);
-  const perMatch = [];
-  for (const m of matches) {
-    const opts = (m.options || [])
-      .filter((o) => {
-        const rc = String(o?.ruleCode || '');
-        if (!rc) return false;
-        // Nei Sistemi Ridotti escludi i Pareggi (X) difficili (soprattutto quota > 2.55 o bassa probabilità)
-        if (rc === 'X') return false;
-        if ((rc.startsWith('HT_') || rc.startsWith('SH_') || rc.startsWith('HTFT_')) && m.htDataAvailable === false) return false;
-        if (rc.startsWith('CORNER_') && m.cornerDataAvailable === false) return false;
-        if (!passesStrictHighGoalsRule(m, rc)) return false;
-        return true;
-      })
-      .map((o) => {
-        const rc = String(o?.ruleCode || '');
-        const odd = Number(o.numericOdd || 0) > 1.05 ? Number(o.numericOdd) : Number(Math.max(1.22, Math.min(4.00, 0.96 / Math.max(0.24, (o.probPct || 62) / 100))).toFixed(2));
-        const inBand = odd >= targetMin && odd <= targetMax;
-        const dist = Math.abs(odd - targetOdd);
-        const prob = Number(o.probPct || 62);
-        const valBonus = o.isValueBet ? 26 : 0;
-        const isCombo = rc.includes('_OVER_') || rc.includes('_UNDER_') || rc.startsWith('COMBO_');
-        const isPreferred = rc === '1' || rc === '2' || rc === 'OVER_2.5' || rc === 'OVER_3.5' || rc === 'GG' || rc === 'GOAL_GG' || rc.startsWith('MG_') || rc.startsWith('HCP_');
-        const mktBonus = isCombo ? 16 : (isPreferred ? 12 : 0);
-        const score = (inBand ? 55 : 0) + prob * 0.90 + valBonus + mktBonus - dist * 28;
-        return { match: m, opt: o, odd, prob, score, isValueBet: Boolean(o.isValueBet) };
-      })
-      .filter((c) => c.odd >= hardMinOdd && c.odd <= 4.30)
-      .sort((a, b) => b.score - a.score);
-    if (opts.length) perMatch.push(opts[0]);
+  const targetMin = Math.max(1.38, targetOdd - 0.30);
+  const targetMax = Math.min(5.20, targetOdd + 0.55);
+
+  const collectWithMinOdd = (hardMinOdd, hardMaxOdd) => {
+    const perMatch = [];
+    for (const m of matches) {
+      const enrichedOpts = enrichMatchBookmakerOptions(m);
+      const opts = enrichedOpts
+        .filter((o) => {
+          const rc = String(o?.ruleCode || '');
+          if (!rc) return false;
+          // Nei Sistemi Ridotti escludi i Pareggi (X) difficili
+          if (rc === 'X') return false;
+          if ((rc.startsWith('HT_') || rc.startsWith('SH_') || rc.startsWith('HTFT_')) && m.htDataAvailable === false) return false;
+          if (rc.startsWith('CORNER_') && m.cornerDataAvailable === false) return false;
+          if (!passesStrictHighGoalsRule(m, rc)) return false;
+          return true;
+        })
+        .map((o) => {
+          const rc = String(o?.ruleCode || '');
+          const odd = Number(o.numericOdd || 0) > 1.05 ? Number(o.numericOdd) : Number(Math.max(1.22, Math.min(5.00, 0.96 / Math.max(0.20, (o.probPct || 62) / 100))).toFixed(2));
+          const inBand = odd >= targetMin && odd <= targetMax;
+          const dist = Math.abs(odd - targetOdd);
+          const prob = Number(o.probPct || 62);
+          const valBonus = o.isValueBet ? 26 : 0;
+          const isCombo = rc.includes('_OVER_') || rc.includes('_UNDER_') || rc.startsWith('COMBO_');
+          const isPreferred = rc === '1' || rc === '2' || rc === 'OVER_2.5' || rc === 'OVER_3.5' || rc === 'GG' || rc === 'GOAL_GG' || rc.startsWith('MG_') || rc.startsWith('HCP_');
+          const mktBonus = isCombo ? 16 : (isPreferred ? 12 : 0);
+          const score = (inBand ? 55 : 0) + prob * 0.90 + valBonus + mktBonus - dist * 24;
+          return { match: m, opt: o, odd, prob, score, isValueBet: Boolean(o.isValueBet) };
+        })
+        .filter((c) => c.odd >= hardMinOdd && c.odd <= hardMaxOdd)
+        .sort((a, b) => b.score - a.score);
+      if (opts.length) perMatch.push(opts[0]);
+    }
+    perMatch.sort((a, b) => b.score - a.score);
+    return perMatch;
+  };
+
+  // Fallback progressivo intelligente: prima fascia stretta vicino a targetOdd (es. 2.80),
+  // poi allarga automaticamente se le gare con quota alta sono meno di n, così non restituisce MAI vuoto!
+  let pool = collectWithMinOdd(Math.max(1.32, targetOdd - 0.40), 5.20);
+  if (pool.length < minNeeded) {
+    pool = collectWithMinOdd(Math.max(1.30, targetOdd - 0.85), 5.50);
   }
-  perMatch.sort((a, b) => b.score - a.score);
-  return perMatch;
+  if (pool.length < minNeeded) {
+    pool = collectWithMinOdd(1.25, 5.80);
+  }
+  return pool;
 }
 
 function buildReducedSystemTickets(pool, matchCount, numTickets, targetOdd, budget, stakeMode) {
@@ -11304,9 +11318,18 @@ function buildReducedSystemTickets(pool, matchCount, numTickets, targetOdd, budg
       t.payout = Number((t.stake * t.totalOdd).toFixed(2));
     });
   } else {
-    const eqStake = Math.max(1, Math.round(safeBudget / tickets.length));
-    tickets.forEach((t) => {
-      t.stake = eqStake;
+    // Anche in Puntata Uguale rispetta il budget totale esatto (es. 30€ su 4 bollette -> 8, 8, 7, 7 € = 30€ esatti)
+    const baseStake = Math.max(1, Math.floor(safeBudget / tickets.length));
+    let rem = safeBudget - baseStake * tickets.length;
+    // Se ci sono euro di resto, assegnali prima alle bollette con quota più bassa per riequilibrare il ritorno
+    const orderByOddAsc = tickets.map((t, i) => ({ i, odd: t.totalOdd })).sort((a, b) => a.odd - b.odd);
+    const stakes = Array(tickets.length).fill(baseStake);
+    for (let j = 0; j < orderByOddAsc.length && rem > 0; j += 1) {
+      stakes[orderByOddAsc[j].i] += 1;
+      rem -= 1;
+    }
+    tickets.forEach((t, i) => {
+      t.stake = stakes[i];
       t.payout = Number((t.stake * t.totalOdd).toFixed(2));
     });
   }
@@ -11350,7 +11373,9 @@ function syncSysControlsUi() {
   if (tkBadge) tkBadge.textContent = String(sysState.numTickets);
   document.querySelectorAll('.js-sys-tickets-quick').forEach((b) => {
     const active = Number(b.dataset.tk) === sysState.numTickets;
-    b.classList.toggle('t-sky', active);
+    b.classList.toggle('active', active);
+    b.classList.toggle('t-green', active);
+    b.classList.toggle('t-sky', false);
     b.classList.toggle('t-slate', !active);
   });
 }
@@ -11511,7 +11536,7 @@ function renderSystemsTab(rotate = false) {
   const targetOdd = parseSysTargetOdd();
   sysState.targetOdd = targetOdd;
   const budget = Math.max(m, Math.round(Number(document.getElementById('sysBudgetInput')?.value || 30)));
-  const fullPool = getSystemCandidatePool(sysState.area, targetOdd);
+  const fullPool = getSystemCandidatePool(sysState.area, targetOdd, n);
   if (fullPool.length < n) {
     out.innerHTML = `<div class="sub-box" style="padding:18px; text-align:center; color:#fbbf24;">Al momento ci sono solo ${fullPool.length} gare future compatibili con quota ~@${targetOdd.toFixed(2)} nell'area scelta (${sysState.area === 'europa' ? 'Europa — prova a passare a World!' : 'World'}). Riduci il numero di partite (es. 4 o 6) oppure abbassa leggermente la quota media.</div>`;
     sysState.lastBuilt = null;
