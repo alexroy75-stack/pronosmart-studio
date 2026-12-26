@@ -11132,6 +11132,9 @@ const sysState = {
   stakeMode: 'equal_return', // 'equal_return' | 'equal_stake' | 'both_equal'
   area: 'world',
   jollyRecovery: false, // 🃏 Colonna Jolly / Recupero (1 quota alta statistica + 1 base solida ~@1.40)
+  customPicks: [], // Partite & Mercati scelti manualmente dall'utente [{ match, opt, odd, prob, isValueBet }]
+  pickerCat: 'best',
+  pickerSearch: '',
   offset: 0,
   excludedFixtureIds: new Set(),
   lastBuilt: null,
@@ -11496,6 +11499,14 @@ function syncSysControlsUi() {
     jBtn.classList.toggle('t-slate', !on);
     jBtn.textContent = on ? '🃏 Colonna Jolly Recupero: ON ✓' : '🃏 Colonna Jolly Recupero: OFF';
   }
+  const mpBtn = document.getElementById('btnOpenSysManualPicker');
+  if (mpBtn) {
+    const cnt = Array.isArray(sysState.customPicks) ? sysState.customPicks.length : 0;
+    mpBtn.textContent = cnt > 0
+      ? `🎯 Scelte Tue (${cnt}/${sysState.matchCount}) ✓`
+      : `🎯 Scegli Tu Partite & Mercati (0/${sysState.matchCount})`;
+    mpBtn.classList.toggle('active', cnt > 0);
+  }
 }
 
 function renderSystemsBuiltResult(built) {
@@ -11614,8 +11625,10 @@ function renderSystemsBuiltResult(built) {
   out.querySelectorAll('.js-clear-sys-result').forEach((btn) => {
     btn.addEventListener('click', () => {
       sysState.lastBuilt = null;
+      sysState.customPicks = [];
       sysState.excludedFixtureIds.clear();
       sysState.offset = 0;
+      syncSysControlsUi();
       out.innerHTML = '';
       const sysTab = document.getElementById('tab-systems');
       if (sysTab) {
@@ -11682,19 +11695,177 @@ function renderSystemsTab(rotate = false) {
   sysState.targetOdd = targetOdd;
   const budget = Math.max(m, Math.round(Number(document.getElementById('sysBudgetInput')?.value || 30)));
   const fullPool = getSystemCandidatePool(sysState.area, targetOdd, n);
-  if (fullPool.length < n) {
-    out.innerHTML = `<div class="sub-box" style="padding:18px; text-align:center; color:#fbbf24;">Al momento ci sono solo ${fullPool.length} gare future compatibili con quota ~@${targetOdd.toFixed(2)} nell'area scelta (${sysState.area === 'europa' ? 'Europa — prova a passare a World!' : 'World'}). Riduci il numero di partite (es. 4 o 6) oppure abbassa leggermente la quota media.</div>`;
-    sysState.lastBuilt = null;
-    return;
+
+  // Se l'utente ha scelto manualmente partite & mercati (es. 3 o 6 partite), usale in priorità e completa le mancanti in automatico!
+  const manualList = !rotate && Array.isArray(sysState.customPicks) ? sysState.customPicks.slice(0, n) : [];
+  let sliced = [];
+  if (manualList.length > 0) {
+    const manualIds = new Set(manualList.map((p) => String(p.match?.fixtureId || '')));
+    const autoFill = fullPool.filter((c) => !manualIds.has(String(c.match?.fixtureId || '')));
+    sliced = [...manualList, ...autoFill].slice(0, n);
+    if (sliced.length < n) {
+      out.innerHTML = `<div class="sub-box" style="padding:18px; text-align:center; color:#fbbf24;">Hai selezionato ${manualList.length} gare ma ne servono ${n} (trovate solo ${sliced.length} totali). Riduci il numero partite o passa a World!</div>`;
+      sysState.lastBuilt = null;
+      return;
+    }
+  } else {
+    if (fullPool.length < n) {
+      out.innerHTML = `<div class="sub-box" style="padding:18px; text-align:center; color:#fbbf24;">Al momento ci sono solo ${fullPool.length} gare future compatibili con quota ~@${targetOdd.toFixed(2)} nell'area scelta (${sysState.area === 'europa' ? 'Europa — prova a passare a World!' : 'World'}). Riduci il numero di partite (es. 4 o 6) oppure abbassa leggermente la quota media.</div>`;
+      sysState.lastBuilt = null;
+      return;
+    }
+    if (rotate) {
+      sysState.offset = (sysState.offset + Math.min(4, Math.max(1, fullPool.length - n))) % Math.max(1, fullPool.length - n + 1);
+    } else if (sysState.offset > fullPool.length - n) {
+      sysState.offset = 0;
+    }
+    sliced = fullPool.slice(sysState.offset, sysState.offset + n);
   }
-  if (rotate) {
-    sysState.offset = (sysState.offset + Math.min(4, Math.max(1, fullPool.length - n))) % Math.max(1, fullPool.length - n + 1);
-  } else if (sysState.offset > fullPool.length - n) {
-    sysState.offset = 0;
-  }
-  const sliced = fullPool.slice(sysState.offset, sysState.offset + n);
   const built = buildReducedSystemTickets(sliced, n, m, targetOdd, budget, sysState.stakeMode);
   if (built) renderSystemsBuiltResult(built);
+}
+
+// ==================== PICKER MANUALE PARTITE & MERCATI (SISTEMI RIDOTTI — HC-32) ====================
+function classifySysPickerOpt(ruleCode) {
+  const rc = String(ruleCode || '');
+  if (rc === '1' || rc === 'X' || rc === '2' || rc === '1X' || rc === 'X2' || rc === '12') return 'dc1x2';
+  if (rc.startsWith('COMBO_') || rc.includes('_OVER_') || rc.includes('_UNDER_')) return 'combo';
+  if (rc.startsWith('MG_')) return 'mg';
+  if (rc.startsWith('HT_')) return 'ht';
+  return 'goals';
+}
+
+function renderSysManualPickerList() {
+  const listEl = document.getElementById('sysPickerMatchList');
+  const counterEl = document.getElementById('sysPickerCounterBadge');
+  if (!listEl) return;
+
+  const needed = Math.max(4, Math.min(12, Number(sysState.matchCount || 6)));
+  const selMap = new Map((sysState.customPicks || []).map((p) => [String(p.match?.fixtureId || ''), p]));
+  if (counterEl) {
+    counterEl.textContent = `Selezionate: ${selMap.size} / ${needed} partite`;
+    counterEl.style.color = selMap.size >= needed ? '#4ade80' : '#fbbf24';
+  }
+
+  const todayRome = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+  const outcomes = state.data?.settledOutcomes || {};
+  const q = String(sysState.pickerSearch || '').trim().toLowerCase();
+  const cat = sysState.pickerCat || 'best';
+
+  const upcoming = (state.data?.matches || []).filter((m) => {
+    if (!m || !m.fixtureId) return false;
+    if (sysState.area === 'europa' && m.region === 'world') return false;
+    const ts = Number(m.timestamp || 0);
+    if (ts > 0 && ts * 1000 <= Date.now() + 60_000) return false;
+    const md = m.matchDate || (ts > 0 ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(ts * 1000)) : '');
+    if (md && md < todayRome) return false;
+    const out = outcomes[String(m.fixtureId)];
+    if (out?.finished || out?.voided) return false;
+    if (q) {
+      const hay = `${m.homeName || ''} ${m.awayName || ''} ${m.leagueName || ''} ${m.country || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const rows = [];
+  for (const m of upcoming) {
+    const allOpts = getAllSelectableMarketsForMatch(m).filter((o) => {
+      const rc = String(o?.ruleCode || '');
+      if (!rc) return false;
+      if (cat !== 'best' && classifySysPickerOpt(rc) !== cat) return false;
+      return true;
+    });
+    if (!allOpts.length) continue;
+    allOpts.sort((a, b) => (Number(b.probPct || 0) + (b.isValueBet ? 18 : 0)) - (Number(a.probPct || 0) + (a.isValueBet ? 18 : 0)));
+    const topOpts = allOpts.slice(0, cat === 'best' ? 6 : 8);
+    const bestScore = Number(topOpts[0]?.probPct || 0) + (topOpts[0]?.isValueBet ? 15 : 0);
+    rows.push({ match: m, topOpts, bestScore });
+  }
+  rows.sort((a, b) => {
+    const aSel = selMap.has(String(a.match.fixtureId)) ? 1 : 0;
+    const bSel = selMap.has(String(b.match.fixtureId)) ? 1 : 0;
+    if (aSel !== bSel) return bSel - aSel;
+    return b.bestScore - a.bestScore;
+  });
+
+  if (!rows.length) {
+    listEl.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:24px; color:#94a3b8;">Nessuna partita trovata con questo filtro. Prova un’altra categoria o cambia ricerca.</div>';
+    return;
+  }
+
+  listEl.innerHTML = rows.slice(0, 60).map((r) => {
+    const m = r.match;
+    const fId = String(m.fixtureId);
+    const picked = selMap.get(fId);
+    const rkH = m.homeRank ? ` (${m.homeRank}ª)` : '';
+    const rkA = m.awayRank ? ` (${m.awayRank}ª)` : '';
+    return `
+      <div class="sys-picker-card${picked ? ' selected' : ''}">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:11px; color:#94a3b8;">
+          <span>${getCountryFlag(m.country)} ${esc(m.country)} • ${esc(m.leagueName)}</span>
+          <span style="color:#38bdf8; font-weight:800;">🕒 ${esc(getDayTimeLabel(m.timeHHMM, m))}</span>
+        </div>
+        <div style="font-size:13.5px; font-weight:800; color:#f8fafc;">
+          ${esc(m.homeName)}<span style="color:#94a3b8; font-size:11.5px;">${rkH}</span> vs ${esc(m.awayName)}<span style="color:#94a3b8; font-size:11.5px;">${rkA}</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          ${r.topOpts.map((o) => {
+            const isSel = picked && picked.opt?.ruleCode === o.ruleCode;
+            const cleanLbl = String(o.label || o.ruleCode).split('•')[0].trim();
+            const probStr = o.probPct != null ? ` ${o.probPct}%` : '';
+            return `
+              <button type="button" class="sys-picker-opt${isSel ? ' selected' : ''}" data-sp-fid="${esc(fId)}" data-sp-rc="${esc(o.ruleCode)}">
+                <span>${esc(cleanLbl)}<span style="color:#94a3b8; font-size:10.5px;">${probStr}</span></span>
+                <strong style="color:#fbbf24;">@${Number(o.odd || 1.5).toFixed(2)}</strong>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  listEl.querySelectorAll('.sys-picker-opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const fid = btn.dataset.spFid;
+      const rc = btn.dataset.spRc;
+      const row = rows.find((x) => String(x.match.fixtureId) === fid);
+      const opt = row?.topOpts.find((o) => String(o.ruleCode) === rc);
+      if (!row || !opt) return;
+      const curList = Array.isArray(sysState.customPicks) ? [...sysState.customPicks] : [];
+      const existingIdx = curList.findIndex((p) => String(p.match?.fixtureId) === fid);
+      if (existingIdx >= 0 && curList[existingIdx].opt?.ruleCode === rc) {
+        curList.splice(existingIdx, 1);
+      } else {
+        const entry = {
+          match: row.match,
+          opt: { ...opt, label: `${String(opt.label || opt.ruleCode).split('•')[0].trim()} • Quota ${Number(opt.odd || 1.5).toFixed(2)}` },
+          odd: Number(opt.odd || 1.5),
+          prob: Number(opt.probPct || 68),
+          isValueBet: Boolean(opt.isValueBet),
+        };
+        if (existingIdx >= 0) {
+          curList[existingIdx] = entry;
+        } else {
+          if (curList.length >= needed) {
+            curList.shift();
+          }
+          curList.push(entry);
+        }
+      }
+      sysState.customPicks = curList;
+      syncSysControlsUi();
+      renderSysManualPickerList();
+    });
+  });
+}
+
+function openSysManualPickerModal() {
+  const modal = document.getElementById('sysManualPickerModal');
+  if (!modal) return;
+  renderSysManualPickerList();
+  modal.classList.remove('hidden');
 }
 
 function runSystemWithBrainAnimation(rotate = false) {
@@ -11819,7 +11990,55 @@ function initSystemsTabEvents() {
     if (sysState.jollyRecovery && sysState.numTickets < 3) sysState.numTickets = 3;
     syncSysControlsUi();
   });
-  document.getElementById('btnGenerateSystem')?.addEventListener('click', () => runSystemWithBrainAnimation(false));
+  document.getElementById('btnOpenSysManualPicker')?.addEventListener('click', openSysManualPickerModal);
+  document.getElementById('closeSysManualPickerBtn')?.addEventListener('click', () => {
+    document.getElementById('sysManualPickerModal')?.classList.add('hidden');
+  });
+  document.getElementById('sysManualPickerModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'sysManualPickerModal') e.target.classList.add('hidden');
+  });
+  document.getElementById('sysPickerSearchInput')?.addEventListener('input', (e) => {
+    sysState.pickerSearch = e.target.value || '';
+    renderSysManualPickerList();
+  });
+  document.querySelectorAll('#sysPickerCatBar .sys-picker-cat-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      sysState.pickerCat = b.dataset.spCat || 'best';
+      document.querySelectorAll('#sysPickerCatBar .sys-picker-cat-btn').forEach((x) => x.classList.toggle('active', x === b));
+      renderSysManualPickerList();
+    });
+  });
+  document.getElementById('btnSysPickerClear')?.addEventListener('click', () => {
+    sysState.customPicks = [];
+    syncSysControlsUi();
+    renderSysManualPickerList();
+  });
+  document.getElementById('btnSysPickerAutoFill')?.addEventListener('click', () => {
+    const needed = Math.max(4, Math.min(12, Number(sysState.matchCount || 6)));
+    const cur = Array.isArray(sysState.customPicks) ? [...sysState.customPicks] : [];
+    const usedIds = new Set(cur.map((p) => String(p.match?.fixtureId || '')));
+    const autoPool = getSystemCandidatePool(sysState.area, parseSysTargetOdd(), needed);
+    for (const c of autoPool) {
+      if (cur.length >= needed) break;
+      const fid = String(c.match?.fixtureId || '');
+      if (!fid || usedIds.has(fid)) continue;
+      usedIds.add(fid);
+      cur.push(c);
+    }
+    sysState.customPicks = cur;
+    syncSysControlsUi();
+    renderSysManualPickerList();
+  });
+  document.getElementById('btnSysPickerConfirm')?.addEventListener('click', () => {
+    document.getElementById('sysManualPickerModal')?.classList.add('hidden');
+    runSystemWithBrainAnimation(false);
+  });
+
+  document.getElementById('btnGenerateSystem')?.addEventListener('click', () => {
+    sysState.customPicks = [];
+    syncSysControlsUi();
+    runSystemWithBrainAnimation(false);
+  });
   document.getElementById('btnSystemAlt')?.addEventListener('click', () => runSystemWithBrainAnimation(true));
   document.getElementById('btnCopyAllSystemTickets')?.addEventListener('click', () => {
     const b = sysState.lastBuilt;
