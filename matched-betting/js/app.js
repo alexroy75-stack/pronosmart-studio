@@ -474,18 +474,18 @@ async function loadPronoSmartTopMatches() {
           && (lg === r.league || lg.includes(r.league))
       );
       if (!matchedRule) continue;
+      const EXCHANGE_MARKETS = new Set(['1', '2', 'X', 'OVER_1.5', 'OVER_2.5', 'OVER_3.5', 'UNDER_2.5', 'UNDER_3.5', 'GG', 'GOAL_GG', 'NG']);
       const opts = (m.options || []).filter((o) => {
         const rc = String(o.ruleCode || '').toUpperCase();
         const odd = Number(o.numericOdd || 0);
-        // Fascia d'oro Matched Betting & Profilazione: 2.00 - 2.85 (preferenza 2.20 - 2.80 per spostare su Betfair Exchange!)
-        return (rc === '1' || rc === '2' || rc === 'OVER_2.5' || rc === 'X' || rc === 'GG') && odd >= 2.00 && odd <= 2.90;
+        return EXCHANGE_MARKETS.has(rc) && odd >= 1.50 && odd <= 3.70;
       });
       if (!opts.length) continue;
-      // Centro ideale @2.45 (range 2.20-2.80): ~60% di probabilita' che vinca su Betfair Exchange evitando prelievi dal bookmaker!
+      // Priorita' fascia d'oro 2.20-2.80 ("Sposta su Exchange"), fallback pulito 1.55-3.60 (mai vuoto!)
       opts.sort((a, b) => {
         const score = (o) => {
           const odd = Number(o.numericOdd);
-          const inGold = odd >= 2.20 && odd <= 2.80 ? 0 : 0.45;
+          const inGold = (odd >= 2.20 && odd <= 2.80) ? 0 : (odd >= 1.95 && odd <= 3.10 ? 0.5 : 1.1);
           return inGold + Math.abs(odd - 2.45);
         };
         return score(a) - score(b);
@@ -505,8 +505,8 @@ async function loadPronoSmartTopMatches() {
     // Prima i campionati Top 5 Europei (prio 1), poi prio 2, ordinati per fascia d'oro 2.20-2.80 (centro 2.45)
     candidates.sort((a, b) => {
       if (a.prio !== b.prio) return a.prio - b.prio;
-      const gA = (a.backOdd >= 2.20 && a.backOdd <= 2.80) ? 0 : 1;
-      const gB = (b.backOdd >= 2.20 && b.backOdd <= 2.80) ? 0 : 1;
+      const gA = (a.backOdd >= 2.20 && a.backOdd <= 2.80) ? 0 : (a.backOdd >= 1.95 && a.backOdd <= 3.10 ? 1 : 2);
+      const gB = (b.backOdd >= 2.20 && b.backOdd <= 2.80) ? 0 : (b.backOdd >= 1.95 && b.backOdd <= 3.10 ? 1 : 2);
       if (gA !== gB) return gA - gB;
       return Math.abs(a.backOdd - 2.45) - Math.abs(b.backOdd - 2.45);
     });
