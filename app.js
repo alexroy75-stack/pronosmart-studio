@@ -11247,11 +11247,13 @@ function getSystemCandidatePool(area, targetOdd, minNeeded = 4) {
           const inBand = odd >= targetMin && odd <= targetMax;
           const dist = Math.abs(odd - targetOdd);
           const prob = Number(o.probPct || 62);
-          const valBonus = o.isValueBet ? 26 : 0;
+          const valBonus = o.isValueBet ? 24 : 0;
+          const srBonus = o.fromSuperRicerche ? 22 : 0;
           const isCombo = rc.includes('_OVER_') || rc.includes('_UNDER_') || rc.startsWith('COMBO_');
           const isPreferred = rc === '1' || rc === '2' || rc === 'OVER_2.5' || rc === 'OVER_3.5' || rc === 'GG' || rc === 'GOAL_GG' || rc.startsWith('MG_') || rc.startsWith('HCP_');
-          const mktBonus = isCombo ? 16 : (isPreferred ? 12 : 0);
-          const score = (inBand ? 55 : 0) + prob * 0.90 + valBonus + mktBonus - dist * 24;
+          const mktBonus = isCombo ? 14 : (isPreferred ? 10 : 0);
+          // HC-31: Priorità ASSOLUTA alla qualità statistica reale (mai scartare una top statistica per inseguire una quota fissa!)
+          const score = prob * 1.45 + srBonus + valBonus + mktBonus + (inBand ? 18 : 0) - dist * 9;
           return { match: m, opt: o, odd, prob, score, isValueBet: Boolean(o.isValueBet) };
         })
         .filter((c) => c.odd >= hardMinOdd && c.odd <= hardMaxOdd)
@@ -11395,12 +11397,15 @@ function buildReducedSystemTickets(pool, matchCount, numTickets, targetOdd, budg
   }
 
   if (stakeMode === 'equal_return') {
+    // HC-31: Adatta le puntate alle quote REALI (più budget sulle quote basse, meno sulle alte) per livellare il ritorno,
+    // tollerando fino a ±1 € sul budget totale se l'arrotondamento naturale rende i ritorni ancora più equilibrati!
     const invSum = tickets.reduce((s, t) => s + (1 / t.totalOdd), 0);
     const rawStakes = tickets.map((t) => (mainBudget / invSum) * (1 / t.totalOdd));
     const intStakes = rawStakes.map((s) => Math.max(1, Math.round(s)));
     let diff = mainBudget - intStakes.reduce((a, b) => a + b, 0);
     let guard = 0;
-    while (diff !== 0 && guard < 30) {
+    // Accetta tolleranza naturale ±1 € (es. 29 € o 31 € su budget 30 €) se già quasi esatto; corregge solo se scarto > 1 €
+    while (Math.abs(diff) > 1 && guard < 30) {
       guard += 1;
       let bestIdx = 0;
       let bestFrac = diff > 0 ? -Infinity : Infinity;
@@ -11573,7 +11578,7 @@ function renderSystemsBuiltResult(built) {
   out.innerHTML = `
     <div style="padding:10px 14px; border-radius:10px; border:1px solid rgba(74,222,128,0.35); background:rgba(5,46,22,0.22); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
       <div style="font-size:13px; font-weight:800; color:#4ade80;">${esc(built.modeLabel)} — Risparmio -${savedPct}% rispetto all'integrale (${built.tickets.length} bollette invece di ${built.totalIntegral})</div>
-      <div style="font-size:12px; color:#e2e8f0;">Budget: <strong>${built.budget} €</strong> • Modalità: <strong>${built.stakeMode === 'equal_return' ? 'Ritorno Uguale (Livellato)' : (built.stakeMode === 'both_equal' ? 'Puntata & Ritorno Uguali' : 'Puntata Uguale')}</strong></div>
+      <div style="font-size:12px; color:#e2e8f0;">Budget impegnato: <strong>${built.budget} €</strong> • Modalità: <strong>${built.stakeMode === 'equal_return' ? 'Adatta Puntate (Ritorno Livellato)' : 'Puntata Uguale'}</strong></div>
     </div>
 
     <div>
@@ -11660,25 +11665,7 @@ function renderSystemsTab(rotate = false) {
   } else if (sysState.offset > fullPool.length - n) {
     sysState.offset = 0;
   }
-  let sliced = fullPool.slice(sysState.offset, sysState.offset + n);
-  if (sysState.stakeMode === 'both_equal' && fullPool.length > n) {
-    const byOdd = [...fullPool].sort((a, b) => a.odd - b.odd);
-    let bestWin = sliced;
-    let bestRange = Infinity;
-    const span = Math.max(1, byOdd.length - n + 1);
-    const startShift = sysState.offset % span;
-    for (let w = 0; w <= byOdd.length - n; w += 1) {
-      const idx = (w + startShift) % span;
-      const win = byOdd.slice(idx, idx + n);
-      const avgProb = win.reduce((s, x) => s + x.prob, 0) / n;
-      const range = (win[n - 1].odd - win[0].odd) - (avgProb * 0.002);
-      if (range < bestRange) {
-        bestRange = range;
-        bestWin = win;
-      }
-    }
-    sliced = bestWin;
-  }
+  const sliced = fullPool.slice(sysState.offset, sysState.offset + n);
   const built = buildReducedSystemTickets(sliced, n, m, targetOdd, budget, sysState.stakeMode);
   if (built) renderSystemsBuiltResult(built);
 }
