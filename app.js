@@ -3484,10 +3484,13 @@ function runGenerator(rotate = false) {
 
     for (const o of matchOptions) {
       if (activeBases.length === 1 && activeBases[0] === 'valuebet' && !o.isValueBet) continue;
-      const basePickAllowed =
-        (activeBases.includes('capolista') && o.sessionId === 'capolista') ||
-        (activeBases.includes('top4') && o.sessionId === 'top4_testacoda');
-      const mktOk = basePickAllowed || activeMarkets.some((mk) => optionMatchesMarketForMatch(m, o, mk));
+      // HC-33: Rispetto FERREO al 100% dei mercati scelti dall'utente — Capolista/Top4 NON possono mai scavalcare i mercati attivi (zero 1/2 FISSO se 1X2 è spento!)
+      const mktOk = activeMarkets.length > 0
+        ? activeMarkets.some((mk) => optionMatchesMarketForMatch(m, o, mk))
+        : (
+          (activeBases.includes('capolista') && o.sessionId === 'capolista') ||
+          (activeBases.includes('top4') && o.sessionId === 'top4_testacoda')
+        );
       if (!mktOk) continue;
       pool.push({
         fixtureId: m.fixtureId,
