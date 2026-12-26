@@ -10587,6 +10587,51 @@ function renderAdminHealthModal() {
       });
     });
   }
+  if (rep.errCount > 0) {
+    autoReportAdminErrorsToGitHub(rep);
+  }
+}
+
+async function autoReportAdminErrorsToGitHub(rep) {
+  try {
+    if (state.profile?.role !== 'admin') return;
+    const cfg = loadAdminAiConfig();
+    if (!cfg?.ghToken) return;
+    const errItems = (rep?.checks || []).filter((c) => c.status === 'error');
+    if (!errItems.length) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const sig = `${today}|${errItems.map((c) => c.id).sort().join(',')}`;
+    const lastSig = localStorage.getItem('ps_auto_gh_issue_sig_v1') || '';
+    if (lastSig === sig) return; // Massimo 1 Issue automatica al giorno per lo stesso set di errori
+
+    const title = `🚨 [Auto-Alert] PronoSmart Health Check: ${errItems.length} errori (${today})`;
+    const body = [
+      `## Segnalazione Automatica Memory Bank (HC-38)`,
+      `- **Data/Ora:** ${rep.checkedAt || new Date().toISOString()}`,
+      `- **Riepilogo:** ${rep.okCount}/${rep.total} OK • ${rep.warnCount} avvisi • **${rep.errCount} errori**`,
+      `- **Pagina:** ${window.location.href}`,
+      ``,
+      `### Errori Rilevati`,
+      ...errItems.map((c) => `- ❌ **${c.id} — ${c.name}** (${c.area}): ${c.detail}`),
+      ``,
+      `*(Aperto automaticamente dal sistema di monitoraggio PronoSmart Studio — zero duplicati giornalieri.)*`,
+    ].join('\n');
+
+    const res = await fetch(`https://api.github.com/repos/${ADMIN_GH_BOT_REPO}/issues`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${cfg.ghToken}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ title, body, labels: ['auto-alert', 'bug'] }),
+    });
+    if (res.ok) {
+      localStorage.setItem('ps_auto_gh_issue_sig_v1', sig);
+    }
+  } catch {
+    // Silenzioso in caso di errore di rete
+  }
 }
 
 const ADMIN_AI_STORAGE_KEY = 'pronosmart_admin_ai_connector_v1';
