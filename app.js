@@ -7007,6 +7007,23 @@ async function loadAndMergeCloudPlans() {
     );
     localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans.slice(0, 20)));
     renderSavedPlans();
+    // HC-34: Se un piano Masaniello è già aperto a schermo, riaggancialo subito alla versione refertata dal Cloud e ridisegnalo!
+    if (state.activeMasa?.id) {
+      const freshMasa = state.plans.find((x) => x.id === state.activeMasa.id);
+      if (freshMasa) {
+        state.activeMasa = freshMasa;
+        const oddInp = document.getElementById('activeStepOdd');
+        if (oddInp) oddInp.value = Number(freshMasa.pendingOdd || freshMasa.q || 1.85).toFixed(2);
+        renderActiveMasa();
+      }
+    }
+    if (state.dal?.id) {
+      const freshDal = state.plans.find((x) => x.id === state.dal.id);
+      if (freshDal) {
+        state.dal = freshDal;
+        renderDalembert();
+      }
+    }
     for (const p of toPushUp) syncSinglePlanToCloud(p);
   } catch {
     // Keep local plans seamlessly
@@ -7201,9 +7218,14 @@ function runClientAutoSettlement() {
   }
 
   if (settledCount > 0 && lastPlan) {
-    if (state.activeMasa?.id === lastPlan.id) {
-      document.getElementById('activeStepOdd').value = Number(lastPlan.pendingOdd || lastPlan.q || 1.85).toFixed(2);
-      renderActiveMasa();
+    if (state.activeMasa?.id) {
+      const refreshedActive = state.plans.find((x) => x.id === state.activeMasa.id);
+      if (refreshedActive) {
+        state.activeMasa = refreshedActive;
+        const oddInp = document.getElementById('activeStepOdd');
+        if (oddInp) oddInp.value = Number(refreshedActive.pendingOdd || refreshedActive.q || 1.85).toFixed(2);
+        renderActiveMasa();
+      }
     }
     showInAppNotificationBanner(lastBannerText, lastPlan);
     if (wonMasa) {
@@ -8965,6 +8987,7 @@ async function refreshFeedAndAutoSettle(force = false) {
     state.data = fresh;
     renderDayFilters();
     populateLeagueFilterOptions();
+    await loadAndMergeCloudPlans();
     runClientAutoSettlement();
     renderSavedPlans();
     if (state.activeMasa) renderActiveMasa();
@@ -8973,6 +8996,15 @@ async function refreshFeedAndAutoSettle(force = false) {
     // Keep existing feed on transient error
   }
 }
+
+// HC-34: Quando l'utente torna sulla scheda PronoSmart (PC o telefono), sincronizza subito piani refertati dal Cloud
+let __lastVisSyncMs = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (Date.now() - __lastVisSyncMs) > 60_000) {
+    __lastVisSyncMs = Date.now();
+    refreshLatestFeedSilent();
+  }
+});
 
 function hasMatchedBettingAccess() {
   const p = state.profile;
