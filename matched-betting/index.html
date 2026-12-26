@@ -41,6 +41,7 @@
         <button class="sb-nav-btn tab-btn" data-tab="seq"><span>🔗</span> Multiple Sequenziali</button>
         <button class="sb-nav-btn tab-btn" data-tab="ops"><span>🏦</span> Conti ADM &amp; Profilazione</button>
         <button class="sb-nav-btn tab-btn" data-tab="promos"><span>📧</span> Promo &amp; Email Auto <span id="sbPromosCountBadge" class="tag hidden" style="margin-left:auto; background:rgba(74,222,128,0.22); color:#4ade80; border:1px solid rgba(74,222,128,0.5);">0</span></button>
+        <button class="sb-nav-btn tab-btn" data-tab="coach" style="border-color:rgba(74,222,128,0.45);"><span>🤖</span> Coach AI Personale</button>
       </nav>
 
       <div class="sb-section-lbl">STRUMENTI &amp; SUPPORTO</div>
@@ -736,6 +737,39 @@
         </div>
       </section>
 
+      <!-- TAB COACH: Coach AI Personale (Multi-Provider: Gemini / DeepSeek / OpenAI) -->
+      <section id="tab-coach" class="tab-panel hidden">
+        <div class="card t-green" style="display:flex; flex-direction:column; gap:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div>
+              <span class="hero-kicker">🤖 ASSISTENTE DEDICATO 24/7 • LEGGE I TUOI CONTI &amp; PROMO (ZERO PASSWORD)</span>
+              <h2 class="card-title" style="margin:2px 0 0;">Coach AI Personale — Matched Betting PRO</h2>
+              <p class="muted" style="margin:3px 0 0;">Chiedi qualsiasi dubbio sui tuoi conti ADM, profilazione, scadenze, Exchange o Punta-Punta: risponde su misura sui tuoi dati reali.</p>
+            </div>
+            <button id="btnClearCoachChat" type="button" class="btn-secondary" style="font-size:12px; padding:6px 11px;">🧹 Nuova Chat</button>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:7px;" id="mbCoachQuickRow">
+            <button type="button" class="mini-btn" data-coach-q="Analizza i miei conti ADM e le mie promo attive e dimmi qual è la mia miglior mossa oggi passo dopo passo.">🧭 Qual è la mia miglior mossa oggi?</button>
+            <button type="button" class="mini-btn" data-coach-q="Come posso profilare un bookmaker Tesoro (es. SNAI o Sisal) senza farlo raffreddare e senza prelevare?">🔥 Come profilo un bookmaker Tesoro?</button>
+            <button type="button" class="mini-btn" data-coach-q="Ho poca liquidità sull'Exchange per bancare una qualificante: cosa devo fare?">⚖️ Poca liquidità sull’Exchange: che faccio?</button>
+            <button type="button" class="mini-btn" data-coach-q="Spiegami in parole semplicissime come funziona una Multipla Sequenziale e quando conviene.">🔗 Spiegami la Multipla Sequenziale</button>
+          </div>
+
+          <div id="mbCoachMessages" style="min-height:280px; max-height:480px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:12px; background:rgba(7,11,20,0.72); border:1px solid rgba(74,222,128,0.28);">
+            <div class="item-card" style="margin:0; border-color:rgba(74,222,128,0.4); background:rgba(34,197,94,0.09);">
+              <strong style="color:#4ade80; font-size:12px;">🤖 Coach AI • Matched Betting PRO</strong>
+              <div style="font-size:13px; margin-top:4px; line-height:1.5;">Ciao! Sono il tuo Coach AI dedicato esclusivamente a <strong>Matched Betting PRO</strong>. Conosco già il tuo capitale, i tuoi conti ADM e le tue promo attive (senza mai vedere password). Scrivimi qui sotto qualsiasi dubbio oppure clicca una domanda rapida qui sopra!</div>
+            </div>
+          </div>
+
+          <form id="mbCoachForm" style="display:flex; gap:8px; align-items:center;">
+            <input id="mbCoachInput" type="text" placeholder="Scrivi qui la tua domanda sul Matched Betting..." autocomplete="off" style="flex:1; padding:11px 13px; border-radius:11px; border:1px solid rgba(74,222,128,0.4); background:rgba(10,16,30,0.92); color:#fff; font-size:13.5px;" />
+            <button id="btnSendCoach" type="submit" class="btn-neon-green" style="padding:11px 18px; font-size:13px; white-space:nowrap;">Invia →</button>
+          </form>
+        </div>
+      </section>
+
       <!-- TAB 5: Notifiche & Orari -->
       <section id="tab-settings" class="tab-panel hidden">
         <div class="card t-teal">
@@ -910,6 +944,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261227_0010"></script>
+  <script type="module" src="./js/app.js?v=20261227_0040"></script>
 </body>
 </html>

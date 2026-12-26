@@ -3037,6 +3037,129 @@ function initEvents() {
   });
 }
 
+// ==================== COACH AI PERSONALE (MULTI-PROVIDER: GEMINI / DEEPSEEK / OPENAI — HC-37) ====================
+let mbCoachHistory = [];
+
+function buildCoachUserContext() {
+  const pool = getPoolStats();
+  const activePromos = [...cloudPromos, ...(state.promos || [])]
+    .filter((p) => evaluatePromoStatus(p).isActionable)
+    .slice(0, 8)
+    .map((p) => {
+      const st = evaluatePromoStatus(p);
+      return {
+        operatore: p.operatore,
+        tipo: p.tipo_promo,
+        importo: st.amt || null,
+        giorni_rimasti: st.daysLeft,
+      };
+    });
+  return {
+    livello: state.profile.experienceLevel || 'neofita',
+    capitale_coperture_libero_eur: pool.free,
+    capitale_coperture_totale_eur: pool.total,
+    conti_adm: (state.operators || []).map((o) => ({
+      nome: o.name,
+      ruolo: TREASURE_SLUGS.has(o.slug) ? 'Tesoro' : 'Fai Cassa',
+      saldo_eur: o.balance,
+      livello_profilazione: o.level || 1,
+      micro_azioni_fatte: Array.isArray(o.microLogs) ? o.microLogs.length : 0,
+      in_pausa: Boolean(o.isPaused),
+    })),
+    promo_attive_convenienti: activePromos,
+  };
+}
+
+function appendCoachBubble(role, text, meta = '') {
+  const box = document.getElementById('mbCoachMessages');
+  if (!box) return null;
+  const isUser = role === 'user';
+  const div = document.createElement('div');
+  div.className = 'item-card';
+  div.style.margin = '0';
+  div.style.alignSelf = isUser ? 'flex-end' : 'flex-start';
+  div.style.maxWidth = '88%';
+  div.style.borderColor = isUser ? 'rgba(56,189,248,0.5)' : 'rgba(74,222,128,0.45)';
+  div.style.background = isUser ? 'rgba(56,189,248,0.12)' : 'rgba(34,197,94,0.09)';
+  const safeHtml = esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>');
+  div.innerHTML = `
+    <div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px; font-weight:800; color:${isUser ? '#7dd3fc' : '#4ade80'};">
+      <span>${isUser ? '👤 Tu' : '🤖 Coach AI • Matched Betting PRO'}</span>
+      ${meta ? `<span style="opacity:0.7; font-weight:600;">${esc(meta)}</span>` : ''}
+    </div>
+    <div style="font-size:13px; margin-top:5px; line-height:1.55;">${safeHtml}</div>
+  `;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+
+async function sendCoachMessage(rawText) {
+  const msg = String(rawText || '').trim();
+  if (!msg) return;
+  const sess = getSupabaseSessionFromStorage();
+  if (!sess?.token || !PRONOSMART_CONFIG?.SUPABASE_URL) {
+    appendCoachBubble('assistant', 'Accedi prima al tuo account PronoSmart Studio per parlare con il Coach AI Personale.');
+    return;
+  }
+  const btn = document.getElementById('btnSendCoach');
+  const inp = document.getElementById('mbCoachInput');
+  if (inp) inp.value = '';
+  appendCoachBubble('user', msg);
+  const thinkingEl = appendCoachBubble('assistant', '⏳ Sto analizzando i tuoi conti e le tue promo...');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
+
+  try {
+    const res = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/mb-ai-coach`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${sess.token}`,
+      },
+      body: JSON.stringify({
+        message: msg,
+        history: mbCoachHistory.slice(-8),
+        context: buildCoachUserContext(),
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    thinkingEl?.remove();
+    if (!res.ok || !data?.ok) {
+      appendCoachBubble('assistant', data?.error || 'Errore temporaneo del Coach AI. Riprova tra qualche secondo.');
+      return;
+    }
+    mbCoachHistory.push({ role: 'user', content: msg }, { role: 'assistant', content: data.reply });
+    appendCoachBubble('assistant', data.reply, data.provider || '');
+  } catch {
+    thinkingEl?.remove();
+    appendCoachBubble('assistant', 'Errore di rete durante la connessione al Coach AI. Riprova tra un attimo.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Invia →'; }
+  }
+}
+
+document.getElementById('mbCoachForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const val = document.getElementById('mbCoachInput')?.value || '';
+  sendCoachMessage(val);
+});
+document.querySelectorAll('#mbCoachQuickRow [data-coach-q]').forEach((b) => {
+  b.addEventListener('click', () => sendCoachMessage(b.dataset.coachQ));
+});
+document.getElementById('btnClearCoachChat')?.addEventListener('click', () => {
+  mbCoachHistory = [];
+  const box = document.getElementById('mbCoachMessages');
+  if (box) {
+    box.innerHTML = `
+      <div class="item-card" style="margin:0; border-color:rgba(74,222,128,0.4); background:rgba(34,197,94,0.09);">
+        <strong style="color:#4ade80; font-size:12px;">🤖 Coach AI • Matched Betting PRO</strong>
+        <div style="font-size:13px; margin-top:4px; line-height:1.5;">Nuova chat pronta! Scrivimi qualsiasi domanda sui tuoi conti ADM, bonus, coperture o profilazione.</div>
+      </div>
+    `;
+  }
+});
+
 initEvents();
 renderAll();
 initCloudSync();
