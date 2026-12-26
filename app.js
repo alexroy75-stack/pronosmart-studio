@@ -10976,6 +10976,39 @@ function initAdminHealthEvents() {
   document.getElementById('btnClosePsSidebar')?.addEventListener('click', closePsMobileSidebar);
   document.getElementById('psSidebarBackdrop')?.addEventListener('click', closePsMobileSidebar);
 
+  let psGlideRafId = null;
+  const cancelPsGlide = () => {
+    if (psGlideRafId != null) {
+      cancelAnimationFrame(psGlideRafId);
+      psGlideRafId = null;
+    }
+  };
+  window.addEventListener('wheel', cancelPsGlide, { passive: true });
+  window.addEventListener('touchstart', cancelPsGlide, { passive: true });
+
+  const glideSlowlyToSection = (el, durationMs = 950, topPad = 10) => {
+    if (!el) return;
+    cancelPsGlide();
+    const startY = window.scrollY || window.pageYOffset || 0;
+    const rect = el.getBoundingClientRect();
+    const targetY = Math.max(0, Math.round(rect.top + startY - topPad));
+    const diff = targetY - startY;
+    if (Math.abs(diff) < 8) return;
+    const startTime = performance.now();
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / durationMs);
+      window.scrollTo(0, Math.round(startY + diff * easeInOutCubic(progress)));
+      if (progress < 1) {
+        psGlideRafId = requestAnimationFrame(step);
+      } else {
+        psGlideRafId = null;
+      }
+    };
+    psGlideRafId = requestAnimationFrame(step);
+  };
+
   document.querySelectorAll('#psSidebar .ps-sb-btn[data-sb-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetTab = btn.dataset.sbTab;
@@ -10986,7 +11019,18 @@ function initAdminHealthEvents() {
         const autoSwitch = document.querySelector('#mmModeSwitch [data-mm="auto"]');
         autoSwitch?.click();
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (targetTab === 'history' || targetTab === 'matched-betting') {
+        cancelPsGlide();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        // Effetto morbido: parte dall'alto (overview) e dopo un attimo sale piano fino a incorniciare la sezione scelta
+        cancelPsGlide();
+        window.scrollTo(0, 0);
+        setTimeout(() => {
+          const targetEl = document.getElementById(`tab-${targetTab}`);
+          glideSlowlyToSection(targetEl, 950, 10);
+        }, 220);
+      }
     });
   });
 
