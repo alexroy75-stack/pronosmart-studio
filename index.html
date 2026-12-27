@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261227_0950" />
+  <link rel="stylesheet" href="./styles.css?v=20261227_2342" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -109,11 +109,17 @@
             </div>
           </div>
 
-          <button id="nav-history" type="button" class="lunar-card interactive t-amber nav-card ps-header-pass-card" data-tab="history">
-            <div class="ps-pass-kicker">TRASPARENZA &amp; STATISTICHE</div>
-            <div class="ps-pass-title">📊 Storico &amp; Stato PRO</div>
-            <div class="ps-pass-sub">Rese reali per sessione &amp; Beta Access</div>
-          </button>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <button id="btnOpenStudioCoach" type="button" class="glow-btn t-green ps-studio-coach-btn" title="Parla a voce o scrivi al Coach AI di PronoSmart Studio">
+              <span class="ps-sc-dot"></span>
+              <span>🎙️ Coach AI Studio</span>
+            </button>
+            <button id="nav-history" type="button" class="lunar-card interactive t-amber nav-card ps-header-pass-card" data-tab="history">
+              <div class="ps-pass-kicker">TRASPARENZA &amp; STATISTICHE</div>
+              <div class="ps-pass-title">📊 Storico &amp; Stato PRO</div>
+              <div class="ps-pass-sub">Rese reali per sessione &amp; Beta Access</div>
+            </button>
+          </div>
         </header>
 
     <div id="inAppNotifBanner" class="hidden lunar-card t-sky" style="padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
@@ -2091,6 +2097,53 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261227_2248"></script>
+  <!-- HC-56: COACH AI PERSONALE DI PRONOSMART STUDIO (GALLEGGIANTE & SPOSTABILE) -->
+  <div id="psStudioCoachPanel" class="ps-sc-panel hidden" role="dialog" aria-label="Coach AI PronoSmart Studio">
+    <div id="psScDragHandle" class="ps-sc-header" title="Trascina per spostare la finestra">
+      <div style="display:flex; align-items:center; gap:9px;">
+        <div id="psScAvatar" class="ps-sc-avatar state-idle" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="40" height="40">
+            <circle cx="32" cy="32" r="30" fill="#0b1726" stroke="#4ade80" stroke-width="2.5"/>
+            <ellipse cx="32" cy="34" rx="15" ry="17" fill="#f6c79c"/>
+            <path d="M17 28 C18 14 46 14 47 28 C44 21 20 21 17 28 Z" fill="#1e293b"/>
+            <circle cx="26" cy="32" r="2.2" fill="#0f172a"/>
+            <circle cx="38" cy="32" r="2.2" fill="#0f172a"/>
+            <rect x="21" y="28" width="10" height="7" rx="3" fill="none" stroke="#38bdf8" stroke-width="1.6"/>
+            <rect x="33" y="28" width="10" height="7" rx="3" fill="none" stroke="#38bdf8" stroke-width="1.6"/>
+            <line x1="31" y1="31.5" x2="33" y2="31.5" stroke="#38bdf8" stroke-width="1.5"/>
+            <path class="ps-sc-mouth" d="M27 42 Q32 46 37 42" stroke="#7c2d12" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+            <path d="M47 32 Q51 36 46 41" stroke="#4ade80" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+            <circle cx="45" cy="41" r="2.2" fill="#4ade80"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-size:13.5px; font-weight:900; color:#4ade80;">Coach AI Studio</div>
+          <div id="psScStatus" style="font-size:10.5px; color:#94a3b8;">Pronto • Trascina per spostare ✥</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:5px; align-items:center;">
+        <button id="btnPsScVoiceToggle" type="button" class="ps-sc-icon-btn active" title="Attiva/Disattiva Voce">🔊</button>
+        <button id="btnPsScStopVoice" type="button" class="ps-sc-icon-btn" title="Ferma Voce">⏹️</button>
+        <button id="btnPsScClose" type="button" class="ps-sc-icon-btn" title="Chiudi Coach">✕</button>
+      </div>
+    </div>
+
+    <div class="ps-sc-quick-row">
+      <button type="button" class="ps-sc-qbtn" data-scq="Creami una multipla da 3 partite con tutti Over 2.5 di oggi in Europa">🎯 Multipla x3 Over 2.5</button>
+      <button type="button" class="ps-sc-qbtn" data-scq="Portami nel Trading Sportivo Exchange su Over 1.5">📈 Trading Over 1.5</button>
+      <button type="button" class="ps-sc-qbtn" data-scq="Portami dentro il foglio Excel dove teniamo i conti del bankroll">📒 Apri Foglio Conti</button>
+      <button type="button" class="ps-sc-qbtn" data-scq="Spiegami in modo semplice come funziona il Masaniello e quali vantaggi ha">📐 Cos'è il Masaniello?</button>
+    </div>
+
+    <div id="psScMessages" class="ps-sc-messages"></div>
+
+    <div class="ps-sc-input-bar">
+      <button id="btnPsScMic" type="button" class="ps-sc-mic-btn" title="Premi e parla a voce col Coach">🎤</button>
+      <input id="psScInput" type="text" placeholder="Chiedi o ordina (es. 'Creami multipla Over 2.5' o 'Apri il foglio conti')..." autocomplete="off" />
+      <button id="btnPsScSend" type="button" class="glow-btn t-green" style="padding:8px 13px; font-size:12px; font-weight:800;">Invia</button>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=20261227_2342"></script>
 </body>
 </html>

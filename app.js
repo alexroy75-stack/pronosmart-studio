@@ -14151,8 +14151,339 @@ function initQuartzClock() {
   setInterval(tick, 1000);
 }
 
+// =========================================================================
+// HC-56: COACH AI PERSONALE DI PRONOSMART STUDIO (VOCE + AZIONI REALI)
+// =========================================================================
+const STUDIO_COACH_LOG_KEY = 'ps_studio_coach_log_v1';
+const studioCoachState = {
+  voiceOn: true,
+  busy: false,
+  listening: false,
+  activeTab: 'generator',
+  messages: [],
+};
+
+function setStudioCoachAvatarState(st) {
+  const av = document.getElementById('psScAvatar');
+  if (!av) return;
+  av.classList.remove('state-idle', 'state-thinking', 'state-talking');
+  av.classList.add(`state-${st || 'idle'}`);
+}
+
+function stopStudioCoachVoice() {
+  try { window.speechSynthesis?.cancel(); } catch {}
+  setStudioCoachAvatarState('idle');
+}
+
+function speakStudioCoach(text) {
+  if (!studioCoachState.voiceOn || !window.speechSynthesis) return;
+  const clean = String(text || '')
+    .replace(/\[\[[^\]]+\]\]/g, '')
+    .replace(/[*_`#]/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .trim();
+  if (!clean) return;
+  stopStudioCoachVoice();
+  const voices = window.speechSynthesis.getVoices() || [];
+  const itVoice =
+    voices.find((v) => /it[-_]?IT/i.test(v.lang) && /(natural|neural|google|elsa|diego|cosimo)/i.test(v.name)) ||
+    voices.find((v) => /it[-_]?IT/i.test(v.lang)) ||
+    null;
+  const chunks = clean.match(/[^.!?\n]{1,180}[.!?\n]?/g) || [clean];
+  setStudioCoachAvatarState('talking');
+  chunks.forEach((part, idx) => {
+    const u = new SpeechSynthesisUtterance(part.trim());
+    u.lang = 'it-IT';
+    u.rate = 0.94;
+    if (itVoice) u.voice = itVoice;
+    if (idx === chunks.length - 1) {
+      u.onend = () => setStudioCoachAvatarState('idle');
+      u.onerror = () => setStudioCoachAvatarState('idle');
+    }
+    window.speechSynthesis.speak(u);
+  });
+}
+
+function renderStudioCoachMessages() {
+  const box = document.getElementById('psScMessages');
+  if (!box) return;
+  box.innerHTML = studioCoachState.messages.map((m) => `
+    <div class="ps-sc-msg ${m.role === 'user' ? 'user' : 'assistant'}">
+      ${esc(m.content)}${m.provider ? `<div style="font-size:9.5px; color:#64748b; margin-top:4px;">${esc(m.provider)}</div>` : ''}
+    </div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function executeStudioCoachActions(rawReply) {
+  let clean = String(rawReply || '');
+
+  // 1. Navigazione diretta a qualsiasi reparto / sub-tab
+  const tabMatch = /\[\[STUDIO_TAB:([a-z0-9_-]+)\]\]/i.exec(clean);
+  if (tabMatch) {
+    const target = tabMatch[1].toLowerCase();
+    clean = clean.replace(/\[\[STUDIO_TAB:[^\]]+\]\]/gi, '').trim();
+    if (target === 'auto_masa') {
+      switchMainTab('masaniello', 'nav-auto-masa');
+      setMoneyMode('auto');
+    } else if (target === 'fibonacci' || target === 'kelly') {
+      fkState.mode = target;
+      switchMainTab('fibkelly');
+    } else if (target.startsWith('trading')) {
+      const mapT = { trading_o15: 'lay00_o15', trading_ltd: 'ltd', trading_u35: 'under35_45', trading_u25: 'scalp_u25', trading_fav: 'fav_1x2' };
+      if (mapT[target]) {
+        tradingState.strategy = mapT[target];
+        document.querySelectorAll('#tradingStrategyTabs [data-tstrat]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.tstrat === tradingState.strategy);
+        });
+      }
+      switchMainTab('trading');
+    } else {
+      switchMainTab(target);
+    }
+  }
+
+  // 2. Generazione REALE di Multipla / SuperCombo nel Generatore
+  const genMatch = /\[\[GEN_SLIP:(\{[\s\S]*?\})\]\]/i.exec(clean);
+  if (genMatch) {
+    clean = clean.replace(/\[\[GEN_SLIP:\{[\s\S]*?\}\]\]/gi, '').trim();
+    try {
+      const spec = JSON.parse(genMatch[1]);
+      switchMainTab('generator');
+      if (spec.mode === 'supercombo' || spec.mode === 'multi') {
+        state.mode = spec.mode;
+        document.querySelectorAll('#modeSwitch .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
+      }
+      if ([2, 3, 4].includes(Number(spec.count))) {
+        state.count = Number(spec.count);
+        document.querySelectorAll('#countSwitch .seg-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.cnt) === state.count));
+      }
+      const wantEu = spec.area === 'europa';
+      BASE_FILTERS.forEach((b) => {
+        if (b.key === 'geo_europa') b.on = wantEu;
+        else if (b.key === 'geo_world') b.on = !wantEu;
+        else if (b.key === 'valuebet') b.on = Boolean(spec.valueOnly);
+        else if (b.key === 'leaders') b.on = Boolean(spec.leadersOnly);
+        else b.on = false;
+      });
+      if (Array.isArray(spec.markets) && spec.markets.length > 0) {
+        const wantSet = new Set(spec.markets.map((x) => String(x).toLowerCase()));
+        MARKET_FILTERS.forEach((f) => {
+          f.on = false;
+          f.selectedOpts = [];
+          f.mgRanges = [];
+          if (wantSet.has(f.key)) {
+            f.on = true;
+          } else if (f.key === 'over' && (wantSet.has('over_25_only') || wantSet.has('over_15_only') || wantSet.has('over_35'))) {
+            f.on = true;
+            const opts = [];
+            if (wantSet.has('over_15_only')) opts.push('over_15');
+            if (wantSet.has('over_25_only')) opts.push('over_25');
+            if (wantSet.has('over_35')) opts.push('over_35');
+            f.selectedOpts = opts;
+          } else if (f.key === 'under' && wantSet.has('under_35_only')) {
+            f.on = true;
+            f.selectedOpts = ['under_35'];
+          }
+        });
+      }
+      renderFilterChips();
+      runGenerator(false);
+      requestAnimationFrame(() => {
+        document.getElementById('tab-generator')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    } catch (e) {
+      console.error('Coach GEN_SLIP parse error:', e);
+    }
+  }
+
+  return clean;
+}
+
+async function sendStudioCoachMessage(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text || studioCoachState.busy) return;
+  studioCoachState.busy = true;
+  stopStudioCoachVoice();
+  studioCoachState.messages.push({ role: 'user', content: text });
+  renderStudioCoachMessages();
+  setStudioCoachAvatarState('thinking');
+  const stEl = document.getElementById('psScStatus');
+  if (stEl) stEl.textContent = 'Sto ragionando...';
+
+  try {
+    const allM = Array.isArray(state.data?.matches) ? state.data.matches : [];
+    const upM = allM.filter((m) => typeof isMatchUpcomingForBetting === 'function' ? isMatchUpcomingForBetting(m) : true);
+    let bkNet = 0;
+    let bkOpen = 0;
+    let bkOpenCnt = 0;
+    for (const e of (bankrollState?.entries || [])) {
+      if (e.status === 'open') { bkOpen += Number(e.stake || 0); bkOpenCnt += 1; }
+      else bkNet += calcBankrollNet(e);
+    }
+    const bkCur = Number(((bankrollState?.initialBudget || 500) + bkNet - bkOpen).toFixed(2));
+
+    const resp = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-studio-coach`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
+      },
+      body: JSON.stringify({
+        message: text,
+        history: studioCoachState.messages.slice(-10),
+        context: {
+          activeTab: studioCoachState.activeTab,
+          matchesCount: allM.length,
+          upcomingCount: upM.length,
+          plansCount: Array.isArray(state.plans) ? state.plans.length : 0,
+          bankrollCurrent: bkCur,
+          bankrollOpen: bkOpenCnt,
+        },
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data?.reply) throw new Error(data?.error || 'Risposta AI non disponibile');
+
+    const cleanReply = executeStudioCoachActions(data.reply);
+    studioCoachState.messages.push({ role: 'assistant', content: cleanReply, provider: data.provider || 'Coach AI' });
+    if (studioCoachState.messages.length > 20) studioCoachState.messages = studioCoachState.messages.slice(-20);
+    try { localStorage.setItem(STUDIO_COACH_LOG_KEY, JSON.stringify(studioCoachState.messages)); } catch {}
+    renderStudioCoachMessages();
+    speakStudioCoach(cleanReply);
+  } catch (err) {
+    studioCoachState.messages.push({ role: 'assistant', content: `Ops, piccolo intoppo momentaneo (${err?.message || 'rete'}). Riprova tra un secondo!` });
+    renderStudioCoachMessages();
+    setStudioCoachAvatarState('idle');
+  } finally {
+    studioCoachState.busy = false;
+    if (stEl) stEl.textContent = 'Pronto • Trascina per spostare ✥';
+  }
+}
+
+function initStudioCoach() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STUDIO_COACH_LOG_KEY) || '[]');
+    if (Array.isArray(saved) && saved.length) studioCoachState.messages = saved;
+  } catch {}
+  if (!studioCoachState.messages.length) {
+    studioCoachState.messages.push({
+      role: 'assistant',
+      content: 'Ciao! Sono il tuo Coach AI di PronoSmart Studio. Posso spiegarti Masaniello, Fibonacci, Kelly, Trading Exchange e Value Bet — ma soprattutto posso aprirti qualsiasi pagina o crearti una multipla al volo! Provami a voce o scrivi qui sotto.',
+    });
+  }
+  renderStudioCoachMessages();
+
+  const panel = document.getElementById('psStudioCoachPanel');
+  const inp = document.getElementById('psScInput');
+  document.getElementById('btnOpenStudioCoach')?.addEventListener('click', () => {
+    if (!panel) return;
+    const opening = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden');
+    if (opening) renderStudioCoachMessages();
+    else stopStudioCoachVoice();
+  });
+  document.getElementById('btnPsScClose')?.addEventListener('click', () => {
+    panel?.classList.add('hidden');
+    stopStudioCoachVoice();
+  });
+  document.getElementById('btnPsScVoiceToggle')?.addEventListener('click', (e) => {
+    studioCoachState.voiceOn = !studioCoachState.voiceOn;
+    e.currentTarget.classList.toggle('active', studioCoachState.voiceOn);
+    e.currentTarget.textContent = studioCoachState.voiceOn ? '🔊' : '🔇';
+    if (!studioCoachState.voiceOn) stopStudioCoachVoice();
+  });
+  document.getElementById('btnPsScStopVoice')?.addEventListener('click', stopStudioCoachVoice);
+  document.getElementById('btnPsScSend')?.addEventListener('click', () => {
+    if (!inp) return;
+    const v = inp.value;
+    inp.value = '';
+    sendStudioCoachMessage(v);
+  });
+  inp?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const v = inp.value;
+      inp.value = '';
+      sendStudioCoachMessage(v);
+    }
+  });
+  document.querySelectorAll('#psStudioCoachPanel .ps-sc-qbtn').forEach((b) => {
+    b.addEventListener('click', () => sendStudioCoachMessage(b.dataset.scq || ''));
+  });
+
+  // Microfono vocale gratuito (Web Speech Recognition)
+  const micBtn = document.getElementById('btnPsScMic');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (micBtn && SR) {
+    const rec = new SR();
+    rec.lang = 'it-IT';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onstart = () => {
+      studioCoachState.listening = true;
+      micBtn.classList.add('listening');
+      stopStudioCoachVoice();
+    };
+    rec.onend = () => {
+      studioCoachState.listening = false;
+      micBtn.classList.remove('listening');
+    };
+    rec.onresult = (ev) => {
+      const tr = ev.results?.[0]?.[0]?.transcript || '';
+      if (tr.trim()) sendStudioCoachMessage(tr.trim());
+    };
+    micBtn.addEventListener('click', () => {
+      if (studioCoachState.listening) rec.stop();
+      else { try { rec.start(); } catch {} }
+    });
+  } else if (micBtn) {
+    micBtn.style.display = 'none';
+  }
+
+  // Drag-and-drop con mouse/touch sulla barra titolo del Coach
+  const handle = document.getElementById('psScDragHandle');
+  if (handle && panel) {
+    let dragging = false;
+    let dx = 0;
+    let dy = 0;
+    const startDrag = (cx, cy) => {
+      const r = panel.getBoundingClientRect();
+      dragging = true;
+      dx = cx - r.left;
+      dy = cy - r.top;
+      panel.style.right = 'auto';
+      panel.style.bottom = 'auto';
+      panel.style.left = `${r.left}px`;
+      panel.style.top = `${r.top}px`;
+    };
+    const moveDrag = (cx, cy) => {
+      if (!dragging) return;
+      const nx = Math.max(6, Math.min(window.innerWidth - panel.offsetWidth - 6, cx - dx));
+      const ny = Math.max(6, Math.min(window.innerHeight - 60, cy - dy));
+      panel.style.left = `${nx}px`;
+      panel.style.top = `${ny}px`;
+    };
+    handle.addEventListener('mousedown', (e) => {
+      if (e.target.closest('button')) return;
+      startDrag(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+    window.addEventListener('mouseup', () => { dragging = false; });
+    handle.addEventListener('touchstart', (e) => {
+      if (e.target.closest('button') || !e.touches?.[0]) return;
+      startDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (!dragging || !e.touches?.[0]) return;
+      moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', () => { dragging = false; });
+  }
+}
+
 bootstrap();
 initQuartzClock();
+initStudioCoach();
 initAdminHealthEvents();
 initSystemsTabEvents();
 initTradingTabEvents();
