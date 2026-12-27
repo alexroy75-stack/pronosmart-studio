@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261226_0455" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261227_0305" />
 </head>
 <body>
   <div id="app" class="app-layout">
@@ -737,36 +737,74 @@
         </div>
       </section>
 
-      <!-- TAB COACH: Coach AI Personale (Multi-Provider: Gemini / DeepSeek / OpenAI) -->
+      <!-- TAB COACH: Accademia 3 Coach AI Animati + Voce 0€ + Dettatura -->
       <section id="tab-coach" class="tab-panel hidden">
         <div class="card t-green" style="display:flex; flex-direction:column; gap:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <div>
-              <span class="hero-kicker">🤖 ASSISTENTE DEDICATO 24/7 • LEGGE I TUOI CONTI &amp; PROMO (ZERO PASSWORD)</span>
-              <h2 class="card-title" style="margin:2px 0 0;">Coach AI Personale — Matched Betting PRO</h2>
-              <p class="muted" style="margin:3px 0 0;">Chiedi qualsiasi dubbio sui tuoi conti ADM, profilazione, scadenze, Exchange o Punta-Punta: risponde su misura sui tuoi dati reali.</p>
+              <span class="hero-kicker">🎓 ACCADEMIA MATCHED BETTING PRO • 3 COACH ANIMATI + VOCE ITALIANA (0€)</span>
+              <h2 class="card-title" style="margin:2px 0 0;">Il Tuo Coach AI Personale</h2>
+              <p class="muted" style="margin:3px 0 0;">Scegli il tuo Coach preferito: conosce i tuoi conti ADM e le tue promo attive (zero password) e può risponderti anche a voce.</p>
             </div>
-            <button id="btnClearCoachChat" type="button" class="btn-secondary" style="font-size:12px; padding:6px 11px;">🧹 Nuova Chat</button>
-          </div>
-
-          <div style="display:flex; flex-wrap:wrap; gap:7px;" id="mbCoachQuickRow">
-            <button type="button" class="mini-btn" data-coach-q="Analizza i miei conti ADM e le mie promo attive e dimmi qual è la mia miglior mossa oggi passo dopo passo.">🧭 Qual è la mia miglior mossa oggi?</button>
-            <button type="button" class="mini-btn" data-coach-q="Come posso profilare un bookmaker Tesoro (es. SNAI o Sisal) senza farlo raffreddare e senza prelevare?">🔥 Come profilo un bookmaker Tesoro?</button>
-            <button type="button" class="mini-btn" data-coach-q="Ho poca liquidità sull'Exchange per bancare una qualificante: cosa devo fare?">⚖️ Poca liquidità sull’Exchange: che faccio?</button>
-            <button type="button" class="mini-btn" data-coach-q="Spiegami in parole semplicissime come funziona una Multipla Sequenziale e quando conviene.">🔗 Spiegami la Multipla Sequenziale</button>
-          </div>
-
-          <div id="mbCoachMessages" style="min-height:280px; max-height:480px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:12px; background:rgba(7,11,20,0.72); border:1px solid rgba(74,222,128,0.28);">
-            <div class="item-card" style="margin:0; border-color:rgba(74,222,128,0.4); background:rgba(34,197,94,0.09);">
-              <strong style="color:#4ade80; font-size:12px;">🤖 Coach AI • Matched Betting PRO</strong>
-              <div style="font-size:13px; margin-top:4px; line-height:1.5;">Ciao! Sono il tuo Coach AI dedicato esclusivamente a <strong>Matched Betting PRO</strong>. Conosco già il tuo capitale, i tuoi conti ADM e le tue promo attive (senza mai vedere password). Scrivimi qui sotto qualsiasi dubbio oppure clicca una domanda rapida qui sopra!</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <button id="btnCoachVoiceToggle" type="button" class="btn-secondary" style="font-size:12px; padding:6px 11px;">🔇 Voce: OFF</button>
+              <button id="btnCoachVoiceStop" type="button" class="btn-secondary hidden" style="font-size:12px; padding:6px 11px; border-color:#fb7185; color:#fda4af;">⏹️ Ferma Voce</button>
+              <button id="btnClearCoachChat" type="button" class="btn-secondary" style="font-size:12px; padding:6px 11px;">🧹 Nuova Chat</button>
             </div>
           </div>
 
-          <form id="mbCoachForm" style="display:flex; gap:8px; align-items:center;">
-            <input id="mbCoachInput" type="text" placeholder="Scrivi qui la tua domanda sul Matched Betting..." autocomplete="off" style="flex:1; padding:11px 13px; border-radius:11px; border:1px solid rgba(74,222,128,0.4); background:rgba(10,16,30,0.92); color:#fff; font-size:13.5px;" />
-            <button id="btnSendCoach" type="submit" class="btn-neon-green" style="padding:11px 18px; font-size:13px; white-space:nowrap;">Invia →</button>
-          </form>
+          <!-- SELETTORE 3 COACH ACCADEMIA -->
+          <div id="mbCoachPersonaBar" class="coach-persona-bar">
+            <button type="button" class="coach-persona-btn active" data-coach-persona="marco">
+              <span class="cp-ico">👨‍💼</span>
+              <span><strong>Coach Marco</strong><small>Senior Strategist</small></span>
+            </button>
+            <button type="button" class="coach-persona-btn" data-coach-persona="elena">
+              <span class="cp-ico">👩‍💼</span>
+              <span><strong>Coach Elena</strong><small>Tutor Neofiti</small></span>
+            </button>
+            <button type="button" class="coach-persona-btn" data-coach-persona="nova">
+              <span class="cp-ico">🤖</span>
+              <span><strong>Coach Nova</strong><small>AI Quant 24/7</small></span>
+            </button>
+          </div>
+
+          <div class="coach-split-layout">
+            <!-- PALCO AVATAR CARTOON ANIMATO -->
+            <div class="coach-stage-card" id="mbCoachStageCard">
+              <div class="coach-stage-aura"></div>
+              <div class="coach-think-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div id="mbCoachAvatarSlot" class="coach-avatar-slot state-idle"></div>
+              <div class="coach-stage-meta">
+                <strong id="mbCoachStageName">Coach Marco</strong>
+                <span id="mbCoachStageRole" class="muted" style="font-size:11.5px;">Senior Strategist • Matched Betting PRO</span>
+                <span id="mbCoachStageStatus" class="coach-status-pill">🟢 In ascolto</span>
+              </div>
+            </div>
+
+            <!-- COLONNA CHAT INTERATTIVA -->
+            <div class="coach-chat-col">
+              <div style="display:flex; flex-wrap:wrap; gap:7px;" id="mbCoachQuickRow">
+                <button type="button" class="mini-btn" data-coach-q="Analizza i miei conti ADM e le mie promo attive e dimmi qual è la mia miglior mossa oggi passo dopo passo.">🧭 Qual è la mia miglior mossa oggi?</button>
+                <button type="button" class="mini-btn" data-coach-q="Come posso profilare un bookmaker Tesoro (es. SNAI o Sisal) senza farlo raffreddare e senza prelevare?">🔥 Come profilo un bookmaker Tesoro?</button>
+                <button type="button" class="mini-btn" data-coach-q="Ho poca liquidità sull'Exchange per bancare una qualificante: cosa devo fare?">⚖️ Poca liquidità sull’Exchange: che faccio?</button>
+                <button type="button" class="mini-btn" data-coach-q="Spiegami in parole semplicissime come funziona una Multipla Sequenziale e quando conviene.">🔗 Spiegami la Multipla Sequenziale</button>
+              </div>
+
+              <div id="mbCoachMessages" style="min-height:280px; max-height:430px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:12px; background:rgba(7,11,20,0.72); border:1px solid rgba(74,222,128,0.28);">
+                <div class="item-card" style="margin:0; border-color:rgba(74,222,128,0.4); background:rgba(34,197,94,0.09);">
+                  <strong style="color:#4ade80; font-size:12px;">👨‍💼 Coach Marco • Matched Betting PRO</strong>
+                  <div style="font-size:13px; margin-top:4px; line-height:1.5;">Ciao! Sono <strong>Coach Marco</strong>. Conosco già la tua cassa, i tuoi conti ADM e le tue promo attive (senza mai vedere password). Scrivimi qui sotto, usa il microfono 🎤 oppure attiva <strong>🔊 Voce</strong> in alto!</div>
+                </div>
+              </div>
+
+              <form id="mbCoachForm" style="display:flex; gap:8px; align-items:center;">
+                <button id="btnCoachMic" type="button" class="btn-secondary coach-mic-btn" title="Fai la domanda a voce (dettatura italiana gratis)">🎤</button>
+                <input id="mbCoachInput" type="text" placeholder="Scrivi o detta a voce la tua domanda sul Matched Betting..." autocomplete="off" style="flex:1; padding:11px 13px; border-radius:11px; border:1px solid rgba(74,222,128,0.4); background:rgba(10,16,30,0.92); color:#fff; font-size:13.5px;" />
+                <button id="btnSendCoach" type="submit" class="btn-neon-green" style="padding:11px 18px; font-size:13px; white-space:nowrap;">Invia →</button>
+              </form>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -944,6 +982,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261227_0135"></script>
+  <script type="module" src="./js/app.js?v=20261227_0305"></script>
 </body>
 </html>

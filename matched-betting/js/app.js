@@ -3126,6 +3126,7 @@ async function sendCoachMessage(rawText) {
   if (inp) inp.value = '';
   appendCoachBubble('user', msg);
   const thinkingEl = appendCoachBubble('assistant', '⏳ Sto analizzando i tuoi conti e le tue promo...');
+  setCoachAvatarState('thinking');
   if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
 
   try {
@@ -3145,6 +3146,7 @@ async function sendCoachMessage(rawText) {
     const data = await res.json().catch(() => ({}));
     thinkingEl?.remove();
     if (!res.ok || !data?.ok) {
+      setCoachAvatarState('idle');
       const errTxt = String(data?.error || '');
       if (res.status === 429 || /quota|limit|esaurit|resource_exhausted/i.test(errTxt)) {
         try {
@@ -3167,13 +3169,304 @@ async function sendCoachMessage(rawText) {
     } catch {}
     mbCoachHistory.push({ role: 'user', content: msg }, { role: 'assistant', content: data.reply });
     appendCoachBubble('assistant', data.reply, data.provider || '');
+    animateAndSpeakCoachReply(data.reply);
   } catch {
     thinkingEl?.remove();
+    setCoachAvatarState('idle');
     appendCoachBubble('assistant', 'Errore di rete durante la connessione al Coach AI. Riprova tra un attimo.');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Invia →'; }
   }
 }
+
+// ==================== HC-41: ACCADEMIA 3 COACH CARTOON ANIMATI + VOCE 0€ + DETTATURA ====================
+const COACH_PERSONAS = {
+  marco: {
+    id: 'marco',
+    name: 'Coach Marco',
+    icon: '👨‍💼',
+    role: 'Senior Strategist • Matched Betting PRO',
+    voicePref: 'male',
+    greeting: 'Ciao! Sono <strong>Coach Marco</strong>. Conosco già la tua cassa, i tuoi conti ADM e le tue promo attive (senza mai vedere password). Scrivimi qui sotto, usa il microfono 🎤 oppure attiva <strong>🔊 Voce</strong> in alto!',
+  },
+  elena: {
+    id: 'elena',
+    name: 'Coach Elena',
+    icon: '👩‍💼',
+    role: 'Tutor Neofiti • Guida Passo-Passo',
+    voicePref: 'female',
+    greeting: 'Ciao! Sono <strong>Coach Elena</strong>. Ti accompagno passo dopo passo senza ansia e senza termini complicati: chiedimi pure da quale bonus partire o come coprire la tua prossima giocata!',
+  },
+  nova: {
+    id: 'nova',
+    name: 'Coach Nova',
+    icon: '🤖',
+    role: 'AI Quant 24/7 • Calcoli & Exchange',
+    voicePref: 'neutral',
+    greeting: 'Sistemi pronti! Sono <strong>Coach Nova</strong>. Analizzo quote Back/Lay, liquidità Exchange, Multiple Sequenziali e profilazione dei tuoi conti ADM in tempo reale. Quale operazione valutiamo?',
+  },
+};
+
+let activeCoachPersona = localStorage.getItem('mb_coach_persona_v1') || 'marco';
+if (!COACH_PERSONAS[activeCoachPersona]) activeCoachPersona = 'marco';
+let coachVoiceEnabled = localStorage.getItem('mb_coach_voice_v1') === '1';
+let coachTalkTimer = null;
+
+function buildCoachAvatarSvg(personaId) {
+  if (personaId === 'elena') {
+    return `
+      <svg viewBox="0 0 190 210" xmlns="http://www.w3.org/2000/svg" aria-label="Coach Elena">
+        <defs>
+          <linearGradient id="elSuit" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f766e"/><stop offset="100%" stop-color="#115e59"/></linearGradient>
+          <linearGradient id="elHair" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#451a03"/><stop offset="100%" stop-color="#78350f"/></linearGradient>
+        </defs>
+        <g class="av-body">
+          <g class="av-arm-l">
+            <path d="M56 136 Q32 152 38 176" stroke="url(#elSuit)" stroke-width="18" stroke-linecap="round" fill="none"/>
+            <circle cx="38" cy="178" r="9" fill="#fcd3b6"/>
+          </g>
+          <g class="av-arm-r">
+            <path d="M134 136 Q158 152 152 176" stroke="url(#elSuit)" stroke-width="18" stroke-linecap="round" fill="none"/>
+            <circle cx="152" cy="178" r="9" fill="#fcd3b6"/>
+          </g>
+          <path d="M52 138 Q95 124 138 138 L144 196 Q95 204 46 196 Z" fill="url(#elSuit)" stroke="#4ade80" stroke-width="1.6"/>
+          <path d="M84 134 L95 156 L106 134 Z" fill="#ecfdf5"/>
+          <rect x="86" y="114" width="18" height="22" rx="8" fill="#f5be98"/>
+          <g class="av-head">
+            <path d="M46 82 Q44 30 95 28 Q146 30 144 82 Q148 118 134 128 L56 128 Q42 118 46 82 Z" fill="url(#elHair)"/>
+            <ellipse cx="95" cy="80" rx="37" ry="41" fill="#fcd3b6"/>
+            <path d="M58 62 Q76 38 118 46 Q132 52 134 70 Q116 54 88 54 Q68 54 58 68 Z" fill="url(#elHair)"/>
+            <path d="M130 78 Q138 78 138 88 Q138 96 128 96" stroke="#4ade80" stroke-width="3" fill="none"/>
+            <circle cx="122" cy="96" r="3.2" fill="#4ade80"/>
+            <g class="av-eyes">
+              <ellipse cx="81" cy="77" rx="4.5" ry="5" fill="#1e293b"/>
+              <ellipse cx="109" cy="77" rx="4.5" ry="5" fill="#1e293b"/>
+              <circle cx="82.5" cy="75.5" r="1.6" fill="#fff"/>
+              <circle cx="110.5" cy="75.5" r="1.6" fill="#fff"/>
+            </g>
+            <ellipse cx="70" cy="87" rx="6" ry="3.2" fill="#fda4af" opacity="0.55"/>
+            <ellipse cx="120" cy="87" rx="6" ry="3.2" fill="#fda4af" opacity="0.55"/>
+            <path class="av-mouth-smile" d="M84 96 Q95 106 106 96" stroke="#9f1239" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <ellipse class="av-mouth-open" cx="95" cy="98" rx="9" ry="7" fill="#9f1239"/>
+          </g>
+        </g>
+      </svg>`;
+  }
+  if (personaId === 'nova') {
+    return `
+      <svg viewBox="0 0 190 210" xmlns="http://www.w3.org/2000/svg" aria-label="Coach Nova">
+        <defs>
+          <linearGradient id="nvMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>
+          <linearGradient id="nvDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
+        </defs>
+        <g class="av-body">
+          <g class="av-arm-l">
+            <path d="M54 138 Q30 152 36 176" stroke="url(#nvMetal)" stroke-width="15" stroke-linecap="round" fill="none"/>
+            <circle cx="36" cy="178" r="9" fill="#4ade80" stroke="#0f172a" stroke-width="2"/>
+          </g>
+          <g class="av-arm-r">
+            <path d="M136 138 Q160 152 154 176" stroke="url(#nvMetal)" stroke-width="15" stroke-linecap="round" fill="none"/>
+            <circle cx="154" cy="178" r="9" fill="#4ade80" stroke="#0f172a" stroke-width="2"/>
+          </g>
+          <rect x="52" y="130" width="86" height="66" rx="22" fill="url(#nvMetal)" stroke="#4ade80" stroke-width="2"/>
+          <rect x="70" y="148" width="50" height="26" rx="8" fill="url(#nvDark)" stroke="#38bdf8" stroke-width="1.4"/>
+          <path d="M78 162 L87 156 L95 166 L104 154 L112 160" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <rect x="84" y="114" width="22" height="18" rx="6" fill="#64748b"/>
+          <g class="av-head">
+            <line x1="95" y1="36" x2="95" y2="18" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="95" cy="14" r="6" fill="#4ade80"/>
+            <rect x="48" y="36" width="94" height="82" rx="28" fill="url(#nvMetal)" stroke="#4ade80" stroke-width="2"/>
+            <rect x="58" y="50" width="74" height="54" rx="18" fill="url(#nvDark)"/>
+            <g class="av-eyes">
+              <circle cx="79" cy="73" r="7" fill="#4ade80"/>
+              <circle cx="111" cy="73" r="7" fill="#4ade80"/>
+              <circle cx="81" cy="71" r="2.3" fill="#fff"/>
+              <circle cx="113" cy="71" r="2.3" fill="#fff"/>
+            </g>
+            <path class="av-mouth-smile" d="M82 91 Q95 100 108 91" stroke="#4ade80" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+            <rect class="av-mouth-open" x="82" y="88" width="26" height="11" rx="5.5" fill="#4ade80"/>
+          </g>
+        </g>
+      </svg>`;
+  }
+  return `
+    <svg viewBox="0 0 190 210" xmlns="http://www.w3.org/2000/svg" aria-label="Coach Marco">
+      <defs>
+        <linearGradient id="mcSuit" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+      </defs>
+      <g class="av-body">
+        <g class="av-arm-l">
+          <path d="M54 136 Q30 152 36 176" stroke="url(#mcSuit)" stroke-width="19" stroke-linecap="round" fill="none"/>
+          <circle cx="36" cy="178" r="9.5" fill="#f6c7a3"/>
+        </g>
+        <g class="av-arm-r">
+          <path d="M136 136 Q160 152 154 176" stroke="url(#mcSuit)" stroke-width="19" stroke-linecap="round" fill="none"/>
+          <circle cx="154" cy="178" r="9.5" fill="#f6c7a3"/>
+        </g>
+        <path d="M48 136 Q95 122 142 136 L148 196 Q95 204 42 196 Z" fill="url(#mcSuit)" stroke="#4ade80" stroke-width="1.6"/>
+        <path d="M82 132 L95 158 L108 132 Z" fill="#f8fafc"/>
+        <path d="M92 138 L95 162 L98 138 Z" fill="#4ade80"/>
+        <rect x="85" y="114" width="20" height="22" rx="8" fill="#ebb288"/>
+        <g class="av-head">
+          <ellipse cx="95" cy="79" rx="38" ry="42" fill="#f6c7a3"/>
+          <path d="M56 68 Q56 28 96 28 Q136 28 134 68 Q122 48 95 48 Q68 48 56 68 Z" fill="#1e293b"/>
+          <rect x="65" y="67" width="25" height="17" rx="6" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="2.4"/>
+          <rect x="100" y="67" width="25" height="17" rx="6" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="2.4"/>
+          <line x1="90" y1="75" x2="100" y2="75" stroke="#38bdf8" stroke-width="2.4"/>
+          <path d="M132 76 Q140 76 140 87 Q140 96 128 96" stroke="#4ade80" stroke-width="3" fill="none"/>
+          <circle cx="122" cy="96" r="3.2" fill="#4ade80"/>
+          <g class="av-eyes">
+            <circle cx="77.5" cy="75.5" r="3.8" fill="#0f172a"/>
+            <circle cx="112.5" cy="75.5" r="3.8" fill="#0f172a"/>
+            <circle cx="79" cy="74" r="1.4" fill="#fff"/>
+            <circle cx="114" cy="74" r="1.4" fill="#fff"/>
+          </g>
+          <path class="av-mouth-smile" d="M84 96 Q95 106 106 96" stroke="#7c2d12" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <ellipse class="av-mouth-open" cx="95" cy="98" rx="9" ry="7" fill="#7c2d12"/>
+        </g>
+      </g>
+    </svg>`;
+}
+
+function setCoachAvatarState(mode) {
+  const slot = document.getElementById('mbCoachAvatarSlot');
+  const card = document.getElementById('mbCoachStageCard');
+  const statusEl = document.getElementById('mbCoachStageStatus');
+  if (slot) {
+    slot.classList.remove('state-idle', 'state-thinking', 'state-talking');
+    slot.classList.add(`state-${mode}`);
+  }
+  if (card) {
+    card.classList.toggle('is-thinking', mode === 'thinking');
+    card.classList.toggle('is-talking', mode === 'talking');
+  }
+  if (statusEl) {
+    statusEl.textContent = mode === 'thinking'
+      ? '🤔 Sto analizzando i tuoi dati...'
+      : mode === 'talking'
+        ? '🗣️ Sto rispondendo...'
+        : '🟢 In ascolto';
+  }
+}
+
+function stopCoachSpeech() {
+  if (coachTalkTimer) { clearTimeout(coachTalkTimer); coachTalkTimer = null; }
+  try { window.speechSynthesis?.cancel(); } catch {}
+  document.getElementById('btnCoachVoiceStop')?.classList.add('hidden');
+  setCoachAvatarState('idle');
+}
+
+function animateAndSpeakCoachReply(rawText) {
+  stopCoachSpeech();
+  setCoachAvatarState('talking');
+  const cleanText = String(rawText || '')
+    .replace(/[*_`#>~]/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (coachVoiceEnabled && typeof window.speechSynthesis !== 'undefined' && cleanText) {
+    try {
+      const utter = new SpeechSynthesisUtterance(cleanText.slice(0, 1200));
+      utter.lang = 'it-IT';
+      utter.rate = activeCoachPersona === 'nova' ? 1.07 : 1.01;
+      utter.pitch = activeCoachPersona === 'elena' ? 1.12 : (activeCoachPersona === 'nova' ? 0.94 : 0.96);
+      const voices = window.speechSynthesis.getVoices() || [];
+      const itVoices = voices.filter((v) => /^it/i.test(v.lang));
+      if (itVoices.length) {
+        const pref = COACH_PERSONAS[activeCoachPersona]?.voicePref;
+        const picked = pref === 'female'
+          ? (itVoices.find((v) => /elsa|alice|isabella|federica|female|donna/i.test(v.name)) || itVoices[0])
+          : pref === 'male'
+            ? (itVoices.find((v) => /diego|cosimo|luca|male|uomo/i.test(v.name)) || itVoices[0])
+            : itVoices[0];
+        if (picked) utter.voice = picked;
+      }
+      document.getElementById('btnCoachVoiceStop')?.classList.remove('hidden');
+      utter.onend = () => stopCoachSpeech();
+      utter.onerror = () => stopCoachSpeech();
+      window.speechSynthesis.speak(utter);
+      return;
+    } catch {}
+  }
+
+  const durMs = Math.min(7200, Math.max(3200, cleanText.length * 16));
+  coachTalkTimer = setTimeout(() => setCoachAvatarState('idle'), durMs);
+}
+
+function selectCoachPersona(personaId) {
+  if (!COACH_PERSONAS[personaId]) return;
+  activeCoachPersona = personaId;
+  localStorage.setItem('mb_coach_persona_v1', personaId);
+  const p = COACH_PERSONAS[personaId];
+  document.querySelectorAll('#mbCoachPersonaBar [data-coach-persona]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.coachPersona === personaId);
+  });
+  const slot = document.getElementById('mbCoachAvatarSlot');
+  if (slot) slot.innerHTML = buildCoachAvatarSvg(personaId);
+  const nameEl = document.getElementById('mbCoachStageName');
+  const roleEl = document.getElementById('mbCoachStageRole');
+  if (nameEl) nameEl.textContent = p.name;
+  if (roleEl) roleEl.textContent = p.role;
+  stopCoachSpeech();
+  setCoachAvatarState('idle');
+}
+
+function syncCoachVoiceUi() {
+  const btn = document.getElementById('btnCoachVoiceToggle');
+  if (!btn) return;
+  btn.textContent = coachVoiceEnabled ? '🔊 Voce: ON' : '🔇 Voce: OFF';
+  btn.style.borderColor = coachVoiceEnabled ? '#4ade80' : '';
+  btn.style.color = coachVoiceEnabled ? '#86efac' : '';
+}
+
+selectCoachPersona(activeCoachPersona);
+syncCoachVoiceUi();
+
+document.querySelectorAll('#mbCoachPersonaBar [data-coach-persona]').forEach((b) => {
+  b.addEventListener('click', () => selectCoachPersona(b.dataset.coachPersona));
+});
+document.getElementById('btnCoachVoiceToggle')?.addEventListener('click', () => {
+  coachVoiceEnabled = !coachVoiceEnabled;
+  localStorage.setItem('mb_coach_voice_v1', coachVoiceEnabled ? '1' : '0');
+  if (!coachVoiceEnabled) stopCoachSpeech();
+  syncCoachVoiceUi();
+});
+document.getElementById('btnCoachVoiceStop')?.addEventListener('click', () => stopCoachSpeech());
+
+document.getElementById('btnCoachMic')?.addEventListener('click', () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = document.getElementById('btnCoachMic');
+  const inp = document.getElementById('mbCoachInput');
+  if (!SR) {
+    appendCoachBubble('assistant', 'La dettatura vocale è supportata su Chrome, Edge e Safari aggiornati. Puoi comunque scrivere la domanda normalmente qui sotto!');
+    return;
+  }
+  try {
+    const rec = new SR();
+    rec.lang = 'it-IT';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    micBtn?.classList.add('is-listening');
+    if (micBtn) micBtn.textContent = '🔴';
+    rec.onresult = (ev) => {
+      const txt = ev?.results?.[0]?.[0]?.transcript || '';
+      if (inp && txt) {
+        inp.value = txt;
+        sendCoachMessage(txt);
+      }
+    };
+    rec.onend = () => {
+      micBtn?.classList.remove('is-listening');
+      if (micBtn) micBtn.textContent = '🎤';
+    };
+    rec.onerror = () => {
+      micBtn?.classList.remove('is-listening');
+      if (micBtn) micBtn.textContent = '🎤';
+    };
+    rec.start();
+  } catch {}
+});
 
 document.getElementById('mbCoachForm')?.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -3184,13 +3477,15 @@ document.querySelectorAll('#mbCoachQuickRow [data-coach-q]').forEach((b) => {
   b.addEventListener('click', () => sendCoachMessage(b.dataset.coachQ));
 });
 document.getElementById('btnClearCoachChat')?.addEventListener('click', () => {
+  stopCoachSpeech();
   mbCoachHistory = [];
+  const p = COACH_PERSONAS[activeCoachPersona] || COACH_PERSONAS.marco;
   const box = document.getElementById('mbCoachMessages');
   if (box) {
     box.innerHTML = `
       <div class="item-card" style="margin:0; border-color:rgba(74,222,128,0.4); background:rgba(34,197,94,0.09);">
-        <strong style="color:#4ade80; font-size:12px;">🤖 Coach AI • Matched Betting PRO</strong>
-        <div style="font-size:13px; margin-top:4px; line-height:1.5;">Nuova chat pronta! Scrivimi qualsiasi domanda sui tuoi conti ADM, bonus, coperture o profilazione.</div>
+        <strong style="color:#4ade80; font-size:12px;">${p.icon} ${p.name} • Matched Betting PRO</strong>
+        <div style="font-size:13px; margin-top:4px; line-height:1.5;">${p.greeting}</div>
       </div>
     `;
   }
