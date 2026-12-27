@@ -4010,6 +4010,7 @@ function renderSchedina(legs) {
           <button type="button" class="btn-ticket-action btn-masa-ticket" id="btnTicketToMasa">Portami al Masaniello →</button>
           <button type="button" class="btn-ticket-action btn-dal-ticket" id="btnTicketToDal">Portami a D'Alembert →</button>
           <button type="button" class="btn-ticket-action btn-attach-ticket hidden" id="btnTicketAttach">Aggancia a un Piano Aperto →</button>
+          <button type="button" class="btn-ticket-action btn-copy" id="btnSaveTicketToBankroll" style="background:linear-gradient(135deg,#0f766e,#14b8a6); color:#fff; border-color:#5eead4;">📒 Salva nel Registro</button>
           <button type="button" class="btn-ticket-action btn-next-ticket" id="btnTicketNextVariant">🔄 Genera un'altra</button>
           <button type="button" class="btn-ticket-action btn-copy" id="btnCopyTicket">📋 Copia Schedina</button>
           <button type="button" class="btn-ticket-action btn-clear-ticket" id="btnClearTicket">🗑 Cancella Schedina</button>
@@ -4045,6 +4046,38 @@ function renderSchedina(legs) {
     recalcTicket();
   });
   document.getElementById('ticketStakeInput').addEventListener('input', recalcTicket);
+
+  document.getElementById('btnSaveTicketToBankroll')?.addEventListener('click', () => {
+    const stake = Math.max(1, Number(document.getElementById('ticketStakeInput')?.value) || 10);
+    const prod = Number(currentTicketLegs.reduce((a, b) => a * Number(b.odd || 1), 1).toFixed(2));
+    const isSuper = currentTicketLegs.length > 1 && new Set(currentTicketLegs.map((l) => l.match)).size === 1;
+    const betType = isSuper ? 'SuperCombo' : (currentTicketLegs.length === 1 ? 'Singola' : 'Multipla');
+    const title = currentTicketLegs.length === 1
+      ? `${currentTicketLegs[0].match} • ${currentTicketLegs[0].pick}`
+      : `${betType} ${currentTicketLegs.length} eventi (${currentTicketLegs[0].match} + altri)`;
+    addBankrollEntry({
+      type: isSuper ? 'SuperCombo' : 'Multipla',
+      title,
+      totalOdd: prod,
+      stake,
+      legs: currentTicketLegs.map((l) => ({
+        match: l.match || '',
+        league: l.league || '',
+        pick: l.pick || '',
+        odd: Number(l.odd || 1),
+      })),
+    });
+    const toast = document.getElementById('ticketCopyToast');
+    if (toast) {
+      toast.textContent = '✅ Schedina salvata nel tuo Registro Giocate & Bankroll!';
+      setTimeout(() => { toast.textContent = ''; }, 2600);
+    }
+    const btn = document.getElementById('btnSaveTicketToBankroll');
+    if (btn) {
+      btn.textContent = '✓ Salvata nel Registro!';
+      setTimeout(() => { btn.textContent = '📒 Salva nel Registro'; }, 2200);
+    }
+  });
 
   document.getElementById('btnCopyTicket').addEventListener('click', () => {
     const stake = Math.max(1, Number(document.getElementById('ticketStakeInput').value) || 1);
@@ -9083,14 +9116,14 @@ function switchMainTab(tab, activeNavId = null) {
     document.body.classList.remove('mb-full-open');
     document.getElementById('mbFrameWrap')?.classList.remove('mb-fullscreen-mode');
   }
-  const isStandaloneView = tab === 'history' || tab === 'matched-betting';
+  const isStandaloneView = tab === 'history' || tab === 'matched-betting' || tab === 'bankroll';
   document.querySelector('.ps-hero-banner')?.classList.toggle('hidden', isStandaloneView);
   document.getElementById('mainNavGrid')?.classList.toggle('hidden', isStandaloneView);
   if (isStandaloneView) {
     document.getElementById('inAppNotifBanner')?.classList.add('hidden');
   }
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
-  ['generator', 'masaniello', 'rankings', 'sessions', 'systems', 'trading', 'history', 'matched-betting'].forEach((t) => {
+  ['generator', 'masaniello', 'rankings', 'sessions', 'systems', 'trading', 'bankroll', 'history', 'matched-betting'].forEach((t) => {
     document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
     const navEl = document.getElementById(`nav-${t}`);
     if (navEl) {
@@ -9126,6 +9159,12 @@ function switchMainTab(tab, activeNavId = null) {
   }
   if (tab === 'trading') {
     renderTradingTab();
+  }
+  if (tab === 'bankroll') {
+    renderBankrollTab();
+    requestAnimationFrame(() => {
+      document.getElementById('tab-bankroll')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   }
   if (tab === 'history') {
     renderHistoryAndPassTab();
@@ -12767,6 +12806,34 @@ function initSystemsTabEvents() {
       setTimeout(() => { btn.textContent = '📋 Copia Tutte le Bollette'; }, 2000);
     }
   });
+  document.getElementById('btnSaveSystemToBankroll')?.addEventListener('click', () => {
+    const b = sysState.lastBuilt;
+    if (!b || !Array.isArray(b.tickets) || !b.tickets.length) return;
+    const avgOdd = Number((b.tickets.reduce((s, t) => s + Number(t.totalOdd || 1), 0) / b.tickets.length).toFixed(2));
+    const allLegs = [];
+    b.tickets.forEach((t) => {
+      (t.legs || []).forEach((l) => {
+        allLegs.push({
+          match: `Bolletta #${t.num}: ${l.match?.homeName || ''} vs ${l.match?.awayName || ''}`,
+          league: l.match?.leagueName || '',
+          pick: l.opt?.label || '',
+          odd: Number(l.opt?.numericOdd || 1),
+        });
+      });
+    });
+    addBankrollEntry({
+      type: 'Sistema',
+      title: `${b.modeLabel || 'Sistema Ridotto'} (${b.tickets.length} bollette)`,
+      totalOdd: avgOdd,
+      stake: Number(b.budget || 10),
+      legs: allLegs,
+    });
+    const btn = document.getElementById('btnSaveSystemToBankroll');
+    if (btn) {
+      btn.textContent = '✓ Salvato nel Registro!';
+      setTimeout(() => { btn.textContent = '📒 Salva nel Registro'; }, 2200);
+    }
+  });
 }
 
 // =========================================================================
@@ -13060,10 +13127,36 @@ function renderTradingTab() {
 
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:auto; padding-top:2px;">
           <span style="font-size:11px; color:#94a3b8;">${item.marketName}</span>
-          <button type="button" class="glow-btn t-sky js-copy-trade" data-trade="${copyPayload}" style="font-size:11px; padding:5px 10px;">📋 Copia Piano</button>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="glow-btn t-amber js-reg-trade" data-tidx="${idx}" style="font-size:11px; padding:5px 9px;">📒 Registra</button>
+            <button type="button" class="glow-btn t-sky js-copy-trade" data-trade="${copyPayload}" style="font-size:11px; padding:5px 10px;">📋 Copia</button>
+          </div>
         </div>
       </div>`;
   }).join('');
+
+  gridEl.querySelectorAll('.js-reg-trade').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const it = list[Number(btn.dataset.tidx)];
+      if (!it) return;
+      const m = it.match;
+      addBankrollEntry({
+        type: 'Trading',
+        title: `${it.badge} • ${m.homeName} vs ${m.awayName}`,
+        totalOdd: 1.35,
+        stake: Number(tradingState.stake || 50),
+        legs: [{
+          match: `${m.homeName} vs ${m.awayName}`,
+          league: m.leagueName || '',
+          pick: `${it.badge} (${it.keyMetricLabel}: ${it.keyMetricVal})`,
+          odd: 1.35,
+        }],
+      });
+      const old = btn.textContent;
+      btn.textContent = '✓ Salvato!';
+      setTimeout(() => { btn.textContent = old; }, 1800);
+    });
+  });
 
   gridEl.querySelectorAll('.js-copy-trade').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -13110,10 +13203,383 @@ function initTradingTabEvents() {
   });
 }
 
+// =========================================================================
+// HC-48: REGISTRO GIOCATE & BANKROLL PERSONALE (FOGLIO CONTABILE SMART)
+// =========================================================================
+const BANKROLL_STORAGE_KEY = 'ps_bankroll_ledger_v1';
+let bankrollState = {
+  initialBudget: 500,
+  entries: [],
+  monthFilter: 'all',
+  statusFilter: 'all',
+  typeFilter: 'all',
+  expandedIds: new Set(),
+  cashoutPromptId: null,
+};
+
+function loadBankrollLedger() {
+  try {
+    const raw = localStorage.getItem(BANKROLL_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        bankrollState.initialBudget = Number.isFinite(Number(parsed.initialBudget)) ? Number(parsed.initialBudget) : 500;
+        bankrollState.entries = Array.isArray(parsed.entries) ? parsed.entries : [];
+      }
+    }
+  } catch {
+    // ignore corrupted localStorage
+  }
+  updateBankrollSidebarBadge();
+}
+
+function saveBankrollLedger() {
+  try {
+    localStorage.setItem(BANKROLL_STORAGE_KEY, JSON.stringify({
+      initialBudget: bankrollState.initialBudget,
+      entries: bankrollState.entries,
+    }));
+  } catch {
+    // ignore quota error
+  }
+  updateBankrollSidebarBadge();
+}
+
+function updateBankrollSidebarBadge() {
+  const badge = document.getElementById('bankrollOpenBadge');
+  if (!badge) return;
+  const openCount = bankrollState.entries.filter((e) => e.status === 'open').length;
+  badge.textContent = String(openCount);
+  badge.classList.toggle('hidden', openCount === 0);
+}
+
+function addBankrollEntry({ type = 'Multipla', title = '', totalOdd = 1.80, stake = 10, legs = [] }) {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const entry = {
+    id: `bk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: now.toISOString(),
+    monthKey: `${y}-${m}`,
+    dateLabel: `${d}/${m}/${y} ${hh}:${mm}`,
+    type,
+    title: String(title || 'Giocata PronoSmart').trim(),
+    totalOdd: Math.max(1.01, Number(totalOdd) || 1.01),
+    stake: Math.max(0.5, Number(stake) || 1),
+    status: 'open',
+    returnAmt: 0,
+    legs: Array.isArray(legs) ? legs : [],
+  };
+  bankrollState.entries.unshift(entry);
+  saveBankrollLedger();
+  if (!document.getElementById('tab-bankroll')?.classList.contains('hidden')) {
+    renderBankrollTab();
+  }
+  return entry;
+}
+
+function calcBankrollNet(entry) {
+  if (entry.status === 'won') return Number(entry.returnAmt || (entry.stake * entry.totalOdd)) - Number(entry.stake || 0);
+  if (entry.status === 'lost') return -Number(entry.stake || 0);
+  if (entry.status === 'cashout') return Number(entry.returnAmt || 0) - Number(entry.stake || 0);
+  return 0;
+}
+
+function renderBankrollTab() {
+  const kpiEl = document.getElementById('bankrollKpiGrid');
+  const listEl = document.getElementById('bankrollEntriesList');
+  const initInput = document.getElementById('bankrollInitialInput');
+  const monthSel = document.getElementById('bankrollMonthFilter');
+  if (!kpiEl || !listEl) return;
+
+  if (initInput && document.activeElement !== initInput) {
+    initInput.value = String(bankrollState.initialBudget);
+  }
+
+  // Popola filtro mesi dinamicamente
+  if (monthSel) {
+    const months = [...new Set(bankrollState.entries.map((e) => e.monthKey).filter(Boolean))].sort().reverse();
+    const curVal = bankrollState.monthFilter || 'all';
+    const monthNames = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+    monthSel.innerHTML = `<option value="all">📅 Tutti i Mesi</option>` + months.map((mk) => {
+      const [yy, mm] = mk.split('-');
+      const lbl = `${monthNames[Math.max(0, Number(mm) - 1)] || mm} ${yy}`;
+      return `<option value="${mk}">${lbl}</option>`;
+    }).join('');
+    monthSel.value = months.includes(curVal) ? curVal : 'all';
+    bankrollState.monthFilter = monthSel.value;
+  }
+
+  // Calcolo totale cassa (su tutto lo storico) + metriche periodo filtrato
+  let allNet = 0;
+  let allOpenExposure = 0;
+  for (const e of bankrollState.entries) {
+    if (e.status === 'open') allOpenExposure += Number(e.stake || 0);
+    else allNet += calcBankrollNet(e);
+  }
+  const currentBankroll = bankrollState.initialBudget + allNet - allOpenExposure;
+
+  const filtered = bankrollState.entries.filter((e) => {
+    if (bankrollState.monthFilter !== 'all' && e.monthKey !== bankrollState.monthFilter) return false;
+    if (bankrollState.statusFilter !== 'all' && e.status !== bankrollState.statusFilter) return false;
+    if (bankrollState.typeFilter !== 'all' && e.type !== bankrollState.typeFilter) return false;
+    return true;
+  });
+
+  let periodInvested = 0;
+  let periodReturned = 0;
+  let periodNet = 0;
+  let wonCount = 0;
+  let lostCount = 0;
+  let openCount = 0;
+  for (const e of filtered) {
+    if (e.status === 'open') {
+      openCount += 1;
+      continue;
+    }
+    periodInvested += Number(e.stake || 0);
+    const ret = e.status === 'lost' ? 0 : Number(e.returnAmt || (e.status === 'won' ? e.stake * e.totalOdd : 0));
+    periodReturned += ret;
+    periodNet += (ret - Number(e.stake || 0));
+    if (e.status === 'won' || (e.status === 'cashout' && ret >= e.stake)) wonCount += 1;
+    else lostCount += 1;
+  }
+  const settledCount = wonCount + lostCount;
+  const winRate = settledCount > 0 ? Math.round((wonCount / settledCount) * 100) : 0;
+  const roi = periodInvested > 0 ? ((periodNet / periodInvested) * 100).toFixed(1) : '0.0';
+  const netColor = periodNet > 0 ? '#4ade80' : (periodNet < 0 ? '#fb7185' : '#e2e8f0');
+
+  kpiEl.innerHTML = `
+    <div class="lunar-card interactive t-teal" style="padding:12px;">
+      <div style="font-size:10.5px; color:#5eead4; font-weight:800; text-transform:uppercase;">🏦 Cassa Disponibile</div>
+      <div style="font-size:22px; font-weight:900; color:#f8fafc; margin-top:4px;">${currentBankroll.toFixed(2)} €</div>
+      <div style="font-size:11px; color:#94a3b8; margin-top:2px;">Budget iniziale: ${bankrollState.initialBudget.toFixed(0)} €</div>
+    </div>
+    <div class="lunar-card interactive ${periodNet >= 0 ? 't-green' : 't-coral'}" style="padding:12px;">
+      <div style="font-size:10.5px; color:${netColor}; font-weight:800; text-transform:uppercase;">📊 Bilancio Netto</div>
+      <div style="font-size:22px; font-weight:900; color:${netColor}; margin-top:4px;">${periodNet >= 0 ? '+' : ''}${periodNet.toFixed(2)} €</div>
+      <div style="font-size:11px; color:#94a3b8; margin-top:2px;">ROI periodo: <strong style="color:${netColor};">${Number(roi) >= 0 ? '+' : ''}${roi}%</strong></div>
+    </div>
+    <div class="lunar-card interactive t-sky" style="padding:12px;">
+      <div style="font-size:10.5px; color:#38bdf8; font-weight:800; text-transform:uppercase;">💶 Investito / Incassato</div>
+      <div style="font-size:19px; font-weight:900; color:#f8fafc; margin-top:4px;">${periodInvested.toFixed(0)} € <span style="color:#64748b;">→</span> <span style="color:#4ade80;">${periodReturned.toFixed(0)} €</span></div>
+      <div style="font-size:11px; color:#94a3b8; margin-top:2px;">Su ${settledCount} giocate chiuse</div>
+    </div>
+    <div class="lunar-card interactive t-amber" style="padding:12px;">
+      <div style="font-size:10.5px; color:#fbbf24; font-weight:800; text-transform:uppercase;">🎯 Win Rate</div>
+      <div style="font-size:22px; font-weight:900; color:#fef08a; margin-top:4px;">${winRate}%</div>
+      <div style="font-size:11px; color:#94a3b8; margin-top:2px;">✅ ${wonCount} Vinte • ❌ ${lostCount} Perse</div>
+    </div>
+    <div class="lunar-card interactive t-indigo" style="padding:12px;">
+      <div style="font-size:10.5px; color:#a5b4fc; font-weight:800; text-transform:uppercase;">⏳ In Corso</div>
+      <div style="font-size:22px; font-weight:900; color:#e0e7ff; margin-top:4px;">${allOpenExposure.toFixed(2)} €</div>
+      <div style="font-size:11px; color:#94a3b8; margin-top:2px;">${openCount} giocate aperte nel filtro</div>
+    </div>`;
+
+  if (!filtered.length) {
+    listEl.innerHTML = `
+      <div class="lunar-card t-slate panel" style="text-align:center; padding:28px;">
+        <div style="font-size:26px; margin-bottom:6px;">📒</div>
+        <div style="font-size:15px; font-weight:800; color:#f8fafc;">Il tuo Registro Giocate è pronto!</div>
+        <p class="subline" style="margin:6px auto 0; max-width:520px;">Genera una schedina nel <strong>Generatore</strong>, nei <strong>Sistemi Ridotti</strong> o nel <strong>Trading Exchange</strong> e clicca <strong style="color:#5eead4;">📒 Salva nel Registro</strong> — oppure usa <strong>➕ Aggiungi una Giocata Manuale</strong> qui sopra.</p>
+      </div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map((e) => {
+    const isExp = bankrollState.expandedIds.has(e.id);
+    const isCashoutOpen = bankrollState.cashoutPromptId === e.id;
+    const potWin = Number(e.stake * e.totalOdd);
+    const net = calcBankrollNet(e);
+    const cardTheme = e.status === 'won' ? 't-green' : (e.status === 'lost' ? 't-coral' : (e.status === 'cashout' ? 't-amber' : 't-sky'));
+    const statusBadge = e.status === 'won'
+      ? `<span style="padding:3px 9px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(34,197,94,0.18); color:#4ade80; border:1px solid #4ade80;">✅ VINTA (+${net.toFixed(2)} €)</span>`
+      : e.status === 'lost'
+        ? `<span style="padding:3px 9px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(244,63,94,0.18); color:#fb7185; border:1px solid #fb7185;">❌ PERSA (${net.toFixed(2)} €)</span>`
+        : e.status === 'cashout'
+          ? `<span style="padding:3px 9px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(250,204,21,0.18); color:#facc15; border:1px solid #facc15;">💰 CASH OUT (${net >= 0 ? '+' : ''}${net.toFixed(2)} €)</span>`
+          : `<span style="padding:3px 9px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid #38bdf8;">⏳ IN CORSO (Pot. ${potWin.toFixed(2)} €)</span>`;
+
+    const legsHtml = Array.isArray(e.legs) && e.legs.length
+      ? `<div style="margin-top:10px; padding:10px; border-radius:9px; background:rgba(9,13,22,0.68); border:1px solid rgba(148,163,184,0.2); display:flex; flex-direction:column; gap:6px;">
+          <div style="font-size:11px; font-weight:800; color:#5eead4; text-transform:uppercase;">📋 Partite &amp; Squadre Giocate (${e.legs.length})</div>
+          ${e.legs.map((l, i) => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12.5px; color:#e2e8f0; border-bottom:1px dashed rgba(148,163,184,0.14); padding-bottom:4px;">
+              <div><strong>${i + 1}.</strong> ${escapeHtml(l.match)}${l.league ? ` <span style="font-size:11px; color:#94a3b8;">(${escapeHtml(l.league)})</span>` : ''} → <span style="color:#4ade80; font-weight:700;">${escapeHtml(l.pick)}</span></div>
+              <span style="font-weight:800; color:#fbbf24; white-space:nowrap;">@${Number(l.odd || 1).toFixed(2)}</span>
+            </div>`).join('')}
+        </div>`
+      : '';
+
+    return `
+      <div class="lunar-card interactive ${cardTheme}" style="padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+          <div class="js-bk-toggle" data-bkid="${e.id}" style="cursor:pointer; flex:1; min-width:220px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:11px; color:#94a3b8; font-weight:700;">
+              <span>🗓️ ${escapeHtml(e.dateLabel || '')}</span>
+              <span style="padding:2px 7px; border-radius:6px; background:rgba(15,23,42,0.8); color:#cbd5e1; border:1px solid rgba(148,163,184,0.25);">${escapeHtml(e.type || 'Multipla')}</span>
+              ${e.legs?.length ? `<span style="color:#5eead4;">${isExp ? '▾ Nascondi partite' : `▸ Vedi ${e.legs.length} partite`}</span>` : ''}
+            </div>
+            <div style="font-size:15px; font-weight:800; color:#f8fafc; margin-top:4px;">${escapeHtml(e.title)}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div style="text-align:right; font-size:12px; color:#cbd5e1;">
+              <div>Puntata: <strong style="color:#f8fafc;">${Number(e.stake).toFixed(2)} €</strong> • Quota: <strong style="color:#fbbf24;">@${Number(e.totalOdd).toFixed(2)}</strong></div>
+            </div>
+            ${statusBadge}
+          </div>
+        </div>
+
+        ${isExp ? legsHtml : ''}
+
+        ${isCashoutOpen ? `
+          <div style="margin-top:10px; padding:10px; border-radius:9px; background:rgba(250,204,21,0.08); border:1px solid rgba(250,204,21,0.35); display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:12px; color:#fef08a; font-weight:700;">💰 Importo totale incassato (€):</span>
+            <input type="number" min="0" step="0.5" value="${e.stake}" class="js-bk-cashout-val" data-bkid="${e.id}" style="width:110px; padding:6px 8px; border-radius:7px; border:1px solid #facc15; background:#090d16; color:#f8fafc; font-weight:800;" />
+            <button type="button" class="glow-btn t-amber js-bk-cashout-save" data-bkid="${e.id}" style="font-size:11.5px; padding:6px 11px;">✓ Conferma Cash Out</button>
+            <button type="button" class="glow-btn t-slate js-bk-cashout-cancel" style="font-size:11.5px; padding:6px 10px;">Annulla</button>
+          </div>` : ''}
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px solid rgba(148,163,184,0.14);">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${e.status === 'open' ? `
+              <button type="button" class="glow-btn t-green js-bk-set" data-bkid="${e.id}" data-st="won" style="font-size:11.5px; padding:5px 11px;">✅ Vinta (+${(potWin - e.stake).toFixed(2)} €)</button>
+              <button type="button" class="glow-btn t-coral js-bk-set" data-bkid="${e.id}" data-st="lost" style="font-size:11.5px; padding:5px 11px;">❌ Persa</button>
+              <button type="button" class="glow-btn t-amber js-bk-cashout-open" data-bkid="${e.id}" style="font-size:11.5px; padding:5px 11px;">💰 Cash Out</button>
+            ` : `
+              <button type="button" class="glow-btn t-sky js-bk-set" data-bkid="${e.id}" data-st="open" style="font-size:11.5px; padding:5px 10px;">↩️ Riapri</button>
+              <button type="button" class="glow-btn t-amber js-bk-cashout-open" data-bkid="${e.id}" style="font-size:11.5px; padding:5px 10px;">💰 Modifica Incasso</button>
+            `}
+          </div>
+          <button type="button" class="glow-btn t-slate js-bk-del" data-bkid="${e.id}" style="font-size:11px; padding:5px 9px;">🗑️ Elimina</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  listEl.querySelectorAll('.js-bk-toggle').forEach((el) => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.bkid;
+      if (bankrollState.expandedIds.has(id)) bankrollState.expandedIds.delete(id);
+      else bankrollState.expandedIds.add(id);
+      renderBankrollTab();
+    });
+  });
+  listEl.querySelectorAll('.js-bk-set').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const entry = bankrollState.entries.find((x) => x.id === btn.dataset.bkid);
+      if (!entry) return;
+      const st = btn.dataset.st;
+      entry.status = st;
+      entry.returnAmt = st === 'won' ? Number((entry.stake * entry.totalOdd).toFixed(2)) : 0;
+      bankrollState.cashoutPromptId = null;
+      saveBankrollLedger();
+      renderBankrollTab();
+    });
+  });
+  listEl.querySelectorAll('.js-bk-cashout-open').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      bankrollState.cashoutPromptId = btn.dataset.bkid;
+      renderBankrollTab();
+    });
+  });
+  listEl.querySelectorAll('.js-bk-cashout-cancel').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      bankrollState.cashoutPromptId = null;
+      renderBankrollTab();
+    });
+  });
+  listEl.querySelectorAll('.js-bk-cashout-save').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.bkid;
+      const entry = bankrollState.entries.find((x) => x.id === id);
+      const inp = listEl.querySelector(`.js-bk-cashout-val[data-bkid="${id}"]`);
+      if (!entry || !inp) return;
+      const val = Math.max(0, Number(inp.value) || 0);
+      entry.status = 'cashout';
+      entry.returnAmt = Number(val.toFixed(2));
+      bankrollState.cashoutPromptId = null;
+      saveBankrollLedger();
+      renderBankrollTab();
+    });
+  });
+  listEl.querySelectorAll('.js-bk-del').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      bankrollState.entries = bankrollState.entries.filter((x) => x.id !== btn.dataset.bkid);
+      saveBankrollLedger();
+      renderBankrollTab();
+    });
+  });
+}
+
+function initBankrollTabEvents() {
+  loadBankrollLedger();
+  document.getElementById('bankrollInitialInput')?.addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v) && v >= 0) {
+      bankrollState.initialBudget = v;
+      saveBankrollLedger();
+      renderBankrollTab();
+    }
+  });
+  document.getElementById('bankrollMonthFilter')?.addEventListener('change', (e) => {
+    bankrollState.monthFilter = e.target.value || 'all';
+    renderBankrollTab();
+  });
+  document.getElementById('bankrollStatusFilter')?.addEventListener('change', (e) => {
+    bankrollState.statusFilter = e.target.value || 'all';
+    renderBankrollTab();
+  });
+  document.getElementById('bankrollTypeFilter')?.addEventListener('change', (e) => {
+    bankrollState.typeFilter = e.target.value || 'all';
+    renderBankrollTab();
+  });
+  document.getElementById('btnBankrollAddManual')?.addEventListener('click', () => {
+    const title = document.getElementById('bkManTitle')?.value.trim();
+    const odd = Number(document.getElementById('bkManOdd')?.value || 1.85);
+    const stake = Number(document.getElementById('bkManStake')?.value || 10);
+    const type = document.getElementById('bkManType')?.value || 'Manuale';
+    if (!title) {
+      document.getElementById('bkManTitle')?.focus();
+      return;
+    }
+    addBankrollEntry({ type, title, totalOdd: odd, stake, legs: [] });
+    if (document.getElementById('bkManTitle')) document.getElementById('bkManTitle').value = '';
+    const det = document.getElementById('bankrollManualDetails');
+    if (det) det.open = false;
+    renderBankrollTab();
+  });
+  document.getElementById('btnBankrollExportCsv')?.addEventListener('click', () => {
+    const rows = [
+      ['Data', 'Reparto', 'Titolo', 'Quota', 'Puntata (€)', 'Stato', 'Incasso (€)', 'Profitto Netto (€)', 'Partite'],
+      ...bankrollState.entries.map((e) => {
+        const ret = e.status === 'lost' ? 0 : (e.status === 'open' ? 0 : Number(e.returnAmt || (e.stake * e.totalOdd)));
+        const net = calcBankrollNet(e);
+        const legsTxt = (e.legs || []).map((l) => `${l.match} (${l.pick} @${Number(l.odd || 1).toFixed(2)})`).join(' | ');
+        return [
+          e.dateLabel, e.type, e.title, Number(e.totalOdd).toFixed(2), Number(e.stake).toFixed(2),
+          e.status, ret.toFixed(2), net.toFixed(2), legsTxt,
+        ];
+      }),
+    ];
+    const csv = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `PronoSmart_Registro_Giocate_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  });
+}
+
 bootstrap();
 initAdminHealthEvents();
 initSystemsTabEvents();
 initTradingTabEvents();
+initBankrollTabEvents();
 document.querySelectorAll('.js-go-dashboard').forEach((btn) => {
   btn.addEventListener('click', () => {
     switchMainTab('generator');

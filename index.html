@@ -41,6 +41,10 @@
         <button type="button" class="ps-sb-btn" data-sb-tab="trading" data-sb-nav="nav-trading">📈 Trading Sportivo Exchange</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="masaniello" data-sb-nav="nav-masaniello">📈 Masaniello &amp; D’Alembert</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="masaniello" data-sb-nav="nav-auto-masa" data-sb-mm="auto">⚡ Masaniello Automatico</button>
+        <button type="button" class="ps-sb-btn" data-sb-tab="bankroll" data-sb-nav="nav-bankroll">
+          <span>📒 Registro Giocate &amp; Bankroll</span>
+          <span id="bankrollOpenBadge" class="hidden ps-sb-badge">0</span>
+        </button>
         <button type="button" class="ps-sb-btn" data-sb-tab="history" data-sb-nav="nav-history">📊 Storico &amp; Stato PRO</button>
       </nav>
 
@@ -1181,6 +1185,7 @@
                 <button id="btnOpenSysManualPicker" type="button" class="glow-btn t-green" style="font-size:12.5px; padding:9px 14px; font-weight:800;">🎯 Scegli Tu Partite &amp; Mercati (0/6)</button>
                 <button id="btnSystemAlt" type="button" class="glow-btn t-sky" style="font-size:12px; padding:8px 13px;">🔄 Cambia Partite</button>
                 <button id="btnCopyAllSystemTickets" type="button" class="glow-btn t-green" style="font-size:12px; padding:8px 13px;">📋 Copia Tutte le Bollette</button>
+                <button id="btnSaveSystemToBankroll" type="button" class="glow-btn t-amber" style="font-size:12px; padding:8px 13px;">📒 Salva nel Registro</button>
               </div>
               <div style="font-size:11px; color:#94a3b8;">18+ • Strumento di calcolo matematico combinatorio su statistiche stagionali</div>
             </div>
@@ -1278,6 +1283,93 @@
         <!-- RIEPILOGO STRATEGIA ATTIVA + LISTA 15-20 PARTITE -->
         <div id="tradingSummaryBar" class="lunar-card t-slate panel" style="padding:12px 16px;"></div>
         <div id="tradingMatchesGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:14px;"></div>
+      </section>
+
+      <!-- ==================== TAB 7: REGISTRO GIOCATE & BANKROLL (FOGLIO CONTABILE SMART) ==================== -->
+      <section id="tab-bankroll" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="lunar-card t-teal panel">
+          <div class="panel-head" style="align-items:flex-start;">
+            <div>
+              <h2 style="margin:0; color:#5eead4;">📒 Registro Giocate &amp; Bankroll Personale</h2>
+              <p class="subline" style="margin:4px 0 0;">Il tuo foglio contabile smart sempre collegato: salva le schedine dal Generatore, dai Sistemi o dal Trading in 1 clic, segna <strong>Vinta / Persa / Cash Out</strong> e tieni sotto controllo budget, resa mensile e storico completo delle squadre giocate.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btnBankrollExportCsv" type="button" class="glow-btn t-green" style="font-size:12px; padding:7px 12px;">📥 Esporta Excel (CSV)</button>
+              <button type="button" class="glow-btn t-sky js-go-dashboard" style="font-size:12px; padding:7px 12px;">🏠 Dashboard</button>
+            </div>
+          </div>
+
+          <!-- 5 CARD KPI LUMINOSE -->
+          <div id="bankrollKpiGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:12px; margin-top:14px;"></div>
+
+          <!-- IMPOSTA BUDGET INIZIALE + FILTRI MESE / STATO / TIPO -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:10px; margin-top:14px; padding:12px; border-radius:12px; background:rgba(15,23,42,0.58); border:1px solid rgba(45,212,191,0.32);">
+            <div>
+              <label for="bankrollInitialInput" style="display:block; font-size:11px; color:#5eead4; font-weight:700; margin-bottom:4px;">BUDGET INIZIALE (€)</label>
+              <input id="bankrollInitialInput" type="number" min="0" max="1000000" step="10" value="500" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(45,212,191,0.35); background:#090d16; color:#f8fafc; font-weight:800;" />
+            </div>
+            <div>
+              <label for="bankrollMonthFilter" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">PERIODO / MESE</label>
+              <select id="bankrollMonthFilter" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:#090d16; color:#f8fafc; font-weight:700;">
+                <option value="all">📅 Tutti i Mesi</option>
+              </select>
+            </div>
+            <div>
+              <label for="bankrollStatusFilter" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">STATO GIOCATE</label>
+              <select id="bankrollStatusFilter" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:#090d16; color:#f8fafc; font-weight:700;">
+                <option value="all">Tutte</option>
+                <option value="open">⏳ In Corso</option>
+                <option value="won">✅ Vinte</option>
+                <option value="lost">❌ Perse</option>
+                <option value="cashout">💰 Cash Out / Rimborso</option>
+              </select>
+            </div>
+            <div>
+              <label for="bankrollTypeFilter" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">REPARTO</label>
+              <select id="bankrollTypeFilter" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:#090d16; color:#f8fafc; font-weight:700;">
+                <option value="all">Tutti i Reparti</option>
+                <option value="Multipla">🎯 Multipla / Singola</option>
+                <option value="SuperCombo">⚡ SuperCombo</option>
+                <option value="Sistema">🧮 Sistema Ridotto</option>
+                <option value="Trading">📈 Trading Exchange</option>
+                <option value="Manuale">✏️ Inserimento Manuale</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- INSERIMENTO MANUALE RAPIDO (RICHIUDIBILE) -->
+          <details id="bankrollManualDetails" style="margin-top:12px; padding:10px 14px; border-radius:10px; background:rgba(15,23,42,0.50); border:1px solid rgba(148,163,184,0.24);">
+            <summary style="cursor:pointer; font-size:12.5px; font-weight:800; color:#4ade80;">➕ Aggiungi una Giocata Manuale (anche esterna)</summary>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-top:12px;">
+              <div style="grid-column:span 2;">
+                <label style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">PARTITA / DESCRIZIONE</label>
+                <input id="bkManTitle" type="text" placeholder="Es. Inter - Napoli • Over 1.5 + Roma 1X" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:#090d16; color:#f8fafc;" />
+              </div>
+              <div>
+                <label style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">QUOTA TOTALE</label>
+                <input id="bkManOdd" type="number" min="1.01" max="500" step="0.01" value="1.85" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:#090d16; color:#f8fafc; font-weight:700;" />
+              </div>
+              <div>
+                <label style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">PUNTATA (€)</label>
+                <input id="bkManStake" type="number" min="1" max="100000" step="1" value="20" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:#090d16; color:#f8fafc; font-weight:700;" />
+              </div>
+              <div>
+                <label style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">TIPO</label>
+                <select id="bkManType" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:#090d16; color:#f8fafc; font-weight:700;">
+                  <option value="Manuale">✏️ Manuale</option>
+                  <option value="Multipla">🎯 Multipla / Singola</option>
+                  <option value="Trading">📈 Trading Exchange</option>
+                </select>
+              </div>
+              <div style="display:flex; align-items:flex-end;">
+                <button id="btnBankrollAddManual" type="button" class="glow-btn t-green" style="width:100%; padding:9px 12px; font-weight:800;">💾 Registra Giocata</button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- LISTA GIOCATE SALVATE (ESPANDIBILI CON DETTAGLIO SQUADRE & TASTI VINTA/PERSA/CASHOUT) -->
+        <div id="bankrollEntriesList" style="display:flex; flex-direction:column; gap:12px;"></div>
       </section>
 
       <!-- ==================== TAB 5: MATCHED BETTING PRO (AREA VIP) ==================== -->
@@ -1888,6 +1980,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261227_0818"></script>
+  <script type="module" src="./app.js?v=20261227_0828"></script>
 </body>
 </html>
