@@ -147,7 +147,24 @@ function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
-    return { ...defaultState(), ...JSON.parse(raw) };
+    const parsed = { ...defaultState(), ...JSON.parse(raw) };
+    // Pulizia automatica 1-volta dei vecchi conti finti demo (Eurobet 150€ + Sisal 150€ + 500€) mai toccati dall'utente
+    const ops = Array.isArray(parsed.operators) ? parsed.operators : [];
+    const isUntouchedLegacyDemo =
+      ops.length === 2 &&
+      ops[0]?.id === 'op_eurobet' && Number(ops[0]?.balance) === 150 &&
+      ops[1]?.id === 'op_sisal' && Number(ops[1]?.balance) === 150 &&
+      Number(parsed.profile?.poolTotal) === 500 &&
+      (!Array.isArray(parsed.operations) || parsed.operations.length === 0);
+    if (isUntouchedLegacyDemo) {
+      parsed.operators = [];
+      parsed.profile.poolTotal = 0;
+      parsed.profile.monthlyBudget = 0;
+      parsed.coachChatLog = [];
+      parsed.coachMemory = [];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+    }
+    return parsed;
   } catch {
     return defaultState();
   }
