@@ -837,7 +837,7 @@ function passesStrictHighGoalsRule(m, ruleCode) {
     const aGaT = Number(aR?.oppGoalsAvg ?? m?.goalAwayConcededAvg ?? 0);
     if (isCasa) {
       if (minG >= 2) {
-        if (!((hGfT >= 2.10 && aGaT >= 1.50) || (hGfT >= 2.50 && aGaT >= 1.15))) return false;
+        if (!((hGfT >= 2.00 && aGaT >= 1.40) || (hGfT >= 2.20 && aGaT >= 1.15))) return false;
         const realTeamPct = hR?.markets?.mg_team_25?.hPct;
         if (realTeamPct != null && Number(realTeamPct) < 60) return false;
       } else if (!((hGfT >= 1.50 && aGaT >= 1.30) || (hGfT >= 1.70 && aGaT >= 1.00))) {
@@ -845,7 +845,7 @@ function passesStrictHighGoalsRule(m, ruleCode) {
       }
     } else {
       if (minG >= 2) {
-        if (!((aGfT >= 2.10 && hGaT >= 1.50) || (aGfT >= 2.50 && hGaT >= 1.15))) return false;
+        if (!((aGfT >= 2.00 && hGaT >= 1.40) || (aGfT >= 2.20 && hGaT >= 1.15))) return false;
         const realTeamPct = aR?.markets?.mg_team_25?.aPct;
         if (realTeamPct != null && Number(realTeamPct) < 60) return false;
       } else if (!((aGfT >= 1.50 && hGaT >= 1.30) || (aGfT >= 1.70 && hGaT >= 1.00))) {
@@ -10301,7 +10301,7 @@ function runAdminFullHealthCheck(silent = false) {
       const minG = Number((mC || mA)[1]);
       const gf = Number(isCasa ? (m.goalHomeAvg ?? 0) : (m.goalAwayAvg ?? 0));
       const oppGa = Number(isCasa ? (m.goalAwayConcededAvg ?? 0) : (m.goalHomeConcededAvg ?? 0));
-      if (minG >= 2 && !((gf >= 2.10 && oppGa >= 1.50) || (gf >= 2.50 && oppGa >= 1.15))) mg2Viol += 1;
+      if (minG >= 2 && !((gf >= 2.00 && oppGa >= 1.40) || (gf >= 2.20 && oppGa >= 1.15))) mg2Viol += 1;
       if (minG === 1 && !((gf >= 1.50 && oppGa >= 1.30) || (gf >= 1.70 && oppGa >= 1.00))) mg1Viol += 1;
     }
   }
