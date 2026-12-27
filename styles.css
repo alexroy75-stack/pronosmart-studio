@@ -4501,3 +4501,181 @@ body.mb-full-open {
   color: #fff;
   box-shadow: 0 0 14px rgba(248, 113, 113, 0.65);
 }
+
+
+/* HC-57: Photorealistic Living Holographic Avatar (Marco & Elena) + Hands-Free Live Call */
+.ps-sc-persona-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 9px;
+  background: rgba(9, 13, 22, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+.ps-sc-pbtn {
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.ps-sc-pbtn.active {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.28), rgba(56, 189, 248, 0.22));
+  color: #f8fafc;
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.3);
+}
+.ps-sc-stage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: radial-gradient(circle at 20% 50%, rgba(74, 222, 128, 0.14), rgba(9, 13, 22, 0.86) 65%);
+  border-bottom: 1px solid rgba(74, 222, 128, 0.2);
+}
+.ps-sc-holo-avatar {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 2px solid rgba(74, 222, 128, 0.65);
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.28), 0 0 28px rgba(56, 189, 248, 0.16);
+  background: #090d16;
+}
+.ps-sc-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+  transform-origin: center 75%;
+  animation: psCoachBreathe 4.6s ease-in-out infinite;
+  transition: filter 0.3s ease;
+}
+.ps-sc-holo-ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  pointer-events: none;
+  border: 2px solid transparent;
+  z-index: 3;
+}
+.ps-sc-blink-overlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 42%, rgba(15, 23, 42, 0.22) 0%, transparent 52%);
+  opacity: 0;
+  pointer-events: none;
+  animation: psCoachBlink 5.4s infinite;
+  z-index: 2;
+}
+.ps-sc-wave-bars {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 14px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 4;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: rgba(5, 10, 20, 0.68);
+}
+.ps-sc-wave-bars span {
+  width: 2.5px;
+  height: 4px;
+  border-radius: 2px;
+  background: #4ade80;
+}
+.ps-sc-holo-avatar.state-talking {
+  border-color: #4ade80;
+  box-shadow: 0 0 24px rgba(74, 222, 128, 0.65), 0 0 36px rgba(56, 189, 248, 0.35);
+}
+.ps-sc-holo-avatar.state-talking .ps-sc-photo {
+  animation: psCoachTalkMotion 0.68s ease-in-out infinite;
+  filter: brightness(1.06) contrast(1.03);
+}
+.ps-sc-holo-avatar.state-talking .ps-sc-wave-bars {
+  opacity: 1;
+}
+.ps-sc-holo-avatar.state-talking .ps-sc-wave-bars span:nth-child(1) { animation: psWaveBar 0.42s ease-in-out infinite alternate; }
+.ps-sc-holo-avatar.state-talking .ps-sc-wave-bars span:nth-child(2) { animation: psWaveBar 0.32s ease-in-out 0.1s infinite alternate; }
+.ps-sc-holo-avatar.state-talking .ps-sc-wave-bars span:nth-child(3) { animation: psWaveBar 0.28s ease-in-out 0.05s infinite alternate; }
+.ps-sc-holo-avatar.state-talking .ps-sc-wave-bars span:nth-child(4) { animation: psWaveBar 0.36s ease-in-out 0.15s infinite alternate; }
+.ps-sc-holo-avatar.state-talking .ps-sc-wave-bars span:nth-child(5) { animation: psWaveBar 0.45s ease-in-out 0.08s infinite alternate; }
+
+.ps-sc-holo-avatar.state-listening {
+  border-color: #f87171;
+  box-shadow: 0 0 24px rgba(248, 113, 113, 0.62);
+}
+.ps-sc-holo-avatar.state-listening .ps-sc-photo {
+  animation: psCoachListenLean 1.8s ease-in-out infinite;
+}
+.ps-sc-holo-avatar.state-thinking {
+  border-color: #38bdf8;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.58);
+}
+.ps-sc-holo-avatar.state-thinking .ps-sc-holo-ring {
+  border-top-color: #38bdf8;
+  border-right-color: #4ade80;
+  animation: psSpinRing 1.1s linear infinite;
+}
+.ps-sc-holo-avatar.state-smile {
+  border-color: #facc15;
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.55);
+}
+.ps-sc-live-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(74, 222, 128, 0.55);
+  background: rgba(15, 38, 30, 0.85);
+  color: #4ade80;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+.ps-sc-live-btn:hover {
+  box-shadow: 0 0 14px rgba(74, 222, 128, 0.45);
+}
+.ps-sc-live-btn.live-on {
+  background: linear-gradient(135deg, #dc2626, #ef4444);
+  border-color: #fca5a5;
+  color: #fff;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.65);
+  animation: psQcPulse 1.3s ease-in-out infinite;
+}
+@keyframes psCoachBreathe {
+  0%, 100% { transform: scale(1) translateY(0px) rotate(0deg); }
+  50% { transform: scale(1.032) translateY(-1.5px) rotate(0.6deg); }
+}
+@keyframes psCoachTalkMotion {
+  0%, 100% { transform: scale(1.02) translateY(0px) rotate(-0.7deg); }
+  35% { transform: scale(1.055) translateY(-2px) rotate(0.9deg); }
+  70% { transform: scale(1.035) translateY(0.5px) rotate(-0.4deg); }
+}
+@keyframes psCoachListenLean {
+  0%, 100% { transform: scale(1.04) translateY(0px); }
+  50% { transform: scale(1.07) translateY(-1px); }
+}
+@keyframes psCoachBlink {
+  0%, 92%, 100% { opacity: 0; }
+  95% { opacity: 0.7; }
+}
+@keyframes psWaveBar {
+  0% { height: 3px; background: #38bdf8; }
+  100% { height: 12px; background: #4ade80; }
+}
+@keyframes psSpinRing {
+  to { transform: rotate(360deg); }
+}

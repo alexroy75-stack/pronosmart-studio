@@ -14155,39 +14155,100 @@ function initQuartzClock() {
 // HC-56: COACH AI PERSONALE DI PRONOSMART STUDIO (VOCE + AZIONI REALI)
 // =========================================================================
 const STUDIO_COACH_LOG_KEY = 'ps_studio_coach_log_v1';
+const STUDIO_COACH_PERSONA_KEY = 'ps_studio_coach_persona_v1';
 const studioCoachState = {
   voiceOn: true,
+  liveCall: false,
+  persona: 'marco',
   busy: false,
   listening: false,
   activeTab: 'generator',
   messages: [],
 };
+let _studioCoachStartMic = null;
+let _studioCoachStopMic = null;
 
 function setStudioCoachAvatarState(st) {
   const av = document.getElementById('psScAvatar');
   if (!av) return;
-  av.classList.remove('state-idle', 'state-thinking', 'state-talking');
+  av.classList.remove('state-idle', 'state-thinking', 'state-talking', 'state-listening', 'state-smile');
   av.classList.add(`state-${st || 'idle'}`);
+}
+
+function applyStudioCoachPersona(p) {
+  const key = p === 'elena' ? 'elena' : 'marco';
+  studioCoachState.persona = key;
+  try { localStorage.setItem(STUDIO_COACH_PERSONA_KEY, key); } catch {}
+  const img = document.getElementById('psScAvatarImg');
+  const nameEl = document.getElementById('psScCoachName');
+  if (img) {
+    img.src = key === 'elena' ? './assets/coach-elena.jpg' : './assets/coach-marco.jpg';
+    img.alt = key === 'elena' ? 'Coach Elena' : 'Coach Marco';
+  }
+  if (nameEl) nameEl.textContent = key === 'elena' ? 'Coach Elena' : 'Coach Marco';
+  document.querySelectorAll('#psScPersonaSwitch [data-scpersona]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.scpersona === key);
+  });
+}
+
+function setStudioCoachLiveCall(on) {
+  studioCoachState.liveCall = Boolean(on);
+  const btn = document.getElementById('btnPsScLiveCall');
+  if (btn) {
+    btn.classList.toggle('live-on', studioCoachState.liveCall);
+    btn.textContent = studioCoachState.liveCall ? '🔴 LIVE ON (Stop)' : '📞 Live Mani Libere';
+  }
+  const stEl = document.getElementById('psScStatus');
+  if (studioCoachState.liveCall) {
+    if (stEl) stEl.textContent = '📞 Conversazione Live attiva — parla liberamente come al telefono!';
+    if (!studioCoachState.busy && typeof _studioCoachStartMic === 'function') {
+      _studioCoachStartMic();
+    }
+  } else {
+    if (typeof _studioCoachStopMic === 'function') _studioCoachStopMic();
+    setStudioCoachAvatarState('idle');
+    if (stEl) stEl.textContent = 'Pronto • Premi 📞 Live per parlare come al telefono, oppure trascina la barra ✥';
+  }
 }
 
 function stopStudioCoachVoice() {
   try { window.speechSynthesis?.cancel(); } catch {}
-  setStudioCoachAvatarState('idle');
+  setStudioCoachAvatarState(studioCoachState.listening ? 'listening' : 'idle');
 }
 
 function speakStudioCoach(text) {
-  if (!studioCoachState.voiceOn || !window.speechSynthesis) return;
+  const onDoneSpeaking = () => {
+    setStudioCoachAvatarState('smile');
+    setTimeout(() => {
+      if (studioCoachState.liveCall && !studioCoachState.busy && typeof _studioCoachStartMic === 'function') {
+        _studioCoachStartMic();
+      } else {
+        setStudioCoachAvatarState('idle');
+      }
+    }, 450);
+  };
+  if (!studioCoachState.voiceOn || !window.speechSynthesis) {
+    onDoneSpeaking();
+    return;
+  }
   const clean = String(text || '')
     .replace(/\[\[[^\]]+\]\]/g, '')
     .replace(/[*_`#]/g, '')
     .replace(/https?:\/\/\S+/g, '')
     .trim();
-  if (!clean) return;
+  if (!clean) {
+    onDoneSpeaking();
+    return;
+  }
   stopStudioCoachVoice();
   const voices = window.speechSynthesis.getVoices() || [];
+  const wantFemale = studioCoachState.persona === 'elena';
+  const itVoices = voices.filter((v) => /it[-_]?IT/i.test(v.lang));
+  const preferredRx = wantFemale ? /(elsa|alice|federica|isabella|google italiano|natural|neural)/i : /(diego|cosimo|luca|benigno|natural|neural|google italiano)/i;
   const itVoice =
-    voices.find((v) => /it[-_]?IT/i.test(v.lang) && /(natural|neural|google|elsa|diego|cosimo)/i.test(v.name)) ||
-    voices.find((v) => /it[-_]?IT/i.test(v.lang)) ||
+    itVoices.find((v) => preferredRx.test(v.name) && /(natural|neural|online)/i.test(v.name)) ||
+    itVoices.find((v) => preferredRx.test(v.name)) ||
+    itVoices[0] ||
     null;
   const chunks = clean.match(/[^.!?\n]{1,180}[.!?\n]?/g) || [clean];
   setStudioCoachAvatarState('talking');
@@ -14195,10 +14256,11 @@ function speakStudioCoach(text) {
     const u = new SpeechSynthesisUtterance(part.trim());
     u.lang = 'it-IT';
     u.rate = 0.94;
+    u.pitch = wantFemale ? 1.04 : 0.96;
     if (itVoice) u.voice = itVoice;
     if (idx === chunks.length - 1) {
-      u.onend = () => setStudioCoachAvatarState('idle');
-      u.onerror = () => setStudioCoachAvatarState('idle');
+      u.onend = onDoneSpeaking;
+      u.onerror = onDoneSpeaking;
     }
     window.speechSynthesis.speak(u);
   });
@@ -14308,6 +14370,15 @@ function executeStudioCoachActions(rawReply) {
 async function sendStudioCoachMessage(rawText) {
   const text = String(rawText || '').trim();
   if (!text || studioCoachState.busy) return;
+  // Comandi vocali immediati per spegnere la modalità Live Mani Libere
+  if (studioCoachState.liveCall && /\b(ferma microfono|chiudi live|spegni microfono|basta cos[ìi]|stop live)\b/i.test(text)) {
+    setStudioCoachLiveCall(false);
+    const bye = 'Perfetto, ho spento il microfono Live! Quando vuoi riprendere clicca pure su Live Mani Libere.';
+    studioCoachState.messages.push({ role: 'user', content: text }, { role: 'assistant', content: bye });
+    renderStudioCoachMessages();
+    speakStudioCoach(bye);
+    return;
+  }
   studioCoachState.busy = true;
   stopStudioCoachVoice();
   studioCoachState.messages.push({ role: 'user', content: text });
@@ -14379,6 +14450,18 @@ function initStudioCoach() {
   }
   renderStudioCoachMessages();
 
+  try {
+    const savedPersona = localStorage.getItem(STUDIO_COACH_PERSONA_KEY);
+    applyStudioCoachPersona(savedPersona === 'elena' ? 'elena' : 'marco');
+  } catch { applyStudioCoachPersona('marco'); }
+
+  document.querySelectorAll('#psScPersonaSwitch [data-scpersona]').forEach((b) => {
+    b.addEventListener('click', () => applyStudioCoachPersona(b.dataset.scpersona));
+  });
+  document.getElementById('btnPsScLiveCall')?.addEventListener('click', () => {
+    setStudioCoachLiveCall(!studioCoachState.liveCall);
+  });
+
   const panel = document.getElementById('psStudioCoachPanel');
   const inp = document.getElementById('psScInput');
   document.getElementById('btnOpenStudioCoach')?.addEventListener('click', () => {
@@ -14386,10 +14469,11 @@ function initStudioCoach() {
     const opening = panel.classList.contains('hidden');
     panel.classList.toggle('hidden');
     if (opening) renderStudioCoachMessages();
-    else stopStudioCoachVoice();
+    else { setStudioCoachLiveCall(false); stopStudioCoachVoice(); }
   });
   document.getElementById('btnPsScClose')?.addEventListener('click', () => {
     panel?.classList.add('hidden');
+    setStudioCoachLiveCall(false);
     stopStudioCoachVoice();
   });
   document.getElementById('btnPsScVoiceToggle')?.addEventListener('click', (e) => {
@@ -14443,16 +14527,30 @@ function initStudioCoach() {
       finalTranscript = '';
       studioCoachState.listening = true;
       micBtn.classList.add('listening');
+      setStudioCoachAvatarState('listening');
       const stEl = document.getElementById('psScStatus');
-      if (stEl) stEl.textContent = '🎤 Ti ascolto... parla con calma (invio dopo 2,4s di pausa)';
+      if (stEl) stEl.textContent = studioCoachState.liveCall
+        ? '📞 LIVE ATTIVO — ti ascolto, parla liberamente...'
+        : '🎤 Ti ascolto... parla con calma (invio dopo 2,4s di pausa)';
       stopStudioCoachVoice();
     };
     rec.onend = () => {
       clearSilence();
       studioCoachState.listening = false;
       micBtn.classList.remove('listening');
+      if (!studioCoachState.busy) setStudioCoachAvatarState('idle');
       const stEl = document.getElementById('psScStatus');
-      if (stEl && !studioCoachState.busy) stEl.textContent = 'Pronto • Trascina per spostare ✥';
+      if (stEl && !studioCoachState.busy && !studioCoachState.liveCall) {
+        stEl.textContent = 'Pronto • Premi 📞 Live per parlare come al telefono, oppure trascina la barra ✥';
+      }
+    };
+    _studioCoachStartMic = () => {
+      if (studioCoachState.listening || studioCoachState.busy) return;
+      try { rec.start(); } catch {}
+    };
+    _studioCoachStopMic = () => {
+      clearSilence();
+      try { rec.stop(); } catch {}
     };
     rec.onresult = (ev) => {
       let interim = '';
