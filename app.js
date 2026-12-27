@@ -9023,13 +9023,13 @@ let __lastVisSyncMs = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && (Date.now() - __lastVisSyncMs) > 60_000) {
     __lastVisSyncMs = Date.now();
-    refreshLatestFeedSilent();
+    refreshFeedAndAutoSettle(true);
   }
 });
 setInterval(() => {
   if (document.visibilityState === 'visible') {
     __lastVisSyncMs = Date.now();
-    refreshLatestFeedSilent();
+    refreshFeedAndAutoSettle(true);
   }
 }, 5 * 60 * 1000);
 
