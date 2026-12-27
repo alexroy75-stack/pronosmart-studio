@@ -12773,12 +12773,41 @@ function initSystemsTabEvents() {
 // HC-47: TRADING SPORTIVO EXCHANGE (BETFAIR & BETFLAG) — ENGINE & UI
 // =========================================================================
 const tradingState = {
-  strategy: 'ltd',
-  region: 'europa',
-  limit: 20,
+  strategy: 'lay00_o15',
+  region: 'liquid',
+  limit: 12,
   stake: 50,
   zeroZeroShield: true,
 };
+
+// Whitelist campionati realmente liquidi su Betfair Exchange & BetFlag Exchange Italia
+const EXCHANGE_LIQUID_LEAGUE_IDS = new Set([
+  135, 136, // Italia: Serie A, Serie B
+  39, 40, 41, 42, // Inghilterra: Premier, Championship, League One, League Two
+  140, 141, // Spagna: La Liga, La Liga 2
+  78, 79, // Germania: Bundesliga, 2. Bundesliga
+  61, 62, // Francia: Ligue 1, Ligue 2
+  88, 89, // Olanda: Eredivisie, Eerste Divisie
+  94, // Portogallo: Primeira Liga
+  144, // Belgio: Jupiler Pro League
+  203, // Turchia: Super Lig
+  179, // Scozia: Premiership
+  207, // Svizzera: Super League
+  218, // Austria: Bundesliga
+  119, // Danimarca: Superliga
+  103, // Norvegia: Eliteserien
+  113, // Svezia: Allsvenskan
+  106, // Polonia: Ekstraklasa
+  197, // Grecia: Super League
+  71, 128, 253, // Brasile Serie A, Argentina Liga Prof, USA MLS
+]);
+
+function isExchangeLiquidMatch(m) {
+  if (!m) return false;
+  if (EXCHANGE_LIQUID_LEAGUE_IDS.has(Number(m.leagueId))) return true;
+  const ln = String(m.leagueName || '').toLowerCase();
+  return /\b(serie a|serie b|premier league|championship|la liga|bundesliga|ligue 1|eredivisie|primeira liga|super lig|premiership)\b/i.test(ln);
+}
 
 function getTradingOpt(match, ruleCodes) {
   const opts = Array.isArray(match?.options) ? match.options : [];
@@ -12794,6 +12823,7 @@ function buildTradingCandidates(strategy, region, limit) {
   const raw = Array.isArray(state.matches) ? state.matches : [];
   const pool = raw.filter((m) => {
     if (!m || !Array.isArray(m.options) || m.options.length === 0) return false;
+    if (region === 'liquid' && !isExchangeLiquidMatch(m)) return false;
     if (region === 'europa' && m.region !== 'europa') return false;
     if (m.timestamp && Number(m.timestamp) < nowSec) return false;
     return true;
@@ -12845,22 +12875,22 @@ function buildTradingCandidates(strategy, region, limit) {
         lam,
       });
     } else if (strategy === 'lay00_o15') {
-      // Banca 0-0 / Punta Over 1.5: partite ad altissima pressione gol nei primi 65'-70'
+      // Over 1.5 Gol Rapido 1° Tempo (ingresso al 10' -> esci al 1° gol) / Banca 0-0
       if (pO15 < 73 && lam < 2.55) continue;
       const o15Odd = Number(o15?.numericOdd || 0);
-      const score = pO15 * 0.45 + pHt05 * 0.30 + pGoal65 * 0.25 + (o25 ? 4 : 0);
+      const score = pHt05 * 0.42 + pO15 * 0.38 + pGoal65 * 0.20 + (o25 ? 4 : 0);
       scored.push({
         match: m,
         score,
-        badge: 'BANCA 0-0 / OVER 1.5',
+        badge: 'OVER 1.5 • GOL 1° TEMPO',
         badgeColor: '#38bdf8',
-        marketName: 'Risultato Esatto 0-0 & Over 1.5',
-        keyMetricLabel: 'Over 1.5 AI',
-        keyMetricVal: `${pO15}%`,
-        secondMetricLabel: 'Gol 1° Tempo',
-        secondMetricVal: `${pHt05}%`,
-        entryPlan: `<strong>Opzione A:</strong> Banca lo <strong>0-0</strong> pre-match • <strong>Opzione B:</strong> Punta <strong>Over 1.5</strong>${o15Odd >= 1.25 ? ` (pre-match @${o15Odd.toFixed(2)} o live al 20'–30' sopra @1.65)` : ' live al 20\'–30\' con quota salita'}.`,
-        exitPlan: `<strong>Uscita verde al 1° gol</strong> (se sei su Banca 0-0 incassi 100% subito; su Over 1.5 chiudi in verde o lasci free-roll).`,
+        marketName: 'Over 1.5 & Banca 0-0 • Liquidità #2',
+        keyMetricLabel: 'Gol 1° Tempo AI',
+        keyMetricVal: `${pHt05}%`,
+        secondMetricLabel: 'Over 1.5 AI',
+        secondMetricVal: `${pO15}%`,
+        entryPlan: `Aspetta i primi <strong>10' sullo 0-0</strong> per prendere quota migliore e <strong>Punta Over 1.5</strong>${o15Odd >= 1.25 ? ` (parte da ~@${o15Odd.toFixed(2)})` : ''} — oppure <strong>Banca lo 0-0</strong> pre-match.`,
+        exitPlan: `<strong>Appena entra il 1° gol fai Cash Out verde ed esci subito</strong> (profitto immediato senza rischiare il 2° gol).`,
         stopLoss: `<strong>Stop Loss al 65'–70'</strong> se ancora 0-0.`,
         estOdd00,
         shieldRecommended: true,
@@ -12882,9 +12912,9 @@ function buildTradingCandidates(strategy, region, limit) {
         keyMetricVal: `${Math.min(88, Math.max(45, pU25))}%`,
         secondMetricLabel: 'Under 3.5 AI',
         secondMetricVal: `${Math.min(94, pU35)}%`,
-        entryPlan: `<strong>Punta Under 2.5</strong> al fischio d'inizio (o al 10' sullo 0-0) sfruttando i minuti di studio.`,
-        exitPlan: `<strong>Banca Under 2.5 dopo 15–20 minuti senza gol</strong> per incassare +4% / +8% di calo quota (Time Decay).`,
-        stopLoss: `<strong>Stop Loss immediato</strong> se arriva un gol a freddo nei primi 15' (accetta il piccolo rosso e passa alla prossima).`,
+        entryPlan: `<strong>Punta Under 2.5</strong> nei minuti di studio sullo 0-0 (o live sull'<strong>1-1</strong> per uno scalping flash da <strong>4–5 minuti</strong> dove la quota scende velocissima).`,
+        exitPlan: `<strong>Banca Under 2.5 dopo 5–15 minuti senza gol</strong> per chiudere in profitto rapido (Time Decay).`,
+        stopLoss: `<strong>Stop Loss immediato</strong> in caso di gol improvviso: accetta il piccolo rosso e cambia partita.`,
         estOdd00,
         shieldRecommended: false,
         lam,
@@ -12927,17 +12957,22 @@ function renderTradingTab() {
 
   const list = buildTradingCandidates(tradingState.strategy, tradingState.region, tradingState.limit);
   const stratLabels = {
-    ltd: '🔥 Lay the Draw (Banca X — Uscita al 1° Gol)',
-    lay00_o15: '⚡ Banca 0-0 / Over 1.5 (Sblocco Rapido entro 65\'–70\')',
-    scalp_u25: '🛡️ Scalping Under 2.5 (Incasso Time Decay 15\'–20\')',
-    fav_1x2: '🎯 Punta Favorita / Banca Outsider (1X2 Dominante)',
+    lay00_o15: '⚡ Over 1.5 Gol 1° Tempo (Ingresso al 10\' → Esci al 1° Gol) / Banca 0-0',
+    ltd: '🔥 Banca X — Lay the Draw (Uscita Verde al 1° Gol)',
+    scalp_u25: '🛡️ Scalping Under 2.5 (Incasso Rapido 5–15 min Time Decay)',
+    fav_1x2: '🎯 Punta Favorita / Banca Outsider (1X2 Liquido)',
   };
+  const areaLabel = tradingState.region === 'liquid'
+    ? '💧 Solo Campionati Liquidi Betfair/BetFlag'
+    : tradingState.region === 'europa'
+      ? '🇪🇺 Tutta l\'Europa'
+      : '🌍 Tutto il Mondo';
 
   sumEl.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <div>
         <div style="font-size:13.5px; font-weight:800; color:#f8fafc;">${stratLabels[tradingState.strategy] || 'Trading Exchange'}</div>
-        <div style="font-size:12px; color:#94a3b8; margin-top:2px;">Trovate <strong style="color:#4ade80;">${list.length} partite qualificate</strong> (${tradingState.region === 'europa' ? 'Europa • Alta Liquidità' : 'Tutto il Mondo'}) • Stake riferimento: <strong style="color:#fbbf24;">${tradingState.stake.toFixed(0)} €</strong>${tradingState.zeroZeroShield ? ' • 🛡️ Copertura 0-0 attiva' : ''}</div>
+        <div style="font-size:12px; color:#94a3b8; margin-top:2px;">Selezionate <strong style="color:#4ade80;">${list.length} partite top</strong> (${areaLabel}) • Stake riferimento: <strong style="color:#fbbf24;">${tradingState.stake.toFixed(0)} €</strong>${tradingState.zeroZeroShield ? ' • 🛡️ Copertura 0-0 attiva' : ''}</div>
       </div>
       <div style="font-size:11.5px; color:#cbd5e1; padding:6px 10px; border-radius:8px; background:rgba(74,222,128,0.10); border:1px solid rgba(74,222,128,0.3);">
         ✅ Calibrato con Motore AI 2 Livelli (58 campionati)
@@ -12945,7 +12980,7 @@ function renderTradingTab() {
     </div>`;
 
   if (!list.length) {
-    gridEl.innerHTML = `<div class="lunar-card t-slate panel" style="grid-column:1/-1; text-align:center; padding:26px; color:#cbd5e1;">Nessuna partita trovata con questi filtri in questo momento. Prova a passare da <strong>Europa</strong> a <strong>Tutto il Mondo</strong> oppure cambia strategia qui sopra.</div>`;
+    gridEl.innerHTML = `<div class="lunar-card t-slate panel" style="grid-column:1/-1; text-align:center; padding:26px; color:#cbd5e1;">Oggi ci sono poche partite sui campionati principali Exchange con questi filtri. Cambia <strong>Liquidità Exchange</strong> su <strong>Tutta l'Europa</strong> o <strong>Tutto il Mondo</strong> per vedere altri incontri.</div>`;
     return;
   }
 
@@ -13037,7 +13072,7 @@ function initTradingTabEvents() {
     renderTradingTab();
   });
   document.getElementById('tradingLimitSelect')?.addEventListener('change', (e) => {
-    tradingState.limit = Math.max(10, Math.min(30, Number(e.target.value) || 20));
+    tradingState.limit = Math.max(5, Math.min(20, Number(e.target.value) || 12));
     renderTradingTab();
   });
   document.getElementById('tradingZeroZeroShield')?.addEventListener('change', (e) => {

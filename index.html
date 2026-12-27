@@ -1203,7 +1203,7 @@
           <div class="panel-head" style="align-items:flex-start;">
             <div>
               <h2 style="margin:0;">📈 Trading Sportivo Exchange — Betfair &amp; BetFlag</h2>
-              <p class="subline" style="margin:4px 0 0;">Selezione automatica AI delle <strong>15–20 migliori partite del giorno</strong> sui mercati più liquidi in Italia (<strong>1X2, Under/Over 1.5–2.5, Risultato Esatto 0-0</strong>) con piano di uscita al 1° gol, Stop Loss 65'–70' e copertura 0-0.</p>
+              <p class="subline" style="margin:4px 0 0;">Selezione chirurgica AI delle <strong>8–15 migliori partite del giorno</strong> sui campionati realmente liquidi su <strong>Betfair &amp; BetFlag Exchange</strong>: Banca X, Over 1.5 (squadre da gol nel 1° tempo, ingresso al 10' e uscita al 1° gol) e Scalping Under 2.5.</p>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button id="btnTradingRefresh" type="button" class="glow-btn t-coral" style="font-size:12px; padding:7px 12px;">🔄 Aggiorna Lista</button>
@@ -1213,31 +1213,32 @@
 
           <!-- STRATEGIE EXCHANGE PIU LIQUIDE -->
           <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;" id="tradingStrategyTabs">
-            <button type="button" class="seg-btn active" data-tstrat="ltd">🔥 Lay the Draw (Banca X)</button>
-            <button type="button" class="seg-btn" data-tstrat="lay00_o15">⚡ Banca 0-0 / Over 1.5</button>
+            <button type="button" class="seg-btn active" data-tstrat="lay00_o15">⚡ Over 1.5 (Gol 1° Tempo • Esci al 1° Gol)</button>
+            <button type="button" class="seg-btn" data-tstrat="ltd">🔥 Banca X (Lay the Draw)</button>
             <button type="button" class="seg-btn" data-tstrat="scalp_u25">🛡️ Scalping Under 2.5</button>
-            <button type="button" class="seg-btn" data-tstrat="fav_1x2">🎯 Punta Favorita / Banca Outsider</button>
+            <button type="button" class="seg-btn" data-tstrat="fav_1x2">🎯 Favorita 1X2</button>
           </div>
 
-          <!-- CONTROLLI OPERATIVI STAKE, AREA, NUMERO PARTITE E COPERTURA 0-0 -->
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-top:14px; padding:12px; border-radius:12px; background:rgba(15,23,42,0.55); border:1px solid rgba(251,113,133,0.28);">
+          <!-- CONTROLLI OPERATIVI STAKE, LIQUIDITA EXCHANGE, NUMERO PARTITE E COPERTURA 0-0 -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:10px; margin-top:14px; padding:12px; border-radius:12px; background:rgba(15,23,42,0.55); border:1px solid rgba(251,113,133,0.28);">
             <div>
               <label for="tradingStakeInput" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">STAKE OPERAZIONE (€)</label>
               <input id="tradingStakeInput" type="number" min="5" max="10000" step="5" value="50" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:#0f172a; color:#f8fafc; font-weight:700;" />
             </div>
             <div>
-              <label for="tradingRegionSelect" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">AREA CAMPIONATI</label>
+              <label for="tradingRegionSelect" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">LIQUIDITÀ EXCHANGE</label>
               <select id="tradingRegionSelect" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:#0f172a; color:#f8fafc; font-weight:700;">
-                <option value="europa" selected>🇪🇺 Europa (Alta Liquidità)</option>
+                <option value="liquid" selected>💧 Solo Campionati Liquidi Betfair/BetFlag</option>
+                <option value="europa">🇪🇺 Tutta l'Europa</option>
                 <option value="world">🌍 Tutto il Mondo</option>
               </select>
             </div>
             <div>
-              <label for="tradingLimitSelect" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">PARTITE IN LISTA</label>
+              <label for="tradingLimitSelect" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">PARTITE CONSIGLIATE</label>
               <select id="tradingLimitSelect" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:#0f172a; color:#f8fafc; font-weight:700;">
-                <option value="15">Top 15 Partite</option>
-                <option value="20" selected>Top 20 Partite</option>
-                <option value="30">Top 30 Partite</option>
+                <option value="8">Top 8 (Ultra-Selettivo)</option>
+                <option value="12" selected>Top 12 (Consigliato)</option>
+                <option value="15">Top 15</option>
               </select>
             </div>
             <div style="display:flex; flex-direction:column; justify-content:center;">
@@ -1245,7 +1246,7 @@
                 <input id="tradingZeroZeroShield" type="checkbox" checked style="width:18px; height:18px; accent-color:#4ade80;" />
                 <span>🛡️ Mostra Copertura 0-0</span>
               </label>
-              <span style="font-size:11px; color:#94a3b8; margin-top:2px;">Calcola la micro-copertura pre-match sullo 0-0</span>
+              <span style="font-size:11px; color:#94a3b8; margin-top:2px;">Micro-assicurazione pre-match sullo 0-0</span>
             </div>
           </div>
 
@@ -1886,6 +1887,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261227_0755"></script>
+  <script type="module" src="./app.js?v=20261227_0806"></script>
 </body>
 </html>
