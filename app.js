@@ -12962,7 +12962,7 @@ function buildTradingCandidates(strategy, region, limit) {
         keyMetricVal: `${favProb || 78}%`,
         secondMetricLabel: 'Divario Classifica',
         secondMetricVal: rankDiff > 0 ? `${rankDiff} pos.` : 'Top Team',
-        entryPlan: `<strong>Punta ${escapeHtml(favName)}</strong> (o <strong>Banca l'avversaria</strong> su Betfair/BetFlag) pre-match.`,
+        entryPlan: `<strong>Punta ${escapeHtml(favName)}</strong> (o <strong>Banca l'avversaria</strong> sull'Exchange) pre-match.`,
         exitPlan: `<strong>Cash Out verde appena ${escapeHtml(favName)} va in vantaggio</strong> (1-0 o 0-1).`,
         stopLoss: `<strong>Stop Loss al 70'</strong> se la favorita non ha ancora sbloccato il risultato.`,
         estOdd00,
@@ -12989,7 +12989,7 @@ function renderTradingTab() {
     fav_1x2: '🎯 Punta Favorita / Banca Outsider (1X2 Liquido)',
   };
   const areaLabel = tradingState.region === 'liquid'
-    ? '💧 Solo Campionati Liquidi Betfair/BetFlag'
+    ? '💧 Solo Campionati Liquidi Exchange'
     : tradingState.region === 'europa'
       ? '🇪🇺 Tutta l\'Europa'
       : '🌍 Tutto il Mondo';
@@ -13023,7 +13023,7 @@ function renderTradingTab() {
     );
 
     return `
-      <div class="lunar-card interactive t-slate" style="padding:14px; display:flex; flex-direction:column; gap:10px; border-color:rgba(148,163,184,0.28);">
+      <div class="lunar-card interactive t-amber" style="padding:14px; display:flex; flex-direction:column; gap:10px; background:linear-gradient(155deg, rgba(13,18,30,0.96), rgba(22,19,9,0.92)); border-color:rgba(250,204,21,0.34);">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
           <div style="font-size:11px; color:#94a3b8; font-weight:700;">#${idx + 1} • ${escapeHtml(m.leagueName || '')}${rankStr} • ⏰ ${escapeHtml(m.timeHHMM || '--:--')}</div>
           <span style="font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:999px; background:rgba(15,23,42,0.85); color:${item.badgeColor}; border:1px solid ${item.badgeColor}; white-space:nowrap;">${item.badge}</span>
