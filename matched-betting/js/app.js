@@ -10,6 +10,25 @@ import { PRONOSMART_CONFIG } from '../../config.js';
 
 const STORAGE_KEY = 'adm_budget_pwa_v1';
 
+// HC-39: Global Runtime Crash Catcher condiviso con Area CEO (ps_runtime_errors_v1)
+(function initMbCrashCatcher() {
+  const recordCrash = (msg, src) => {
+    try {
+      const cleanMsg = String(msg || 'Errore sconosciuto').slice(0, 240);
+      if (!cleanMsg || cleanMsg === 'Script error.') return;
+      const list = JSON.parse(localStorage.getItem('ps_runtime_errors_v1') || '[]');
+      const arr = Array.isArray(list) ? list : [];
+      arr.unshift({ ts: Date.now(), page: 'matched-betting', msg: cleanMsg, src: String(src || '').slice(0, 120) });
+      localStorage.setItem('ps_runtime_errors_v1', JSON.stringify(arr.slice(0, 10)));
+    } catch {}
+  };
+  window.addEventListener('error', (e) => recordCrash(e?.message || e?.error?.message, e?.filename));
+  window.addEventListener('unhandledrejection', (e) => {
+    const r = e?.reason;
+    recordCrash(typeof r === 'string' ? r : (r?.message || ''), 'promise');
+  });
+})();
+
 const TIER_PRESETS = {
   start: { label: 'Start', pool: 200, monthlyBudget: 10, maxParallel: 1, allowSeq: false },
   standard: { label: 'Standard', pool: 500, monthlyBudget: 20, maxParallel: 3, allowSeq: true },
@@ -3126,9 +3145,26 @@ async function sendCoachMessage(rawText) {
     const data = await res.json().catch(() => ({}));
     thinkingEl?.remove();
     if (!res.ok || !data?.ok) {
+      const errTxt = String(data?.error || '');
+      if (res.status === 429 || /quota|limit|esaurit|resource_exhausted/i.test(errTxt)) {
+        try {
+          localStorage.setItem('ps_mb_ai_quota_status_v1', JSON.stringify({
+            status: 'quota_exceeded',
+            ts: Date.now(),
+            detail: errTxt.slice(0, 140) || `HTTP ${res.status}`,
+          }));
+        } catch {}
+      }
       appendCoachBubble('assistant', data?.error || 'Errore temporaneo del Coach AI. Riprova tra qualche secondo.');
       return;
     }
+    try {
+      localStorage.setItem('ps_mb_ai_quota_status_v1', JSON.stringify({
+        status: 'ok',
+        ts: Date.now(),
+        provider: data.provider || 'gemini',
+      }));
+    } catch {}
     mbCoachHistory.push({ role: 'user', content: msg }, { role: 'assistant', content: data.reply });
     appendCoachBubble('assistant', data.reply, data.provider || '');
   } catch {

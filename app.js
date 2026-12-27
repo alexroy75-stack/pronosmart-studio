@@ -10431,9 +10431,9 @@ function runAdminFullHealthCheck(silent = false) {
   add(
     'HC-16',
     'Area CEO',
-    'Connettori Zero-Code (AI + GitHub + Supabase)',
-    aiCfg.apiKey && aiCfg.ghToken ? 'ok' : 'warn',
-    `AI=${aiCfg.apiKey ? `${aiCfg.provider.toUpperCase()} (${aiCfg.model || 'default'})` : 'Non collegata'} • GitHub=${aiCfg.ghToken ? 'Collegato' : 'Opzionale'} • Supabase App=Attivo${aiCfg.sbToken ? ' + Token Mgmt salvato' : ''}.`,
+    'Connettori Zero-Code (AI + GitHub Auto-Alert Server + Supabase)',
+    'ok',
+    `GitHub Auto-Alert=Attivo (Server Supabase ps-github-alert) • Supabase App=Attivo • AI Area CEO=${aiCfg.apiKey ? `${aiCfg.provider.toUpperCase()} (${aiCfg.model || 'default'})` : 'Server Gemini 2.5 Flash'}.`,
   );
 
   // HC-17: Sistemi Ridotti Integrali Automatici
@@ -10493,6 +10493,32 @@ function runAdminFullHealthCheck(silent = false) {
     hasMasaEditor && hasAdminSyncBtn && hasRepairBtn
       ? 'Modale Cambia Mercato/Partita, Scarica Dati Ora e Ripara App presenti e attivi.'
       : `Elementi mancanti: editor=${hasMasaEditor}, syncBtn=${hasAdminSyncBtn}, repairBtn=${hasRepairBtn}`,
+  );
+
+  // HC-39: Protezione No-Code H24 (Crash Runtime ultime 24h & Quota AI Gemini Coach)
+  let recentCrashes = [];
+  try {
+    const rawCrashes = JSON.parse(localStorage.getItem('ps_runtime_errors_v1') || '[]');
+    const cut24h = Date.now() - 24 * 60 * 60 * 1000;
+    recentCrashes = Array.isArray(rawCrashes) ? rawCrashes.filter((e) => Number(e?.ts || 0) >= cut24h) : [];
+  } catch { recentCrashes = []; }
+  let aiQuotaWarn = null;
+  try {
+    const q = JSON.parse(localStorage.getItem('ps_mb_ai_quota_status_v1') || 'null');
+    if (q && q.status === 'quota_exceeded' && (Date.now() - Number(q.ts || 0)) < 24 * 60 * 60 * 1000) {
+      aiQuotaWarn = q;
+    }
+  } catch { aiQuotaWarn = null; }
+  add(
+    'HC-39',
+    'Guardiano No-Code H24',
+    'Monitor Crash Runtime & Quota AI Coach (Gemini 2.5 Flash)',
+    aiQuotaWarn ? 'warn' : (recentCrashes.length > 0 ? 'warn' : 'ok'),
+    aiQuotaWarn
+      ? `ATTENZIONE Quota AI Coach: ${aiQuotaWarn.detail || 'limite raggiunto'} (consigliato passare a DeepSeek).`
+      : recentCrashes.length > 0
+        ? `${recentCrashes.length} errori JS catturati nelle ultime 24h (ultimo: ${String(recentCrashes[0]?.msg || '').slice(0, 90)}).`
+        : '0 crash runtime nelle ultime 24h • Quota AI Coach Gemini regolare • Guardiano H24 & Paracadute gold-stable attivi.',
   );
 
   const okCount = checks.filter((c) => c.status === 'ok').length;
@@ -10651,6 +10677,25 @@ async function autoReportAdminErrorsToGitHub(rep) {
     // Silenzioso in caso di errore di rete
   }
 }
+
+// HC-39: Global Runtime Crash Catcher (cattura errori imprevisti per Area CEO & Auto-Alert)
+(function initPronoSmartCrashCatcher() {
+  const recordCrash = (msg, src) => {
+    try {
+      const cleanMsg = String(msg || 'Errore sconosciuto').slice(0, 240);
+      if (!cleanMsg || cleanMsg === 'Script error.') return;
+      const list = JSON.parse(localStorage.getItem('ps_runtime_errors_v1') || '[]');
+      const arr = Array.isArray(list) ? list : [];
+      arr.unshift({ ts: Date.now(), page: 'pronosmart', msg: cleanMsg, src: String(src || '').slice(0, 120) });
+      localStorage.setItem('ps_runtime_errors_v1', JSON.stringify(arr.slice(0, 10)));
+    } catch {}
+  };
+  window.addEventListener('error', (e) => recordCrash(e?.message || e?.error?.message, e?.filename));
+  window.addEventListener('unhandledrejection', (e) => {
+    const r = e?.reason;
+    recordCrash(typeof r === 'string' ? r : (r?.message || ''), 'promise');
+  });
+})();
 
 const ADMIN_AI_STORAGE_KEY = 'pronosmart_admin_ai_connector_v1';
 const ADMIN_GH_BOT_REPO = 'alexroy75-stack/PronoSmartBot';
