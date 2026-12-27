@@ -3086,6 +3086,7 @@ function buildCoachUserContext() {
       in_pausa: Boolean(o.isPaused),
     })),
     promo_attive_convenienti: activePromos,
+    memoria_coach: Array.isArray(state.coachMemory) ? state.coachMemory.slice(-12) : [],
   };
 }
 
@@ -3101,11 +3102,26 @@ function appendCoachBubble(role, text, meta = '') {
   div.style.borderColor = isUser ? 'rgba(56,189,248,0.5)' : 'rgba(74,222,128,0.45)';
   div.style.background = isUser ? 'rgba(56,189,248,0.12)' : 'rgba(34,197,94,0.09)';
 
-  // Estrae eventuali comandi di navigazione attiva del Coach ([[OPEN_TAB:tab|label]] e [[AUTO_OPEN:tab]])
+  // Estrae eventuali comandi di navigazione attiva ([[OPEN_TAB:...]], [[AUTO_OPEN:...]]) e memoria personale ([[SAVE_MEM:...]])
   const actionButtons = [];
   let autoOpenTab = '';
   let displayText = String(text || '');
   if (!isUser) {
+    displayText = displayText.replace(/\[\[SAVE_MEM:([^\]]+)\]\]/gi, (_, note) => {
+      const cleanNote = String(note || '').trim().slice(0, 140);
+      if (cleanNote) {
+        if (!Array.isArray(state.coachMemory)) state.coachMemory = [];
+        const day = new Date().toISOString().slice(5, 10);
+        const entry = `[${day}] ${cleanNote}`;
+        if (!state.coachMemory.includes(entry)) {
+          state.coachMemory.push(entry);
+          state.coachMemory = state.coachMemory.slice(-12);
+          saveState(state);
+          updateCoachMemoryBadge();
+        }
+      }
+      return '';
+    });
     displayText = displayText.replace(/\[\[OPEN_TAB:([a-z0-9_-]+)\|([^\]]+)\]\]/gi, (_, tabId, lbl) => {
       actionButtons.push({ tabId: String(tabId).trim(), label: String(lbl).trim() });
       return '';
@@ -3219,6 +3235,8 @@ async function sendCoachMessage(rawText) {
       }));
     } catch {}
     mbCoachHistory.push({ role: 'user', content: msg }, { role: 'assistant', content: data.reply });
+    state.coachChatLog = mbCoachHistory.slice(-14);
+    saveState(state);
     appendCoachBubble('assistant', data.reply, data.provider || '');
     animateAndSpeakCoachReply(data.reply);
   } catch {
@@ -3411,7 +3429,7 @@ function animateAndSpeakCoachReply(rawText) {
   stopCoachSpeech();
   setCoachAvatarState('talking');
   const cleanText = String(rawText || '')
-    .replace(/\[\[(?:OPEN_TAB|AUTO_OPEN):[^\]]+\]\]/gi, '')
+    .replace(/\[\[(?:OPEN_TAB|AUTO_OPEN|SAVE_MEM):[^\]]+\]\]/gi, '')
     .replace(/[*_`#>~]/g, '')
     .replace(/https?:\/\/\S+/g, '')
     .replace(/\s+/g, ' ')
@@ -3472,8 +3490,23 @@ function syncCoachVoiceUi() {
   btn.style.color = coachVoiceEnabled ? '#86efac' : '';
 }
 
+function updateCoachMemoryBadge() {
+  const b = document.getElementById('mbCoachMemBadge');
+  const cnt = Array.isArray(state.coachMemory) ? state.coachMemory.length : 0;
+  if (b) b.textContent = `🧠 Memoria: ${cnt} ${cnt === 1 ? 'nota' : 'note'}`;
+}
+
 selectCoachPersona(activeCoachPersona);
 syncCoachVoiceUi();
+updateCoachMemoryBadge();
+// Ripristina automaticamente gli ultimi messaggi della sessione precedente (senza auto-aprire tab vecchi)
+if (Array.isArray(state.coachChatLog) && state.coachChatLog.length > 0) {
+  mbCoachHistory = state.coachChatLog.slice(-14);
+  mbCoachHistory.forEach((m) => {
+    const cleanOld = String(m.content || '').replace(/\[\[AUTO_OPEN:[^\]]+\]\]/gi, '');
+    appendCoachBubble(m.role === 'user' ? 'user' : 'assistant', cleanOld);
+  });
+}
 
 document.querySelectorAll('#mbCoachPersonaBar [data-coach-persona]').forEach((b) => {
   b.addEventListener('click', () => selectCoachPersona(b.dataset.coachPersona));
