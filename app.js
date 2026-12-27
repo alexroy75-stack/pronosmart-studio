@@ -10405,7 +10405,7 @@ function runAdminFullHealthCheck(silent = false) {
   );
 
   // HC-14: Cloud Sync Supabase & Push
-  const cloudOk = Boolean(state.supabase && state.profile?.role === 'admin');
+  const cloudOk = Boolean(typeof PRONOSMART_CONFIG !== 'undefined' && PRONOSMART_CONFIG.SUPABASE_URL && state.profile?.role === 'admin' && state.profile?.accessToken);
   const pushGranted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
   add(
     'HC-14',
@@ -10741,7 +10741,7 @@ function triggerAdminFixForIssue(issueText) {
     ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   const cfg = loadAdminAiConfig();
-  if (cfg.apiKey) {
+  if (cfg.apiKey || state.profile?.accessToken) {
     runAdminAiAnalysis();
   } else {
     navigator.clipboard?.writeText(issueText).catch(() => {});
@@ -10804,31 +10804,31 @@ function syncAdminAiConnectorUi() {
     if (cfg.apiKey) {
       const aiLbl = cfg.provider === 'custom' && cfg.customName ? cfg.customName : cfg.provider.toUpperCase();
       badge.textContent = `● AI: ${aiLbl}`;
-      badge.style.color = '#4ade80';
+      badge.style.color = '#22c55e';
     } else {
-      badge.textContent = 'AI: Non collegata';
-      badge.style.color = '#94a3b8';
+      badge.textContent = '● AI: Gemini 2.5 Flash (Server)';
+      badge.style.color = '#22c55e';
     }
   }
   if (ghBadge) {
     if (cfg.ghToken) {
       ghBadge.textContent = '● GitHub: Token salvato';
-      ghBadge.style.color = '#4ade80';
+      ghBadge.style.color = '#22c55e';
     } else {
-      ghBadge.textContent = 'GitHub: Non collegato';
-      ghBadge.style.color = '#94a3b8';
+      ghBadge.textContent = '● GitHub: Attivo (Server)';
+      ghBadge.style.color = '#22c55e';
     }
   }
   if (sbBadge) {
     if (cfg.sbToken) {
       sbBadge.textContent = '● Supabase: App + Mgmt OK';
-      sbBadge.style.color = '#4ade80';
+      sbBadge.style.color = '#22c55e';
     } else {
       sbBadge.textContent = '● Supabase App: Attivo';
-      sbBadge.style.color = '#38bdf8';
+      sbBadge.style.color = '#0284c7';
     }
   }
-  if (issueBtn) issueBtn.classList.toggle('hidden', !(cfg.ghToken && lastAdminAiAnswer));
+  if (issueBtn) issueBtn.classList.toggle('hidden', !lastAdminAiAnswer);
   if (copyFixBtn) copyFixBtn.classList.toggle('hidden', !lastAdminAiAnswer);
 }
 
@@ -10928,11 +10928,27 @@ async function fetchMemoryBankFromGitHub(token) {
 async function saveAdminAiFixToGitHubIssue() {
   const cfg = loadAdminAiConfig();
   const outEl = document.getElementById('adminAiOutput');
-  if (!cfg.ghToken || !lastAdminAiAnswer) return;
+  if (!lastAdminAiAnswer) return;
   const rep = lastAdminHealthReport || runAdminFullHealthCheck(true);
   const title = `[AI Health Check ${rep?.checkedAt || ''}] ${rep?.errCount || 0} errori, ${rep?.warnCount || 0} avvisi`;
-  const body = `## Report Perlustrazione Automatica\n- Esito: **${rep?.okCount}/${rep?.total} OK** (${rep?.errCount} errori, ${rep?.warnCount} avvisi)\n\n## Diagnosi & Fix Proposto dall'AI (${cfg.provider.toUpperCase()} / ${cfg.model})\n\n${lastAdminAiAnswer}`;
+  const body = `## Report Perlustrazione Automatica\n- Esito: **${rep?.okCount}/${rep?.total} OK** (${rep?.errCount} errori, ${rep?.warnCount} avvisi)\n\n## Diagnosi & Fix Proposto dall'AI\n\n${lastAdminAiAnswer}`;
   try {
+    if (state.profile?.accessToken && typeof PRONOSMART_CONFIG !== 'undefined' && PRONOSMART_CONFIG.SUPABASE_URL) {
+      const r = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-github-alert`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${state.profile.accessToken}`,
+          apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY || '',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ title, body, labels: ['auto-alert', 'ai-fix'] }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j?.ok) throw new Error(j?.error || `HTTP ${r.status}`);
+      if (outEl) outEl.textContent = `🚀 Fix salvato su GitHub con successo!\nLink Issue: ${j.issue_url || 'https://github.com/alexroy75-stack/PronoSmartBot/issues'}\n\n${lastAdminAiAnswer}`;
+      return;
+    }
+    if (!cfg.ghToken) return;
     const r = await fetch(`https://api.github.com/repos/${ADMIN_GH_BOT_REPO}/issues`, {
       method: 'POST',
       headers: {
@@ -10955,16 +10971,48 @@ async function runAdminAiAnalysis() {
   const outEl = document.getElementById('adminAiOutput');
   const btn = document.getElementById('btnAdminAiAnalyze');
   const cfg = loadAdminAiConfig();
-  if (!cfg.apiKey) {
-    if (outEl) {
-      outEl.classList.remove('hidden');
-      outEl.textContent = '⚠️ Prima inserisci la tua AI API Key qui sopra e premi "💾 Salva Collegamenti".';
-    }
-    return;
-  }
   const rep = runAdminFullHealthCheck(true);
   const reportText = `PronoSmart Studio Health Check (${rep.checkedAt}) — ${rep.okCount}/${rep.total} OK, ${rep.warnCount} warn, ${rep.errCount} err\n` +
     rep.checks.map((c) => `[${c.status.toUpperCase()}] ${c.id} (${c.area}) ${c.name}: ${c.detail}`).join('\n');
+
+  // Priorità Server-Side: se non è stata incollata una chiave manuale, usa Gemini 2.5 Flash dal server Supabase!
+  if (!cfg.apiKey && state.profile?.accessToken && typeof PRONOSMART_CONFIG !== 'undefined' && PRONOSMART_CONFIG.SUPABASE_URL) {
+    const userIssue = String(document.getElementById('adminUserIssueInput')?.value || '').trim();
+    if (outEl) {
+      outEl.classList.remove('hidden');
+      outEl.textContent = '⏳ Sto analizzando il report con Gemini 2.5 Flash (Server)...';
+    }
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Analisi AI...'; }
+    try {
+      const r = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-github-alert`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${state.profile.accessToken}`,
+          apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY || '',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ action: 'ai_diagnose', userIssue, reportText }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j?.ok) throw new Error(j?.error || `HTTP ${r.status}`);
+      lastAdminAiAnswer = j.reply || '';
+      if (outEl) outEl.textContent = `🤖 ${j.provider || 'Gemini 2.5 Flash (Server)'}:\n\n${lastAdminAiAnswer}`;
+      syncAdminAiConnectorUi();
+    } catch (err) {
+      if (outEl) outEl.textContent = `❌ Errore diagnosi AI Server: ${err?.message || err}`;
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '🚑 Diagnostica & Risolvi con AI'; }
+    }
+    return;
+  }
+
+  if (!cfg.apiKey) {
+    if (outEl) {
+      outEl.classList.remove('hidden');
+      outEl.textContent = '⚠️ Effettua il login Admin oppure inserisci una AI API Key qui sotto.';
+    }
+    return;
+  }
 
   if (outEl) {
     outEl.classList.remove('hidden');

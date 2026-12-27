@@ -4227,3 +4227,31 @@ body.mb-full-open {
   color: #0f172a;
   border-color: #cbd5e1;
 }
+
+/* Contrasto nitido su tutti i testi inline chiari quando si usano i temi Salvia o Chiaro/Pietra */
+#adminHealthModal[data-ceo-theme="salvia"] #adminAiConnectorBox div,
+#adminHealthModal[data-ceo-theme="salvia"] #adminHealthList div,
+#adminHealthModal[data-ceo-theme="salvia"] #adminHealthList strong,
+#adminHealthModal[data-ceo-theme="salvia"] #adminHealthSummary div,
+#adminHealthModal[data-ceo-theme="pietra"] #adminAiConnectorBox div,
+#adminHealthModal[data-ceo-theme="pietra"] #adminHealthList div,
+#adminHealthModal[data-ceo-theme="pietra"] #adminHealthList strong,
+#adminHealthModal[data-ceo-theme="pietra"] #adminHealthSummary div {
+  color: #0f172a !important;
+}
+#adminHealthModal[data-ceo-theme="salvia"] #adminHealthList span[style*="#f1f5f9"],
+#adminHealthModal[data-ceo-theme="salvia"] #adminHealthList span[style*="#e2e8f0"],
+#adminHealthModal[data-ceo-theme="salvia"] #adminHealthList span[style*="#cbd5e1"],
+#adminHealthModal[data-ceo-theme="salvia"] #adminHealthList span[style*="#94a3b8"],
+#adminHealthModal[data-ceo-theme="pietra"] #adminHealthList span[style*="#f1f5f9"],
+#adminHealthModal[data-ceo-theme="pietra"] #adminHealthList span[style*="#e2e8f0"],
+#adminHealthModal[data-ceo-theme="pietra"] #adminHealthList span[style*="#cbd5e1"],
+#adminHealthModal[data-ceo-theme="pietra"] #adminHealthList span[style*="#94a3b8"] {
+  color: #1e293b !important;
+}
+#adminHealthModal[data-ceo-theme="salvia"] #adminAiOutput,
+#adminHealthModal[data-ceo-theme="pietra"] #adminAiOutput {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #0284c7 !important;
+}
