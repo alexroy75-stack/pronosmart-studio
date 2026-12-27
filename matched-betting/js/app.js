@@ -1215,6 +1215,13 @@ function closeMobileSidebar() {
   document.getElementById('mbSidebarBackdrop')?.classList.add('hidden');
 }
 
+function scrollMbToTop() {
+  try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch {}
+  try { document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch {}
+  try { document.querySelector('.app-shell')?.scrollTo({ top: 0, behavior: 'smooth' }); } catch {}
+  try { window.parent?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
+}
+
 function switchTab(tabName) {
   if (!state.onboarded) {
     state.onboarded = true;
@@ -1236,7 +1243,11 @@ function switchTab(tabName) {
       : '🎙️ Parla col Coach';
   }
   closeMobileSidebar();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  scrollMbToTop();
+  setTimeout(() => {
+    scrollMbToTop();
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 60);
 }
 
 function renderGlossaryModal(query = '', focusId = '') {
@@ -3455,11 +3466,14 @@ function animateAndSpeakCoachReply(rawText) {
       let pickedVoice = null;
       if (itVoices.length) {
         const pref = COACH_PERSONAS[activeCoachPersona]?.voicePref;
+        // Priorità assoluta alle voci Neurali / Naturali / Online / Google (molto più umane e calde!)
+        const neuralIt = itVoices.filter((v) => /natural|neural|online|google italiano|samantha|alice|federica/i.test(v.name));
+        const pool = neuralIt.length ? neuralIt : itVoices;
         pickedVoice = pref === 'female'
-          ? (itVoices.find((v) => /elsa|alice|isabella|federica|female|donna|google italiano/i.test(v.name)) || itVoices[0])
+          ? (pool.find((v) => /isabella|elsa|alice|federica|google italiano|female|donna/i.test(v.name)) || pool[0])
           : pref === 'male'
-            ? (itVoices.find((v) => /diego|cosimo|luca|male|uomo/i.test(v.name)) || itVoices[0])
-            : itVoices[0];
+            ? (pool.find((v) => /diego|giuseppe|benigno|luca|cosimo|male|uomo/i.test(v.name)) || pool[0])
+            : pool[0];
       }
 
       // Spezza in frasi brevi (max ~170 caratteri) per evitare il noto bug di Chrome/Edge che silenzia frasi troppo lunghe
@@ -3484,8 +3498,9 @@ function animateAndSpeakCoachReply(rawText) {
           const utter = new SpeechSynthesisUtterance(chunk);
           utter.lang = 'it-IT';
           utter.volume = 1;
-          utter.rate = activeCoachPersona === 'nova' ? 1.06 : 1.0;
-          utter.pitch = activeCoachPersona === 'elena' ? 1.1 : (activeCoachPersona === 'nova' ? 0.95 : 0.96);
+          // Velocità calma e naturale (0.90) + pitch naturale (1.0) per voce più chiara e umana
+          utter.rate = activeCoachPersona === 'nova' ? 0.94 : 0.90;
+          utter.pitch = 1.0;
           if (pickedVoice) utter.voice = pickedVoice;
           if (idx === chunks.length - 1) {
             utter.onend = () => stopCoachSpeech();
