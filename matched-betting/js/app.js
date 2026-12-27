@@ -98,10 +98,10 @@ function defaultState() {
       isAdult: false,
       singleAccountAck: false,
       gdprAck: false,
-      tier: 'standard',
-      poolTotal: 500,
+      tier: 'start',
+      poolTotal: 0,
       horizon: '1_mese',
-      monthlyBudget: 20,
+      monthlyBudget: 0,
       monthlyUsed: 0,
       defaultExchangeCommission: 5,
       quietStart: '23:00',
@@ -118,30 +118,7 @@ function defaultState() {
       sim41Budget: 250,
       sim41Excluded: [],
     },
-    operators: [
-      {
-        id: 'op_eurobet',
-        slug: 'eurobet',
-        name: 'Eurobet',
-        balance: 150,
-        monthlyCap: 15,
-        monthlyUsed: 0,
-        warmupStartedAt: new Date().toISOString(),
-        warmupTargetDays: 14,
-        isPaused: false,
-      },
-      {
-        id: 'op_sisal',
-        slug: 'sisal',
-        name: 'Sisal',
-        balance: 150,
-        monthlyCap: 15,
-        monthlyUsed: 0,
-        warmupStartedAt: new Date().toISOString(),
-        warmupTargetDays: 14,
-        isPaused: false,
-      },
-    ],
+    operators: [],
     operations: [],
     sequences: [],
     promos: [],
@@ -3291,7 +3268,8 @@ const COACH_PERSONAS = {
 
 let activeCoachPersona = localStorage.getItem('mb_coach_persona_v1') || 'marco';
 if (!COACH_PERSONAS[activeCoachPersona]) activeCoachPersona = 'marco';
-let coachVoiceEnabled = localStorage.getItem('mb_coach_voice_v1') === '1';
+// Voce ON di default così chi parla col Coach sente subito la risposta a voce!
+let coachVoiceEnabled = localStorage.getItem('mb_coach_voice_v1') !== '0';
 let coachTalkTimer = null;
 
 function buildCoachAvatarSvg(personaId) {
@@ -3445,31 +3423,61 @@ function animateAndSpeakCoachReply(rawText) {
     .replace(/\[\[(?:OPEN_TAB|AUTO_OPEN|SAVE_MEM):[^\]]+\]\]/gi, '')
     .replace(/[*_`#>~]/g, '')
     .replace(/https?:\/\/\S+/g, '')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
     .replace(/\s+/g, ' ')
     .trim();
 
   if (coachVoiceEnabled && typeof window.speechSynthesis !== 'undefined' && cleanText) {
     try {
-      const utter = new SpeechSynthesisUtterance(cleanText.slice(0, 1200));
-      utter.lang = 'it-IT';
-      utter.rate = activeCoachPersona === 'nova' ? 1.07 : 1.01;
-      utter.pitch = activeCoachPersona === 'elena' ? 1.12 : (activeCoachPersona === 'nova' ? 0.94 : 0.96);
-      const voices = window.speechSynthesis.getVoices() || [];
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      if (synth.paused) synth.resume();
+
+      const voices = synth.getVoices() || [];
       const itVoices = voices.filter((v) => /^it/i.test(v.lang));
+      let pickedVoice = null;
       if (itVoices.length) {
         const pref = COACH_PERSONAS[activeCoachPersona]?.voicePref;
-        const picked = pref === 'female'
-          ? (itVoices.find((v) => /elsa|alice|isabella|federica|female|donna/i.test(v.name)) || itVoices[0])
+        pickedVoice = pref === 'female'
+          ? (itVoices.find((v) => /elsa|alice|isabella|federica|female|donna|google italiano/i.test(v.name)) || itVoices[0])
           : pref === 'male'
             ? (itVoices.find((v) => /diego|cosimo|luca|male|uomo/i.test(v.name)) || itVoices[0])
             : itVoices[0];
-        if (picked) utter.voice = picked;
       }
-      document.getElementById('btnCoachVoiceStop')?.classList.remove('hidden');
-      utter.onend = () => stopCoachSpeech();
-      utter.onerror = () => stopCoachSpeech();
-      window.speechSynthesis.speak(utter);
-      return;
+
+      // Spezza in frasi brevi (max ~170 caratteri) per evitare il noto bug di Chrome/Edge che silenzia frasi troppo lunghe
+      const sentences = cleanText.slice(0, 1400).match(/[^.!?]+[.!?]*/g) || [cleanText.slice(0, 400)];
+      const chunks = [];
+      let cur = '';
+      for (const s of sentences) {
+        const t = s.trim();
+        if (!t) continue;
+        if ((cur + ' ' + t).length > 170 && cur) {
+          chunks.push(cur.trim());
+          cur = t;
+        } else {
+          cur = cur ? `${cur} ${t}` : t;
+        }
+      }
+      if (cur.trim()) chunks.push(cur.trim());
+
+      if (chunks.length > 0) {
+        document.getElementById('btnCoachVoiceStop')?.classList.remove('hidden');
+        chunks.forEach((chunk, idx) => {
+          const utter = new SpeechSynthesisUtterance(chunk);
+          utter.lang = 'it-IT';
+          utter.volume = 1;
+          utter.rate = activeCoachPersona === 'nova' ? 1.06 : 1.0;
+          utter.pitch = activeCoachPersona === 'elena' ? 1.1 : (activeCoachPersona === 'nova' ? 0.95 : 0.96);
+          if (pickedVoice) utter.voice = pickedVoice;
+          if (idx === chunks.length - 1) {
+            utter.onend = () => stopCoachSpeech();
+            utter.onerror = () => stopCoachSpeech();
+          }
+          synth.speak(utter);
+        });
+        return;
+      }
     } catch {}
   }
 
@@ -3551,21 +3559,30 @@ document.getElementById('btnTopOpenCoach')?.addEventListener('click', () => {
   document.getElementById('mbCoachInput')?.focus();
 });
 
-document.getElementById('btnCoachMic')?.addEventListener('click', () => {
+const startCoachVoiceDictation = () => {
+  // Pre-sblocca la sintesi vocale del browser sul gesto utente (così la risposta vocale parte sempre!)
+  try { window.speechSynthesis?.getVoices(); window.speechSynthesis?.resume(); } catch {}
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const micBtn = document.getElementById('btnCoachMic');
+  const stageMicBtn = document.getElementById('btnCoachStageMic');
   const inp = document.getElementById('mbCoachInput');
   if (!SR) {
     appendCoachBubble('assistant', 'La dettatura vocale è supportata su Chrome, Edge e Safari aggiornati. Puoi comunque scrivere la domanda normalmente qui sotto!');
     return;
   }
+  const setListeningUi = (on) => {
+    micBtn?.classList.toggle('is-listening', on);
+    stageMicBtn?.classList.toggle('is-listening', on);
+    if (micBtn) micBtn.textContent = on ? '🔴' : '🎤';
+    if (stageMicBtn) stageMicBtn.textContent = on ? '🔴 Ti sto ascoltando... parla ora!' : '🎤 Premi qui per parlare col Coach';
+  };
   try {
+    stopCoachSpeech();
     const rec = new SR();
     rec.lang = 'it-IT';
     rec.interimResults = false;
     rec.maxAlternatives = 1;
-    micBtn?.classList.add('is-listening');
-    if (micBtn) micBtn.textContent = '🔴';
+    setListeningUi(true);
     rec.onresult = (ev) => {
       const txt = ev?.results?.[0]?.[0]?.transcript || '';
       if (inp && txt) {
@@ -3573,17 +3590,17 @@ document.getElementById('btnCoachMic')?.addEventListener('click', () => {
         sendCoachMessage(txt);
       }
     };
-    rec.onend = () => {
-      micBtn?.classList.remove('is-listening');
-      if (micBtn) micBtn.textContent = '🎤';
-    };
-    rec.onerror = () => {
-      micBtn?.classList.remove('is-listening');
-      if (micBtn) micBtn.textContent = '🎤';
-    };
+    rec.onend = () => setListeningUi(false);
+    rec.onerror = () => setListeningUi(false);
     rec.start();
-  } catch {}
-});
+  } catch {
+    setListeningUi(false);
+  }
+};
+document.getElementById('btnCoachMic')?.addEventListener('click', startCoachVoiceDictation);
+document.getElementById('btnCoachStageMic')?.addEventListener('click', startCoachVoiceDictation);
+// Pre-carica lista voci italiane del browser appena pronte
+try { window.speechSynthesis?.getVoices(); window.speechSynthesis?.addEventListener?.('voiceschanged', () => window.speechSynthesis.getVoices()); } catch {}
 
 document.getElementById('mbCoachForm')?.addEventListener('submit', (e) => {
   e.preventDefault();

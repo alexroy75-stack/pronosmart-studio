@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261227_0422" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261227_0436" />
 </head>
 <body>
   <div id="app" class="app-layout">
@@ -798,16 +798,17 @@
                 <strong id="mbCoachStageName">Coach Marco</strong>
                 <span id="mbCoachStageRole" class="muted" style="font-size:11.5px;">Senior Strategist • Matched Betting PRO</span>
                 <span id="mbCoachStageStatus" class="coach-status-pill">🟢 In ascolto</span>
+                <button id="btnCoachStageMic" type="button" class="btn-neon-green coach-stage-mic-btn">🎤 Premi qui per parlare col Coach</button>
               </div>
             </div>
 
             <!-- COLONNA CHAT INTERATTIVA -->
             <div class="coach-chat-col">
-              <div style="display:flex; flex-wrap:wrap; gap:7px;" id="mbCoachQuickRow">
-                <button type="button" class="mini-btn" data-coach-q="Analizza i miei conti ADM e le mie promo attive e dimmi qual è la mia miglior mossa oggi passo dopo passo.">🧭 Qual è la mia miglior mossa oggi?</button>
-                <button type="button" class="mini-btn" data-coach-q="Come posso profilare un bookmaker Tesoro (es. SNAI o Sisal) senza farlo raffreddare e senza prelevare?">🔥 Come profilo un bookmaker Tesoro?</button>
-                <button type="button" class="mini-btn" data-coach-q="Ho poca liquidità sull'Exchange per bancare una qualificante: cosa devo fare?">⚖️ Poca liquidità sull’Exchange: che faccio?</button>
-                <button type="button" class="mini-btn" data-coach-q="Spiegami in parole semplicissime come funziona una Multipla Sequenziale e quando conviene.">🔗 Spiegami la Multipla Sequenziale</button>
+              <div class="coach-quick-grid" id="mbCoachQuickRow">
+                <button type="button" class="mini-btn coach-quick-card" data-coach-q="Sono un principiante, parto da zero: da dove inizio oggi passo dopo passo?">🧭 Sono principiante: da dove parto?</button>
+                <button type="button" class="mini-btn coach-quick-card" data-coach-q="Come funziona la simulazione dei 41 bookmaker e i 3 bonus gratuiti?">🎁 3 Bonus Gratuiti &amp; Simulazione</button>
+                <button type="button" class="mini-btn coach-quick-card" data-coach-q="Ho poca liquidità sull'Exchange per bancare una qualificante: cosa devo fare?">⚖️ Poca liquidità sull’Exchange?</button>
+                <button type="button" class="mini-btn coach-quick-card" data-coach-q="Spiegami in parole semplicissime come funziona l'inoltro email promo e la privacy.">📩 Email Promo &amp; Privacy Blindata</button>
               </div>
 
               <div id="mbCoachMessages" style="min-height:280px; max-height:430px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:12px; background:rgba(7,11,20,0.72); border:1px solid rgba(74,222,128,0.28);">
@@ -1005,6 +1006,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261227_0422"></script>
+  <script type="module" src="./js/app.js?v=20261227_0436"></script>
 </body>
 </html>
