@@ -1270,6 +1270,7 @@ function coachSpotlightElement(targetKey) {
     simulator: '#tab-start .calc41-card',
     principiante: '#mbLevelGrid [data-level="neofita"]',
     neofita: '#mbLevelGrid [data-level="neofita"]',
+    nextsteps: '#mbLevelNextSteps',
     levels: '#mbLevelGrid',
     starter3: '#tab-start .starter3-grid',
     day0: '#tab-start .day0-list',
@@ -2627,7 +2628,7 @@ function initEvents() {
     });
   });
 
-  // Level Cards (Tab 0: Inizia Qui)
+  // Level Cards (Tab 0: Inizia Qui) -> attiva livello, scorre subito sul GPS Operativo illuminandolo e fa parlare il Mini-Coach!
   document.querySelectorAll('#mbLevelGrid .level-card').forEach((card) => {
     card.addEventListener('click', () => {
       const lv = card.dataset.level;
@@ -2635,10 +2636,29 @@ function initEvents() {
       const tierKey = LEVEL_GUIDES[lv].tier;
       state.profile.experienceLevel = lv;
       state.profile.tier = tierKey;
-      state.profile.poolTotal = TIER_PRESETS[tierKey].pool;
+      if (!Number(state.profile.poolTotal)) {
+        state.profile.poolTotal = TIER_PRESETS[tierKey].pool;
+      }
       state.profile.monthlyBudget = TIER_PRESETS[tierKey].monthlyBudget;
       saveState();
       renderAll();
+      // Scorre dolcemente sul riquadro GPS Operativo subito sotto e lo illumina al neon!
+      setTimeout(() => {
+        const nextBox = document.getElementById('mbLevelNextSteps');
+        if (nextBox) {
+          glideSlowlyToElement(nextBox, 900);
+          nextBox.classList.remove('coach-gps-spotlight');
+          void nextBox.offsetWidth;
+          nextBox.classList.add('coach-gps-spotlight');
+          setTimeout(() => nextBox.classList.remove('coach-gps-spotlight'), 4200);
+        }
+        if (coachGpsActive || coachVoiceEnabled) {
+          const msg = lv === 'neofita'
+            ? 'Perfetto, hai attivato il percorso Principiante! Ecco qui sotto i tuoi 3 passi pronti: spunta prima la Checklist Giorno 0 (SPID, Gmail, carta e BetFlag Exchange) e poi parti dal primo Bonus Gratuito senza rischio!'
+            : `Perfetto! Hai attivato il percorso ${LEVEL_GUIDES[lv].title}. Ecco qui sotto i tuoi prossimi passi operativi!`;
+          showFloatingCoachPip(msg, true);
+        }
+      }, 150);
     });
   });
 
