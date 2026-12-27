@@ -3238,7 +3238,7 @@ const COACH_PERSONAS = {
     icon: '👨‍💼',
     role: 'Senior Strategist • Matched Betting PRO',
     voicePref: 'male',
-    greeting: 'Ciao! Sono <strong>Coach Marco</strong>. Conosco già la tua cassa, i tuoi conti ADM e le tue promo attive (senza mai vedere password). Scrivimi qui sotto, usa il microfono 🎤 oppure attiva <strong>🔊 Voce</strong> in alto!',
+    greeting: 'Ciao! Sono <strong>Coach Marco</strong>. Scrivimi qui sotto, usa il microfono 🎤 o attiva <strong>🔊 Voce</strong>! <br/><span style="color:#7dd3fc;">🧭 <strong>Puoi anche dirmi:</strong> <em>"Aprimi il Simulatore 41 Book"</em>, <em>"Aprimi il Calcolatore Exchange"</em> o <em>"Aprimi le Email Promo"</em> e ti apro io la pagina!</span>',
   },
   elena: {
     id: 'elena',
@@ -3246,7 +3246,7 @@ const COACH_PERSONAS = {
     icon: '👩‍💼',
     role: 'Tutor Principianti / Neofiti • Guida Passo-Passo',
     voicePref: 'female',
-    greeting: 'Ciao! Sono <strong>Coach Elena</strong>. Se sei un principiante, ti ricordo che hai subito <strong>3 Bonus Gratuiti</strong> per partire senza rischi: clicca su <strong>Principiante (Neofita Guidato)</strong> in Inizia Qui oppure chiedimi pure qualsiasi dubbio!',
+    greeting: 'Ciao! Sono <strong>Coach Elena</strong>. Hai subito <strong>3 Bonus Gratuiti</strong> senza rischio! <br/><span style="color:#7dd3fc;">🧭 <strong>Non sai dove cliccare?</strong> Dimmi <em>"Aprimi il Simulatore"</em> o <em>"Aprimi il Calcolatore"</em> e ti ci porto io automaticamente!</span>',
   },
   nova: {
     id: 'nova',
@@ -3254,7 +3254,7 @@ const COACH_PERSONAS = {
     icon: '🤖',
     role: 'AI Quant 24/7 • Calcoli & Exchange',
     voicePref: 'neutral',
-    greeting: 'Sistemi pronti! Sono <strong>Coach Nova</strong>. Analizzo quote Back/Lay, liquidità Exchange, Multiple Sequenziali e profilazione dei tuoi conti ADM in tempo reale. Quale operazione valutiamo?',
+    greeting: 'Sistemi pronti! Sono <strong>Coach Nova</strong>. Analizzo quote Back/Lay, liquidità Exchange e Email Promo (privacy GDPR blindata). <br/><span style="color:#7dd3fc;">🧭 <strong>Comandi rapidi:</strong> dimmi <em>"Aprimi il Calcolatore"</em>, <em>"Aprimi le Sequenziali"</em> o <em>"Aprimi i Conti ADM"</em>!</span>',
   },
 };
 
