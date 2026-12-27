@@ -14159,6 +14159,7 @@ const STUDIO_COACH_PERSONA_KEY = 'ps_studio_coach_persona_v1';
 const studioCoachState = {
   voiceOn: true,
   liveCall: false,
+  speaking: false,
   persona: 'marco',
   busy: false,
   listening: false,
@@ -14212,12 +14213,14 @@ function setStudioCoachLiveCall(on) {
 }
 
 function stopStudioCoachVoice() {
+  studioCoachState.speaking = false;
   try { window.speechSynthesis?.cancel(); } catch {}
   setStudioCoachAvatarState(studioCoachState.listening ? 'listening' : 'idle');
 }
 
 function speakStudioCoach(text) {
   const onDoneSpeaking = () => {
+    studioCoachState.speaking = false;
     setStudioCoachAvatarState('smile');
     setTimeout(() => {
       if (studioCoachState.liveCall && !studioCoachState.busy && typeof _studioCoachStartMic === 'function') {
@@ -14225,7 +14228,7 @@ function speakStudioCoach(text) {
       } else {
         setStudioCoachAvatarState('idle');
       }
-    }, 450);
+    }, 380);
   };
   if (!studioCoachState.voiceOn || !window.speechSynthesis) {
     onDoneSpeaking();
@@ -14241,6 +14244,7 @@ function speakStudioCoach(text) {
     return;
   }
   stopStudioCoachVoice();
+  studioCoachState.speaking = true;
   const voices = window.speechSynthesis.getVoices() || [];
   const wantFemale = studioCoachState.persona === 'elena';
   const itVoices = voices.filter((v) => /it[-_]?IT/i.test(v.lang));
@@ -14255,7 +14259,7 @@ function speakStudioCoach(text) {
   chunks.forEach((part, idx) => {
     const u = new SpeechSynthesisUtterance(part.trim());
     u.lang = 'it-IT';
-    u.rate = 0.94;
+    u.rate = 0.96;
     u.pitch = wantFemale ? 1.04 : 0.96;
     if (itVoice) u.voice = itVoice;
     if (idx === chunks.length - 1) {
@@ -14264,6 +14268,108 @@ function speakStudioCoach(text) {
     }
     window.speechSynthesis.speak(u);
   });
+}
+
+// HC-58: Router diretto deterministico (apre SUBITO la pagina richiesta al 100%, senza dipendere dai tag LLM!)
+function executeDirectStudioIntent(userText) {
+  const t = String(userText || '').toLowerCase();
+  const wantsOpen = /\b(portami|apri|vai|mostrami|fammi vedere|entra|portaci|creami|fammi|generami|genera)\b/i.test(t);
+  if (!wantsOpen) return false;
+
+  // 1. Crea multipla / schedina diretta
+  if (/\b(creami|fammi|generami|genera)\b/i.test(t) && /\b(multipla|schedina|bolletta|doppia|tripla|supercombo)\b/i.test(t)) {
+    const count = /\b(doppia|2|due)\b/i.test(t) ? 2 : (/\b(4|quattro)\b/i.test(t) ? 4 : 3);
+    const area = /\beuropa\b/i.test(t) ? 'europa' : 'world';
+    const markets = [];
+    if (/over\s*2[.,]5/i.test(t)) markets.push('over_25_only');
+    else if (/over\s*1[.,]5/i.test(t)) markets.push('over_15_only');
+    else if (/over\s*3[.,]5/i.test(t)) markets.push('over_35');
+    else if (/\bover\b/i.test(t)) markets.push('over');
+    if (/under\s*3[.,]5/i.test(t)) markets.push('under_35_only');
+    else if (/\bunder\b/i.test(t)) markets.push('under');
+    if (/multigol casa/i.test(t)) markets.push('mg_casa');
+    else if (/multigol trasferta/i.test(t)) markets.push('mg_trasf');
+    else if (/multigol/i.test(t)) markets.push('mg_match');
+    if (/doppia chance|1x|x2/i.test(t)) markets.push('dc');
+    if (/\bgoal\b|\bgg\b/i.test(t)) markets.push('goal_gg');
+    const spec = {
+      area,
+      count,
+      markets,
+      valueOnly: /value\s*bet/i.test(t),
+      leadersOnly: /capolist/i.test(t),
+      mode: /supercombo/i.test(t) ? 'supercombo' : 'multi',
+    };
+    executeStudioCoachActions(`[[GEN_SLIP:${JSON.stringify(spec)}]]`);
+    return true;
+  }
+
+  // 2. Navigazione diretta a qualsiasi reparto
+  if (/piani.*masaniello|masaniello.*piani|miei piani/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:masa_plans]]');
+    return true;
+  }
+  if (/masaniello automatico/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:auto_masa]]');
+    return true;
+  }
+  if (/masaniello|d'alembert|dalembert/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:masaniello]]');
+    return true;
+  }
+  if (/generatore|multiple|supercombo/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:generator]]');
+    return true;
+  }
+  if (/foglio|excel|conti|registro|bankroll/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:bankroll]]');
+    return true;
+  }
+  if (/banca\s*x|lay the draw/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:trading_ltd]]');
+    return true;
+  }
+  if (/under\s*3[.,]5|under\s*4[.,]5/i.test(t) && /trading|exchange/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:trading_u35]]');
+    return true;
+  }
+  if (/scalping|under\s*2[.,]5/i.test(t) && /trading|exchange/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:trading_u25]]');
+    return true;
+  }
+  if (/trading|exchange/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:trading_o15]]');
+    return true;
+  }
+  if (/kelly/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:kelly]]');
+    return true;
+  }
+  if (/fibonacci/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:fibonacci]]');
+    return true;
+  }
+  if (/sistemi ridotti|sistemi/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:systems]]');
+    return true;
+  }
+  if (/classifica/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:rankings]]');
+    return true;
+  }
+  if (/sessioni|top 4|capoliste|analisi complete/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:sessions]]');
+    return true;
+  }
+  if (/storico/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:history]]');
+    return true;
+  }
+  if (/matched betting/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_TAB:matched-betting]]');
+    return true;
+  }
+  return false;
 }
 
 function renderStudioCoachMessages() {
@@ -14381,6 +14487,8 @@ async function sendStudioCoachMessage(rawText) {
   }
   studioCoachState.busy = true;
   stopStudioCoachVoice();
+  // Esegui SUBITO eventuali comandi di navigazione o generazione schedina in modo deterministico al 100%!
+  const didDirectAction = executeDirectStudioIntent(text);
   studioCoachState.messages.push({ role: 'user', content: text });
   renderStudioCoachMessages();
   setStudioCoachAvatarState('thinking');
@@ -14538,6 +14646,15 @@ function initStudioCoach() {
       clearSilence();
       studioCoachState.listening = false;
       micBtn.classList.remove('listening');
+      // HC-58: Se la modalità telefonica LIVE è attiva e il Coach non sta parlando/ragionando, riapri subito il microfono così NON si spegne mai da solo!
+      if (studioCoachState.liveCall && !studioCoachState.busy && !studioCoachState.speaking) {
+        setTimeout(() => {
+          if (studioCoachState.liveCall && !studioCoachState.busy && !studioCoachState.speaking && !studioCoachState.listening) {
+            try { rec.start(); } catch {}
+          }
+        }, 350);
+        return;
+      }
       if (!studioCoachState.busy) setStudioCoachAvatarState('idle');
       const stEl = document.getElementById('psScStatus');
       if (stEl && !studioCoachState.busy && !studioCoachState.liveCall) {
