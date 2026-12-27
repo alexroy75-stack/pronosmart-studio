@@ -11479,6 +11479,10 @@ function initAdminHealthEvents() {
   document.getElementById('closeAdminHealthModalBtn')?.addEventListener('click', () => {
     modal?.classList.add('hidden');
   });
+  document.getElementById('btnAdminBackToDashboard')?.addEventListener('click', () => {
+    modal?.classList.add('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
   modal?.addEventListener('click', (e) => {
     if (e.target === modal) modal.classList.add('hidden');
   });
