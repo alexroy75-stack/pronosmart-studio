@@ -13063,7 +13063,11 @@ function buildTradingCandidates(strategy, region, limit) {
     }
   }
 
-  return scored.sort((a, b) => b.score - a.score).slice(0, limit);
+  // Prima seleziona le Top N partite migliori per punteggio AI, poi ordinale in ordine cronologico di calcio d'inizio!
+  return scored
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .sort((a, b) => (Number(a.match?.timestamp || 0) - Number(b.match?.timestamp || 0)) || (b.score - a.score));
 }
 
 function renderTradingTab() {
@@ -13864,7 +13868,9 @@ function renderKellyPanel() {
     if (bestPick) candidates.push(bestPick);
   }
   candidates.sort((a, b) => (Number(b.o.isValueBet) - Number(a.o.isValueBet)) || (b.km.edgePct - a.km.edgePct));
-  const topList = candidates.slice(0, 12);
+  const topList = candidates
+    .slice(0, 12)
+    .sort((a, b) => (Number(a.m?.timestamp || 0) - Number(b.m?.timestamp || 0)) || (b.km.edgePct - a.km.edgePct));
 
   if (!topList.length) {
     listEl.innerHTML = `<div class="sub-box" style="grid-column:1/-1; text-align:center; padding:18px; color:#cbd5e1;">Nessuna Value Bet con margine positivo trovata in questo momento nel feed live. Puoi comunque usare il calcolatore Kelly manuale qui sopra su qualsiasi quota!</div>`;
