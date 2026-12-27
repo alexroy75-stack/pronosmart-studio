@@ -3200,9 +3200,9 @@ const COACH_PERSONAS = {
     id: 'elena',
     name: 'Coach Elena',
     icon: '👩‍💼',
-    role: 'Tutor Neofiti • Guida Passo-Passo',
+    role: 'Tutor Principianti / Neofiti • Guida Passo-Passo',
     voicePref: 'female',
-    greeting: 'Ciao! Sono <strong>Coach Elena</strong>. Ti accompagno passo dopo passo senza ansia e senza termini complicati: chiedimi pure da quale bonus partire o come coprire la tua prossima giocata!',
+    greeting: 'Ciao! Sono <strong>Coach Elena</strong>. Se sei un principiante, ti ricordo che hai subito <strong>3 Bonus Gratuiti</strong> per partire senza rischi: clicca su <strong>Principiante (Neofita Guidato)</strong> in Inizia Qui oppure chiedimi pure qualsiasi dubbio!',
   },
   nova: {
     id: 'nova',
@@ -3454,6 +3454,10 @@ document.getElementById('btnStartBeginnerCoachVoice')?.addEventListener('click',
 });
 document.getElementById('btnJumpToLevels')?.addEventListener('click', () => {
   document.getElementById('mbLevelGrid')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+document.getElementById('btnTopOpenCoach')?.addEventListener('click', () => {
+  document.querySelector('.sb-nav-btn[data-tab="coach"]')?.click();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 document.getElementById('btnCoachMic')?.addEventListener('click', () => {

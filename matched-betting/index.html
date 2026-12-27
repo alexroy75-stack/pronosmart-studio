@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261227_0305" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261227_0340" />
 </head>
 <body>
   <div id="app" class="app-layout">
@@ -78,7 +78,8 @@
             <p class="brand-sub">Calcolo, profilazione &amp; gestione conti ADM • 18+</p>
           </div>
         </div>
-        <div class="topbar-actions">
+        <div class="topbar-actions" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button id="btnTopOpenCoach" type="button" class="pill-btn neon-green" style="font-weight:800;">🗣️ Parla col Coach</button>
           <button id="btnTopBackPronoSmart" type="button" class="pill-btn neon-green">← PronoSmart Statistiche</button>
         </div>
       </header>
@@ -386,7 +387,7 @@
               <span class="level-badge">🟢 LIVELLO 1</span>
               <span class="level-tag">Parto da zero</span>
             </div>
-            <h4 class="level-title">Neofita Guidato</h4>
+            <h4 class="level-title">Principiante (Neofita Guidato)</h4>
             <p class="level-desc">Non sai ancora cos’è una bancata o una qualificante? Ti guidiamo passo-passo dal 1° conto fino alla prima promo chiusa senza errori.</p>
             <div class="level-meta">
               <div>💰 <strong>Cassa di rotazione consigliata:</strong> ~200 € <em>(resta sempre tua sui conti)</em></div>
@@ -778,7 +779,7 @@
             </button>
             <button type="button" class="coach-persona-btn" data-coach-persona="elena">
               <span class="cp-ico">👩‍💼</span>
-              <span><strong>Coach Elena</strong><small>Tutor Neofiti</small></span>
+              <span><strong>Coach Elena</strong><small>Tutor Principianti</small></span>
             </button>
             <button type="button" class="coach-persona-btn" data-coach-persona="nova">
               <span class="cp-ico">🤖</span>
@@ -999,6 +1000,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261227_0332"></script>
+  <script type="module" src="./js/app.js?v=20261227_0340"></script>
 </body>
 </html>

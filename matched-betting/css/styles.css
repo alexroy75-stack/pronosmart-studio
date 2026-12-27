@@ -1740,3 +1740,48 @@ body[data-theme="pietra"] .hist-step:hover {
   .coach-split-layout { grid-template-columns: 1fr; }
   .coach-avatar-slot { width: 150px; height: 166px; }
 }
+
+/* ==================== ILLUMINAZIONE NEON FLUORESCENTE AREA VIP (#4ade80) UNIFORME SU TUTTE LE CARD & BOTTONI CLICCABILI ==================== */
+.level-card,
+.starter3-card,
+.roadmap-step,
+.hist-step,
+.day0-item,
+.sim41-book-row,
+.preset-chip,
+.quick-jump-btn,
+.mini-btn,
+.pill-btn,
+.btn-secondary,
+.btn-neon-green,
+.sb-nav-btn,
+.coach-persona-btn,
+.metric-card,
+.item-card {
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.level-card:hover,
+.level-card.active,
+.starter3-card:hover,
+.roadmap-step:hover,
+.hist-step:hover,
+.day0-item:hover,
+.sim41-book-row:hover,
+.preset-chip:hover,
+.preset-chip.active,
+.quick-jump-btn:hover,
+.mini-btn:hover,
+.pill-btn:hover,
+.btn-secondary:hover,
+.btn-neon-green:hover,
+.sb-nav-btn:hover,
+.sb-nav-btn.active,
+.metric-card:hover {
+  transform: translateY(-2px);
+  border-color: #4ade80 !important;
+  box-shadow:
+    0 0 26px rgba(74, 222, 128, 0.62),
+    0 0 10px rgba(74, 222, 128, 0.46),
+    inset 0 0 14px rgba(34, 197, 94, 0.20) !important;
+}
