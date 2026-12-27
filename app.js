@@ -4062,6 +4062,9 @@ function renderSchedina(legs) {
       totalOdd: prod,
       stake,
       legs: currentTicketLegs.map((l) => ({
+        fixtureId: l.fixtureId || null,
+        ruleCode: l.ruleCode || null,
+        ruleCodes: Array.isArray(l.ruleCodes) ? l.ruleCodes : null,
         match: l.match || '',
         league: l.league || '',
         pick: l.pick || '',
@@ -7175,6 +7178,9 @@ function evaluateTicketOutcome(legs, outcomesMap) {
 }
 
 function runClientAutoSettlement() {
+  if (typeof autoSettleBankrollEntries === 'function') {
+    autoSettleBankrollEntries();
+  }
   const outcomes = state.data?.settledOutcomes;
   if (!outcomes || !Object.keys(outcomes).length) return;
   let settledCount = 0;
@@ -8791,6 +8797,61 @@ function renderRankingsTab() {
   const filtered = getFilteredSortedRankingRows();
   const badgeEl = document.getElementById('rkCountBadge');
   if (badgeEl) badgeEl.textContent = `${filtered.length} squadre`;
+
+  if (stripEl) {
+    if (!filtered.length) {
+      stripEl.classList.add('hidden');
+    } else {
+      stripEl.classList.remove('hidden');
+      // Costruisci righe progressive in ordine cronologico (dal più vecchio al più recente) come il Masaniello
+      const chrono = [...filtered].reverse();
+      let runBank = bankrollState.initialBudget;
+      const rows = chrono.map((e, idx) => {
+        const net = calcBankrollNet(e);
+        if (e.status !== 'open') runBank = Number((runBank + net).toFixed(2));
+        const stLbl = e.status === 'won'
+          ? (e.autoSettled ? '✅ Vinta (Auto)' : '✅ Vinta')
+          : e.status === 'lost'
+            ? (e.autoSettled ? '❌ Persa (Auto)' : '❌ Persa')
+            : e.status === 'cashout'
+              ? '💰 Cash Out'
+              : '⏳ In Corso';
+        const col = e.status === 'won' ? '#4ade80' : (e.status === 'lost' ? '#fb7185' : (e.status === 'cashout' ? '#facc15' : '#38bdf8'));
+        return `
+          <tr style="border-bottom:1px solid rgba(148,163,184,0.14);">
+            <td style="padding:7px 8px; color:#94a3b8; font-weight:700;">#${idx + 1}</td>
+            <td style="padding:7px 8px; color:#cbd5e1; white-space:nowrap;">${escapeHtml((e.dateLabel || '').slice(0, 10))}</td>
+            <td style="padding:7px 8px; color:#f8fafc; font-weight:700;">${escapeHtml(e.title)}</td>
+            <td style="padding:7px 8px; color:#fbbf24; font-weight:800;">@${Number(e.totalOdd).toFixed(2)}</td>
+            <td style="padding:7px 8px; color:#e2e8f0;">${Number(e.stake).toFixed(2)} €</td>
+            <td style="padding:7px 8px; color:${col}; font-weight:800; white-space:nowrap;">${stLbl}</td>
+            <td style="padding:7px 8px; color:${col}; font-weight:800; white-space:nowrap;">${e.status === 'open' ? '—' : `${net >= 0 ? '+' : ''}${net.toFixed(2)} €`}</td>
+            <td style="padding:7px 8px; color:#5eead4; font-weight:900; white-space:nowrap;">${runBank.toFixed(2)} €</td>
+          </tr>`;
+      }).reverse().join('');
+
+      stripEl.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+          <div style="font-size:12.5px; font-weight:800; color:#5eead4;">📈 Tabella Andamento Cassa &amp; Storico Progressivo (Auto-Refertato come Masaniello)</div>
+          <span style="font-size:11px; color:#94a3b8;">Le partite del sito si refertano da sole a fine gara</span>
+        </div>
+        <table style="width:100%; border-collapse:collapse; font-size:12px;">
+          <thead>
+            <tr style="text-align:left; border-bottom:1px solid rgba(94,234,212,0.3); color:#94a3b8; font-size:10.5px; text-transform:uppercase;">
+              <th style="padding:6px 8px;">#</th>
+              <th style="padding:6px 8px;">Data</th>
+              <th style="padding:6px 8px;">Giocata / Mercato</th>
+              <th style="padding:6px 8px;">Quota</th>
+              <th style="padding:6px 8px;">Puntata</th>
+              <th style="padding:6px 8px;">Esito</th>
+              <th style="padding:6px 8px;">+/- €</th>
+              <th style="padding:6px 8px;">Cassa</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+  }
 
   if (!filtered.length) {
     tbody.innerHTML = `<tr><td colspan="10" style="padding:22px; text-align:center; color:#94a3b8;">Nessuna squadra trovata con questi filtri: prova a ridurre il minimo gare o la percentuale minima.</td></tr>`;
@@ -12818,6 +12879,8 @@ function initSystemsTabEvents() {
     b.tickets.forEach((t) => {
       (t.legs || []).forEach((l) => {
         allLegs.push({
+          fixtureId: l.match?.fixtureId || null,
+          ruleCode: l.opt?.ruleCode || null,
           match: `Bolletta #${t.num}: ${l.match?.homeName || ''} vs ${l.match?.awayName || ''}`,
           league: l.match?.leagueName || '',
           pick: l.opt?.label || '',
@@ -13175,6 +13238,8 @@ function renderTradingTab() {
         totalOdd: 1.35,
         stake: Number(tradingState.stake || 50),
         legs: [{
+          fixtureId: m.fixtureId || null,
+          ruleCode: tradingState.strategy === 'lay00_o15' ? 'OVER_1.5' : (tradingState.strategy === 'scalp_u25' ? 'UNDER_2.5' : (tradingState.strategy === 'under35_45' ? 'UNDER_3.5' : null)),
           match: `${m.homeName} vs ${m.awayName}`,
           league: m.leagueName || '',
           pick: `${it.badge} (${it.keyMetricLabel}: ${it.keyMetricVal})`,
@@ -13317,8 +13382,35 @@ function calcBankrollNet(entry) {
   return 0;
 }
 
+function autoSettleBankrollEntries() {
+  const outcomes = state.data?.settledOutcomes;
+  if (!outcomes || !Object.keys(outcomes).length) return 0;
+  let changed = 0;
+  for (const e of bankrollState.entries) {
+    if (e.status !== 'open' || !Array.isArray(e.legs) || !e.legs.length) continue;
+    if (!e.legs.some((l) => l?.fixtureId && (l?.ruleCode || (Array.isArray(l?.ruleCodes) && l.ruleCodes.length)))) continue;
+    const verdict = evaluateTicketOutcome(e.legs, outcomes);
+    if (verdict === 'WIN' || verdict === 'LOSS') {
+      e.status = verdict === 'WIN' ? 'won' : 'lost';
+      e.returnAmt = verdict === 'WIN' ? Number((e.stake * e.totalOdd).toFixed(2)) : 0;
+      e.autoSettled = true;
+      for (const l of e.legs) {
+        const out = l?.fixtureId ? outcomes[String(l.fixtureId)] : null;
+        if (out && Number.isFinite(out.homeGoals) && Number.isFinite(out.awayGoals)) {
+          l.finalScore = `${out.homeGoals}-${out.awayGoals}`;
+        }
+      }
+      changed += 1;
+    }
+  }
+  if (changed > 0) saveBankrollLedger();
+  return changed;
+}
+
 function renderBankrollTab() {
+  autoSettleBankrollEntries();
   const kpiEl = document.getElementById('bankrollKpiGrid');
+  const stripEl = document.getElementById('bankrollProgressionStrip');
   const listEl = document.getElementById('bankrollEntriesList');
   const initInput = document.getElementById('bankrollInitialInput');
   const monthSel = document.getElementById('bankrollMonthFilter');
@@ -13414,6 +13506,61 @@ function renderBankrollTab() {
       <div style="font-size:11px; color:#94a3b8; margin-top:2px;">${openCount} giocate aperte nel filtro</div>
     </div>`;
 
+  if (stripEl) {
+    if (!filtered.length) {
+      stripEl.classList.add('hidden');
+    } else {
+      stripEl.classList.remove('hidden');
+      // Costruisci righe progressive in ordine cronologico (dal più vecchio al più recente) come il Masaniello
+      const chrono = [...filtered].reverse();
+      let runBank = bankrollState.initialBudget;
+      const rows = chrono.map((e, idx) => {
+        const net = calcBankrollNet(e);
+        if (e.status !== 'open') runBank = Number((runBank + net).toFixed(2));
+        const stLbl = e.status === 'won'
+          ? (e.autoSettled ? '✅ Vinta (Auto)' : '✅ Vinta')
+          : e.status === 'lost'
+            ? (e.autoSettled ? '❌ Persa (Auto)' : '❌ Persa')
+            : e.status === 'cashout'
+              ? '💰 Cash Out'
+              : '⏳ In Corso';
+        const col = e.status === 'won' ? '#4ade80' : (e.status === 'lost' ? '#fb7185' : (e.status === 'cashout' ? '#facc15' : '#38bdf8'));
+        return `
+          <tr style="border-bottom:1px solid rgba(148,163,184,0.14);">
+            <td style="padding:7px 8px; color:#94a3b8; font-weight:700;">#${idx + 1}</td>
+            <td style="padding:7px 8px; color:#cbd5e1; white-space:nowrap;">${escapeHtml((e.dateLabel || '').slice(0, 10))}</td>
+            <td style="padding:7px 8px; color:#f8fafc; font-weight:700;">${escapeHtml(e.title)}</td>
+            <td style="padding:7px 8px; color:#fbbf24; font-weight:800;">@${Number(e.totalOdd).toFixed(2)}</td>
+            <td style="padding:7px 8px; color:#e2e8f0;">${Number(e.stake).toFixed(2)} €</td>
+            <td style="padding:7px 8px; color:${col}; font-weight:800; white-space:nowrap;">${stLbl}</td>
+            <td style="padding:7px 8px; color:${col}; font-weight:800; white-space:nowrap;">${e.status === 'open' ? '—' : `${net >= 0 ? '+' : ''}${net.toFixed(2)} €`}</td>
+            <td style="padding:7px 8px; color:#5eead4; font-weight:900; white-space:nowrap;">${runBank.toFixed(2)} €</td>
+          </tr>`;
+      }).reverse().join('');
+
+      stripEl.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+          <div style="font-size:12.5px; font-weight:800; color:#5eead4;">📈 Tabella Andamento Cassa &amp; Storico Progressivo (Auto-Refertato come Masaniello)</div>
+          <span style="font-size:11px; color:#94a3b8;">Le partite del sito si refertano da sole a fine gara</span>
+        </div>
+        <table style="width:100%; border-collapse:collapse; font-size:12px;">
+          <thead>
+            <tr style="text-align:left; border-bottom:1px solid rgba(94,234,212,0.3); color:#94a3b8; font-size:10.5px; text-transform:uppercase;">
+              <th style="padding:6px 8px;">#</th>
+              <th style="padding:6px 8px;">Data</th>
+              <th style="padding:6px 8px;">Giocata / Mercato</th>
+              <th style="padding:6px 8px;">Quota</th>
+              <th style="padding:6px 8px;">Puntata</th>
+              <th style="padding:6px 8px;">Esito</th>
+              <th style="padding:6px 8px;">+/- €</th>
+              <th style="padding:6px 8px;">Cassa</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+  }
+
   if (!filtered.length) {
     listEl.innerHTML = `
       <div class="lunar-card t-slate panel" style="text-align:center; padding:28px;">
@@ -13443,7 +13590,7 @@ function renderBankrollTab() {
           <div style="font-size:11px; font-weight:800; color:#5eead4; text-transform:uppercase;">📋 Partite &amp; Squadre Giocate (${e.legs.length})</div>
           ${e.legs.map((l, i) => `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12.5px; color:#e2e8f0; border-bottom:1px dashed rgba(148,163,184,0.14); padding-bottom:4px;">
-              <div><strong>${i + 1}.</strong> ${escapeHtml(l.match)}${l.league ? ` <span style="font-size:11px; color:#94a3b8;">(${escapeHtml(l.league)})</span>` : ''} → <span style="color:#4ade80; font-weight:700;">${escapeHtml(l.pick)}</span></div>
+              <div><strong>${i + 1}.</strong> ${escapeHtml(l.match)}${l.league ? ` <span style="font-size:11px; color:#94a3b8;">(${escapeHtml(l.league)})</span>` : ''} → <span style="color:#4ade80; font-weight:700;">${escapeHtml(l.pick)}</span>${l.finalScore ? ` <span style="padding:1px 6px; border-radius:5px; background:rgba(56,189,248,0.16); color:#38bdf8; font-weight:800; font-size:11px;">FT ${escapeHtml(l.finalScore)}</span>` : ''}</div>
               <span style="font-weight:800; color:#fbbf24; white-space:nowrap;">@${Number(l.odd || 1).toFixed(2)}</span>
             </div>`).join('')}
         </div>`
@@ -13483,7 +13630,7 @@ function renderBankrollTab() {
             ${e.status === 'open' ? `
               <button type="button" class="glow-btn t-green js-bk-set" data-bkid="${e.id}" data-st="won" style="font-size:11.5px; padding:5px 11px;">✅ Vinta (+${(potWin - e.stake).toFixed(2)} €)</button>
               <button type="button" class="glow-btn t-coral js-bk-set" data-bkid="${e.id}" data-st="lost" style="font-size:11.5px; padding:5px 11px;">❌ Persa</button>
-              <button type="button" class="glow-btn t-amber js-bk-cashout-open" data-bkid="${e.id}" style="font-size:11.5px; padding:5px 11px;">💰 Cash Out</button>
+              <button type="button" class="glow-btn t-amber js-bk-cashout-open" data-bkid="${e.id}" style="font-size:11.5px; padding:5px 11px;">💰 Cash Out (Inserisci €)</button>
             ` : `
               <button type="button" class="glow-btn t-sky js-bk-set" data-bkid="${e.id}" data-st="open" style="font-size:11.5px; padding:5px 10px;">↩️ Riapri</button>
               <button type="button" class="glow-btn t-amber js-bk-cashout-open" data-bkid="${e.id}" style="font-size:11.5px; padding:5px 10px;">💰 Modifica Incasso</button>
@@ -13910,7 +14057,7 @@ function renderKellyPanel() {
         title: `Kelly • ${c.m.homeName} vs ${c.m.awayName}`,
         totalOdd: c.odd,
         stake: c.km.stake,
-        legs: [{ match: `${c.m.homeName} vs ${c.m.awayName}`, league: c.m.leagueName || '', pick: c.o.label || c.o.ruleCode, odd: c.odd }],
+        legs: [{ fixtureId: c.m.fixtureId || null, ruleCode: c.o.ruleCode || null, match: `${c.m.homeName} vs ${c.m.awayName}`, league: c.m.leagueName || '', pick: c.o.label || c.o.ruleCode, odd: c.odd }],
       });
       const old = btn.textContent;
       btn.textContent = '✓ Salvata!';
