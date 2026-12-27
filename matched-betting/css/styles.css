@@ -1872,6 +1872,12 @@ body[data-theme="pietra"] .hist-step:hover {
   padding-bottom: 6px;
   margin-bottom: 7px;
   border-bottom: 1px solid rgba(74, 222, 128, 0.28);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.coach-pip-head:active {
+  cursor: grabbing;
 }
 .coach-pip-icon {
   padding: 3px 7px;

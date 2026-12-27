@@ -3770,6 +3770,44 @@ document.getElementById('btnPipClose')?.addEventListener('click', () => {
   stopCoachSpeech();
   hideFloatingCoachPip();
 });
+
+// Trascinamento fluido con mouse o dito del Mini-Coach GPS (#mbFloatingCoachPip)
+(function initDraggableCoachPip() {
+  const pip = document.getElementById('mbFloatingCoachPip');
+  const head = pip?.querySelector('.coach-pip-head');
+  if (!pip || !head) return;
+  let dragging = false;
+  let offsetX = 0;
+  let offsetY = 0;
+  head.addEventListener('pointerdown', (e) => {
+    if (e.target?.closest?.('button')) return;
+    dragging = true;
+    const rect = pip.getBoundingClientRect();
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
+    pip.style.right = 'auto';
+    pip.style.bottom = 'auto';
+    pip.style.left = `${rect.left}px`;
+    pip.style.top = `${rect.top}px`;
+    head.setPointerCapture?.(e.pointerId);
+  });
+  head.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const maxX = Math.max(8, window.innerWidth - pip.offsetWidth - 8);
+    const maxY = Math.max(8, window.innerHeight - pip.offsetHeight - 8);
+    const nx = Math.min(maxX, Math.max(8, e.clientX - offsetX));
+    const ny = Math.min(maxY, Math.max(8, e.clientY - offsetY));
+    pip.style.left = `${nx}px`;
+    pip.style.top = `${ny}px`;
+  });
+  const endDrag = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    try { head.releasePointerCapture?.(e.pointerId); } catch {}
+  };
+  head.addEventListener('pointerup', endDrag);
+  head.addEventListener('pointercancel', endDrag);
+})();
 // Pre-carica lista voci italiane del browser appena pronte
 try { window.speechSynthesis?.getVoices(); window.speechSynthesis?.addEventListener?.('voiceschanged', () => window.speechSynthesis.getVoices()); } catch {}
 
