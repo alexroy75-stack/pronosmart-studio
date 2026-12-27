@@ -13107,14 +13107,15 @@ function renderTradingTab() {
 
   gridEl.innerHTML = list.map((item, idx) => {
     const m = item.match;
-    const shieldStake = Math.max(2, Number((tradingState.stake / item.estOdd00).toFixed(2)));
+    // Micro-copertura parziale facoltativa (~5% dello stake, NON copertura totale, per non mangiare il profitto quando arriva il gol)
+    const shieldStake = Math.max(2, Number(((tradingState.stake / item.estOdd00) * 0.5).toFixed(2)));
     const rankStr = (m.homeRank && m.awayRank) ? ` • ${m.homeRank}ª vs ${m.awayRank}ª` : '';
     const copyPayload = encodeURIComponent(
       `📈 PronoSmart Trading Exchange — ${item.badge}\n` +
       `${m.homeName} vs ${m.awayName} (${m.leagueName}, ${m.timeHHMM || ''})\n` +
       `• ${item.keyMetricLabel}: ${item.keyMetricVal} | ${item.secondMetricLabel}: ${item.secondMetricVal} | Media gol: ${item.lam.toFixed(2)}\n` +
       `• Stake: ${tradingState.stake} €` +
-      (tradingState.zeroZeroShield && item.shieldRecommended ? ` | Copertura 0-0 consigliata: ${shieldStake.toFixed(2)} € (@~${item.estOdd00.toFixed(2)})` : '')
+      (tradingState.zeroZeroShield && item.shieldRecommended ? ` | Micro-copertura parziale 0-0 facoltativa: ${shieldStake.toFixed(2)} € (@~${item.estOdd00.toFixed(2)})` : '')
     );
 
     return `
@@ -13149,7 +13150,7 @@ function renderTradingTab() {
 
         ${tradingState.zeroZeroShield && item.shieldRecommended ? `
           <div style="font-size:11.5px; color:#bbf7d0; padding:8px 10px; border-radius:8px; background:rgba(34,197,94,0.10); border:1px solid rgba(74,222,128,0.32);">
-            🛡️ <strong>Scudo 0-0 opzionale (Stake ${tradingState.stake.toFixed(0)} €):</strong> punta <strong>${shieldStake.toFixed(2)} €</strong> sullo <strong>0-0</strong> (quota stimata ~${item.estOdd00.toFixed(2)}) prima del calcio d'inizio per proteggerti se la partita resta bloccata.
+            🛡️ <strong>Micro-copertura 0-0 facoltativa (non obbligatoria):</strong> se vuoi attutire un eventuale 0-0 a fine 1° tempo, metti solo <strong>${shieldStake.toFixed(2)} €</strong> sullo 0-0 (copertura parziale leggera, così non mangia il guadagno quando arriva il gol).
           </div>
         ` : ''}
 
