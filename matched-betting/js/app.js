@@ -1215,6 +1215,38 @@ function closeMobileSidebar() {
   document.getElementById('mbSidebarBackdrop')?.classList.add('hidden');
 }
 
+function glideSlowlyToElement(el, durationMs = 1100) {
+  if (!el) return;
+  const scroller = document.querySelector('.app-shell');
+  const useShell = scroller && scroller.scrollHeight > scroller.clientHeight + 20;
+  const startY = useShell ? scroller.scrollTop : (window.scrollY || document.documentElement.scrollTop || 0);
+  const rect = el.getBoundingClientRect();
+  const targetY = Math.max(0, startY + rect.top - 18);
+  if (Math.abs(targetY - startY) < 12) return;
+  const t0 = performance.now();
+  const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / durationMs);
+    const y = startY + (targetY - startY) * ease(p);
+    if (useShell) scroller.scrollTop = y;
+    else window.scrollTo(0, y);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function openTabFromCoach(tabId) {
+  const map = { guide: 'calc', sequential: 'seq', accounts: 'ops', start: 'start', promos: 'promos', calc: 'calc', seq: 'seq', ops: 'ops', coach: 'coach' };
+  const resolved = map[String(tabId || '').toLowerCase()] || 'start';
+  switchTab(resolved);
+  if (resolved === 'start') {
+    setTimeout(() => {
+      const simCard = document.querySelector('#tab-start .calc41-card');
+      if (simCard) glideSlowlyToElement(simCard, 1150);
+    }, 360);
+  }
+}
+
 function scrollMbToTop() {
   try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch {}
   try { document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch {}
@@ -3171,10 +3203,7 @@ function appendCoachBubble(role, text, meta = '') {
   div.querySelectorAll('[data-coach-open-tab]').forEach((b) => {
     b.addEventListener('click', () => {
       const targetTab = b.dataset.coachOpenTab;
-      if (targetTab) {
-        document.querySelector(`.sb-nav-btn[data-tab="${targetTab}"]`)?.click();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      if (targetTab) openTabFromCoach(targetTab);
     });
   });
 
@@ -3183,8 +3212,7 @@ function appendCoachBubble(role, text, meta = '') {
 
   if (autoOpenTab) {
     setTimeout(() => {
-      document.querySelector(`.sb-nav-btn[data-tab="${autoOpenTab}"]`)?.click();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      openTabFromCoach(autoOpenTab);
     }, 900);
   }
 
