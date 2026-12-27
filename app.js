@@ -14217,7 +14217,7 @@ function renderStudioCoachMessages() {
 function executeStudioCoachActions(rawReply) {
   let clean = String(rawReply || '');
 
-  // 1. Navigazione diretta a qualsiasi reparto / sub-tab
+  // 1. Navigazione diretta a qualsiasi reparto / sub-tab (sempre con scroll fluido in cima!)
   const tabMatch = /\[\[STUDIO_TAB:([a-z0-9_-]+)\]\]/i.exec(clean);
   if (tabMatch) {
     const target = tabMatch[1].toLowerCase();
@@ -14225,6 +14225,9 @@ function executeStudioCoachActions(rawReply) {
     if (target === 'auto_masa') {
       switchMainTab('masaniello', 'nav-auto-masa');
       setMoneyMode('auto');
+    } else if (target === 'masa_plans' || target === 'masaniello_plans') {
+      switchMainTab('masaniello');
+      setMoneyMode('plans');
     } else if (target === 'fibonacci' || target === 'kelly') {
       fkState.mode = target;
       switchMainTab('fibkelly');
@@ -14240,6 +14243,9 @@ function executeStudioCoachActions(rawReply) {
     } else {
       switchMainTab(target);
     }
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
   }
 
   // 2. Generazione REALE di Multipla / SuperCombo nel Generatore
@@ -14411,29 +14417,57 @@ function initStudioCoach() {
     b.addEventListener('click', () => sendStudioCoachMessage(b.dataset.scq || ''));
   });
 
-  // Microfono vocale gratuito (Web Speech Recognition)
+  // Microfono vocale gratuito con PAUSA LUNGA (2.4s di silenzio prima di inviare, così non stacca se prendi fiato!)
   const micBtn = document.getElementById('btnPsScMic');
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (micBtn && SR) {
     const rec = new SR();
     rec.lang = 'it-IT';
-    rec.interimResults = false;
+    rec.continuous = true;
+    rec.interimResults = true;
     rec.maxAlternatives = 1;
+    let finalTranscript = '';
+    let silenceTimer = null;
+    const clearSilence = () => { if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; } };
+    const finishVoice = () => {
+      clearSilence();
+      const toSend = (finalTranscript || inp?.value || '').trim();
+      finalTranscript = '';
+      try { rec.stop(); } catch {}
+      if (toSend) {
+        if (inp) inp.value = '';
+        sendStudioCoachMessage(toSend);
+      }
+    };
     rec.onstart = () => {
+      finalTranscript = '';
       studioCoachState.listening = true;
       micBtn.classList.add('listening');
+      const stEl = document.getElementById('psScStatus');
+      if (stEl) stEl.textContent = '🎤 Ti ascolto... parla con calma (invio dopo 2,4s di pausa)';
       stopStudioCoachVoice();
     };
     rec.onend = () => {
+      clearSilence();
       studioCoachState.listening = false;
       micBtn.classList.remove('listening');
+      const stEl = document.getElementById('psScStatus');
+      if (stEl && !studioCoachState.busy) stEl.textContent = 'Pronto • Trascina per spostare ✥';
     };
     rec.onresult = (ev) => {
-      const tr = ev.results?.[0]?.[0]?.transcript || '';
-      if (tr.trim()) sendStudioCoachMessage(tr.trim());
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const chunk = ev.results[i][0]?.transcript || '';
+        if (ev.results[i].isFinal) finalTranscript += `${chunk} `;
+        else interim += chunk;
+      }
+      const liveText = `${finalTranscript}${interim}`.trim();
+      if (inp && liveText) inp.value = liveText;
+      clearSilence();
+      silenceTimer = setTimeout(finishVoice, 2400);
     };
     micBtn.addEventListener('click', () => {
-      if (studioCoachState.listening) rec.stop();
+      if (studioCoachState.listening) finishVoice();
       else { try { rec.start(); } catch {} }
     });
   } else if (micBtn) {
