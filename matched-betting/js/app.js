@@ -1222,12 +1222,25 @@ function closeMobileSidebar() {
 }
 
 function switchTab(tabName) {
+  if (!state.onboarded) {
+    state.onboarded = true;
+    saveState(state);
+    document.getElementById('onboardingView')?.classList.add('hidden');
+    document.getElementById('dashboardView')?.classList.remove('hidden');
+  }
   const btn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
   const panel = document.getElementById(`tab-${tabName}`);
   if (!btn || !panel) return;
   document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
   document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
   panel.classList.remove('hidden');
+  const topCoachBtn = document.getElementById('btnTopOpenCoach');
+  if (topCoachBtn) {
+    topCoachBtn.classList.toggle('coach-live-active', tabName === 'coach');
+    topCoachBtn.innerHTML = tabName === 'coach'
+      ? '<span class="mic-live-dot"></span>🎙️ Coach Attivo'
+      : '🎙️ Parla col Coach';
+  }
   closeMobileSidebar();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -3523,7 +3536,7 @@ document.getElementById('btnCoachVoiceStop')?.addEventListener('click', () => st
 document.getElementById('btnStartBeginnerCoachVoice')?.addEventListener('click', () => {
   state.profile.experienceLevel = 'neofita';
   saveState(state);
-  document.querySelector('.sb-nav-btn[data-tab="coach"]')?.click();
+  switchTab('coach');
   selectCoachPersona('elena');
   coachVoiceEnabled = true;
   localStorage.setItem('mb_coach_voice_v1', '1');
@@ -3534,8 +3547,8 @@ document.getElementById('btnJumpToLevels')?.addEventListener('click', () => {
   document.getElementById('mbLevelGrid')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 document.getElementById('btnTopOpenCoach')?.addEventListener('click', () => {
-  document.querySelector('.sb-nav-btn[data-tab="coach"]')?.click();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  switchTab('coach');
+  document.getElementById('mbCoachInput')?.focus();
 });
 
 document.getElementById('btnCoachMic')?.addEventListener('click', () => {
