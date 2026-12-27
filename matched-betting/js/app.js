@@ -3100,16 +3100,60 @@ function appendCoachBubble(role, text, meta = '') {
   div.style.maxWidth = '88%';
   div.style.borderColor = isUser ? 'rgba(56,189,248,0.5)' : 'rgba(74,222,128,0.45)';
   div.style.background = isUser ? 'rgba(56,189,248,0.12)' : 'rgba(34,197,94,0.09)';
-  const safeHtml = esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>');
+
+  // Estrae eventuali comandi di navigazione attiva del Coach ([[OPEN_TAB:tab|label]] e [[AUTO_OPEN:tab]])
+  const actionButtons = [];
+  let autoOpenTab = '';
+  let displayText = String(text || '');
+  if (!isUser) {
+    displayText = displayText.replace(/\[\[OPEN_TAB:([a-z0-9_-]+)\|([^\]]+)\]\]/gi, (_, tabId, lbl) => {
+      actionButtons.push({ tabId: String(tabId).trim(), label: String(lbl).trim() });
+      return '';
+    });
+    displayText = displayText.replace(/\[\[AUTO_OPEN:([a-z0-9_-]+)\]\]/gi, (_, tabId) => {
+      autoOpenTab = String(tabId).trim();
+      return '';
+    });
+    displayText = displayText.trim();
+  }
+
+  const p = (typeof COACH_PERSONAS !== 'undefined' && COACH_PERSONAS[activeCoachPersona]) ? COACH_PERSONAS[activeCoachPersona] : { icon: '🤖', name: 'Coach AI' };
+  const safeHtml = esc(displayText).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>');
+  const btnsHtml = actionButtons.length
+    ? `<div style="display:flex; flex-wrap:wrap; gap:7px; margin-top:9px;">${actionButtons
+        .map((a) => `<button type="button" class="btn-neon-green" data-coach-open-tab="${esc(a.tabId)}" style="padding:7px 12px; font-size:12px; font-weight:800;">👉 ${esc(a.label)}</button>`)
+        .join('')}</div>`
+    : '';
+
   div.innerHTML = `
     <div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px; font-weight:800; color:${isUser ? '#7dd3fc' : '#4ade80'};">
-      <span>${isUser ? '👤 Tu' : '🤖 Coach AI • Matched Betting PRO'}</span>
+      <span>${isUser ? '👤 Tu' : `${p.icon} ${p.name} • Matched Betting PRO`}</span>
       ${meta ? `<span style="opacity:0.7; font-weight:600;">${esc(meta)}</span>` : ''}
     </div>
     <div style="font-size:13px; margin-top:5px; line-height:1.55;">${safeHtml}</div>
+    ${btnsHtml}
   `;
+
+  div.querySelectorAll('[data-coach-open-tab]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const targetTab = b.dataset.coachOpenTab;
+      if (targetTab) {
+        document.querySelector(`.sb-nav-btn[data-tab="${targetTab}"]`)?.click();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  });
+
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
+
+  if (autoOpenTab) {
+    setTimeout(() => {
+      document.querySelector(`.sb-nav-btn[data-tab="${autoOpenTab}"]`)?.click();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 900);
+  }
+
   return div;
 }
 
@@ -3367,6 +3411,7 @@ function animateAndSpeakCoachReply(rawText) {
   stopCoachSpeech();
   setCoachAvatarState('talking');
   const cleanText = String(rawText || '')
+    .replace(/\[\[(?:OPEN_TAB|AUTO_OPEN):[^\]]+\]\]/gi, '')
     .replace(/[*_`#>~]/g, '')
     .replace(/https?:\/\/\S+/g, '')
     .replace(/\s+/g, ' ')
