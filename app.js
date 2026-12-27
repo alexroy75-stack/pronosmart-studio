@@ -8798,61 +8798,6 @@ function renderRankingsTab() {
   const badgeEl = document.getElementById('rkCountBadge');
   if (badgeEl) badgeEl.textContent = `${filtered.length} squadre`;
 
-  if (stripEl) {
-    if (!filtered.length) {
-      stripEl.classList.add('hidden');
-    } else {
-      stripEl.classList.remove('hidden');
-      // Costruisci righe progressive in ordine cronologico (dal più vecchio al più recente) come il Masaniello
-      const chrono = [...filtered].reverse();
-      let runBank = bankrollState.initialBudget;
-      const rows = chrono.map((e, idx) => {
-        const net = calcBankrollNet(e);
-        if (e.status !== 'open') runBank = Number((runBank + net).toFixed(2));
-        const stLbl = e.status === 'won'
-          ? (e.autoSettled ? '✅ Vinta (Auto)' : '✅ Vinta')
-          : e.status === 'lost'
-            ? (e.autoSettled ? '❌ Persa (Auto)' : '❌ Persa')
-            : e.status === 'cashout'
-              ? '💰 Cash Out'
-              : '⏳ In Corso';
-        const col = e.status === 'won' ? '#4ade80' : (e.status === 'lost' ? '#fb7185' : (e.status === 'cashout' ? '#facc15' : '#38bdf8'));
-        return `
-          <tr style="border-bottom:1px solid rgba(148,163,184,0.14);">
-            <td style="padding:7px 8px; color:#94a3b8; font-weight:700;">#${idx + 1}</td>
-            <td style="padding:7px 8px; color:#cbd5e1; white-space:nowrap;">${escapeHtml((e.dateLabel || '').slice(0, 10))}</td>
-            <td style="padding:7px 8px; color:#f8fafc; font-weight:700;">${escapeHtml(e.title)}</td>
-            <td style="padding:7px 8px; color:#fbbf24; font-weight:800;">@${Number(e.totalOdd).toFixed(2)}</td>
-            <td style="padding:7px 8px; color:#e2e8f0;">${Number(e.stake).toFixed(2)} €</td>
-            <td style="padding:7px 8px; color:${col}; font-weight:800; white-space:nowrap;">${stLbl}</td>
-            <td style="padding:7px 8px; color:${col}; font-weight:800; white-space:nowrap;">${e.status === 'open' ? '—' : `${net >= 0 ? '+' : ''}${net.toFixed(2)} €`}</td>
-            <td style="padding:7px 8px; color:#5eead4; font-weight:900; white-space:nowrap;">${runBank.toFixed(2)} €</td>
-          </tr>`;
-      }).reverse().join('');
-
-      stripEl.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-          <div style="font-size:12.5px; font-weight:800; color:#5eead4;">📈 Tabella Andamento Cassa &amp; Storico Progressivo (Auto-Refertato come Masaniello)</div>
-          <span style="font-size:11px; color:#94a3b8;">Le partite del sito si refertano da sole a fine gara</span>
-        </div>
-        <table style="width:100%; border-collapse:collapse; font-size:12px;">
-          <thead>
-            <tr style="text-align:left; border-bottom:1px solid rgba(94,234,212,0.3); color:#94a3b8; font-size:10.5px; text-transform:uppercase;">
-              <th style="padding:6px 8px;">#</th>
-              <th style="padding:6px 8px;">Data</th>
-              <th style="padding:6px 8px;">Giocata / Mercato</th>
-              <th style="padding:6px 8px;">Quota</th>
-              <th style="padding:6px 8px;">Puntata</th>
-              <th style="padding:6px 8px;">Esito</th>
-              <th style="padding:6px 8px;">+/- €</th>
-              <th style="padding:6px 8px;">Cassa</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>`;
-    }
-  }
-
   if (!filtered.length) {
     tbody.innerHTML = `<tr><td colspan="10" style="padding:22px; text-align:center; color:#94a3b8;">Nessuna squadra trovata con questi filtri: prova a ridurre il minimo gare o la percentuale minima.</td></tr>`;
     renderRankingSlipBar();
@@ -10275,18 +10220,15 @@ async function automatizeActiveDalPlan() {
     }
   });
 
-  initRankingsTabEvents();
-  populateRankingCountryOptions();
-  renderRankingsTab();
-  renderFilterChips();
-  runGenerator(false);
-  updateMasaPreview();
-  updateAutoMasaPreview();
+  try { renderFilterChips(); } catch (e) { console.error('renderFilterChips:', e); }
+  try { runGenerator(false); } catch (e) { console.error('runGenerator:', e); }
+  try { initRankingsTabEvents(); populateRankingCountryOptions(); renderRankingsTab(); } catch (e) { console.error('rankingsInit:', e); }
+  try { updateMasaPreview(); updateAutoMasaPreview(); } catch (e) { console.error('masaPreview:', e); }
   await loadAndMergeCloudPlans();
-  runClientAutoSettlement();
-  renderSavedPlans();
-  renderSessionsTab();
-  renderHistoryAndPassTab();
+  try { runClientAutoSettlement(); } catch (e) { console.error('autoSettlement:', e); }
+  try { renderSavedPlans(); } catch (e) { console.error('savedPlans:', e); }
+  try { renderSessionsTab(); } catch (e) { console.error('sessionsTab:', e); }
+  try { renderHistoryAndPassTab(); } catch (e) { console.error('historyTab:', e); }
   await initPwaAndPush();
 
   const openPlanId = new URLSearchParams(window.location.search).get('openPlan');
