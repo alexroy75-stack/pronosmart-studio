@@ -12966,23 +12966,23 @@ function buildTradingCandidates(strategy, region, limit) {
         lam,
       });
     } else if (strategy === 'lay00_o15') {
-      // Over 1.5 Gol Rapido 1° Tempo (ingresso al 10' -> esci al 1° gol) / Banca 0-0
+      // Over 1.5 Partita (attesa 15'-20' sullo 0-0 -> ingresso -> uscita verde al 1° gol) / Banca 0-0
       if (pO15 < 73 && lam < 2.55) continue;
       const o15Odd = Number(o15?.numericOdd || 0);
-      const score = pHt05 * 0.42 + pO15 * 0.38 + pGoal65 * 0.20 + (o25 ? 4 : 0);
+      const score = pO15 * 0.55 + pGoal65 * 0.35 + (o25 ? 5 : 0) + Math.min(10, lam * 2);
       scored.push({
         match: m,
         score,
-        badge: 'OVER 1.5 • GOL 1° TEMPO',
+        badge: 'OVER 1.5 PARTITA',
         badgeColor: '#38bdf8',
-        marketName: 'Over 1.5 & Banca 0-0 • Liquidità #2',
-        keyMetricLabel: 'Gol 1° Tempo AI',
-        keyMetricVal: `${pHt05}%`,
-        secondMetricLabel: 'Over 1.5 AI',
-        secondMetricVal: `${pO15}%`,
-        entryPlan: `Aspetta i primi <strong>10' sullo 0-0</strong> per prendere quota migliore e <strong>Punta Over 1.5</strong>${o15Odd >= 1.25 ? ` (parte da ~@${o15Odd.toFixed(2)})` : ''} — oppure <strong>Banca lo 0-0</strong> pre-match.`,
-        exitPlan: `<strong>Appena entra il 1° gol fai Cash Out verde ed esci subito</strong> (profitto immediato senza rischiare il 2° gol).`,
-        stopLoss: `<strong>Stop Loss al 65'–70'</strong> se ancora 0-0.`,
+        marketName: 'Over 1.5 Partita & Scudo 0-0 • Liquidità #2',
+        keyMetricLabel: 'Over 1.5 Partita AI',
+        keyMetricVal: `${pO15}%`,
+        secondMetricLabel: 'Gol entro 65\'–70\'',
+        secondMetricVal: `${pGoal65}%`,
+        entryPlan: `Aspetta <strong>15'–20' sullo 0-0</strong> così la quota dell'<strong>Over 1.5 Partita</strong> sale bene${o15Odd >= 1.25 ? ` (pre-match ~@${o15Odd.toFixed(2)})` : ''}, poi entra. <em>Se segnano prima del 15', passa alla partita successiva in lista.</em>`,
+        exitPlan: `<strong>Appena entra il 1° gol fai Cash Out verde ed esci subito</strong> in profitto (senza aspettare il 2° gol).`,
+        stopLoss: `<strong>Stop Loss al 65'–70'</strong> se ancora 0-0 (protetto anche dalla piccola copertura sullo 0-0).`,
         estOdd00,
         shieldRecommended: true,
         lam,
@@ -13077,7 +13077,7 @@ function renderTradingTab() {
 
   const list = buildTradingCandidates(tradingState.strategy, tradingState.region, tradingState.limit);
   const stratLabels = {
-    lay00_o15: '⚡ Over 1.5 Gol 1° Tempo (Ingresso al 10\' → Esci al 1° Gol) / Banca 0-0',
+    lay00_o15: '⚡ Over 1.5 Partita (Attesa 15\'–20\' sullo 0-0 → Esci al 1° Gol)',
     ltd: '🔥 Banca X — Lay the Draw (Uscita Verde al 1° Gol)',
     under35_45: '🧊 Under 3.5 / 4.5 — Partite da 0–1–2 Gol (Esci in Verde al 20\'–25\')',
     scalp_u25: '🛡️ Scalping Under 2.5 (Incasso Rapido 5–15 min Time Decay)',
