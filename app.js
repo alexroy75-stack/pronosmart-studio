@@ -10595,8 +10595,6 @@ function renderAdminHealthModal() {
 async function autoReportAdminErrorsToGitHub(rep) {
   try {
     if (state.profile?.role !== 'admin') return;
-    const cfg = loadAdminAiConfig();
-    if (!cfg?.ghToken) return;
     const errItems = (rep?.checks || []).filter((c) => c.status === 'error');
     if (!errItems.length) return;
     const today = new Date().toISOString().slice(0, 10);
@@ -10614,9 +10612,29 @@ async function autoReportAdminErrorsToGitHub(rep) {
       `### Errori Rilevati`,
       ...errItems.map((c) => `- ❌ **${c.id} — ${c.name}** (${c.area}): ${c.detail}`),
       ``,
-      `*(Aperto automaticamente dal sistema di monitoraggio PronoSmart Studio — zero duplicati giornalieri.)*`,
+      `*(Aperto automaticamente dal server PronoSmart Studio — zero duplicati giornalieri.)*`,
     ].join('\n');
 
+    // Priorità 1: invio blindato lato server tramite Edge Function Supabase (ps-github-alert)
+    if (state.profile?.accessToken && typeof PRONOSMART_CONFIG !== 'undefined' && PRONOSMART_CONFIG.SUPABASE_URL) {
+      const res = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-github-alert`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${state.profile.accessToken}`,
+          apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY || '',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ title, body, signature: sig, labels: ['auto-alert', 'bug'] }),
+      });
+      if (res.ok) {
+        localStorage.setItem('ps_auto_gh_issue_sig_v1', sig);
+        return;
+      }
+    }
+
+    // Fallback: eventuale token locale inserito manualmente nell'Area CEO
+    const cfg = loadAdminAiConfig();
+    if (!cfg?.ghToken) return;
     const res = await fetch(`https://api.github.com/repos/${ADMIN_GH_BOT_REPO}/issues`, {
       method: 'POST',
       headers: {
