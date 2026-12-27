@@ -1235,15 +1235,50 @@ function glideSlowlyToElement(el, durationMs = 1100) {
   requestAnimationFrame(step);
 }
 
+const COACH_GPS_SCRIPTS = {
+  start: 'Eccoci nel Simulatore! Prima inserisci il budget che pensi di mettere a disposizione — ricorda che resta sempre tuo sui conti. Poi, se non sei iscritto a nessun bookmaker, clicca su "Non sono iscritto a nessun bookmaker"; altrimenti scorri la lista e clicca sui bookmaker dove sei già registrato per escluderli!',
+  calc: 'Eccoci nel Calcolatore Exchange e Punta-Punta! Inserisci puntata e quote, e prima di confermare controlla sempre che ci sia abbastanza liquidità dentro la casella Banca!',
+  seq: 'Qui prepariamo la Multipla Sequenziale partita per partita in orari diversi, così copri ogni gara una alla volta in sicurezza.',
+  ops: 'Qui controlli tutti i tuoi conti ADM, i saldi aggiornati e lo stato di salute. Premi Aggiungi Conto se vuoi inserire un nuovo bookmaker.',
+  promos: 'Qui arrivano le promozioni lette in automatico dalla tua email con filtro privacy anti-OTP attivo. Clicca su una promo per eseguirla passo dopo passo!',
+};
+
+let coachGpsActive = false;
+
+function showFloatingCoachPip(guideText = '', speakNow = false) {
+  const pip = document.getElementById('mbFloatingCoachPip');
+  if (!pip) return;
+  const p = COACH_PERSONAS[activeCoachPersona] || COACH_PERSONAS.marco;
+  const slot = document.getElementById('mbPipAvatarSlot');
+  const nameEl = document.getElementById('mbPipCoachName');
+  const bub = document.getElementById('mbPipBubble');
+  if (slot) slot.innerHTML = buildCoachAvatarSvg(activeCoachPersona);
+  if (nameEl) nameEl.textContent = `${p.name} • GPS`;
+  if (bub && guideText) bub.textContent = guideText;
+  pip.classList.remove('hidden');
+  if (speakNow && guideText) {
+    animateAndSpeakCoachReply(guideText);
+  }
+}
+
+function hideFloatingCoachPip() {
+  document.getElementById('mbFloatingCoachPip')?.classList.add('hidden');
+}
+
 function openTabFromCoach(tabId) {
   const map = { guide: 'calc', sequential: 'seq', accounts: 'ops', start: 'start', promos: 'promos', calc: 'calc', seq: 'seq', ops: 'ops', coach: 'coach' };
   const resolved = map[String(tabId || '').toLowerCase()] || 'start';
+  coachGpsActive = resolved !== 'coach';
   switchTab(resolved);
   if (resolved === 'start') {
     setTimeout(() => {
       const simCard = document.querySelector('#tab-start .calc41-card');
       if (simCard) glideSlowlyToElement(simCard, 1150);
     }, 360);
+  }
+  if (resolved !== 'coach') {
+    const gpsText = COACH_GPS_SCRIPTS[resolved] || 'Ti seguo passo dopo passo su questa pagina! Premi Chiedi a Voce se hai qualsiasi dubbio.';
+    setTimeout(() => showFloatingCoachPip(gpsText, true), 450);
   }
 }
 
@@ -1273,6 +1308,12 @@ function switchTab(tabName) {
     topCoachBtn.innerHTML = tabName === 'coach'
       ? '<span class="mic-live-dot"></span>🎙️ Coach Attivo'
       : '🎙️ Parla col Coach';
+  }
+  if (tabName === 'coach') {
+    hideFloatingCoachPip();
+  } else if (coachGpsActive) {
+    const gpsText = COACH_GPS_SCRIPTS[tabName] || 'Ti seguo su questa pagina! Se hai un dubbio premi Chiedi a Voce.';
+    showFloatingCoachPip(gpsText, false);
   }
   closeMobileSidebar();
   scrollMbToTop();
@@ -3284,6 +3325,15 @@ async function sendCoachMessage(rawText) {
     state.coachChatLog = mbCoachHistory.slice(-14);
     saveState(state);
     appendCoachBubble('assistant', data.reply, data.provider || '');
+    const pip = document.getElementById('mbFloatingCoachPip');
+    const pipBub = document.getElementById('mbPipBubble');
+    if (pip && !pip.classList.contains('hidden') && pipBub) {
+      pipBub.textContent = String(data.reply || '')
+        .replace(/\[\[(?:OPEN_TAB|AUTO_OPEN|SAVE_MEM):[^\]]+\]\]/gi, '')
+        .replace(/[*_`#>~]/g, '')
+        .trim()
+        .slice(0, 320);
+    }
     animateAndSpeakCoachReply(data.reply);
   } catch {
     thinkingEl?.remove();
@@ -3446,12 +3496,15 @@ function buildCoachAvatarSvg(personaId) {
 
 function setCoachAvatarState(mode) {
   const slot = document.getElementById('mbCoachAvatarSlot');
+  const pipSlot = document.getElementById('mbPipAvatarSlot');
   const card = document.getElementById('mbCoachStageCard');
   const statusEl = document.getElementById('mbCoachStageStatus');
-  if (slot) {
-    slot.classList.remove('state-idle', 'state-thinking', 'state-talking');
-    slot.classList.add(`state-${mode}`);
-  }
+  [slot, pipSlot].forEach((el) => {
+    if (el) {
+      el.classList.remove('state-idle', 'state-thinking', 'state-talking');
+      el.classList.add(`state-${mode}`);
+    }
+  });
   if (card) {
     card.classList.toggle('is-thinking', mode === 'thinking');
     card.classList.toggle('is-talking', mode === 'talking');
@@ -3659,6 +3712,24 @@ const startCoachVoiceDictation = () => {
 };
 document.getElementById('btnCoachMic')?.addEventListener('click', startCoachVoiceDictation);
 document.getElementById('btnCoachStageMic')?.addEventListener('click', startCoachVoiceDictation);
+document.getElementById('btnPipMic')?.addEventListener('click', startCoachVoiceDictation);
+document.getElementById('btnPipOpenFull')?.addEventListener('click', () => {
+  hideFloatingCoachPip();
+  switchTab('coach');
+});
+document.getElementById('btnPipMute')?.addEventListener('click', () => {
+  if (window.speechSynthesis?.speaking) {
+    stopCoachSpeech();
+  } else {
+    const txt = document.getElementById('mbPipBubble')?.textContent || '';
+    if (txt) animateAndSpeakCoachReply(txt);
+  }
+});
+document.getElementById('btnPipClose')?.addEventListener('click', () => {
+  coachGpsActive = false;
+  stopCoachSpeech();
+  hideFloatingCoachPip();
+});
 // Pre-carica lista voci italiane del browser appena pronte
 try { window.speechSynthesis?.getVoices(); window.speechSynthesis?.addEventListener?.('voiceschanged', () => window.speechSynthesis.getVoices()); } catch {}
 
