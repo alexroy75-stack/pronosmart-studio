@@ -9711,23 +9711,28 @@ async function bootstrap() {
   });
 
   // Modals
-  const unlockPrivacyCheckboxes = () => {
+  const unlockPrivacyCheckboxes = (autoCheck = false) => {
     state.privacyOpenedAt = new Date().toISOString();
     localStorage.setItem('ps_privacy_opened_at', state.privacyOpenedAt);
     ['regGdprTerms', 'loginGdprTerms', 'inviteGdprTerms'].forEach((id) => {
       const cb = document.getElementById(id);
-      if (cb) cb.disabled = false;
+      if (cb) {
+        cb.disabled = false;
+        if (autoCheck) cb.checked = true;
+      }
     });
     ['trialPrivacyHint', 'loginPrivacyHint', 'invitePrivacyHint'].forEach((id) => {
       const hint = document.getElementById(id);
       if (hint) {
-        hint.style.color = '#00FF7F';
-        hint.textContent = '✓ Informativa aperta — ora puoi mettere la spunta';
+        hint.style.color = '#4ade80';
+        hint.textContent = autoCheck
+          ? '✅ Informativa confermata e spuntata — ora premi il tasto verde per entrare!'
+          : '✓ Informativa aperta — ora puoi mettere la spunta';
       }
     });
   };
   const openPrivacyDoc = () => {
-    unlockPrivacyCheckboxes();
+    unlockPrivacyCheckboxes(false);
     document.getElementById('privacyDocModal')?.classList.remove('hidden');
   };
   document.getElementById('btnOpenPrivacyTrial')?.addEventListener('click', openPrivacyDoc);
@@ -9756,6 +9761,7 @@ async function bootstrap() {
     document.getElementById('privacyDocModal')?.classList.add('hidden');
   });
   document.getElementById('confirmReadPrivacyBtn')?.addEventListener('click', () => {
+    unlockPrivacyCheckboxes(true);
     document.getElementById('privacyDocModal')?.classList.add('hidden');
   });
   document.getElementById('privacyDocModal')?.addEventListener('click', (e) => {
