@@ -6106,6 +6106,7 @@ function saveInlineAutoMarkets(regenAfter = false) {
     markets: pickedMarkets,
     selectedMarketKeys,
   };
+  m.updatedAt = new Date().toISOString();
   persistPlan(m);
   renderActiveMasa();
   panel.classList.add('hidden');
@@ -9682,16 +9683,37 @@ async function bootstrap() {
   document.querySelectorAll('#editAutoAreaSwitch .seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#editAutoAreaSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+      const m = state.activeMasa;
+      if (m && m.autoConfig && btn.dataset.earea) {
+        m.autoConfig = { ...m.autoConfig, area: btn.dataset.earea };
+        m.updatedAt = new Date().toISOString();
+        persistPlan(m);
+        renderActiveMasa();
+      }
     });
   });
   document.querySelectorAll('#editAutoStyleSwitch .seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#editAutoStyleSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+      const m = state.activeMasa;
+      if (m && m.autoConfig && btn.dataset.estyle) {
+        m.autoConfig = { ...m.autoConfig, style: btn.dataset.estyle };
+        m.updatedAt = new Date().toISOString();
+        persistPlan(m);
+        renderActiveMasa();
+      }
     });
   });
   document.querySelectorAll('#editAutoScheduleSwitch .seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#editAutoScheduleSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+      const m = state.activeMasa;
+      if (m && m.autoConfig && btn.dataset.esched) {
+        m.autoConfig = { ...m.autoConfig, scheduleMode: btn.dataset.esched };
+        m.updatedAt = new Date().toISOString();
+        persistPlan(m);
+        renderActiveMasa();
+      }
     });
   });
   document.querySelectorAll('#editAutoMarketSwitch .seg-btn').forEach((btn) => {
