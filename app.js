@@ -9123,7 +9123,7 @@ function switchMainTab(tab, activeNavId = null) {
     document.getElementById('inAppNotifBanner')?.classList.add('hidden');
   }
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
-  ['generator', 'masaniello', 'rankings', 'sessions', 'systems', 'trading', 'bankroll', 'history', 'matched-betting'].forEach((t) => {
+  ['generator', 'masaniello', 'rankings', 'sessions', 'systems', 'trading', 'fibkelly', 'bankroll', 'history', 'matched-betting'].forEach((t) => {
     document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
     const navEl = document.getElementById(`nav-${t}`);
     if (navEl) {
@@ -9159,6 +9159,9 @@ function switchMainTab(tab, activeNavId = null) {
   }
   if (tab === 'trading') {
     renderTradingTab();
+  }
+  if (tab === 'fibkelly') {
+    renderFibKellyTab();
   }
   if (tab === 'bankroll') {
     renderBankrollTab();
@@ -13575,11 +13578,374 @@ function initBankrollTabEvents() {
   });
 }
 
+// =========================================================================
+// HC-49: FIBONACCI & CRITERIO DI KELLY PRO (CON VALUE BET AI AUTOMATICHE)
+// =========================================================================
+const FIB_STORAGE_KEY = 'ps_fibonacci_state_v1';
+const FIB_SEQ = [1, 1, 2, 3, 5, 8, 13, 21, 34];
+
+let fkState = {
+  mode: 'fibonacci',
+  fib: {
+    bank: 500,
+    unit: 10,
+    odd: 2.30,
+    maxStep: 6,
+    stepIdx: 0,
+    netProfit: 0,
+    autoLog: true,
+    history: [],
+  },
+  kelly: {
+    bank: 500,
+    fraction: 0.5,
+    prob: 68,
+    odd: 1.70,
+  },
+};
+
+function loadFibState() {
+  try {
+    const raw = localStorage.getItem(FIB_STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        fkState.fib = { ...fkState.fib, ...p, history: Array.isArray(p.history) ? p.history : [] };
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function saveFibState() {
+  try {
+    localStorage.setItem(FIB_STORAGE_KEY, JSON.stringify(fkState.fib));
+  } catch {
+    // ignore
+  }
+}
+
+function calcKellyMetrics(bank, probPct, odd, fraction) {
+  const p = Math.max(0.01, Math.min(0.99, Number(probPct) / 100));
+  const q = 1 - p;
+  const b = Math.max(0.05, Number(odd) - 1);
+  const fullKelly = (b * p - q) / b;
+  const edgePct = (p - (1 / Number(odd))) * 100;
+  if (!Number.isFinite(fullKelly) || fullKelly <= 0 || edgePct <= 0) {
+    return { valid: false, edgePct, pctBank: 0, stake: 0, potWin: 0 };
+  }
+  // Tetto massimo prudenziale 10% della cassa su singola operazione
+  const cappedPct = Math.min(0.10, fullKelly * Number(fraction || 0.5));
+  const stake = Math.max(1, Number((bank * cappedPct).toFixed(2)));
+  return {
+    valid: true,
+    edgePct,
+    pctBank: cappedPct * 100,
+    stake,
+    potWin: Number((stake * Number(odd)).toFixed(2)),
+  };
+}
+
+function renderFibKellyTab() {
+  const panFib = document.getElementById('fkPanelFibonacci');
+  const panKel = document.getElementById('fkPanelKelly');
+  if (panFib) panFib.classList.toggle('hidden', fkState.mode !== 'fibonacci');
+  if (panKel) panKel.classList.toggle('hidden', fkState.mode !== 'kelly');
+
+  document.querySelectorAll('#fibKellyModeTabs [data-fkmode]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.fkmode === fkState.mode);
+  });
+
+  if (fkState.mode === 'fibonacci') renderFibonacciPanel();
+  else renderKellyPanel();
+}
+
+function renderFibonacciPanel() {
+  const f = fkState.fib;
+  const setVal = (id, v) => {
+    const el = document.getElementById(id);
+    if (el && document.activeElement !== el) el.value = String(v);
+  };
+  setVal('fibBankInput', f.bank);
+  setVal('fibUnitInput', f.unit);
+  setVal('fibOddInput', f.odd);
+  setVal('fibMaxStepSelect', f.maxStep);
+
+  const curMult = FIB_SEQ[Math.min(f.stepIdx, f.maxStep)] || 1;
+  const curStake = Number((f.unit * curMult).toFixed(2));
+  const potProfit = Number((curStake * (f.odd - 1)).toFixed(2));
+  const curBank = Number((f.bank + f.netProfit).toFixed(2));
+
+  const seqEl = document.getElementById('fibSequenceStrip');
+  if (seqEl) {
+    seqEl.innerHTML = `<span style="font-size:11.5px; font-weight:800; color:#c4b5fd;">SEQUENZA:</span>` +
+      FIB_SEQ.slice(0, f.maxStep + 1).map((mult, i) => {
+        const isCur = i === f.stepIdx;
+        const isPast = i < f.stepIdx;
+        const bg = isCur ? 'linear-gradient(135deg,#7c3aed,#4f46e5)' : (isPast ? 'rgba(167,139,250,0.16)' : 'rgba(15,23,42,0.65)');
+        const border = isCur ? '2px solid #c4b5fd' : '1px solid rgba(148,163,184,0.25)';
+        const shadow = isCur ? '0 0 14px rgba(167,139,250,0.55)' : 'none';
+        return `<div style="padding:6px 11px; border-radius:10px; background:${bg}; border:${border}; box-shadow:${shadow}; text-align:center;">
+          <div style="font-size:10px; color:${isCur ? '#ede9fe' : '#94a3b8'};">Passo ${i + 1}</div>
+          <div style="font-size:13.5px; font-weight:900; color:${isCur ? '#ffffff' : '#cbd5e1'};">x${mult} (${(f.unit * mult).toFixed(0)}€)</div>
+        </div>`;
+      }).join('');
+  }
+
+  const cardEl = document.getElementById('fibActionCard');
+  if (cardEl) {
+    const netColor = f.netProfit >= 0 ? '#4ade80' : '#fb7185';
+    cardEl.innerHTML = `
+      <div style="padding:16px; border-radius:12px; background:rgba(9,13,22,0.72); border:1px solid rgba(167,139,250,0.42); display:flex; flex-direction:column; gap:12px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">
+          <div class="sub-box"><div class="lbl">PASSO ATTUALE</div><div class="val" style="font-size:19px; color:#c4b5fd;">#${f.stepIdx + 1} di ${f.maxStep + 1} (x${curMult})</div></div>
+          <div class="sub-box"><div class="lbl">PUNTATA ORA (€)</div><div class="val" style="font-size:21px; color:#fbbf24;">${curStake.toFixed(2)} €</div></div>
+          <div class="sub-box"><div class="lbl">PROFITTO SE VINTA</div><div class="val" style="font-size:19px; color:#4ade80;">+${potProfit.toFixed(2)} €</div></div>
+          <div class="sub-box"><div class="lbl">CASSA / BILANCIO</div><div class="val" style="font-size:18px; color:${netColor};">${curBank.toFixed(2)} € (${f.netProfit >= 0 ? '+' : ''}${f.netProfit.toFixed(2)} €)</div></div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btnFibWin" type="button" class="glow-btn t-green" style="font-weight:800; padding:9px 16px;">✅ VINTA (Arretra di 2 passi)</button>
+            <button id="btnFibLoss" type="button" class="glow-btn t-coral" style="font-weight:800; padding:9px 16px;">❌ PERSA (Avanza di 1 passo)</button>
+            <button id="btnFibReset" type="button" class="glow-btn t-slate" style="padding:9px 13px;">🔄 Reset Serie</button>
+          </div>
+          <label style="display:flex; align-items:center; gap:7px; font-size:12px; color:#cbd5e1; cursor:pointer;">
+            <input id="fibAutoLogChk" type="checkbox" ${f.autoLog ? 'checked' : ''} style="width:16px; height:16px; accent-color:#4ade80;" />
+            <span>📒 Salva anche nel Registro Giocate</span>
+          </label>
+        </div>
+        ${f.odd < 2.0 ? `<div style="font-size:12px; color:#fbbf24;">⚠️ Consiglio matematico: su Fibonacci la quota ideale è <strong>almeno 2.10 – 2.50</strong> per recuperare le perdite arretrando di 2 passi.</div>` : ''}
+      </div>`;
+
+    document.getElementById('fibAutoLogChk')?.addEventListener('change', (e) => {
+      fkState.fib.autoLog = Boolean(e.target.checked);
+      saveFibState();
+    });
+    document.getElementById('btnFibWin')?.addEventListener('click', () => {
+      const gain = Number((curStake * (f.odd - 1)).toFixed(2));
+      f.netProfit = Number((f.netProfit + gain).toFixed(2));
+      f.history.unshift({ at: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), step: f.stepIdx + 1, stake: curStake, odd: f.odd, res: 'won', delta: gain });
+      if (f.autoLog) {
+        const e = addBankrollEntry({ type: 'Multipla', title: `Fibonacci Passo #${f.stepIdx + 1} (@${f.odd.toFixed(2)})`, totalOdd: f.odd, stake: curStake, legs: [] });
+        e.status = 'won';
+        e.returnAmt = Number((curStake * f.odd).toFixed(2));
+        saveBankrollLedger();
+      }
+      f.stepIdx = Math.max(0, f.stepIdx - 2);
+      saveFibState();
+      renderFibonacciPanel();
+    });
+    document.getElementById('btnFibLoss')?.addEventListener('click', () => {
+      f.netProfit = Number((f.netProfit - curStake).toFixed(2));
+      const hitStop = f.stepIdx >= f.maxStep;
+      f.history.unshift({ at: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), step: f.stepIdx + 1, stake: curStake, odd: f.odd, res: hitStop ? 'stoploss' : 'lost', delta: -curStake });
+      if (f.autoLog) {
+        const e = addBankrollEntry({ type: 'Multipla', title: `Fibonacci Passo #${f.stepIdx + 1} (@${f.odd.toFixed(2)})`, totalOdd: f.odd, stake: curStake, legs: [] });
+        e.status = 'lost';
+        e.returnAmt = 0;
+        saveBankrollLedger();
+      }
+      f.stepIdx = hitStop ? 0 : (f.stepIdx + 1);
+      saveFibState();
+      renderFibonacciPanel();
+    });
+    document.getElementById('btnFibReset')?.addEventListener('click', () => {
+      f.stepIdx = 0;
+      f.netProfit = 0;
+      f.history = [];
+      saveFibState();
+      renderFibonacciPanel();
+    });
+  }
+
+  const logEl = document.getElementById('fibHistoryLog');
+  if (logEl) {
+    if (!f.history.length) {
+      logEl.innerHTML = `<div style="font-size:12px; color:#94a3b8; text-align:center; padding:8px;">Nessun passo registrato in questa serie. Scegli una giocata intorno a quota <strong>${f.odd.toFixed(2)}</strong> e segna l'esito qui sopra.</div>`;
+    } else {
+      logEl.innerHTML = `<div style="font-size:11.5px; font-weight:800; color:#c4b5fd; margin-top:4px;">📜 Ultimi Passi della Serie (${f.history.length})</div>` +
+        f.history.slice(0, 10).map((h) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border-radius:8px; background:rgba(15,23,42,0.55); font-size:12px; color:#cbd5e1;">
+            <span>⏰ ${h.at} • Passo #${h.step} • Puntata <strong>${h.stake.toFixed(2)} €</strong> @${h.odd.toFixed(2)}</span>
+            <span style="font-weight:800; color:${h.res === 'won' ? '#4ade80' : '#fb7185'};">${h.res === 'won' ? `✅ +${h.delta.toFixed(2)} €` : (h.res === 'stoploss' ? `🛑 Stop Loss (${h.delta.toFixed(2)} €) → Reset` : `❌ ${h.delta.toFixed(2)} €`)}</span>
+          </div>`).join('');
+    }
+  }
+}
+
+function renderKellyPanel() {
+  const k = fkState.kelly;
+  const setVal = (id, v) => {
+    const el = document.getElementById(id);
+    if (el && document.activeElement !== el) el.value = String(v);
+  };
+  setVal('kellyBankInput', k.bank);
+  setVal('kellyFractionSelect', k.fraction);
+  setVal('kellyProbInput', k.prob);
+  setVal('kellyOddInput', k.odd);
+
+  const res = calcKellyMetrics(k.bank, k.prob, k.odd, k.fraction);
+  const resEl = document.getElementById('kellyManualResult');
+  if (resEl) {
+    if (!res.valid) {
+      resEl.innerHTML = `
+        <div style="padding:14px; border-radius:10px; background:rgba(244,63,94,0.12); border:1px solid rgba(251,113,133,0.45); color:#fecdd3; font-size:13px;">
+          ⛔ <strong>Nessun Vantaggio Matematico (Edge ${res.edgePct.toFixed(1)}%):</strong> a quota <strong>@${Number(k.odd).toFixed(2)}</strong> serve almeno il <strong>${Math.ceil(100 / Number(k.odd))}%</strong> di probabilità reale per andare in profitto. <strong>Puntata Kelly consigliata: 0,00 € (Salta la giocata!).</strong>
+        </div>`;
+    } else {
+      resEl.innerHTML = `
+        <div style="padding:14px; border-radius:10px; background:rgba(34,197,94,0.10); border:1px solid rgba(74,222,128,0.40); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div style="display:flex; gap:18px; flex-wrap:wrap;">
+            <div><div style="font-size:10.5px; color:#94a3b8; font-weight:700;">VANTAGGIO (EDGE)</div><div style="font-size:18px; font-weight:900; color:#4ade80;">+${res.edgePct.toFixed(1)}%</div></div>
+            <div><div style="font-size:10.5px; color:#94a3b8; font-weight:700;">% CASSA IDEALE</div><div style="font-size:18px; font-weight:900; color:#5eead4;">${res.pctBank.toFixed(2)}%</div></div>
+            <div><div style="font-size:10.5px; color:#94a3b8; font-weight:700;">PUNTATA ESATTA KELLY</div><div style="font-size:21px; font-weight:900; color:#fbbf24;">${res.stake.toFixed(2)} €</div></div>
+            <div><div style="font-size:10.5px; color:#94a3b8; font-weight:700;">RITORNO POTENZIALE</div><div style="font-size:18px; font-weight:900; color:#f8fafc;">${res.potWin.toFixed(2)} €</div></div>
+          </div>
+          <button id="btnKellyManualSave" type="button" class="glow-btn t-teal" style="font-size:12px; padding:8px 13px; font-weight:800;">📒 Salva nel Registro</button>
+        </div>`;
+      document.getElementById('btnKellyManualSave')?.addEventListener('click', () => {
+        addBankrollEntry({
+          type: 'Manuale',
+          title: `Kelly ${res.pctBank.toFixed(1)}% • Quota @${Number(k.odd).toFixed(2)} (Edge +${res.edgePct.toFixed(1)}%)`,
+          totalOdd: Number(k.odd),
+          stake: res.stake,
+          legs: [],
+        });
+        const btn = document.getElementById('btnKellyManualSave');
+        if (btn) {
+          btn.textContent = '✓ Salvata!';
+          setTimeout(() => { btn.textContent = '📒 Salva nel Registro'; }, 1800);
+        }
+      });
+    }
+  }
+
+  // Lista automatica delle Value Bet AI del giorno con calcolo Kelly pronto!
+  const listEl = document.getElementById('kellyAutoValueList');
+  if (!listEl) return;
+  const nowSec = Math.floor(Date.now() / 1000) - 900;
+  const candidates = [];
+  for (const m of (Array.isArray(state.matches) ? state.matches : [])) {
+    if (!m || !Array.isArray(m.options) || (m.timestamp && Number(m.timestamp) < nowSec)) continue;
+    let bestPick = null;
+    for (const o of m.options) {
+      const odd = Number(o.numericOdd || 0);
+      const prob = Number(o.probPct || 0);
+      if (odd < 1.28 || odd > 5.0 || prob < 55) continue;
+      const km = calcKellyMetrics(k.bank, prob, odd, k.fraction);
+      if (!km.valid || km.edgePct < 4.5) continue;
+      if (!bestPick || km.edgePct > bestPick.km.edgePct) {
+        bestPick = { m, o, odd, prob, km };
+      }
+    }
+    if (bestPick) candidates.push(bestPick);
+  }
+  candidates.sort((a, b) => (Number(b.o.isValueBet) - Number(a.o.isValueBet)) || (b.km.edgePct - a.km.edgePct));
+  const topList = candidates.slice(0, 12);
+
+  if (!topList.length) {
+    listEl.innerHTML = `<div class="sub-box" style="grid-column:1/-1; text-align:center; padding:18px; color:#cbd5e1;">Nessuna Value Bet con margine positivo trovata in questo momento nel feed live. Puoi comunque usare il calcolatore Kelly manuale qui sopra su qualsiasi quota!</div>`;
+    return;
+  }
+
+  listEl.innerHTML = topList.map((c, idx) => `
+    <div class="lunar-card interactive t-green" style="padding:13px; display:flex; flex-direction:column; gap:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:11px; color:#94a3b8; font-weight:700;">
+        <span>${escapeHtml(c.m.leagueName || '')} • ⏰ ${escapeHtml(c.m.timeHHMM || '')}</span>
+        <span style="padding:2px 8px; border-radius:999px; background:rgba(34,197,94,0.18); color:#4ade80; border:1px solid #4ade80; font-weight:800;">EDGE +${c.km.edgePct.toFixed(1)}%</span>
+      </div>
+      <div style="font-size:14.5px; font-weight:800; color:#f8fafc;">${escapeHtml(c.m.homeName)} <span style="color:#64748b;">vs</span> ${escapeHtml(c.m.awayName)}</div>
+      <div style="font-size:12.5px; color:#5eead4; font-weight:700;">🎯 ${escapeHtml(c.o.label || c.o.ruleCode)} • Prob AI: <strong>${c.prob}%</strong></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; background:rgba(9,13,22,0.68);">
+        <div>
+          <div style="font-size:10px; color:#94a3b8;">PUNTATA KELLY (${c.km.pctBank.toFixed(1)}%)</div>
+          <div style="font-size:17px; font-weight:900; color:#fbbf24;">${c.km.stake.toFixed(2)} € <span style="font-size:11.5px; color:#4ade80; font-weight:700;">→ ${c.km.potWin.toFixed(2)} €</span></div>
+        </div>
+        <button type="button" class="glow-btn t-teal js-kelly-reg" data-kidx="${idx}" style="font-size:11.5px; padding:6px 10px;">📒 Registra</button>
+      </div>
+    </div>`).join('');
+
+  listEl.querySelectorAll('.js-kelly-reg').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const c = topList[Number(btn.dataset.kidx)];
+      if (!c) return;
+      addBankrollEntry({
+        type: 'Multipla',
+        title: `Kelly • ${c.m.homeName} vs ${c.m.awayName}`,
+        totalOdd: c.odd,
+        stake: c.km.stake,
+        legs: [{ match: `${c.m.homeName} vs ${c.m.awayName}`, league: c.m.leagueName || '', pick: c.o.label || c.o.ruleCode, odd: c.odd }],
+      });
+      const old = btn.textContent;
+      btn.textContent = '✓ Salvata!';
+      setTimeout(() => { btn.textContent = old; }, 1800);
+    });
+  });
+}
+
+function initFibKellyTabEvents() {
+  loadFibState();
+  document.querySelectorAll('#fibKellyModeTabs [data-fkmode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      fkState.mode = btn.dataset.fkmode || 'fibonacci';
+      renderFibKellyTab();
+    });
+  });
+  document.getElementById('fibBankInput')?.addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v) && v >= 10) { fkState.fib.bank = v; saveFibState(); renderFibonacciPanel(); }
+  });
+  document.getElementById('fibUnitInput')?.addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v) && v >= 1) { fkState.fib.unit = v; saveFibState(); renderFibonacciPanel(); }
+  });
+  document.getElementById('fibOddInput')?.addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v) && v >= 1.2) { fkState.fib.odd = v; saveFibState(); renderFibonacciPanel(); }
+  });
+  document.getElementById('fibMaxStepSelect')?.addEventListener('change', (e) => {
+    fkState.fib.maxStep = Math.max(4, Math.min(8, Number(e.target.value) || 6));
+    fkState.fib.stepIdx = Math.min(fkState.fib.stepIdx, fkState.fib.maxStep);
+    saveFibState();
+    renderFibonacciPanel();
+  });
+  document.getElementById('kellyBankInput')?.addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v) && v >= 10) { fkState.kelly.bank = v; renderKellyPanel(); }
+  });
+  document.getElementById('kellyFractionSelect')?.addEventListener('change', (e) => {
+    fkState.kelly.fraction = Number(e.target.value) || 0.5;
+    renderKellyPanel();
+  });
+  document.getElementById('kellyProbInput')?.addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v) && v >= 5 && v <= 98) { fkState.kelly.prob = v; renderKellyPanel(); }
+  });
+  document.getElementById('kellyOddInput')?.addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v) && v >= 1.05) { fkState.kelly.odd = v; renderKellyPanel(); }
+  });
+  document.getElementById('btnKellySyncBankroll')?.addEventListener('click', () => {
+    let allNet = 0;
+    let allOpen = 0;
+    for (const e of bankrollState.entries) {
+      if (e.status === 'open') allOpen += Number(e.stake || 0);
+      else allNet += calcBankrollNet(e);
+    }
+    const cur = Math.max(20, Math.round(bankrollState.initialBudget + allNet - allOpen));
+    fkState.kelly.bank = cur;
+    renderKellyPanel();
+  });
+}
+
 bootstrap();
 initAdminHealthEvents();
 initSystemsTabEvents();
 initTradingTabEvents();
 initBankrollTabEvents();
+initFibKellyTabEvents();
 document.querySelectorAll('.js-go-dashboard').forEach((btn) => {
   btn.addEventListener('click', () => {
     switchMainTab('generator');

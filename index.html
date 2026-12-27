@@ -41,6 +41,7 @@
         <button type="button" class="ps-sb-btn" data-sb-tab="trading" data-sb-nav="nav-trading">📈 Trading Sportivo Exchange</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="masaniello" data-sb-nav="nav-masaniello">📈 Masaniello &amp; D’Alembert</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="masaniello" data-sb-nav="nav-auto-masa" data-sb-mm="auto">⚡ Masaniello Automatico</button>
+        <button type="button" class="ps-sb-btn" data-sb-tab="fibkelly" data-sb-nav="nav-fibkelly">📐 Fibonacci &amp; Kelly PRO</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="bankroll" data-sb-nav="nav-bankroll">
           <span>📒 Registro Giocate &amp; Bankroll</span>
           <span id="bankrollOpenBadge" class="hidden ps-sb-badge">0</span>
@@ -156,6 +157,12 @@
         <div class="kicker">Strumento 2</div>
         <div class="title">Masaniello Pro &amp; D'Alembert</div>
         <div class="desc">Gestione cassa salvata per account</div>
+      </button>
+
+      <button id="nav-fibkelly" class="lunar-card interactive t-indigo nav-card" data-tab="fibkelly">
+        <div class="kicker">Progressioni &amp; Value Stake</div>
+        <div class="title">📐 Fibonacci &amp; Kelly PRO</div>
+        <div class="desc">Sequenza graduale 1-1-2-3-5 &amp; Puntata Kelly su Value Bet</div>
       </button>
 
       <button id="nav-auto-masa" class="lunar-card interactive t-sky nav-card" data-tab="masaniello" data-open-mm="auto">
@@ -1285,6 +1292,97 @@
         <div id="tradingMatchesGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:14px;"></div>
       </section>
 
+      <!-- ==================== TAB 8: FIBONACCI & CRITERIO DI KELLY PRO ==================== -->
+      <section id="tab-fibkelly" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="lunar-card t-indigo panel">
+          <div class="panel-head" style="align-items:flex-start;">
+            <div>
+              <h2 style="margin:0; color:#a5b4fc;">📐 Fibonacci &amp; Criterio di Kelly PRO</h2>
+              <p class="subline" style="margin:4px 0 0;">Due sistemi matematici di gestione cassa usati dai professionisti: la <strong>progressione graduale di Fibonacci</strong> (avanza +1 su persa, arretra -2 su vinta) e il <strong>Criterio di Kelly</strong> collegato direttamente alle nostre <strong>Value Bet AI</strong>.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="glow-btn t-sky js-go-dashboard" style="font-size:12px; padding:7px 12px;">🏠 Dashboard</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;" id="fibKellyModeTabs">
+            <button type="button" class="seg-btn active" data-fkmode="fibonacci">🌀 Progressione Fibonacci</button>
+            <button type="button" class="seg-btn" data-fkmode="kelly">⚖️ Criterio di Kelly (Value Bet AI)</button>
+          </div>
+        </div>
+
+        <!-- PANNELLO A: PROGRESSIONE FIBONACCI -->
+        <div id="fkPanelFibonacci" class="lunar-card t-violet panel" style="display:flex; flex-direction:column; gap:14px;">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:10px; padding:12px; border-radius:12px; background:rgba(15,23,42,0.58); border:1px solid rgba(167,139,250,0.32);">
+            <div>
+              <label for="fibBankInput" style="display:block; font-size:11px; color:#c4b5fd; font-weight:700; margin-bottom:4px;">CASSA DEDICATA (€)</label>
+              <input id="fibBankInput" type="number" min="20" max="500000" step="10" value="500" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(167,139,250,0.35); background:#090d16; color:#f8fafc; font-weight:800;" />
+            </div>
+            <div>
+              <label for="fibUnitInput" style="display:block; font-size:11px; color:#c4b5fd; font-weight:700; margin-bottom:4px;">UNITÀ BASE (€ • 1–2%)</label>
+              <input id="fibUnitInput" type="number" min="1" max="5000" step="1" value="10" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(167,139,250,0.35); background:#090d16; color:#f8fafc; font-weight:800;" />
+            </div>
+            <div>
+              <label for="fibOddInput" style="display:block; font-size:11px; color:#c4b5fd; font-weight:700; margin-bottom:4px;">QUOTA TARGET (&gt;= 2.10)</label>
+              <input id="fibOddInput" type="number" min="1.50" max="20" step="0.05" value="2.30" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(167,139,250,0.35); background:#090d16; color:#f8fafc; font-weight:800;" />
+            </div>
+            <div>
+              <label for="fibMaxStepSelect" style="display:block; font-size:11px; color:#c4b5fd; font-weight:700; margin-bottom:4px;">STOP LOSS (MAX PASSO)</label>
+              <select id="fibMaxStepSelect" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(167,139,250,0.35); background:#090d16; color:#f8fafc; font-weight:700;">
+                <option value="5">Passo 6 (x8 unità • Prudente)</option>
+                <option value="6" selected>Passo 7 (x13 unità • Bilanciato)</option>
+                <option value="7">Passo 8 (x21 unità • Ampio)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="fibSequenceStrip" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"></div>
+          <div id="fibActionCard"></div>
+          <div id="fibHistoryLog" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+
+        <!-- PANNELLO B: CRITERIO DI KELLY PRO -->
+        <div id="fkPanelKelly" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="lunar-card t-teal panel" style="display:flex; flex-direction:column; gap:12px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:10px; padding:12px; border-radius:12px; background:rgba(15,23,42,0.58); border:1px solid rgba(45,212,191,0.32);">
+              <div>
+                <label for="kellyBankInput" style="display:block; font-size:11px; color:#5eead4; font-weight:700; margin-bottom:4px;">CASSA ATTUALE (€)</label>
+                <input id="kellyBankInput" type="number" min="20" max="500000" step="10" value="500" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(45,212,191,0.35); background:#090d16; color:#f8fafc; font-weight:800;" />
+              </div>
+              <div>
+                <label for="kellyFractionSelect" style="display:block; font-size:11px; color:#5eead4; font-weight:700; margin-bottom:4px;">PROFILO SICUREZZA</label>
+                <select id="kellyFractionSelect" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(45,212,191,0.35); background:#090d16; color:#f8fafc; font-weight:700;">
+                  <option value="0.5" selected>🛡️ Mezzo Kelly (Consigliato)</option>
+                  <option value="0.25">🧘 Quarto di Kelly (Prudente)</option>
+                  <option value="1">🔥 Kelly Pieno (Max 10% cassa)</option>
+                </select>
+              </div>
+              <div>
+                <label for="kellyProbInput" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">PROBABILITÀ STIMATA (%)</label>
+                <input id="kellyProbInput" type="number" min="10" max="95" step="1" value="68" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:#090d16; color:#f8fafc; font-weight:800;" />
+              </div>
+              <div>
+                <label for="kellyOddInput" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">QUOTA BOOKMAKER</label>
+                <input id="kellyOddInput" type="number" min="1.10" max="30" step="0.02" value="1.70" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:#090d16; color:#f8fafc; font-weight:800;" />
+              </div>
+            </div>
+
+            <div id="kellyManualResult"></div>
+          </div>
+
+          <div class="lunar-card t-green panel" style="display:flex; flex-direction:column; gap:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <h3 style="margin:0; font-size:16px; color:#4ade80;">⚡ Value Bet AI del Giorno — Puntata Kelly Calcolata in Automatico</h3>
+                <p class="subline" style="margin:3px 0 0;">Il software legge le quote reali e le probabilità del Motore AI 2 Livelli e ti calcola l'importo esatto da puntare (zero calcoli a mano).</p>
+              </div>
+              <button id="btnKellySyncBankroll" type="button" class="glow-btn t-teal" style="font-size:11.5px; padding:6px 11px;">🔄 Sincronizza Cassa dal Registro</button>
+            </div>
+            <div id="kellyAutoValueList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:12px;"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== TAB 7: REGISTRO GIOCATE & BANKROLL (FOGLIO CONTABILE SMART) ==================== -->
       <section id="tab-bankroll" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
         <div class="lunar-card t-teal panel">
@@ -1980,6 +2078,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261227_0828"></script>
+  <script type="module" src="./app.js?v=20261227_0836"></script>
 </body>
 </html>
