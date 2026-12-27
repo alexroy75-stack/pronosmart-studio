@@ -279,6 +279,7 @@ function esc(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+const escapeHtml = esc;
 
 function normalizeEmail(raw) {
   const clean = String(raw || '').trim().toLowerCase();
