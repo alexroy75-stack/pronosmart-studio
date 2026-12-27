@@ -12888,20 +12888,40 @@ function getTradingOpt(match, ruleCodes) {
   return null;
 }
 
+function getMatchExpectedGoals(m) {
+  const gH = Number(m?.goalHomeAvg || 0);
+  const gHC = Number(m?.goalHomeConcededAvg || 0);
+  const gA = Number(m?.goalAwayAvg || 0);
+  const gAC = Number(m?.goalAwayConcededAvg || 0);
+  if (gH > 0 || gA > 0) {
+    const lamH = (gH + (gAC > 0 ? gAC : gH)) / 2;
+    const lamA = (gA + (gHC > 0 ? gHC : gA)) / 2;
+    return Math.max(1.2, Math.min(5.2, Number((lamH + lamA).toFixed(2))));
+  }
+  return Number(m?.lambdaTotal || 2.55);
+}
+
 function buildTradingCandidates(strategy, region, limit) {
-  const nowSec = Math.floor(Date.now() / 1000) - 900;
-  const raw = Array.isArray(state.matches) ? state.matches : [];
-  const pool = raw.filter((m) => {
+  const raw = Array.isArray(state.data?.matches) ? state.data.matches : [];
+  const upcoming = raw.filter((m) => {
     if (!m || !Array.isArray(m.options) || m.options.length === 0) return false;
-    if (region === 'liquid' && !isExchangeLiquidMatch(m)) return false;
-    if (region === 'europa' && m.region !== 'europa') return false;
-    if (m.timestamp && Number(m.timestamp) < nowSec) return false;
+    if (typeof isMatchUpcomingForBetting === 'function' && !isMatchUpcomingForBetting(m)) return false;
     return true;
   });
+  let pool = upcoming.filter((m) => {
+    if (region === 'liquid' && !isExchangeLiquidMatch(m)) return false;
+    if (region === 'europa' && m.region !== 'europa') return false;
+    return true;
+  });
+  // Se in un giorno tranquillo ci sono pochissimi match sui top campionati liquidi, allarga in automatico a Europa/Mondo per non lasciare schermo vuoto
+  if (region === 'liquid' && pool.length === 0 && upcoming.length > 0) {
+    pool = upcoming.filter((m) => m.region === 'europa');
+    if (pool.length === 0) pool = upcoming;
+  }
 
   const scored = [];
   for (const m of pool) {
-    const lam = Number(m.lambdaTotal || ((Number(m.lambdaHome || 0) + Number(m.lambdaAway || 0)) || 2.5));
+    const lam = getMatchExpectedGoals(m);
     const o15 = getTradingOpt(m, ['OVER_1.5']);
     const o25 = getTradingOpt(m, ['OVER_2.5']);
     const u25 = getTradingOpt(m, ['UNDER_2.5']);
@@ -13825,10 +13845,10 @@ function renderKellyPanel() {
   // Lista automatica delle Value Bet AI del giorno con calcolo Kelly pronto!
   const listEl = document.getElementById('kellyAutoValueList');
   if (!listEl) return;
-  const nowSec = Math.floor(Date.now() / 1000) - 900;
   const candidates = [];
-  for (const m of (Array.isArray(state.matches) ? state.matches : [])) {
-    if (!m || !Array.isArray(m.options) || (m.timestamp && Number(m.timestamp) < nowSec)) continue;
+  for (const m of (Array.isArray(state.data?.matches) ? state.data.matches : [])) {
+    if (!m || !Array.isArray(m.options)) continue;
+    if (typeof isMatchUpcomingForBetting === 'function' && !isMatchUpcomingForBetting(m)) continue;
     let bestPick = null;
     for (const o of m.options) {
       const odd = Number(o.numericOdd || 0);
