@@ -12896,6 +12896,31 @@ function buildTradingCandidates(strategy, region, limit) {
         shieldRecommended: true,
         lam,
       });
+    } else if (strategy === 'under35_45') {
+      // Under 3.5 / Under 4.5 Time Decay su squadre da 0-1-2 gol (raramente segnano nei primi 20-25')
+      const pU15 = Math.round((Math.exp(-lam) * (1 + lam)) * 100);
+      const pU25 = Number(u25?.probPct || Math.round((Math.exp(-lam) * (1 + lam + (lam * lam) / 2)) * 100));
+      const pU35 = Number(u35?.probPct || Math.round((Math.exp(-lam) * (1 + lam + (lam * lam) / 2 + (lam * lam * lam) / 6)) * 100));
+      const p00At25 = Math.min(82, Math.max(35, Math.round(Math.exp(-lam * 0.28) * 100)));
+      if (lam > 2.45 && pU25 < 56 && pU35 < 76) continue;
+      const score = pU25 * 0.38 + pU15 * 0.24 + pU35 * 0.20 + p00At25 * 0.18;
+      scored.push({
+        match: m,
+        score,
+        badge: 'UNDER 3.5 / 4.5 • 0–2 GOL',
+        badgeColor: '#67e8f9',
+        marketName: 'Under 3.5 / 4.5 • Partite 0–1–2 Gol',
+        keyMetricLabel: '0–2 Gol (U2.5)',
+        keyMetricVal: `${Math.min(86, Math.max(48, pU25))}%`,
+        secondMetricLabel: '0-0 fino al 25\'',
+        secondMetricVal: `${p00At25}%`,
+        entryPlan: `<strong>Punta Under 3.5</strong> (o <strong>Under 4.5</strong> ultra-protetto) al fischio d'inizio: squadre da <strong>0–1–2 gol</strong> (Under 1.5 stimato ${Math.min(62, pU15)}%, Under 3.5 ${Math.min(95, pU35)}%) che raramente sbloccano presto.`,
+        exitPlan: `<strong>Cash Out verde al 20'–25'</strong> sullo 0-0: la quota Under 3.5 scende nettamente e l'Under 4.5 quasi sparisce dal mercato.`,
+        stopLoss: `<strong>Cuscinetto sicurezza:</strong> se entra un gol a freddo nei primi 15', l'Under 3.5/4.5 regge l'urto — attendi 3–4 minuti che la quota si assesti e chiudi controllato.`,
+        estOdd00,
+        shieldRecommended: false,
+        lam,
+      });
     } else if (strategy === 'scalp_u25') {
       // Scalping Under 2.5 (Time Decay): ritmo controllato, bassa pressione 1° tempo
       const pU35 = Number(u35?.probPct || Math.round((Math.exp(-lam) * (1 + lam + (lam * lam) / 2 + (lam * lam * lam) / 6)) * 100));
@@ -12959,6 +12984,7 @@ function renderTradingTab() {
   const stratLabels = {
     lay00_o15: '⚡ Over 1.5 Gol 1° Tempo (Ingresso al 10\' → Esci al 1° Gol) / Banca 0-0',
     ltd: '🔥 Banca X — Lay the Draw (Uscita Verde al 1° Gol)',
+    under35_45: '🧊 Under 3.5 / 4.5 — Partite da 0–1–2 Gol (Esci in Verde al 20\'–25\')',
     scalp_u25: '🛡️ Scalping Under 2.5 (Incasso Rapido 5–15 min Time Decay)',
     fav_1x2: '🎯 Punta Favorita / Banca Outsider (1X2 Liquido)',
   };
