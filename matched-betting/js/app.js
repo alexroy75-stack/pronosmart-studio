@@ -3117,8 +3117,13 @@ async function sendCoachMessage(rawText) {
   const msg = String(rawText || '').trim();
   if (!msg) return;
   const sess = getSupabaseSessionFromStorage();
-  if (!sess?.token || !PRONOSMART_CONFIG?.SUPABASE_URL) {
-    appendCoachBubble('assistant', 'Accedi prima al tuo account PronoSmart Studio per parlare con il Coach AI Personale.');
+  let inviteCode = '';
+  try {
+    const rawProf = JSON.parse(localStorage.getItem('ps_profile') || 'null');
+    if (rawProf?.role === 'invite' && rawProf?.inviteCode) inviteCode = String(rawProf.inviteCode).trim();
+  } catch {}
+  if ((!sess?.token && !inviteCode) || !PRONOSMART_CONFIG?.SUPABASE_URL) {
+    appendCoachBubble('assistant', 'Accedi prima al tuo account PronoSmart Studio (o usa un Link Invito VIP) per parlare con il Coach AI Personale.');
     return;
   }
   const btn = document.getElementById('btnSendCoach');
@@ -3130,17 +3135,19 @@ async function sendCoachMessage(rawText) {
   if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
 
   try {
+    const reqHeaders = {
+      'Content-Type': 'application/json',
+      apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
+    };
+    if (sess?.token) reqHeaders.Authorization = `Bearer ${sess.token}`;
     const res = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/mb-ai-coach`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${sess.token}`,
-      },
+      headers: reqHeaders,
       body: JSON.stringify({
         message: msg,
         history: mbCoachHistory.slice(-8),
         context: buildCoachUserContext(),
+        inviteCode: inviteCode || undefined,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -3433,6 +3440,21 @@ document.getElementById('btnCoachVoiceToggle')?.addEventListener('click', () => 
   syncCoachVoiceUi();
 });
 document.getElementById('btnCoachVoiceStop')?.addEventListener('click', () => stopCoachSpeech());
+
+// Benvenuto 1-Clic Principiante -> apre subito Coach Elena con Voce ON e spiega da dove partire!
+document.getElementById('btnStartBeginnerCoachVoice')?.addEventListener('click', () => {
+  state.profile.experienceLevel = 'neofita';
+  saveState(state);
+  document.querySelector('.sb-nav-btn[data-tab="coach"]')?.click();
+  selectCoachPersona('elena');
+  coachVoiceEnabled = true;
+  localStorage.setItem('mb_coach_voice_v1', '1');
+  syncCoachVoiceUi();
+  sendCoachMessage('Ciao! Sono un principiante assoluto, parto completamente da zero: spiegami in parole semplicissime da dove devo iniziare oggi passo dopo passo e qual è il primo bonus gratuito da fare.');
+});
+document.getElementById('btnJumpToLevels')?.addEventListener('click', () => {
+  document.getElementById('mbLevelGrid')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
 
 document.getElementById('btnCoachMic')?.addEventListener('click', () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
