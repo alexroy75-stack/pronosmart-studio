@@ -3881,3 +3881,47 @@ window.addEventListener('storage', (e) => {
     renderAll();
   }
 });
+
+
+// HC-50c: Orologio Digitale al Quarzo Live (Europe/Rome) in Matched Betting PRO
+(function initMbQuartzClock() {
+  const hmEl = document.getElementById('mbQcHm');
+  const secEl = document.getElementById('mbQcSec');
+  const dateEl = document.getElementById('mbQcDate');
+  if (!hmEl || !secEl) return;
+  const days = ['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB'];
+  const months = ['GEN', 'FEB', 'MAR', 'APR', 'MAG', 'GIU', 'LUG', 'AGO', 'SET', 'OTT', 'NOV', 'DIC'];
+  const tick = () => {
+    const now = new Date();
+    try {
+      const parts = new Intl.DateTimeFormat('it-IT', {
+        timeZone: 'Europe/Rome',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        day: '2-digit',
+        month: 'numeric',
+        year: 'numeric',
+        weekday: 'short',
+        hour12: false,
+      }).formatToParts(now);
+      const get = (t) => parts.find((p) => p.type === t)?.value || '';
+      const hh = get('hour').padStart(2, '0');
+      const mm = get('minute').padStart(2, '0');
+      const ss = get('second').padStart(2, '0');
+      const dd = get('day').padStart(2, '0');
+      const moIdx = Math.max(0, Math.min(11, Number(get('month')) - 1));
+      const yy = get('year');
+      const wd = String(get('weekday') || '').replace('.', '').toUpperCase().slice(0, 3) || days[now.getDay()];
+      hmEl.textContent = `${hh}:${mm}`;
+      secEl.textContent = ss;
+      if (dateEl) dateEl.textContent = `${wd} ${dd} ${months[moIdx]} ${yy} • IT`;
+    } catch {
+      hmEl.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      secEl.textContent = String(now.getSeconds()).padStart(2, '0');
+      if (dateEl) dateEl.textContent = `${days[now.getDay()]} ${String(now.getDate()).padStart(2, '0')} ${months[now.getMonth()]} ${now.getFullYear()}`;
+    }
+  };
+  tick();
+  setInterval(tick, 1000);
+})();

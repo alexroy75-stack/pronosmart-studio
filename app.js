@@ -9169,7 +9169,7 @@ function renderMatchedBettingTab() {
     const rawNick = String(fullName || state.profile?.full_name || state.profile?.username || state.profile?.email?.split('@')[0] || 'Ospite VIP').trim();
     const roleSuffix = state.profile?.role === 'admin' ? ' • ADMIN' : '';
     const nickParam = encodeURIComponent(`${rawNick}${roleSuffix}`);
-    iframe.setAttribute('src', `./matched-betting/index.html?v=20261227_0442&nick=${nickParam}`);
+    iframe.setAttribute('src', `./matched-betting/index.html?v=20261227_1028&nick=${nickParam}`);
   }
 }
 
