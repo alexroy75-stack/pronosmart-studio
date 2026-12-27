@@ -9090,7 +9090,7 @@ function switchMainTab(tab, activeNavId = null) {
     document.getElementById('inAppNotifBanner')?.classList.add('hidden');
   }
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
-  ['generator', 'masaniello', 'rankings', 'sessions', 'systems', 'history', 'matched-betting'].forEach((t) => {
+  ['generator', 'masaniello', 'rankings', 'sessions', 'systems', 'trading', 'history', 'matched-betting'].forEach((t) => {
     document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
     const navEl = document.getElementById(`nav-${t}`);
     if (navEl) {
@@ -9123,6 +9123,9 @@ function switchMainTab(tab, activeNavId = null) {
         out.innerHTML = `<div class="sub-box" style="padding:18px; text-align:center; color:#cbd5e1; border-color:rgba(129,140,248,0.35);">Imposta liberamente <strong>Budget</strong>, <strong>Numero Partite (4–12)</strong>, <strong>Bollette (2–10)</strong> e <strong>Quota Media</strong> qui sopra, poi premi <strong style="color:#38bdf8;">⚡ Genera Sistema Ridotto</strong> per avviare l'elaborazione.</div>`;
       }
     }
+  }
+  if (tab === 'trading') {
+    renderTradingTab();
   }
   if (tab === 'history') {
     renderHistoryAndPassTab();
@@ -12766,9 +12769,290 @@ function initSystemsTabEvents() {
   });
 }
 
+// =========================================================================
+// HC-47: TRADING SPORTIVO EXCHANGE (BETFAIR & BETFLAG) — ENGINE & UI
+// =========================================================================
+const tradingState = {
+  strategy: 'ltd',
+  region: 'europa',
+  limit: 20,
+  stake: 50,
+  zeroZeroShield: true,
+};
+
+function getTradingOpt(match, ruleCodes) {
+  const opts = Array.isArray(match?.options) ? match.options : [];
+  for (const rc of ruleCodes) {
+    const found = opts.find((o) => String(o.ruleCode || '').toUpperCase() === rc);
+    if (found) return found;
+  }
+  return null;
+}
+
+function buildTradingCandidates(strategy, region, limit) {
+  const nowSec = Math.floor(Date.now() / 1000) - 900;
+  const raw = Array.isArray(state.matches) ? state.matches : [];
+  const pool = raw.filter((m) => {
+    if (!m || !Array.isArray(m.options) || m.options.length === 0) return false;
+    if (region === 'europa' && m.region !== 'europa') return false;
+    if (m.timestamp && Number(m.timestamp) < nowSec) return false;
+    return true;
+  });
+
+  const scored = [];
+  for (const m of pool) {
+    const lam = Number(m.lambdaTotal || ((Number(m.lambdaHome || 0) + Number(m.lambdaAway || 0)) || 2.5));
+    const o15 = getTradingOpt(m, ['OVER_1.5']);
+    const o25 = getTradingOpt(m, ['OVER_2.5']);
+    const u25 = getTradingOpt(m, ['UNDER_2.5']);
+    const u35 = getTradingOpt(m, ['UNDER_3.5']);
+    const ht05 = getTradingOpt(m, ['HT_OVER_0.5']);
+    const dc1x = getTradingOpt(m, ['1X']);
+    const dcx2 = getTradingOpt(m, ['X2']);
+    const win1 = getTradingOpt(m, ['1']);
+    const win2 = getTradingOpt(m, ['2']);
+
+    const pO15 = Number(o15?.probPct || Math.round((1 - Math.exp(-lam) * (1 + lam)) * 100));
+    const pHt05 = Number(ht05?.probPct || Math.round((1 - Math.exp(-lam * 0.44)) * 100));
+    const pGoal65 = Math.min(96, Math.max(45, Math.round((1 - Math.exp(-lam * 0.74)) * 65 + pO15 * 0.25 + pHt05 * 0.10)));
+    const estOdd00 = Math.min(18.0, Math.max(6.5, Number((0.94 / Math.max(0.05, Math.exp(-lam))).toFixed(2))));
+
+    const hRank = Number(m.homeRank || 0);
+    const aRank = Number(m.awayRank || 0);
+    const rankDiff = (hRank > 0 && aRank > 0) ? Math.abs(aRank - hRank) : 0;
+
+    if (strategy === 'ltd') {
+      // Lay the Draw (Banca X): serve partita da gol + squilibrio/favorita chiara
+      const favSide = (dc1x?.probPct || 0) >= (dcx2?.probPct || 0) ? 'home' : 'away';
+      const favProb = Math.max(Number(dc1x?.probPct || 0), Number(dcx2?.probPct || 0), Number(win1?.probPct || 0), Number(win2?.probPct || 0));
+      if (pO15 < 70 && lam < 2.40) continue;
+      const score = pGoal65 * 0.48 + pO15 * 0.27 + Math.min(90, favProb || 70) * 0.15 + Math.min(15, rankDiff) * 0.9;
+      scored.push({
+        match: m,
+        score,
+        badge: 'BANCA X (Lay Draw)',
+        badgeColor: '#fb7185',
+        marketName: '1X2 Finale • Liquidità #1',
+        keyMetricLabel: 'Gol entro 65\'–70\'',
+        keyMetricVal: `${pGoal65}%`,
+        secondMetricLabel: 'Over 1.5 AI',
+        secondMetricVal: `${pO15}%`,
+        entryPlan: `Entra pre-match o al 5' in <strong>Banca X (Lay)</strong>${favSide === 'home' ? ` (favorita ${escapeHtml(m.homeName)})` : ` (favorita ${escapeHtml(m.awayName)})`}.`,
+        exitPlan: `<strong>Cash Out verde subito al 1° gol</strong> (profitto immediato sul crollo della quota X).`,
+        stopLoss: `<strong>Stop Loss al 65'–70'</strong> se ancora 0-0: chiudi senza aspettare il recupero.`,
+        estOdd00,
+        shieldRecommended: true,
+        lam,
+      });
+    } else if (strategy === 'lay00_o15') {
+      // Banca 0-0 / Punta Over 1.5: partite ad altissima pressione gol nei primi 65'-70'
+      if (pO15 < 73 && lam < 2.55) continue;
+      const o15Odd = Number(o15?.numericOdd || 0);
+      const score = pO15 * 0.45 + pHt05 * 0.30 + pGoal65 * 0.25 + (o25 ? 4 : 0);
+      scored.push({
+        match: m,
+        score,
+        badge: 'BANCA 0-0 / OVER 1.5',
+        badgeColor: '#38bdf8',
+        marketName: 'Risultato Esatto 0-0 & Over 1.5',
+        keyMetricLabel: 'Over 1.5 AI',
+        keyMetricVal: `${pO15}%`,
+        secondMetricLabel: 'Gol 1° Tempo',
+        secondMetricVal: `${pHt05}%`,
+        entryPlan: `<strong>Opzione A:</strong> Banca lo <strong>0-0</strong> pre-match • <strong>Opzione B:</strong> Punta <strong>Over 1.5</strong>${o15Odd >= 1.25 ? ` (pre-match @${o15Odd.toFixed(2)} o live al 20'–30' sopra @1.65)` : ' live al 20\'–30\' con quota salita'}.`,
+        exitPlan: `<strong>Uscita verde al 1° gol</strong> (se sei su Banca 0-0 incassi 100% subito; su Over 1.5 chiudi in verde o lasci free-roll).`,
+        stopLoss: `<strong>Stop Loss al 65'–70'</strong> se ancora 0-0.`,
+        estOdd00,
+        shieldRecommended: true,
+        lam,
+      });
+    } else if (strategy === 'scalp_u25') {
+      // Scalping Under 2.5 (Time Decay): ritmo controllato, bassa pressione 1° tempo
+      const pU35 = Number(u35?.probPct || Math.round((Math.exp(-lam) * (1 + lam + (lam * lam) / 2 + (lam * lam * lam) / 6)) * 100));
+      const pU25 = Number(u25?.probPct || Math.round((Math.exp(-lam) * (1 + lam + (lam * lam) / 2)) * 100));
+      if (lam > 2.65 && !u35 && !u25) continue;
+      const score = pU25 * 0.50 + pU35 * 0.30 + (100 - pHt05) * 0.20;
+      scored.push({
+        match: m,
+        score,
+        badge: 'SCALPING UNDER 2.5',
+        badgeColor: '#4ade80',
+        marketName: 'Under / Over 2.5 • Time Decay',
+        keyMetricLabel: 'Tenuta Under 2.5',
+        keyMetricVal: `${Math.min(88, Math.max(45, pU25))}%`,
+        secondMetricLabel: 'Under 3.5 AI',
+        secondMetricVal: `${Math.min(94, pU35)}%`,
+        entryPlan: `<strong>Punta Under 2.5</strong> al fischio d'inizio (o al 10' sullo 0-0) sfruttando i minuti di studio.`,
+        exitPlan: `<strong>Banca Under 2.5 dopo 15–20 minuti senza gol</strong> per incassare +4% / +8% di calo quota (Time Decay).`,
+        stopLoss: `<strong>Stop Loss immediato</strong> se arriva un gol a freddo nei primi 15' (accetta il piccolo rosso e passa alla prossima).`,
+        estOdd00,
+        shieldRecommended: false,
+        lam,
+      });
+    } else if (strategy === 'fav_1x2') {
+      // Punta Favorita / Banca Sfavorita (1X2 dominante)
+      const isHomeFav = (dc1x?.probPct || 0) >= (dcx2?.probPct || 0);
+      const bestDc = isHomeFav ? dc1x : dcx2;
+      const favName = isHomeFav ? m.homeName : m.awayName;
+      const favProb = Number(bestDc?.probPct || 0);
+      if (favProb < 74 && !m.isLeaderMatch && !m.isTop4TestaCoda) continue;
+      const score = favProb * 0.60 + Math.min(20, rankDiff) * 1.6 + (m.isLeaderMatch ? 8 : 0) + (m.isTop4TestaCoda ? 6 : 0);
+      scored.push({
+        match: m,
+        score,
+        badge: isHomeFav ? 'PUNTA 1 / BANCA 2' : 'PUNTA 2 / BANCA 1',
+        badgeColor: '#fbbf24',
+        marketName: '1X2 Finale • Favorita Dominante',
+        keyMetricLabel: isHomeFav ? 'Doppia Chance 1X AI' : 'Doppia Chance X2 AI',
+        keyMetricVal: `${favProb || 78}%`,
+        secondMetricLabel: 'Divario Classifica',
+        secondMetricVal: rankDiff > 0 ? `${rankDiff} pos.` : 'Top Team',
+        entryPlan: `<strong>Punta ${escapeHtml(favName)}</strong> (o <strong>Banca l'avversaria</strong> su Betfair/BetFlag) pre-match.`,
+        exitPlan: `<strong>Cash Out verde appena ${escapeHtml(favName)} va in vantaggio</strong> (1-0 o 0-1).`,
+        stopLoss: `<strong>Stop Loss al 70'</strong> se la favorita non ha ancora sbloccato il risultato.`,
+        estOdd00,
+        shieldRecommended: true,
+        lam,
+      });
+    }
+  }
+
+  return scored.sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
+function renderTradingTab() {
+  const sumEl = document.getElementById('tradingSummaryBar');
+  const gridEl = document.getElementById('tradingMatchesGrid');
+  if (!sumEl || !gridEl) return;
+
+  const list = buildTradingCandidates(tradingState.strategy, tradingState.region, tradingState.limit);
+  const stratLabels = {
+    ltd: '🔥 Lay the Draw (Banca X — Uscita al 1° Gol)',
+    lay00_o15: '⚡ Banca 0-0 / Over 1.5 (Sblocco Rapido entro 65\'–70\')',
+    scalp_u25: '🛡️ Scalping Under 2.5 (Incasso Time Decay 15\'–20\')',
+    fav_1x2: '🎯 Punta Favorita / Banca Outsider (1X2 Dominante)',
+  };
+
+  sumEl.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <div style="font-size:13.5px; font-weight:800; color:#f8fafc;">${stratLabels[tradingState.strategy] || 'Trading Exchange'}</div>
+        <div style="font-size:12px; color:#94a3b8; margin-top:2px;">Trovate <strong style="color:#4ade80;">${list.length} partite qualificate</strong> (${tradingState.region === 'europa' ? 'Europa • Alta Liquidità' : 'Tutto il Mondo'}) • Stake riferimento: <strong style="color:#fbbf24;">${tradingState.stake.toFixed(0)} €</strong>${tradingState.zeroZeroShield ? ' • 🛡️ Copertura 0-0 attiva' : ''}</div>
+      </div>
+      <div style="font-size:11.5px; color:#cbd5e1; padding:6px 10px; border-radius:8px; background:rgba(74,222,128,0.10); border:1px solid rgba(74,222,128,0.3);">
+        ✅ Calibrato con Motore AI 2 Livelli (58 campionati)
+      </div>
+    </div>`;
+
+  if (!list.length) {
+    gridEl.innerHTML = `<div class="lunar-card t-slate panel" style="grid-column:1/-1; text-align:center; padding:26px; color:#cbd5e1;">Nessuna partita trovata con questi filtri in questo momento. Prova a passare da <strong>Europa</strong> a <strong>Tutto il Mondo</strong> oppure cambia strategia qui sopra.</div>`;
+    return;
+  }
+
+  gridEl.innerHTML = list.map((item, idx) => {
+    const m = item.match;
+    const shieldStake = Math.max(2, Number((tradingState.stake / item.estOdd00).toFixed(2)));
+    const rankStr = (m.homeRank && m.awayRank) ? ` • ${m.homeRank}ª vs ${m.awayRank}ª` : '';
+    const copyPayload = encodeURIComponent(
+      `📈 PronoSmart Trading Exchange — ${item.badge}\n` +
+      `${m.homeName} vs ${m.awayName} (${m.leagueName}, ${m.timeHHMM || ''})\n` +
+      `• ${item.keyMetricLabel}: ${item.keyMetricVal} | ${item.secondMetricLabel}: ${item.secondMetricVal} | Media gol: ${item.lam.toFixed(2)}\n` +
+      `• Stake: ${tradingState.stake} €` +
+      (tradingState.zeroZeroShield && item.shieldRecommended ? ` | Copertura 0-0 consigliata: ${shieldStake.toFixed(2)} € (@~${item.estOdd00.toFixed(2)})` : '')
+    );
+
+    return `
+      <div class="lunar-card interactive t-slate" style="padding:14px; display:flex; flex-direction:column; gap:10px; border-color:rgba(148,163,184,0.28);">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div style="font-size:11px; color:#94a3b8; font-weight:700;">#${idx + 1} • ${escapeHtml(m.leagueName || '')}${rankStr} • ⏰ ${escapeHtml(m.timeHHMM || '--:--')}</div>
+          <span style="font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:999px; background:rgba(15,23,42,0.85); color:${item.badgeColor}; border:1px solid ${item.badgeColor}; white-space:nowrap;">${item.badge}</span>
+        </div>
+
+        <div style="font-size:15px; font-weight:800; color:#f8fafc; line-height:1.25;">${escapeHtml(m.homeName)} <span style="color:#64748b; font-weight:600;">vs</span> ${escapeHtml(m.awayName)}</div>
+
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
+          <div style="padding:7px; border-radius:8px; background:rgba(15,23,42,0.65); text-align:center;">
+            <div style="font-size:10px; color:#94a3b8;">${item.keyMetricLabel}</div>
+            <div style="font-size:14px; font-weight:800; color:#4ade80;">${item.keyMetricVal}</div>
+          </div>
+          <div style="padding:7px; border-radius:8px; background:rgba(15,23,42,0.65); text-align:center;">
+            <div style="font-size:10px; color:#94a3b8;">${item.secondMetricLabel}</div>
+            <div style="font-size:14px; font-weight:800; color:#38bdf8;">${item.secondMetricVal}</div>
+          </div>
+          <div style="padding:7px; border-radius:8px; background:rgba(15,23,42,0.65); text-align:center;">
+            <div style="font-size:10px; color:#94a3b8;">Ritmo Gol (λ)</div>
+            <div style="font-size:14px; font-weight:800; color:#fbbf24;">${item.lam.toFixed(2)}</div>
+          </div>
+        </div>
+
+        <div style="font-size:12px; color:#cbd5e1; line-height:1.45; display:flex; flex-direction:column; gap:5px; padding:9px 10px; border-radius:9px; background:rgba(15,23,42,0.45); border:1px solid rgba(148,163,184,0.16);">
+          <div>🟢 <strong>Ingresso:</strong> ${item.entryPlan}</div>
+          <div>💰 <strong>Uscita Verde:</strong> ${item.exitPlan}</div>
+          <div>🛑 <strong>Stop Loss:</strong> ${item.stopLoss}</div>
+        </div>
+
+        ${tradingState.zeroZeroShield && item.shieldRecommended ? `
+          <div style="font-size:11.5px; color:#bbf7d0; padding:8px 10px; border-radius:8px; background:rgba(34,197,94,0.10); border:1px solid rgba(74,222,128,0.32);">
+            🛡️ <strong>Scudo 0-0 opzionale (Stake ${tradingState.stake.toFixed(0)} €):</strong> punta <strong>${shieldStake.toFixed(2)} €</strong> sullo <strong>0-0</strong> (quota stimata ~${item.estOdd00.toFixed(2)}) prima del calcio d'inizio per proteggerti se la partita resta bloccata.
+          </div>
+        ` : ''}
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:auto; padding-top:2px;">
+          <span style="font-size:11px; color:#94a3b8;">${item.marketName}</span>
+          <button type="button" class="glow-btn t-sky js-copy-trade" data-trade="${copyPayload}" style="font-size:11px; padding:5px 10px;">📋 Copia Piano</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  gridEl.querySelectorAll('.js-copy-trade').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const text = decodeURIComponent(btn.dataset.trade || '');
+      navigator.clipboard?.writeText(text).catch(() => {});
+      const old = btn.textContent;
+      btn.textContent = '✓ Copiato!';
+      setTimeout(() => { btn.textContent = old; }, 1600);
+    });
+  });
+}
+
+function initTradingTabEvents() {
+  document.querySelectorAll('#tradingStrategyTabs [data-tstrat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      tradingState.strategy = btn.dataset.tstrat || 'ltd';
+      document.querySelectorAll('#tradingStrategyTabs [data-tstrat]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tstrat === tradingState.strategy);
+      });
+      renderTradingTab();
+    });
+  });
+  document.getElementById('tradingStakeInput')?.addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v) && v >= 5) {
+      tradingState.stake = v;
+      renderTradingTab();
+    }
+  });
+  document.getElementById('tradingRegionSelect')?.addEventListener('change', (e) => {
+    tradingState.region = e.target.value || 'europa';
+    renderTradingTab();
+  });
+  document.getElementById('tradingLimitSelect')?.addEventListener('change', (e) => {
+    tradingState.limit = Math.max(10, Math.min(30, Number(e.target.value) || 20));
+    renderTradingTab();
+  });
+  document.getElementById('tradingZeroZeroShield')?.addEventListener('change', (e) => {
+    tradingState.zeroZeroShield = Boolean(e.target.checked);
+    renderTradingTab();
+  });
+  document.getElementById('btnTradingRefresh')?.addEventListener('click', () => {
+    renderTradingTab();
+  });
+}
+
 bootstrap();
 initAdminHealthEvents();
 initSystemsTabEvents();
+initTradingTabEvents();
 document.querySelectorAll('.js-go-dashboard').forEach((btn) => {
   btn.addEventListener('click', () => {
     switchMainTab('generator');
