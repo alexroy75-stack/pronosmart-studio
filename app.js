@@ -6370,7 +6370,9 @@ function renderActiveMasa() {
       } else if (s === m.step && !stats.wonCycle && !stats.lostCycle) {
         const activeChoicesBtn = Array.isArray(m.pendingTicket) && m.pendingTicket.length
           ? `<button type="button" class="step-choices-btn" data-masa-choices="pending">📋 Vedi Scelte (${m.pendingTicket.length})</button>`
-          : '<span style="color:#cbd5e1; font-size:11px;">Manuale</span>';
+          : (m.autoConfig
+            ? '<span style="color:#38bdf8; font-size:11px; font-weight:700;">⏳ In attesa prossime partite (Auto)</span>'
+            : '<span style="color:#cbd5e1; font-size:11px;">Manuale</span>');
         const activeDateLbl = formatStepDateLabel(null, m.pendingTicket);
         const activeDateHtml = activeDateLbl ? ` <span class="step-date-badge active">${esc(activeDateLbl)}</span>` : '';
         rowsHtml += `<tr class="masa-active-row">
@@ -6795,7 +6797,9 @@ function renderDalembert() {
   if (tbl) {
     const activeChoicesBtn = Array.isArray(d.pendingTicket) && d.pendingTicket.length
       ? `<button type="button" class="step-choices-btn" data-dal-choices="pending">📋 Vedi Scelte (${d.pendingTicket.length})</button>`
-      : '<span style="color:#64748b; font-size:11px;">Manuale</span>';
+      : (d.autoConfig
+        ? '<span style="color:#38bdf8; font-size:11px; font-weight:700;">⏳ In attesa prossime partite (Auto)</span>'
+        : '<span style="color:#64748b; font-size:11px;">Manuale</span>');
     const rows = (d.logs || []).map((x, idx) => {
       const rowClass = x.win ? 'masa-win-row' : 'masa-lost-row';
       const badge = x.win
