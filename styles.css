@@ -4093,3 +4093,137 @@ body.mb-full-open {
     0 0 8px rgba(74, 222, 128, 0.48),
     inset 0 0 14px rgba(34, 197, 94, 0.22) !important;
 }
+
+/* ==================== HC-40: BADGE ROSSO TENDINA + 4 TEMI AREA CEO (COME MATCHED BETTING PRO) ==================== */
+@keyframes psAlertPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.72); }
+  50% { box-shadow: 0 0 0 7px rgba(244, 63, 94, 0); }
+}
+.ps-sb-alert-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #e11d48, #fb7185);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  animation: psAlertPulse 1.8s infinite;
+}
+
+.ceo-theme-btn {
+  padding: 5px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  background: rgba(15, 23, 42, 0.82);
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+.ceo-theme-btn:hover,
+.ceo-theme-btn.active {
+  transform: translateY(-1px);
+  border-color: #4ade80 !important;
+  background: radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.30), rgba(11, 16, 26, 0.96)) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 0 18px rgba(74, 222, 128, 0.55),
+    0 0 6px rgba(74, 222, 128, 0.42) !important;
+}
+
+/* Tema 2: ARDESIA (grigio-blu luminoso e riposante) */
+#adminHealthModal[data-ceo-theme="ardesia"] .modal-box {
+  background: linear-gradient(180deg, #1e293b 0%, #263449 100%) !important;
+  border-color: rgba(148, 163, 184, 0.48) !important;
+  color: #f1f5f9 !important;
+}
+#adminHealthModal[data-ceo-theme="ardesia"] .ceo-theme-bar,
+#adminHealthModal[data-ceo-theme="ardesia"] #adminHealthSummary,
+#adminHealthModal[data-ceo-theme="ardesia"] #adminGhAlertsPanel,
+#adminHealthModal[data-ceo-theme="ardesia"] #adminAiConnectorBox {
+  background: rgba(30, 41, 59, 0.88) !important;
+  border-color: rgba(148, 163, 184, 0.38) !important;
+}
+#adminHealthModal[data-ceo-theme="ardesia"] #adminHealthList > div {
+  background: rgba(51, 65, 85, 0.65) !important;
+}
+
+/* Tema 3: SALVIA (verde chiaro rilassante, alta leggibilità) */
+#adminHealthModal[data-ceo-theme="salvia"] .modal-box {
+  background: linear-gradient(180deg, #e8f3ec 0%, #dcece2 100%) !important;
+  border-color: #4ade80 !important;
+  color: #14291e !important;
+}
+#adminHealthModal[data-ceo-theme="salvia"] h3,
+#adminHealthModal[data-ceo-theme="salvia"] .ceo-muted-lbl,
+#adminHealthModal[data-ceo-theme="salvia"] #adminHealthMeta,
+#adminHealthModal[data-ceo-theme="salvia"] #adminHealthSummary,
+#adminHealthModal[data-ceo-theme="salvia"] #adminGhAlertsList,
+#adminHealthModal[data-ceo-theme="salvia"] #adminAiConnectorBox,
+#adminHealthModal[data-ceo-theme="salvia"] #adminCeoGuideBox,
+#adminHealthModal[data-ceo-theme="salvia"] #adminHealthList {
+  color: #14291e !important;
+}
+#adminHealthModal[data-ceo-theme="salvia"] .ceo-theme-bar,
+#adminHealthModal[data-ceo-theme="salvia"] #adminHealthSummary,
+#adminHealthModal[data-ceo-theme="salvia"] #adminGhAlertsPanel,
+#adminHealthModal[data-ceo-theme="salvia"] #adminAiConnectorBox,
+#adminHealthModal[data-ceo-theme="salvia"] #adminCeoGuideBox,
+#adminHealthModal[data-ceo-theme="salvia"] #adminHealthList > div {
+  background: rgba(255, 255, 255, 0.82) !important;
+  border-color: rgba(22, 163, 74, 0.32) !important;
+}
+#adminHealthModal[data-ceo-theme="salvia"] input,
+#adminHealthModal[data-ceo-theme="salvia"] select,
+#adminHealthModal[data-ceo-theme="salvia"] textarea {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(22, 163, 74, 0.4) !important;
+}
+#adminHealthModal[data-ceo-theme="salvia"] .ceo-theme-btn:not(.active) {
+  background: #ffffff;
+  color: #14291e;
+  border-color: rgba(22, 163, 74, 0.35);
+}
+
+/* Tema 4: CHIARO / PIETRA (chiaro ad altissimo contrasto da giorno) */
+#adminHealthModal[data-ceo-theme="pietra"] .modal-box {
+  background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%) !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+#adminHealthModal[data-ceo-theme="pietra"] h3,
+#adminHealthModal[data-ceo-theme="pietra"] .ceo-muted-lbl,
+#adminHealthModal[data-ceo-theme="pietra"] #adminHealthMeta,
+#adminHealthModal[data-ceo-theme="pietra"] #adminHealthSummary,
+#adminHealthModal[data-ceo-theme="pietra"] #adminGhAlertsList,
+#adminHealthModal[data-ceo-theme="pietra"] #adminAiConnectorBox,
+#adminHealthModal[data-ceo-theme="pietra"] #adminCeoGuideBox,
+#adminHealthModal[data-ceo-theme="pietra"] #adminHealthList {
+  color: #0f172a !important;
+}
+#adminHealthModal[data-ceo-theme="pietra"] .ceo-theme-bar,
+#adminHealthModal[data-ceo-theme="pietra"] #adminHealthSummary,
+#adminHealthModal[data-ceo-theme="pietra"] #adminGhAlertsPanel,
+#adminHealthModal[data-ceo-theme="pietra"] #adminAiConnectorBox,
+#adminHealthModal[data-ceo-theme="pietra"] #adminCeoGuideBox,
+#adminHealthModal[data-ceo-theme="pietra"] #adminHealthList > div {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+#adminHealthModal[data-ceo-theme="pietra"] input,
+#adminHealthModal[data-ceo-theme="pietra"] select,
+#adminHealthModal[data-ceo-theme="pietra"] textarea {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+#adminHealthModal[data-ceo-theme="pietra"] .ceo-theme-btn:not(.active) {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}

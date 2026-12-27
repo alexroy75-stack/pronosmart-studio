@@ -11089,12 +11089,163 @@ function initAdminHealthEvents() {
   document.getElementById('btnAdminHealthCheck')?.addEventListener('click', () => {
     if (state.profile?.role !== 'admin') return;
     modal?.classList.remove('hidden');
+    try { applyAdminCeoTheme(localStorage.getItem('ps_ceo_theme_v1') || 'scuro'); } catch {}
     try { syncAdminAiConnectorUi(); } catch {}
+    try { loadAdminGitHubAlerts({ silent: false }); } catch {}
     try { runAdminFullHealthCheck(false); } catch (err) {
       const sum = document.getElementById('adminHealthSummary');
       if (sum) sum.textContent = `⚠️ Errore durante la perlustrazione: ${err?.message || err}`;
     }
   });
+
+  // HC-40: Selettore 4 Temi Area CEO (Scuro, Ardesia, Salvia, Chiaro/Pietra)
+  const applyAdminCeoTheme = (theme) => {
+    const t = ['scuro', 'ardesia', 'salvia', 'pietra'].includes(theme) ? theme : 'scuro';
+    if (modal) modal.dataset.ceoTheme = t;
+    localStorage.setItem('ps_ceo_theme_v1', t);
+    document.querySelectorAll('#ceoThemeSwitcher [data-ceo-theme-btn]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.ceoThemeBtn === t);
+    });
+  };
+  applyAdminCeoTheme(localStorage.getItem('ps_ceo_theme_v1') || 'scuro');
+  document.querySelectorAll('#ceoThemeSwitcher [data-ceo-theme-btn]').forEach((b) => {
+    b.addEventListener('click', () => applyAdminCeoTheme(b.dataset.ceoThemeBtn));
+  });
+
+  // HC-40: Caricamento Segnalazioni GitHub H24 + Badge Rosso Tendina + Ripristino 1-Clic gold-stable
+  const updateSidebarGhAlertBadge = (count) => {
+    const badge = document.getElementById('adminGhAlertBadge');
+    if (!badge) return;
+    if (count > 0) {
+      badge.textContent = `🚨 ${count}`;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  };
+
+  const triggerAdminGoldRollback = async (issueNumber = 0) => {
+    if (state.profile?.role !== 'admin') return;
+    const msg = issueNumber
+      ? `Vuoi ripristinare subito il sito pubblico all'ultima versione sicura certificata (gold-stable) per risolvere la segnalazione #${issueNumber}? Ci vorranno circa 30 secondi.`
+      : `Vuoi avviare il Paracadute di Emergenza e riportare subito il sito pubblico all'ultima versione sicura certificata (gold-stable)? Ci vorranno circa 30 secondi.`;
+    const ok = await psLunarConfirm(msg, {
+      title: '🪂 Paracadute Ripristino gold-stable',
+      confirmText: 'Sì, Ripristina Ora',
+      cancelText: 'Annulla',
+    });
+    if (!ok) return;
+    const listBox = document.getElementById('adminGhAlertsList');
+    if (listBox) {
+      listBox.innerHTML = `<div style="color:#fbbf24; font-weight:700;">⏳ Avvio ripristino certificato gold-stable in corso...</div>`;
+    }
+    try {
+      const res = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-github-alert`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${state.profile.accessToken}`,
+          apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY || '',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ action: 'trigger_rollback', issue_number: issueNumber || 0 }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) {
+        if (listBox) {
+          listBox.innerHTML = `<div style="color:#4ade80; font-weight:800;">✅ Ripristino a gold-stable avviato con successo! Tra ~30 secondi il sito tornerà alla versione certificata. <a href="${data.actions_url}" target="_blank" rel="noopener" style="color:#38bdf8; text-decoration:underline;">Vedi avanzamento</a></div>`;
+        }
+        setTimeout(() => loadAdminGitHubAlerts({ silent: false }), 3500);
+      } else {
+        const fbLink = data?.fallback_url
+          ? ` <a href="${data.fallback_url}" target="_blank" rel="noopener" style="color:#38bdf8; text-decoration:underline;">Apri Paracadute su GitHub</a>`
+          : '';
+        if (listBox) {
+          listBox.innerHTML = `<div style="color:#fb7185; font-weight:700;">⚠️ ${esc(data?.error || 'Impossibile avviare il ripristino automatico')}.${fbLink}</div>`;
+        }
+      }
+    } catch (err) {
+      if (listBox) {
+        listBox.innerHTML = `<div style="color:#fb7185;">⚠️ Errore di rete: ${esc(err?.message || err)}</div>`;
+      }
+    }
+  };
+
+  const loadAdminGitHubAlerts = async ({ silent = false } = {}) => {
+    if (state.profile?.role !== 'admin' || !state.profile?.accessToken) return;
+    const listBox = document.getElementById('adminGhAlertsList');
+    if (!silent && listBox) {
+      listBox.innerHTML = `<span style="opacity:0.8;">⏳ Controllo segnalazioni GitHub in corso...</span>`;
+    }
+    try {
+      const res = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-github-alert`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${state.profile.accessToken}`,
+          apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY || '',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ action: 'list_alerts' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        if (!silent && listBox) {
+          listBox.innerHTML = `<span style="color:#fbbf24;">⚠️ Impossibile leggere le segnalazioni GitHub (${esc(data?.error || res.status)}).</span>`;
+        }
+        return;
+      }
+      const alerts = Array.isArray(data.alerts) ? data.alerts : [];
+      updateSidebarGhAlertBadge(alerts.length);
+      if (!listBox) return;
+      if (alerts.length === 0) {
+        listBox.innerHTML = `<div style="color:#22c55e; font-weight:700;">✅ 0 segnalazioni aperte su GitHub — Sito Live, Matched Betting e Guardiano H24 tutto verde!</div>`;
+        return;
+      }
+      listBox.innerHTML = alerts.map((a) => {
+        const dt = a.created_at ? new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(a.created_at)) : '';
+        return `
+          <div style="padding:9px 11px; margin-bottom:7px; border-radius:9px; border:1px solid rgba(251,113,133,0.42); background:rgba(244,63,94,0.10); display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong style="font-size:12.5px;">#${a.number} • ${esc(a.title)}</strong>
+              <span style="font-size:11px; opacity:0.8;">🕒 ${esc(dt)}</span>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="glow-btn t-rose" data-rollback-issue="${a.number}" style="font-size:11px; padding:4px 10px;">🪂 Ripristina Sito da questo errore</button>
+              <a href="${esc(a.html_url)}" target="_blank" rel="noopener" class="glow-btn t-sky" style="font-size:11px; padding:4px 10px; text-decoration:none;">🔍 Leggi Diagnosi AI (${a.comments})</a>
+              <button type="button" class="glow-btn t-green" data-close-issue="${a.number}" style="font-size:11px; padding:4px 10px;">✓ Segna Risolto</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      listBox.querySelectorAll('[data-rollback-issue]').forEach((b) => {
+        b.addEventListener('click', () => triggerAdminGoldRollback(Number(b.dataset.rollbackIssue || 0)));
+      });
+      listBox.querySelectorAll('[data-close-issue]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const num = Number(b.dataset.closeIssue || 0);
+          if (!num) return;
+          b.disabled = true;
+          b.textContent = '⏳...';
+          await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-github-alert`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${state.profile.accessToken}`,
+              apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY || '',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ action: 'close_alert', issue_number: num }),
+          }).catch(() => {});
+          loadAdminGitHubAlerts({ silent: false });
+        });
+      });
+    } catch {
+      // Silenzioso
+    }
+  };
+
+  document.getElementById('btnAdminRollbackGold')?.addEventListener('click', () => triggerAdminGoldRollback(0));
+  document.getElementById('btnRefreshAdminGhAlerts')?.addEventListener('click', () => loadAdminGitHubAlerts({ silent: false }));
+  // Controllo automatico silenzioso all'avvio per accendere subito il badge rosso sulla tendina se ci sono alert!
+  setTimeout(() => loadAdminGitHubAlerts({ silent: true }), 2500);
   document.getElementById('btnAdminSyncNow')?.addEventListener('click', async () => {
     if (state.profile?.role !== 'admin') return;
     const btn = document.getElementById('btnAdminSyncNow');
