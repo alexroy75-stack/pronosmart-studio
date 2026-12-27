@@ -13328,11 +13328,17 @@ function renderBankrollTab() {
     initInput.value = String(bankrollState.initialBudget);
   }
 
-  // Popola filtro mesi dinamicamente
+  // Popola filtro mesi dinamicamente (include sempre il mese corrente + ultimi 11 mesi + eventuali altri mesi salvati)
   if (monthSel) {
-    const months = [...new Set(bankrollState.entries.map((e) => e.monthKey).filter(Boolean))].sort().reverse();
+    const monthSet = new Set(bankrollState.entries.map((e) => e.monthKey).filter(Boolean));
+    const nowD = new Date();
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(nowD.getFullYear(), nowD.getMonth() - i, 1);
+      monthSet.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+    }
+    const months = [...monthSet].sort().reverse();
     const curVal = bankrollState.monthFilter || 'all';
-    const monthNames = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+    const monthNames = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
     monthSel.innerHTML = `<option value="all">📅 Tutti i Mesi</option>` + months.map((mk) => {
       const [yy, mm] = mk.split('-');
       const lbl = `${monthNames[Math.max(0, Number(mm) - 1)] || mm} ${yy}`;
