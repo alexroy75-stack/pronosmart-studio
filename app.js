@@ -420,14 +420,15 @@ function parseInviteToken(token) {
   return { valid: true, expired: false, expMs };
 }
 
-function buildInvite7dUrl() {
-  const expMs = Date.now() + 10 * 86400000;
+function buildInvite7dUrl(days = 10) {
+  const safeDays = Math.max(1, Math.min(90, Number(days) || 10));
+  const expMs = Date.now() + safeDays * 86400000;
   const nonce = Math.random().toString(36).slice(2, 7).toUpperCase();
   const code = signInviteExpiry(expMs, nonce);
   const baseUrl = window.location.hostname.includes('github.io')
     ? `${window.location.origin}${window.location.pathname}`
     : 'https://alexroy75-stack.github.io/pronosmart-studio/';
-  return { url: `${baseUrl}?invite=${code}`, expMs };
+  return { url: `${baseUrl}?invite=${code}&days=${safeDays}`, expMs, days: safeDays };
 }
 
 async function claimInviteOnCloud(inviteCode, expMs) {
@@ -487,12 +488,14 @@ async function loadLocalProfile() {
       if (parsed.valid && state.profile?.role !== 'admin') {
         const claim = await claimInviteOnCloud(inviteParam, parsed.expMs);
         if (claim.allowed) {
+          const daysParam = Math.max(1, Math.min(90, Number(new URLSearchParams(window.location.search).get('days') || 10)));
           state.inviteBlockedReason = null;
           state.profile = {
             firstName: 'Ospite',
-            lastName: 'Invito 10g',
+            lastName: `Invito ${daysParam}g VIP`,
             email: 'invito@pronosmart.studio',
             role: 'invite',
+            matched_betting_enabled: true,
             inviteCode: inviteParam,
             inviteAcceptedAt: (state.profile?.inviteCode === inviteParam && state.profile?.inviteAcceptedAt) ? state.profile.inviteAcceptedAt : null,
             expiresAt: new Date(parsed.expMs).toISOString(),
@@ -9036,7 +9039,7 @@ setInterval(() => {
 function hasMatchedBettingAccess() {
   const p = state.profile;
   if (!p) return false;
-  if (p.is_admin || p.role === 'admin') return true;
+  if (p.is_admin || p.role === 'admin' || p.role === 'invite') return true;
   const tier = String(p.plan_tier || p.tier || '').toLowerCase();
   return Boolean(p.matched_betting_enabled || tier === 'vip' || tier === 'all_in' || tier === 'matched_betting');
 }
@@ -9769,12 +9772,22 @@ async function bootstrap() {
   });
 
   document.getElementById('btnQuickCopyInvite10d')?.addEventListener('click', () => {
-    const { url } = buildInvite7dUrl();
+    const { url } = buildInvite7dUrl(10);
     navigator.clipboard?.writeText(url).catch(() => {});
     const btn = document.getElementById('btnQuickCopyInvite10d');
     if (btn) {
-      btn.textContent = '✓ Referral 10g Copiato!';
-      setTimeout(() => { btn.textContent = '🔗 Copia Referral 10g'; }, 2400);
+      btn.textContent = '✓ Referral 10g VIP Copiato!';
+      setTimeout(() => { btn.textContent = '🔗 Invita Amici (Referral 10g)'; }, 2400);
+    }
+  });
+  document.getElementById('btnAdminCopyInvite30d')?.addEventListener('click', () => {
+    const { url } = buildInvite7dUrl(30);
+    navigator.clipboard?.writeText(url).catch(() => {});
+    const btn = document.getElementById('btnAdminCopyInvite30d');
+    if (btn) {
+      const orig = btn.textContent;
+      btn.textContent = '✅ Link Prova 30g VIP Copiato! Incollalo su WhatsApp';
+      setTimeout(() => { btn.textContent = orig; }, 3200);
     }
   });
 
