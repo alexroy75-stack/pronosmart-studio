@@ -7194,6 +7194,23 @@ function runClientAutoSettlement() {
   let wonMasa = null;
 
   for (const p of state.plans) {
+    // HC-53: Aggiorna subito anche le gambe rimaste "In attesa" nelle ultime 8 bollette già chiuse (es. 2ª partita finita dopo la 1ª persa)
+    if (Array.isArray(p.logs) && p.logs.length) {
+      let backfilled = false;
+      for (const lg of p.logs.slice(-8)) {
+        if (!Array.isArray(lg?.ticketLegs)) continue;
+        for (const leg of lg.ticketLegs) {
+          if (!leg?.fixtureId) continue;
+          if (leg.liveOutcome?.finished || leg.liveOutcome?.voided) continue;
+          const out = outcomes[String(leg.fixtureId)];
+          if (out && (out.finished || out.voided)) {
+            leg.liveOutcome = out;
+            backfilled = true;
+          }
+        }
+      }
+      if (backfilled) persistPlan(p);
+    }
     if (p.autoSettle === false) continue;
     if (!Array.isArray(p.pendingTicket) || !p.pendingTicket.length) continue;
     const usedIds = collectPlanUsedFixtureIds(p);
