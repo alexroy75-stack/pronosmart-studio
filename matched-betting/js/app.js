@@ -1265,6 +1265,33 @@ function hideFloatingCoachPip() {
   document.getElementById('mbFloatingCoachPip')?.classList.add('hidden');
 }
 
+function coachSpotlightElement(targetKey) {
+  const selectors = {
+    simulator: '#tab-start .calc41-card',
+    principiante: '#mbLevelGrid [data-level="neofita"]',
+    neofita: '#mbLevelGrid [data-level="neofita"]',
+    levels: '#mbLevelGrid',
+    starter3: '#tab-start .starter3-grid',
+    day0: '#tab-start .day0-list',
+    roadmap: '#tab-start .roadmap-grid',
+  };
+  const sel = selectors[String(targetKey || '').toLowerCase()];
+  if (!sel) return;
+  coachGpsActive = true;
+  if (document.getElementById('tab-start')?.classList.contains('hidden')) {
+    switchTab('start');
+  }
+  setTimeout(() => {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    glideSlowlyToElement(el, 1050);
+    el.classList.remove('coach-gps-spotlight');
+    void el.offsetWidth;
+    el.classList.add('coach-gps-spotlight');
+    setTimeout(() => el.classList.remove('coach-gps-spotlight'), 4600);
+  }, 260);
+}
+
 function openTabFromCoach(tabId) {
   const map = { guide: 'calc', sequential: 'seq', accounts: 'ops', start: 'start', promos: 'promos', calc: 'calc', seq: 'seq', ops: 'ops', coach: 'coach' };
   const resolved = map[String(tabId || '').toLowerCase()] || 'start';
@@ -3193,9 +3220,10 @@ function appendCoachBubble(role, text, meta = '') {
   div.style.borderColor = isUser ? 'rgba(56,189,248,0.5)' : 'rgba(74,222,128,0.45)';
   div.style.background = isUser ? 'rgba(56,189,248,0.12)' : 'rgba(34,197,94,0.09)';
 
-  // Estrae eventuali comandi di navigazione attiva ([[OPEN_TAB:...]], [[AUTO_OPEN:...]]) e memoria personale ([[SAVE_MEM:...]])
+  // Estrae eventuali comandi di navigazione attiva ([[OPEN_TAB:...]], [[AUTO_OPEN:...]], [[SCROLL_TO:...]]) e memoria personale ([[SAVE_MEM:...]])
   const actionButtons = [];
   let autoOpenTab = '';
+  let scrollToTarget = '';
   let displayText = String(text || '');
   if (!isUser) {
     displayText = displayText.replace(/\[\[SAVE_MEM:([^\]]+)\]\]/gi, (_, note) => {
@@ -3211,6 +3239,10 @@ function appendCoachBubble(role, text, meta = '') {
           updateCoachMemoryBadge();
         }
       }
+      return '';
+    });
+    displayText = displayText.replace(/\[\[SCROLL_TO:([a-z0-9_-]+)\]\]/gi, (_, tgt) => {
+      scrollToTarget = String(tgt).trim();
       return '';
     });
     displayText = displayText.replace(/\[\[OPEN_TAB:([a-z0-9_-]+)\|([^\]]+)\]\]/gi, (_, tabId, lbl) => {
@@ -3251,7 +3283,15 @@ function appendCoachBubble(role, text, meta = '') {
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
 
-  if (autoOpenTab) {
+  if (scrollToTarget) {
+    setTimeout(() => {
+      coachSpotlightElement(scrollToTarget);
+      const pip = document.getElementById('mbFloatingCoachPip');
+      if (pip && pip.classList.contains('hidden')) {
+        showFloatingCoachPip(displayText.slice(0, 320), false);
+      }
+    }, 350);
+  } else if (autoOpenTab) {
     setTimeout(() => {
       openTabFromCoach(autoOpenTab);
     }, 900);
@@ -3329,7 +3369,7 @@ async function sendCoachMessage(rawText) {
     const pipBub = document.getElementById('mbPipBubble');
     if (pip && !pip.classList.contains('hidden') && pipBub) {
       pipBub.textContent = String(data.reply || '')
-        .replace(/\[\[(?:OPEN_TAB|AUTO_OPEN|SAVE_MEM):[^\]]+\]\]/gi, '')
+        .replace(/\[\[(?:OPEN_TAB|AUTO_OPEN|SAVE_MEM|SCROLL_TO):[^\]]+\]\]/gi, '')
         .replace(/[*_`#>~]/g, '')
         .trim()
         .slice(0, 320);
@@ -3529,7 +3569,7 @@ function animateAndSpeakCoachReply(rawText) {
   stopCoachSpeech();
   setCoachAvatarState('talking');
   const cleanText = String(rawText || '')
-    .replace(/\[\[(?:OPEN_TAB|AUTO_OPEN|SAVE_MEM):[^\]]+\]\]/gi, '')
+    .replace(/\[\[(?:OPEN_TAB|AUTO_OPEN|SAVE_MEM|SCROLL_TO):[^\]]+\]\]/gi, '')
     .replace(/[*_`#>~]/g, '')
     .replace(/https?:\/\/\S+/g, '')
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
@@ -3637,7 +3677,7 @@ updateCoachMemoryBadge();
 if (Array.isArray(state.coachChatLog) && state.coachChatLog.length > 0) {
   mbCoachHistory = state.coachChatLog.slice(-14);
   mbCoachHistory.forEach((m) => {
-    const cleanOld = String(m.content || '').replace(/\[\[AUTO_OPEN:[^\]]+\]\]/gi, '');
+    const cleanOld = String(m.content || '').replace(/\[\[(?:AUTO_OPEN|SCROLL_TO):[^\]]+\]\]/gi, '');
     appendCoachBubble(m.role === 'user' ? 'user' : 'assistant', cleanOld);
   });
 }
