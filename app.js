@@ -1517,16 +1517,23 @@ function enrichMatchBookmakerOptions(m) {
     }
   }
 
-  // Cartellini estesi (Over 2.5 - 5.5) solo quando esistono statistiche reali cardsMeta
+  // HC-86: Cartellini estesi (Over 2.5 - 5.5) SOLO con statistiche reali cardsMeta, media gialli coerente e probabilità >= 68% (MAI più 37%!)
   if (hasMatchCardsStats(m)) {
-    const avgC = Number(m.cardsMeta?.matchYellowAvg || 0) + Number(m.cardsMeta?.matchRedAvg || 0);
-    if (avgC > 0) {
+    const hY = Number(m.cardsMeta?.homeYellowAvg || 0);
+    const aY = Number(m.cardsMeta?.awayYellowAvg || 0);
+    const sumTeamY = (hY > 0 && aY > 0) ? (hY + aY) : 0;
+    const matchY = Number(m.cardsMeta?.matchYellowAvg || 0);
+    // Usa sempre il valore più prudente tra somma squadre (casa+trasferta) e media match gialli (senza gonfiare coi rossi)
+    const effectiveY = (sumTeamY > 0 && matchY > 0) ? Math.min(sumTeamY, matchY) : (sumTeamY || matchY);
+    if (effectiveY >= 2.8) {
       for (const cLine of [2.5, 3.5, 4.5, 5.5]) {
         const rcC = `CARDS_${cLine}`;
         if (hasRule(rcC)) continue;
-        const pC = psPoissonRange(avgC, Math.ceil(cLine), 14);
-        if (pC >= 0.35) {
-          const oddC = Number(Math.max(1.22, Math.min(4.20, 0.92 / Math.max(0.24, pC))).toFixed(2));
+        // Regola ferrea: per proporre Over X.5 cartellini, la media gialli reale deve superare almeno X.5 + 0.35 (es. >= 5.85 per Over 5.5!)
+        if (effectiveY < (cLine + 0.35)) continue;
+        const pC = psPoissonRange(effectiveY, Math.ceil(cLine), 14);
+        if (pC >= 0.68) {
+          const oddC = Number(Math.max(1.18, Math.min(2.60, 0.92 / Math.max(0.35, pC))).toFixed(2));
           existing.push({ sessionId: `cards_${String(cLine).replace('.', '')}`, sessionTheme: 'coral', market: 'Cartellini', ruleCode: rcC, label: `Cartellini Over ${cLine} • Quota ${oddC.toFixed(2)}`, probPct: Math.min(92, Math.round(pC * 100)), numericOdd: oddC, compatGroup: 'cards_total', isValueBet: false, isLeader: false, isTop4TestaCoda: false });
         }
       }
