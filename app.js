@@ -7564,13 +7564,8 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 function showInAppNotificationBanner(text, targetPlan = null) {
-  const banner = document.getElementById('inAppNotifBanner');
-  const txtEl = document.getElementById('inAppNotifText');
-  if (!banner || !txtEl) return;
+  // HC-69: Rimossa la card MG invadente sotto PronoSmart Studio — le notifiche restano pulite sul campanellino della sidebar!
   bannerTargetPlan = targetPlan;
-  txtEl.textContent = text;
-  document.getElementById('btnInAppNotifOpen')?.classList.toggle('hidden', !targetPlan);
-  banner.classList.remove('hidden');
 }
 
 async function initPwaAndPush() {
@@ -9293,6 +9288,12 @@ function openContextInfoModal(overrideCtx = null) {
 window.__openInfo = openContextInfoModal;
 
 async function bootstrap() {
+  // HC-69: Al ricaricamento apri SEMPRE in cima (Orologio + Assistente Virtuale + Card Dashboard), mai scrollato giù sul Generatore!
+  try {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+    setTimeout(() => window.scrollTo(0, 0), 120);
+  } catch {}
   initTelegram();
   state.deviceHash = await computeDeviceHash();
   await loadLocalProfile();

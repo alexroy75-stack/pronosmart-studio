@@ -86,80 +86,75 @@
     <div class="ps-main-shell">
       <div class="app-wrap">
 
-        <!-- HEADER PULITO & COMPATTO -->
-        <header class="lunar-card t-slate header-bar">
-          <div class="header-left-group" style="flex-direction:row; align-items:center; gap:12px;">
-            <button id="btnTogglePsSidebar" type="button" class="ps-sb-hamburger" title="Apri/Chiudi menu laterale" aria-label="Menu laterale">☰</button>
-            <div class="brand">
-              <span class="brand-bar"></span>
-              <div>
-                <h1>PRONOSMART <span>STUDIO</span></h1>
-                <p id="dataSubtitle" class="subline">Caricamento dati statistici del giorno...</p>
+        <!-- HC-69: UNICA HERO CARD UNIFICATA (HEADER + OROLOGIO + ASSISTENTE + RADAR STAGIONALE) -->
+        <header class="lunar-card t-green ps-unified-hero" aria-label="PronoSmart Studio Overview">
+          <div class="ps-unified-hero-top">
+            <div class="header-left-group" style="flex-direction:row; align-items:center; gap:12px;">
+              <button id="btnTogglePsSidebar" type="button" class="ps-sb-hamburger" title="Apri/Chiudi menu laterale" aria-label="Menu laterale">☰</button>
+              <div class="brand">
+                <span class="brand-bar"></span>
+                <div>
+                  <h1>PRONOSMART <span>STUDIO</span></h1>
+                  <p id="dataSubtitle" class="subline">Caricamento dati statistici del giorno...</p>
+                </div>
               </div>
             </div>
+
+            <div id="psQuartzClock" class="ps-quartz-clock" title="Ora Ufficiale Italia (Europe/Rome)">
+              <div class="ps-qc-top">
+                <span class="ps-qc-dot"></span>
+                <span id="psQcDate" class="ps-qc-date">--- -- --- ----</span>
+              </div>
+              <div class="ps-qc-time" aria-live="off">
+                <span id="psQcHm" class="ps-qc-hm">--:--</span><span class="ps-qc-colon">:</span><span id="psQcSec" class="ps-qc-sec">--</span>
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button id="btnOpenStudioCoach" type="button" class="glow-btn t-green ps-studio-coach-btn" title="Parla a voce o scrivi all'Assistente Virtuale di PronoSmart Studio">
+                <span class="ps-sc-dot"></span>
+                <span>🎙️ Assistente Virtuale</span>
+              </button>
+              <button id="nav-history" type="button" class="lunar-card interactive t-amber nav-card ps-header-pass-card" data-tab="history">
+                <div class="ps-pass-kicker">TRASPARENZA &amp; STATISTICHE</div>
+                <div class="ps-pass-title">📊 Storico &amp; Stato PRO</div>
+                <div class="ps-pass-sub">Rese reali per sessione &amp; Beta Access</div>
+              </button>
+            </div>
           </div>
 
-          <div id="psQuartzClock" class="ps-quartz-clock" title="Ora Ufficiale Italia (Europe/Rome)">
-            <div class="ps-qc-top">
-              <span class="ps-qc-dot"></span>
-              <span id="psQcDate" class="ps-qc-date">--- -- --- ----</span>
-            </div>
-            <div class="ps-qc-time" aria-live="off">
-              <span id="psQcHm" class="ps-qc-hm">--:--</span><span class="ps-qc-colon">:</span><span id="psQcSec" class="ps-qc-sec">--</span>
-            </div>
-          </div>
+          <div class="ps-unified-hero-divider"></div>
 
-          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <button id="btnOpenStudioCoach" type="button" class="glow-btn t-green ps-studio-coach-btn" title="Parla a voce o scrivi all'Assistente Virtuale di PronoSmart Studio">
-              <span class="ps-sc-dot"></span>
-              <span>🎙️ Assistente Virtuale</span>
-            </button>
-            <button id="nav-history" type="button" class="lunar-card interactive t-amber nav-card ps-header-pass-card" data-tab="history">
-              <div class="ps-pass-kicker">TRASPARENZA &amp; STATISTICHE</div>
-              <div class="ps-pass-title">📊 Storico &amp; Stato PRO</div>
-              <div class="ps-pass-sub">Rese reali per sessione &amp; Beta Access</div>
-            </button>
+          <div class="ps-unified-hero-bottom">
+            <div class="ps-hero-copy">
+              <div class="ps-hero-eyebrow">ANALISI STAGIONALE PURA • ZERO COPPE • SCUDO ANTI-ESUBERO</div>
+              <h2>Radar Statistico PronoSmart Studio</h2>
+              <p>Solo campionati professionistici con storico reale della stagione in corso. Clicca su qualsiasi scudetto per aprire la <strong>Scheda Squadra</strong> completa.</p>
+            </div>
+            <div class="ps-hero-art" aria-hidden="true">
+              <svg viewBox="0 0 260 110" width="260" height="110" fill="none">
+                <defs>
+                  <linearGradient id="psPitchGrad" x1="0" y1="0" x2="260" y2="110" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#0f172a" stop-opacity="0.9"/>
+                    <stop offset="100%" stop-color="#052e16" stop-opacity="0.85"/>
+                  </linearGradient>
+                </defs>
+                <rect x="4" y="6" width="252" height="98" rx="14" fill="url(#psPitchGrad)" stroke="#00FF7F" stroke-opacity="0.45" stroke-width="1.5"/>
+                <line x1="130" y1="10" x2="130" y2="100" stroke="#00FF7F" stroke-opacity="0.22" stroke-width="1.2"/>
+                <circle cx="130" cy="55" r="22" stroke="#00FF7F" stroke-opacity="0.28" stroke-width="1.2"/>
+                <circle cx="130" cy="55" r="3" fill="#00FF7F"/>
+                <rect x="6" y="31" width="26" height="48" rx="4" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.2"/>
+                <rect x="228" y="31" width="26" height="48" rx="4" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.2"/>
+                <path d="M28 84 L74 62 L114 70 L158 38 L202 44 L236 22" stroke="#00FF7F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="74" cy="62" r="3.5" fill="#38bdf8"/>
+                <circle cx="158" cy="38" r="3.5" fill="#00FF7F"/>
+                <circle cx="236" cy="22" r="4.5" fill="#00FF7F" stroke="#052e16" stroke-width="1.5"/>
+                <rect x="34" y="16" width="54" height="16" rx="8" fill="#052e16" stroke="#00FF7F" stroke-opacity="0.6"/>
+                <text x="61" y="27" text-anchor="middle" fill="#00FF7F" font-family="system-ui,sans-serif" font-size="8.5" font-weight="900">PRO INDEX</text>
+              </svg>
+            </div>
           </div>
         </header>
-
-    <div id="inAppNotifBanner" class="hidden lunar-card t-sky" style="padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-      <div id="inAppNotifText" style="font-size:12.5px; font-weight:700; color:#e0f2fe; white-space:pre-line; line-height:1.45;">-</div>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <button id="btnInAppNotifOpen" type="button" class="glow-btn t-sky" style="padding:5px 10px; font-size:11.5px;">Apri Piano →</button>
-        <button id="btnInAppNotifClose" type="button" class="glow-btn t-slate" style="padding:4px 9px; font-size:11px;">✕</button>
-      </div>
-    </div>
-
-    <!-- ORIGINAL PRONOSMART ILLUSTRATED HERO BANNER -->
-    <section class="lunar-card t-green ps-hero-banner" aria-label="PronoSmart Studio Overview">
-      <div class="ps-hero-copy">
-        <div class="ps-hero-eyebrow">ANALISI STAGIONALE PURA • ZERO COPPE • SCUDO ANTI-ESUBERO</div>
-        <h2>Radar Statistico PronoSmart Studio</h2>
-        <p>Solo campionati professionistici con storico reale della stagione in corso. Clicca su qualsiasi scudetto per aprire la <strong>Scheda Squadra</strong> completa.</p>
-      </div>
-      <div class="ps-hero-art" aria-hidden="true">
-        <svg viewBox="0 0 260 110" width="260" height="110" fill="none">
-          <defs>
-            <linearGradient id="psPitchGrad" x1="0" y1="0" x2="260" y2="110" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#0f172a" stop-opacity="0.9"/>
-              <stop offset="100%" stop-color="#052e16" stop-opacity="0.85"/>
-            </linearGradient>
-          </defs>
-          <rect x="4" y="6" width="252" height="98" rx="14" fill="url(#psPitchGrad)" stroke="#00FF7F" stroke-opacity="0.45" stroke-width="1.5"/>
-          <line x1="130" y1="10" x2="130" y2="100" stroke="#00FF7F" stroke-opacity="0.22" stroke-width="1.2"/>
-          <circle cx="130" cy="55" r="22" stroke="#00FF7F" stroke-opacity="0.28" stroke-width="1.2"/>
-          <circle cx="130" cy="55" r="3" fill="#00FF7F"/>
-          <rect x="6" y="31" width="26" height="48" rx="4" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.2"/>
-          <rect x="228" y="31" width="26" height="48" rx="4" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.2"/>
-          <path d="M28 84 L74 62 L114 70 L158 38 L202 44 L236 22" stroke="#00FF7F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="74" cy="62" r="3.5" fill="#38bdf8"/>
-          <circle cx="158" cy="38" r="3.5" fill="#00FF7F"/>
-          <circle cx="236" cy="22" r="4.5" fill="#00FF7F" stroke="#052e16" stroke-width="1.5"/>
-          <rect x="34" y="16" width="54" height="16" rx="8" fill="#052e16" stroke="#00FF7F" stroke-opacity="0.6"/>
-          <text x="61" y="27" text-anchor="middle" fill="#00FF7F" font-family="system-ui,sans-serif" font-size="8.5" font-weight="900">PRO INDEX</text>
-        </svg>
-      </div>
-    </section>
 
     <!-- NAVIGATION CARDS -->
     <nav id="mainNavGrid" class="nav-grid">
@@ -212,6 +207,11 @@
         <div class="kicker">Area VIP • A Pagamento</div>
         <div class="title">💎 Matched Betting PRO</div>
         <div class="desc">Exchange, Punta-Punta, Sequenziali &amp; Conti ADM</div>
+      </button>
+      <button id="nav-saved-plans" class="lunar-card interactive t-teal nav-card" data-tab="masaniello" data-open-mm="plans">
+        <div class="kicker">Archivio Progressioni</div>
+        <div class="title">📋 Vai ai Piani</div>
+        <div class="desc">Apri subito i tuoi Piani Masaniello &amp; D'Alembert salvati</div>
       </button>
     </nav>
 
@@ -2150,6 +2150,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261228_0349"></script>
+  <script type="module" src="./app.js?v=20261228_0446"></script>
 </body>
 </html>
