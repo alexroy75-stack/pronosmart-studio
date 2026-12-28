@@ -3320,6 +3320,68 @@ function appendCoachBubble(role, text, meta = '') {
   return div;
 }
 
+// HC-66: Cattura errori JS + Self-Healing + Auto-Escalation Officina + Cervello Centrale su Matched Betting PRO
+const mbRecentErrors = [];
+const mbFailTracker = { lastKey: '', count: 0, escalated: new Set() };
+let mbLastActionTag = '';
+let mbLastUserPhrase = '';
+
+window.addEventListener('error', (ev) => {
+  mbRecentErrors.push({ at: new Date().toISOString(), msg: String(ev?.message || 'MB JS Error').slice(0, 220), line: ev?.lineno || 0 });
+  if (mbRecentErrors.length > 8) mbRecentErrors.shift();
+});
+window.addEventListener('unhandledrejection', (ev) => {
+  mbRecentErrors.push({ at: new Date().toISOString(), msg: String(ev?.reason?.message || ev?.reason || 'MB Promise rejection').slice(0, 220) });
+  if (mbRecentErrors.length > 8) mbRecentErrors.shift();
+});
+
+async function mbSendOfficinaTicket(detailsText, kind = 'bug') {
+  const sess = getSupabaseSessionFromStorage();
+  let inviteCode = '';
+  try {
+    const rawProf = JSON.parse(localStorage.getItem('ps_profile') || 'null');
+    if (rawProf?.role === 'invite' && rawProf?.inviteCode) inviteCode = String(rawProf.inviteCode).trim();
+  } catch {}
+  const headers = { 'Content-Type': 'application/json', apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY };
+  if (sess?.token) headers.Authorization = `Bearer ${sess.token}`;
+  const resp = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/mb-ai-coach`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      mode: 'report_engineer',
+      kind,
+      title: String(detailsText || '').slice(0, 120),
+      details: String(detailsText || ''),
+      activeTab: document.querySelector('.mb-tab.active')?.dataset?.tab || 'start',
+      context: buildCoachUserContext(),
+      recentErrors: mbRecentErrors.slice(-8),
+      inviteCode: inviteCode || undefined,
+    }),
+  });
+  const d = await resp.json().catch(() => ({}));
+  if (!resp.ok || !d?.ok) throw new Error(d?.error || 'Invio Officina non riuscito');
+  return d.ticketId;
+}
+
+async function mbSendBrainFeedback(phrase, actionTag, success = true) {
+  if (!phrase || !actionTag) return;
+  try {
+    const sess = getSupabaseSessionFromStorage();
+    let inviteCode = '';
+    try {
+      const rawProf = JSON.parse(localStorage.getItem('ps_profile') || 'null');
+      if (rawProf?.role === 'invite' && rawProf?.inviteCode) inviteCode = String(rawProf.inviteCode).trim();
+    } catch {}
+    const headers = { 'Content-Type': 'application/json', apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY };
+    if (sess?.token) headers.Authorization = `Bearer ${sess.token}`;
+    await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/mb-ai-coach`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ mode: 'feedback', phrase, actionTag, success, inviteCode: inviteCode || undefined }),
+    });
+  } catch {}
+}
+
 async function sendCoachMessage(rawText) {
   const msg = String(rawText || '').trim();
   if (!msg) return;
@@ -3333,6 +3395,41 @@ async function sendCoachMessage(rawText) {
     appendCoachBubble('assistant', 'Accedi prima al tuo account PronoSmart Studio (o usa un Link Invito VIP) per parlare con il Coach AI Personale.');
     return;
   }
+
+  // Ponte Diretto Deterministico verso la Centrale Ingegneria (funziona con QUALSIASI AI o chiave API futura!)
+  if (/\b(segnala|avvisa|manda|scrivi|di'|dici|comunica|inoltra)\b/i.test(msg) && /\b(ingegner|central|officin|sviluppator|supporto tecnico)\b/i.test(msg)) {
+    const inp0 = document.getElementById('mbCoachInput');
+    if (inp0) inp0.value = '';
+    appendCoachBubble('user', msg);
+    try {
+      const kind = /\b(crea|aggiungi|nuov[ao]|metti|vorrei)\b/i.test(msg) ? 'feature' : 'bug';
+      const ticketId = await mbSendOfficinaTicket(msg, kind);
+      const ack = `Fatto! Ho inviato subito la segnalazione #${ticketId} alla Centrale Ingegneria con tutti i dettagli tecnici di questa schermata.`;
+      appendCoachBubble('assistant', ack, `Centrale Ingegneria • Ticket #${ticketId}`);
+      animateAndSpeakCoachReply(ack);
+    } catch (e) {
+      appendCoachBubble('assistant', `Non sono riuscito a inviare alla Centrale (${e?.message || 'rete'}). Riprova tra un attimo!`);
+    }
+    return;
+  }
+
+  // Self-Healing + Auto-Escalation silenziosa all'Officina se un utente segnala 2 volte che una funzione non va!
+  if (/\b(non funziona|non va|non si apre|è rotto|si è bloccato|non clicca|non parte)\b/i.test(msg)) {
+    if (mbLastActionTag && mbLastUserPhrase) mbSendBrainFeedback(mbLastUserPhrase, mbLastActionTag, false);
+    const key = `${document.querySelector('.mb-tab.active')?.dataset?.tab || 'start'}:${mbLastActionTag || 'generic'}`;
+    if (mbFailTracker.lastKey === key) mbFailTracker.count += 1;
+    else { mbFailTracker.lastKey = key; mbFailTracker.count = 1; }
+    if (mbFailTracker.count >= 2 && !mbFailTracker.escalated.has(key)) {
+      mbFailTracker.escalated.add(key);
+      mbFailTracker.count = 0;
+      mbSendOfficinaTicket(`[AUTO-OFFICINA MB] Problema ripetuto: "${msg}" | Ultima azione: ${mbLastActionTag || 'n/a'}`, 'bug')
+        .then((tid) => {
+          appendCoachBubble('assistant', `🔧 Ho rilevato un blocco ripetuto su questa funzione e ho già avvisato in automatico la nostra Officina Tecnica (Ticket #${tid})!`, `Auto-Officina • #${tid}`);
+        })
+        .catch(() => {});
+    }
+  }
+
   const btn = document.getElementById('btnSendCoach');
   const inp = document.getElementById('mbCoachInput');
   if (inp) inp.value = '';
@@ -3351,6 +3448,7 @@ async function sendCoachMessage(rawText) {
       method: 'POST',
       headers: reqHeaders,
       body: JSON.stringify({
+        mode: 'chat',
         message: msg,
         history: mbCoachHistory.slice(-8),
         context: buildCoachUserContext(),
@@ -3384,6 +3482,13 @@ async function sendCoachMessage(rawText) {
     mbCoachHistory.push({ role: 'user', content: msg }, { role: 'assistant', content: data.reply });
     state.coachChatLog = mbCoachHistory.slice(-14);
     saveState(state);
+    // Traccia ultima azione eseguita e invia feedback positivo al Cervello Centrale
+    const actMatch = /\[\[(?:AUTO_OPEN|OPEN_TAB|SCROLL_TO):[^\]]+\]\]/i.exec(String(data.reply || ''));
+    if (actMatch?.[0]) {
+      mbLastActionTag = actMatch[0];
+      mbLastUserPhrase = msg;
+      mbSendBrainFeedback(msg, actMatch[0], true);
+    }
     appendCoachBubble('assistant', data.reply, data.provider || '');
     const pip = document.getElementById('mbFloatingCoachPip');
     const pipBub = document.getElementById('mbPipBubble');
