@@ -74,6 +74,7 @@ const ttsCache = new Map();
 const MAX_CACHE = 50;
 let _warmedUp = false;
 let _sharedAudioEl = null;
+let _sharedAudioCtx = null;
 let _audioUnlocked = false;
 const SILENT_WAV_DATA_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
@@ -85,7 +86,22 @@ function getSharedAudioEl() {
   return _sharedAudioEl;
 }
 
+function getSharedAudioCtx() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!_sharedAudioCtx || _sharedAudioCtx.state === 'closed') {
+    _sharedAudioCtx = new AC();
+  }
+  return _sharedAudioCtx;
+}
+
 function unlockAudio() {
+  try {
+    const ctx = getSharedAudioCtx();
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  } catch {}
   if (_audioUnlocked) return;
   _audioUnlocked = true;
   try {
@@ -431,6 +447,11 @@ class SilentMicVAD {
   async start() {
     if (this.active) return true;
     try {
+      // CRITICO ANDROID: crea e sblocca AudioContext SINCRONAMENTE prima di await getUserMedia!
+      const ctx = getSharedAudioCtx();
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
@@ -438,17 +459,18 @@ class SilentMicVAD {
           autoGainControl: true,
         },
       });
-      const AC = window.AudioContext || window.webkitAudioContext;
-      this.audioCtx = new AC();
-      if (this.audioCtx.state === 'suspended') await this.audioCtx.resume().catch(() => {});
-      const source = this.audioCtx.createMediaStreamSource(this.stream);
+      this.audioCtx = ctx || getSharedAudioCtx();
+      if (this.audioCtx && this.audioCtx.state === 'suspended') {
+        await this.audioCtx.resume().catch(() => {});
+      }
+      this.sourceNode = this.audioCtx.createMediaStreamSource(this.stream);
       this.analyser = this.audioCtx.createAnalyser();
       this.analyser.fftSize = 512;
-      source.connect(this.analyser);
+      this.sourceNode.connect(this.analyser);
 
       this.active = true;
-      this.noiseFloor = 0.015;
-      this.calibratingUntil = performance.now() + 450;
+      this.noiseFloor = 0.01;
+      this.calibratingUntil = performance.now() + 350;
       this.aboveFrames = 0;
       if (typeof this.onStateChange === 'function') this.onStateChange('listening');
       this._loop();
@@ -468,13 +490,13 @@ class SilentMicVAD {
     this.recorder = null;
     this.recording = false;
     this.chunks = [];
+    if (this.sourceNode) {
+      try { this.sourceNode.disconnect(); } catch {}
+      this.sourceNode = null;
+    }
     if (this.stream) {
       try { this.stream.getTracks().forEach((t) => t.stop()); } catch {}
       this.stream = null;
-    }
-    if (this.audioCtx) {
-      try { this.audioCtx.close(); } catch {}
-      this.audioCtx = null;
     }
     this.analyser = null;
     if (typeof this.onStateChange === 'function') this.onStateChange('stopped');
