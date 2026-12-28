@@ -3515,8 +3515,9 @@ function runGenerator(rotate = false) {
           (activeBases.includes('top4') && o.sessionId === 'top4_testacoda')
         );
       if (!mktOk) continue;
-      // HC-87: Scudo Integrità Statistica — MAI inserire pronostici deboli (< 60%) nel Generatore, nemmeno per forzare una Quota Desiderata!
+      // HC-87 + HC-88: Scudo Integrità Statistica (min 60%) + Scudo Anti 0-0 su Over 1.5/2.5!
       if (Number(o.probPct || 0) < 60) continue;
+      if (isWeakAttackOverTrap(m, o)) continue;
       pool.push({
         fixtureId: m.fixtureId,
         leagueId: m.leagueId || null,
@@ -4525,6 +4526,30 @@ function formatAutoScheduleLabel(autoCfg) {
   return '1 Turno / Giorno';
 }
 
+function isWeakAttackOverTrap(m, o) {
+  const rc = String(o?.ruleCode || '').toUpperCase();
+  const sid = String(o?.sessionId || '').toLowerCase();
+  const isOver = rc === 'OVER_1.5' || rc === 'OVER_2.5' || sid === 'over_15' || sid === 'over_25' || sid === 'over_1_5' || sid === 'over_2_5';
+  if (!isOver) return false;
+  const gH = Number(m?.goalHomeAvg ?? 0);
+  const gA = Number(m?.goalAwayAvg ?? 0);
+  const gcH = Number(m?.goalHomeConcededAvg ?? 0);
+  const gcA = Number(m?.goalAwayConcededAvg ?? 0);
+  const hRk = Number(m?.homeRank || 0);
+  const aRk = Number(m?.awayRank || 0);
+  // 1. Blocca scontri tra due attacchi sterili (es. 0.80 vs 1.00 = trappola 0-0!)
+  if (gH < 1.10 && gA < 1.10) return true;
+  // 2. Blocca sfide salvezza bassa classifica con attacchi mediocri (es. 15ª vs 18ª)
+  if (hRk >= 14 && aRk >= 14 && (gH + gA) < 2.40) return true;
+  // 3. Richiedi reale potenziale offensivo (non solo difese bucate contro le big!)
+  const hasRealAttack = (gH >= 1.15 && gA >= 1.05) || (gH >= 1.45 && gcA >= 1.55) || (gA >= 1.45 && gcH >= 1.55);
+  if (!hasRealAttack) return true;
+  // 4. Se il bookmaker quota Over 1.5 >= 1.39 su squadre senza doppio attacco forte, il mercato avvisa di 0-0!
+  const oddVal = Number(o?.numericOdd || 0);
+  if ((rc === 'OVER_1.5' || sid === 'over_15' || sid === 'over_1_5') && oddVal >= 1.39 && (gH < 1.25 || gA < 1.15)) return true;
+  return false;
+}
+
 function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null) {
   const targetQ = Math.max(1.15, Number(autoCfg?.targetQ || 2.0));
   const area = autoCfg?.area === 'world' ? 'world' : 'europa';
@@ -4587,6 +4612,7 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
 
     const opts = sourceOpts
       .filter((o) => matchOptionBelongsToAutoMarkets(m, o, marketsList, selectedMarketKeys))
+      .filter((o) => !isWeakAttackOverTrap(m, o))
       .map((o) => {
         const est = estimateLegOdd(o);
         const odd = Number(est.odd || 1.35);
