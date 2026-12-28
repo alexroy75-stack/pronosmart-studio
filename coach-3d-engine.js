@@ -4,8 +4,8 @@
 const TTS_ENDPOINT = 'https://rtrvbecwxmhztbqqmywc.supabase.co/functions/v1/ps-tts';
 
 const COACH_ROSTER = [
-  { id: 'marco',  name: 'Marco',  gender: 'M', voice: 'Orus',   role: 'Analista Senior',     img: 'coach-marco.jpg',  video: { file: 'coach-marco-live.mp4', idleStart: 0.72, idleEnd: 1.92, talkStart: 2.15, talkSkipFrom: 7.65, talkSkipTo: 9.85, talkEnd: 18.65 } },
-  { id: 'elena',  name: 'Elena',  gender: 'F', voice: 'Aoede',  role: 'Consulente PRO',      img: 'coach-elena.jpg',  video: { file: 'coach-elena-live.mp4', idleStart: 0.08, idleEnd: 1.82, talkStart: 2.10, talkSkipFrom: 7.55, talkSkipTo: 10.15, talkEnd: 19.15 } },
+  { id: 'marco',  name: 'Marco',  gender: 'M', voice: 'Orus',   role: 'Analista Senior',     img: 'coach-marco.jpg',  video: { file: 'coach-marco-live.mp4', idleFrame: 1.25, talkStart: 2.15, talkSkipFrom: 7.65, talkSkipTo: 9.85, talkEnd: 18.65 } },
+  { id: 'elena',  name: 'Elena',  gender: 'F', voice: 'Aoede',  role: 'Consulente PRO',      img: 'coach-elena.jpg',  video: { file: 'coach-elena-live.mp4', idleFrame: 1.15, talkStart: 2.10, talkSkipFrom: 7.55, talkSkipTo: 10.15, talkEnd: 19.15 } },
   { id: 'luca',   name: 'Luca',   gender: 'M', voice: 'Charon', role: 'Stratega Quote',      img: 'coach-luca.jpg' },
   { id: 'matteo', name: 'Matteo', gender: 'M', voice: 'Puck',   role: 'Specialista Live',    img: 'coach-matteo.jpg' },
   { id: 'sofia',  name: 'Sofia',  gender: 'F', voice: 'Kore',   role: 'Esperta Statistiche', img: 'coach-sofia.jpg' },
@@ -363,10 +363,16 @@ class LivingCoachInstance {
       if (!this.videoCfg) return;
       vid.classList.remove('hidden');
       try {
-        vid.currentTime = this.currentState === 'talking' ? this.videoCfg.talkStart : this.videoCfg.idleStart;
-        vid.play().catch(() => {});
+        if (this.currentState === 'talking') {
+          vid.currentTime = this.videoCfg.talkStart;
+          vid.play().catch(() => {});
+          this._startVideoRangeLoop();
+        } else {
+          // HC-89c: In ascolto/attesa resta composto e fermo sul fotogramma naturale (ZERO effetto testa che annuisce in loop!)
+          vid.pause();
+          vid.currentTime = this.videoCfg.idleFrame ?? 1.2;
+        }
       } catch {}
-      this._startVideoRangeLoop();
     });
 
     this.setPersona(this.persona);
@@ -380,11 +386,15 @@ class LivingCoachInstance {
         this.vidLoopId = null;
         return;
       }
-      const isTalk = this.currentState === 'talking';
-      const s = isTalk ? this.videoCfg.talkStart : this.videoCfg.idleStart;
-      const e = isTalk ? this.videoCfg.talkEnd : this.videoCfg.idleEnd;
+      if (this.currentState !== 'talking') {
+        if (!this.vidEl.paused) this.vidEl.pause();
+        this.vidLoopId = null;
+        return;
+      }
+      const s = this.videoCfg.talkStart;
+      const e = this.videoCfg.talkEnd;
       const ct = this.vidEl.currentTime || 0;
-      if (isTalk && this.videoCfg.talkSkipFrom && this.videoCfg.talkSkipTo && ct >= this.videoCfg.talkSkipFrom && ct < this.videoCfg.talkSkipTo - 0.1) {
+      if (this.videoCfg.talkSkipFrom && this.videoCfg.talkSkipTo && ct >= this.videoCfg.talkSkipFrom && ct < this.videoCfg.talkSkipTo - 0.1) {
         try { this.vidEl.currentTime = this.videoCfg.talkSkipTo; } catch {}
       } else if (ct < s - 0.08 || ct >= e) {
         try { this.vidEl.currentTime = s; } catch {}
@@ -432,13 +442,18 @@ class LivingCoachInstance {
     this.wrapEl.classList.remove('state-idle', 'state-thinking', 'state-talking', 'state-listening', 'state-smile');
     this.wrapEl.classList.add(`state-${this.currentState}`);
     if (this.vidEl && this.videoCfg && !this.vidEl.classList.contains('hidden')) {
-      const targetStart = this.currentState === 'talking' ? this.videoCfg.talkStart : this.videoCfg.idleStart;
-      const targetEnd = this.currentState === 'talking' ? this.videoCfg.talkEnd : this.videoCfg.idleEnd;
-      const ct = this.vidEl.currentTime || 0;
-      if (ct < targetStart || ct >= targetEnd) {
-        try { this.vidEl.currentTime = targetStart; } catch {}
+      if (this.currentState === 'talking') {
+        const ct = this.vidEl.currentTime || 0;
+        if (ct < this.videoCfg.talkStart || ct >= this.videoCfg.talkEnd) {
+          try { this.vidEl.currentTime = this.videoCfg.talkStart; } catch {}
+        }
+        this.vidEl.play().catch(() => {});
+        this._startVideoRangeLoop();
+      } else {
+        if (this.vidLoopId) { cancelAnimationFrame(this.vidLoopId); this.vidLoopId = null; }
+        this.vidEl.pause();
+        try { this.vidEl.currentTime = this.videoCfg.idleFrame ?? 1.2; } catch {}
       }
-      if (this.vidEl.paused) this.vidEl.play().catch(() => {});
     }
   }
 

@@ -14828,9 +14828,11 @@ function executeDirectStudioIntent(userText) {
     if (/under\s*2[.,]5/i.test(t)) markets.push('under_25_only');
     else if (/under\s*3[.,]5/i.test(t)) markets.push('under_35_only');
     else if (/\bunder\b/i.test(t)) markets.push('under');
-    if (/multi\s*gol\s*casa/i.test(t)) markets.push('mg_casa');
-    else if (/multi\s*gol\s*trasfert/i.test(t)) markets.push('mg_trasf');
-    else if (/multi\s*gol/i.test(t) || mgRanges.length) markets.push('mg_match');
+    const wantMgCasa = /multi\s*gol\s*casa|\bcasa\b/i.test(t) && (/multi\s*gol|mg/i.test(t) || mgRanges.length);
+    const wantMgTrasf = /multi\s*gol\s*trasfert|\btrasfert/i.test(t) && (/multi\s*gol|mg/i.test(t) || mgRanges.length);
+    if (wantMgCasa) markets.push('mg_casa');
+    if (wantMgTrasf) markets.push('mg_trasf');
+    if (!wantMgCasa && !wantMgTrasf && (/multi\s*gol/i.test(t) || mgRanges.length)) markets.push('mg_match');
     if (/\b1x\b/i.test(t)) markets.push('dc_1x');
     else if (/\bx2\b/i.test(t) && !/\bmultipla\s*x2\b/i.test(t)) markets.push('dc_x2');
     else if (/doppia chance/i.test(t)) markets.push('dc');
