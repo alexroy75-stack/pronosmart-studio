@@ -410,11 +410,17 @@ class LivingCoachInstance {
   setPersona(personaId) {
     const found = COACH_ROSTER.find((c) => c.id === String(personaId || '').toLowerCase()) || COACH_ROSTER[0];
     this.persona = found.id;
-    if (this.imgEl) {
-      this.imgEl.src = `${this.assetBase}${found.img}?v=20261228_6c1`;
-      this.imgEl.alt = `Assistente ${found.name}`;
-    }
     this.videoCfg = found.video || null;
+    if (this.imgEl) {
+      if (this.videoCfg) {
+        // HC-89d: Mai far lampeggiare il vecchio ritratto .jpg quando il Coach ha il Video 4K live!
+        this.imgEl.style.display = 'none';
+      } else {
+        this.imgEl.style.display = 'block';
+        this.imgEl.src = `${this.assetBase}${found.img}?v=20261228_6c1`;
+        this.imgEl.alt = `Assistente ${found.name}`;
+      }
+    }
     if (this.vidEl) {
       if (this.videoCfg) {
         const nextSrc = `${this.assetBase}${this.videoCfg.file}?v=20261228_vid20`;
