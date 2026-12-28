@@ -3911,13 +3911,14 @@ function selectCoachPersona(personaId) {
   const slot = document.getElementById('mbCoachAvatarSlot');
   if (slot) {
     slot.style.position = 'relative';
-    slot.style.width = '180px';
-    slot.style.height = '226px';
+    slot.style.width = '100%';
+    slot.style.maxWidth = '310px';
+    slot.style.height = '192px';
     slot.style.margin = '0 auto';
     slot.style.borderRadius = '18px';
     slot.style.overflow = 'hidden';
     try {
-      const pKey = ['marco', 'luca', 'matteo', 'elena', 'sofia', 'giulia'].includes(personaId) ? personaId : 'marco';
+      const pKey = ['marco', 'luca', 'matteo', 'elena', 'sofia', 'giulia'].includes(personaId) ? personaId : 'elena';
       window.PronoSmartCoach3D?.mount('mb', slot, { assetBase: '../assets/', persona: pKey });
     } catch {
       slot.innerHTML = buildCoachAvatarSvg(personaId);

@@ -4718,7 +4718,7 @@ body.mb-full-open {
   right: auto !important;
   bottom: auto !important;
   transform: translate(-50%, -50%) scale(1) !important;
-  width: min(368px, 92vw) !important;
+  width: min(400px, 94vw) !important;
   height: auto !important;
   max-height: 88vh !important;
   overflow: visible !important;
@@ -4734,10 +4734,10 @@ body.mb-full-open {
   gap: 10px !important;
 }
 #psStudioCoachPanel.is-spotlight .ps-sc-orb-wrap.ps-3d-mounted {
-  width: 210px !important;
-  height: 264px !important;
-  min-width: 210px !important;
-  border-radius: 22px !important;
+  width: min(340px, 84vw) !important;
+  height: 210px !important;
+  min-width: 240px !important;
+  border-radius: 20px !important;
   border-width: 2.5px !important;
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62), 0 0 32px rgba(52, 211, 153, 0.3) !important;
 }

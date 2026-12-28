@@ -15551,11 +15551,12 @@ function initStudioCoach() {
     b.addEventListener('click', () => sendStudioCoachMessage(b.dataset.scq || ''));
   });
 
-  // HC-82: PRIORITÀ 1 — Microfono Continuo 100% SILENZIOSO (SilentMicVAD + Gemini Audio STT → ZERO "tu-dum" su Android + Auto-Spotlight quando parli!)
+  // HC-82 + HC-89: Su Android usa SilentMicVAD (ZERO "tu-dum"!), su PC usa SpeechRecognition nativo Chrome (istantaneo 0,1s e silenzioso!)
   const micBtn = document.getElementById('btnPsScMic');
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const SilentVAD = window.PronoSmartCoach3D?.SilentMicVAD;
-  if (micBtn && SilentVAD && SilentVAD.isSupported()) {
+  const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  if (micBtn && isMobileDevice && SilentVAD && SilentVAD.isSupported()) {
     const vad = new SilentVAD({
       isPaused: () => Boolean(studioCoachState.speaking || studioCoachState.busy),
       onVoiceStart: () => {
