@@ -14156,6 +14156,7 @@ function initQuartzClock() {
 // =========================================================================
 const STUDIO_COACH_LOG_KEY = 'ps_studio_coach_log_v1';
 const STUDIO_COACH_PERSONA_KEY = 'ps_studio_coach_persona_v1';
+const STUDIO_COACH_LEARNED_KEY = 'ps_studio_coach_learned_v1';
 const studioCoachState = {
   voiceOn: true,
   liveCall: false,
@@ -14164,8 +14165,54 @@ const studioCoachState = {
   busy: false,
   listening: false,
   activeTab: 'generator',
+  lastExecutedAction: null,
+  lastUserPhrase: '',
+  learned: [],
   messages: [],
 };
+
+function normLearnedPhrase(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s.,-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function loadLearnedStudioCommands() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(STUDIO_COACH_LEARNED_KEY) || '[]');
+    if (Array.isArray(arr)) studioCoachState.learned = arr.slice(0, 60);
+  } catch { studioCoachState.learned = []; }
+  updateStudioLearnedBadge();
+}
+function updateStudioLearnedBadge() {
+  const el = document.getElementById('psScLearnedBadge');
+  if (el) el.textContent = `🧠 ${studioCoachState.learned.length}`;
+}
+function saveLearnedStudioCommand(phrase, actionTag) {
+  const norm = normLearnedPhrase(phrase);
+  if (!norm || norm.length < 3 || !actionTag) return;
+  const existing = studioCoachState.learned.find((x) => x.phrase === norm);
+  if (existing) {
+    existing.action = actionTag;
+    existing.hits = (existing.hits || 1) + 1;
+    existing.updatedAt = Date.now();
+  } else {
+    studioCoachState.learned.unshift({ phrase: norm, action: actionTag, hits: 1, updatedAt: Date.now() });
+    if (studioCoachState.learned.length > 60) studioCoachState.learned = studioCoachState.learned.slice(0, 60);
+  }
+  try { localStorage.setItem(STUDIO_COACH_LEARNED_KEY, JSON.stringify(studioCoachState.learned)); } catch {}
+  updateStudioLearnedBadge();
+}
+function findLearnedStudioCommand(phrase) {
+  const norm = normLearnedPhrase(phrase);
+  if (!norm || !studioCoachState.learned.length) return null;
+  const exact = studioCoachState.learned.find((x) => x.phrase === norm);
+  if (exact) return exact.action;
+  // Match morbido se la frase contiene un comando appreso di almeno 2 parole (o esatto)
+  const soft = studioCoachState.learned.find((x) => x.phrase.split(' ').length >= 2 && (norm.includes(x.phrase) || x.phrase.includes(norm)));
+  return soft ? soft.action : null;
+}
 let _studioCoachStartMic = null;
 let _studioCoachStopMic = null;
 let _kokoroTts = null;
@@ -14244,7 +14291,7 @@ function applyStudioCoachPersona(p) {
     img.src = key === 'elena' ? './assets/coach-elena.jpg' : './assets/coach-marco.jpg';
     img.alt = key === 'elena' ? 'Coach Elena' : 'Coach Marco';
   }
-  if (nameEl) nameEl.textContent = key === 'elena' ? 'Elena • Assistente Virtuale' : 'Marco • Assistente Virtuale';
+  if (nameEl) nameEl.textContent = key === 'elena' ? 'Elena • Live' : 'Marco • Live';
   document.querySelectorAll('#psScPersonaSwitch [data-scpersona]').forEach((b) => {
     b.classList.toggle('active', b.dataset.scpersona === key);
   });
@@ -14255,18 +14302,18 @@ function setStudioCoachLiveCall(on) {
   const btn = document.getElementById('btnPsScLiveCall');
   if (btn) {
     btn.classList.toggle('live-on', studioCoachState.liveCall);
-    btn.textContent = studioCoachState.liveCall ? '🔴 LIVE ON (Stop)' : '📞 Live Mani Libere';
+    btn.textContent = studioCoachState.liveCall ? '🔴 Mic Aperto' : '🎤 Apri Mic';
   }
   const stEl = document.getElementById('psScStatus');
   if (studioCoachState.liveCall) {
-    if (stEl) stEl.textContent = '📞 Conversazione Live attiva — parla liberamente come al telefono!';
-    if (!studioCoachState.busy && typeof _studioCoachStartMic === 'function') {
+    if (stEl) stEl.textContent = '🔴 Mic sempre aperto — parla liberamente!';
+    if (!studioCoachState.busy && !studioCoachState.speaking && typeof _studioCoachStartMic === 'function') {
       _studioCoachStartMic();
     }
   } else {
     if (typeof _studioCoachStopMic === 'function') _studioCoachStopMic();
     setStudioCoachAvatarState('idle');
-    if (stEl) stEl.textContent = 'Pronto • Premi 📞 Live per parlare come al telefono, oppure trascina la barra ✥';
+    if (stEl) stEl.textContent = 'Mic spento • Premi 🎤 Apri Mic per parlare';
   }
 }
 
@@ -14397,15 +14444,24 @@ function extractMgRangesFromText(t) {
 function executeDirectStudioIntent(userText) {
   const t = String(userText || '').toLowerCase();
 
-  // 0. Cancella / pulisci la multipla o le partite create nel Generatore
-  if (/\b(cancella|elimina|pulisci|azzera|togli|svuota|rimuovi)\b/i.test(t) && /\b(schedin|multipl|bollett|partit|quest[aei]|generator|tutto|risultat|selezion)\b/i.test(t)) {
+  // 0. Esci / torna indietro / chiudi piano / torna al generatore (SEMPRE al 1° colpo!)
+  if (/\b(esci|uscire|torna indietro|indietro|chiudi piano|chiudi questo|torna alla home|torna alla dashboard|torna su)\b/i.test(t) && !/\b(cancella|creami|fammi)\b/i.test(t)) {
+    executeStudioCoachActions('[[STUDIO_EXIT]]');
+    saveLearnedStudioCommand(userText, '[[STUDIO_EXIT]]');
+    return true;
+  }
+
+  // 0a. Cancella / pulisci la multipla o le partite create nel Generatore (anche come parola singola "cancella" / "cancellale"!)
+  if (/\b(cancella|cancellal[aeo]|elimina|eliminal[aeo]|pulisci|azzera|togli|svuota|rimuovi)\b/i.test(t) && (studioCoachState.activeTab === 'generator' || /\b(schedin|multipl|bollett|partit|quest[aei]|generator|tutto|risultat|selezion)\b/i.test(t))) {
     executeStudioCoachActions('[[CLEAR_SLIP]]');
+    saveLearnedStudioCommand(userText, '[[CLEAR_SLIP]]');
     return true;
   }
 
   // 0b. Creane altre / nuova variante / rigenera altre partite
   if (/\b(creane altr|fammene altr|trovamene altr|altre partit|nuova variant|un'altra multipl|un'altra schedin|cambiale|cambia partit|rigenera)\b/i.test(t) && !/\b(multigol|over|under|goal|doppia chance|capolist|value)\b/i.test(t)) {
     executeStudioCoachActions('[[GEN_VARIANT]]');
+    saveLearnedStudioCommand(userText, '[[GEN_VARIANT]]');
     return true;
   }
 
@@ -14601,9 +14657,26 @@ function executeStudioCoachActions(rawReply) {
     });
   }
 
+  // 1a. Esci da piano aperto / torna indietro alla Dashboard Generatore
+  if (/\[\[STUDIO_EXIT\]\]/i.test(clean)) {
+    clean = clean.replace(/\[\[STUDIO_EXIT\]\]/gi, '').trim();
+    studioCoachState.lastExecutedAction = '[[STUDIO_EXIT]]';
+    const masaWs = document.getElementById('masaWorkspace');
+    const dalWs = document.getElementById('dalWorkspace');
+    if (studioCoachState.activeTab === 'masaniello' && ((masaWs && !masaWs.classList.contains('hidden')) || (dalWs && !dalWs.classList.contains('hidden')))) {
+      if (typeof setMoneyMode === 'function') setMoneyMode('plans');
+      masaWs?.classList.add('hidden');
+      dalWs?.classList.add('hidden');
+    } else {
+      switchMainTab('generator');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   // 1b. Cancella / azzera le partite appena create nel Generatore
   if (/\[\[CLEAR_SLIP\]\]/i.test(clean)) {
     clean = clean.replace(/\[\[CLEAR_SLIP\]\]/gi, '').trim();
+    studioCoachState.lastExecutedAction = '[[CLEAR_SLIP]]';
     switchMainTab('generator');
     state.lastTicket = null;
     if (typeof setGeneratorReadyPrompt === 'function') setGeneratorReadyPrompt();
@@ -14617,6 +14690,7 @@ function executeStudioCoachActions(rawReply) {
   // 1c. Genera ALTRE partite (variante diversa con gli stessi filtri + cervello animato!)
   if (/\[\[GEN_VARIANT\]\]/i.test(clean)) {
     clean = clean.replace(/\[\[GEN_VARIANT\]\]/gi, '').trim();
+    studioCoachState.lastExecutedAction = '[[GEN_VARIANT]]';
     switchMainTab('generator');
     setTimeout(() => {
       const varBtn = document.getElementById('btnVariant');
@@ -14731,6 +14805,15 @@ async function sendStudioCoachMessage(rawText) {
     speakStudioCoach(bye);
     return;
   }
+  // Comando esplicito per memorizzare l'ultimo comando riuscito
+  if (/\b(memorizza|ricorda questo|impara questo|salva questo comando)\b/i.test(text) && studioCoachState.lastExecutedAction && studioCoachState.lastUserPhrase) {
+    saveLearnedStudioCommand(studioCoachState.lastUserPhrase, studioCoachState.lastExecutedAction);
+    const ack = 'Perfetto! Ho salvato questo comando nella mia memoria permanente, così dalla prossima volta lo eseguo subito al primo colpo.';
+    studioCoachState.messages.push({ role: 'user', content: text }, { role: 'assistant', content: ack });
+    renderStudioCoachMessages();
+    speakStudioCoach(ack);
+    return;
+  }
   studioCoachState.busy = true;
   stopStudioCoachVoice();
   studioCoachState.messages.push({ role: 'user', content: text });
@@ -14767,6 +14850,7 @@ async function sendStudioCoachMessage(rawText) {
           plansCount: Array.isArray(state.plans) ? state.plans.length : 0,
           bankrollCurrent: bkCur,
           bankrollOpen: bkOpenCnt,
+          learnedCommands: studioCoachState.learned.slice(0, 12),
         },
       }),
     });
@@ -14787,22 +14871,44 @@ async function sendStudioCoachMessage(rawText) {
         }
       });
     }
-    const hadLlmAction = /\[\[(STUDIO_TAB|GEN_SLIP|CLEAR_SLIP|GEN_VARIANT):?[^\]]*\]\]/i.test(rawReplyStr);
+    const llmTagMatch = /\[\[(STUDIO_TAB|GEN_SLIP|CLEAR_SLIP|GEN_VARIANT|STUDIO_EXIT)(?::[^\]]*)?\]\]/i.exec(rawReplyStr);
+    const hadLlmAction = Boolean(llmTagMatch);
     const cleanReply = executeStudioCoachActions(rawReplyStr);
+    if (hadLlmAction && llmTagMatch?.[0]) {
+      studioCoachState.lastExecutedAction = llmTagMatch[0];
+      studioCoachState.lastUserPhrase = text;
+      saveLearnedStudioCommand(text, llmTagMatch[0]);
+    }
     studioCoachState.messages.push({ role: 'assistant', content: cleanReply, provider: data.provider || 'Assistente AI' });
     if (studioCoachState.messages.length > 20) studioCoachState.messages = studioCoachState.messages.slice(-20);
     try { localStorage.setItem(STUDIO_COACH_LOG_KEY, JSON.stringify(studioCoachState.messages)); } catch {}
     renderStudioCoachMessages();
-    // Esegui eventuale azione diretta IN SINCRONIA con la voce (non 3 secondi prima!)
-    if (!hadLlmAction) executeDirectStudioIntent(text);
+    // Esegui azione diretta o da Memoria Comandi Appresi se l'LLM ha dimenticato il tag!
+    if (!hadLlmAction) {
+      const didDirect = executeDirectStudioIntent(text);
+      if (!didDirect) {
+        const learnedAct = findLearnedStudioCommand(text);
+        if (learnedAct) executeStudioCoachActions(learnedAct);
+      } else {
+        studioCoachState.lastUserPhrase = text;
+      }
+    }
+    // HC-62: Libera busy PRIMA di parlare così a fine voce il microfono si riapre SEMPRE automaticamente!
+    studioCoachState.busy = false;
     speakStudioCoach(cleanReply);
   } catch (err) {
+    studioCoachState.busy = false;
     studioCoachState.messages.push({ role: 'assistant', content: `Ops, piccolo intoppo momentaneo (${err?.message || 'rete'}). Riprova tra un secondo!` });
     renderStudioCoachMessages();
     setStudioCoachAvatarState('idle');
+    if (studioCoachState.liveCall && typeof _studioCoachStartMic === 'function') {
+      setTimeout(() => _studioCoachStartMic(), 600);
+    }
   } finally {
     studioCoachState.busy = false;
-    if (stEl) stEl.textContent = 'Pronto • Trascina per spostare ✥';
+    if (stEl && !studioCoachState.speaking && !studioCoachState.listening) {
+      stEl.textContent = studioCoachState.liveCall ? '🔴 Mic sempre aperto — parla liberamente!' : 'Pronto • Premi 🎤 Apri Mic per parlare';
+    }
   }
 }
 
@@ -14831,8 +14937,16 @@ function initStudioCoach() {
     setStudioCoachLiveCall(!studioCoachState.liveCall);
   });
 
+  loadLearnedStudioCommands();
+
   const panel = document.getElementById('psStudioCoachPanel');
   const inp = document.getElementById('psScInput');
+  document.getElementById('btnPsScToggleChat')?.addEventListener('click', (e) => {
+    if (!panel) return;
+    panel.classList.toggle('is-compact');
+    e.currentTarget.classList.toggle('active', !panel.classList.contains('is-compact'));
+    if (!panel.classList.contains('is-compact')) renderStudioCoachMessages();
+  });
   document.getElementById('btnOpenStudioCoach')?.addEventListener('click', () => {
     if (!panel) return;
     const opening = panel.classList.contains('hidden');
@@ -14840,6 +14954,8 @@ function initStudioCoach() {
     if (opening) {
       renderStudioCoachMessages();
       ensureKokoroItalianVoice();
+      // HC-62: Apri automaticamente il microfono sempre attivo quando apri la Mini-Card!
+      setStudioCoachLiveCall(true);
     } else { setStudioCoachLiveCall(false); stopStudioCoachVoice(); }
   });
   document.getElementById('btnPsScClose')?.addEventListener('click', () => {
@@ -14935,6 +15051,14 @@ function initStudioCoach() {
       clearSilence();
       try { rec.stop(); } catch {}
     };
+    rec.onerror = (ev) => {
+      // HC-62: Su no-speech / aborted in modalità Live, NON spegnere il microfono — lascia che onend lo riavvii subito!
+      if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed') {
+        setStudioCoachLiveCall(false);
+        const stEl = document.getElementById('psScStatus');
+        if (stEl) stEl.textContent = '⚠️ Consenti il microfono nel browser per parlare!';
+      }
+    };
     rec.onresult = (ev) => {
       // HC-61: Mai catturare eco o interrompere mentre l'Assistente sta parlando o elaborando!
       if (studioCoachState.speaking || studioCoachState.busy) return;
@@ -14946,12 +15070,14 @@ function initStudioCoach() {
       }
       const liveText = `${finalTranscript}${interim}`.trim();
       if (inp && liveText) inp.value = liveText;
+      const stEl = document.getElementById('psScStatus');
+      if (stEl && liveText) stEl.textContent = `🎤 "${liveText.slice(-52)}"`;
       clearSilence();
       silenceTimer = setTimeout(finishVoice, 2600);
     };
     micBtn.addEventListener('click', () => {
       if (studioCoachState.listening) finishVoice();
-      else { try { rec.start(); } catch {} }
+      else setStudioCoachLiveCall(true);
     });
   } else if (micBtn) {
     micBtn.style.display = 'none';

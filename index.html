@@ -2097,24 +2097,26 @@
     </div>
   </div>
 
-  <!-- HC-56 + HC-59d: ASSISTENTE VIRTUALE DI PRONOSMART STUDIO (MARCO / ELENA + CONVERSAZIONE TELEFONICA LIVE) -->
-  <div id="psStudioCoachPanel" class="ps-sc-panel hidden" role="dialog" aria-label="Assistente Virtuale PronoSmart Studio">
-    <div id="psScDragHandle" class="ps-sc-header" title="Trascina per spostare la finestra">
-      <div style="display:flex; align-items:center; gap:8px;">
-        <span style="font-size:13px; font-weight:900; color:#4ade80;">🎙️ Assistente Virtuale</span>
+  <!-- HC-56 + HC-62: ASSISTENTE VIRTUALE MINI-CARD COMPATTA (MARCO / ELENA + MIC SEMPRE APERTO + MEMORIA COMANDI) -->
+  <div id="psStudioCoachPanel" class="ps-sc-panel is-compact hidden" role="dialog" aria-label="Assistente Virtuale PronoSmart Studio">
+    <div id="psScDragHandle" class="ps-sc-header" title="Trascina per spostare la card">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span style="font-size:12px; font-weight:900; color:#4ade80;">✥</span>
         <div class="ps-sc-persona-switch" id="psScPersonaSwitch">
-          <button type="button" class="ps-sc-pbtn active" data-scpersona="marco">👨‍💼 Marco</button>
-          <button type="button" class="ps-sc-pbtn" data-scpersona="elena">👩‍💼 Elena</button>
+          <button type="button" class="ps-sc-pbtn active" data-scpersona="marco">Marco</button>
+          <button type="button" class="ps-sc-pbtn" data-scpersona="elena">Elena</button>
         </div>
+        <span id="psScLearnedBadge" class="ps-sc-learned-badge" title="Comandi imparati e memorizzati dall'Assistente">🧠 0</span>
       </div>
-      <div style="display:flex; gap:5px; align-items:center;">
+      <div style="display:flex; gap:4px; align-items:center;">
+        <button id="btnPsScToggleChat" type="button" class="ps-sc-icon-btn" title="Mostra/Nascondi Chat scritta">💬</button>
         <button id="btnPsScVoiceToggle" type="button" class="ps-sc-icon-btn active" title="Attiva/Disattiva Voce">🔊</button>
-        <button id="btnPsScStopVoice" type="button" class="ps-sc-icon-btn" title="Ferma Voce">⏹️</button>
-        <button id="btnPsScClose" type="button" class="ps-sc-icon-btn" title="Chiudi Coach">✕</button>
+        <button id="btnPsScStopVoice" type="button" class="ps-sc-icon-btn" title="Ferma Voce e Microfono">⏹️</button>
+        <button id="btnPsScClose" type="button" class="ps-sc-icon-btn" title="Chiudi">✕</button>
       </div>
     </div>
 
-    <!-- STAGE OLOGRAMMA VOCALE LIVE (STILE GEMINI LIVE / CHATGPT VOICE — ZERO SORRISO FISSO) -->
+    <!-- STAGE MINI-CARD VOCALE (COMPATTISSIMA, NON COPRE LA PAGINA) -->
     <div class="ps-sc-stage">
       <div id="psScAvatar" class="ps-sc-orb-wrap state-idle" aria-hidden="true">
         <div class="ps-sc-orb-halo"></div>
@@ -2123,12 +2125,12 @@
           <span></span><span></span><span></span><span></span><span></span>
         </div>
       </div>
-      <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:5px;">
+      <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-          <strong id="psScCoachName" style="font-size:14px; color:#f8fafc;">Marco • Assistente Virtuale</strong>
-          <button id="btnPsScLiveCall" type="button" class="ps-sc-live-btn" title="Premi 1 volta per parlare a mani libere come al telefono!">📞 Live Mani Libere</button>
+          <strong id="psScCoachName" style="font-size:12.5px; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Marco • Live</strong>
+          <button id="btnPsScLiveCall" type="button" class="ps-sc-live-btn" title="Microfono sempre aperto a mani libere">🎤 Mic Aperto</button>
         </div>
-        <div id="psScStatus" style="font-size:11px; color:#94a3b8; line-height:1.35;">Pronto • Premi 📞 Live per parlare come al telefono, oppure trascina la barra ✥</div>
+        <div id="psScStatus" style="font-size:10.5px; color:#94a3b8; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Pronto • Parla pure liberamente!</div>
       </div>
     </div>
 
@@ -2142,12 +2144,12 @@
     <div id="psScMessages" class="ps-sc-messages"></div>
 
     <div class="ps-sc-input-bar">
-      <button id="btnPsScMic" type="button" class="ps-sc-mic-btn" title="Premi e parla a voce col Coach">🎤</button>
-      <input id="psScInput" type="text" placeholder="Chiedi o ordina (es. 'Creami multipla Over 2.5' o 'Apri il foglio conti')..." autocomplete="off" />
+      <button id="btnPsScMic" type="button" class="ps-sc-mic-btn" title="Microfono sempre aperto">🎤</button>
+      <input id="psScInput" type="text" placeholder="Scrivi o parla (es. '4 partite multigol 1-3', 'cancella', 'esci')..." autocomplete="off" />
       <button id="btnPsScSend" type="button" class="glow-btn t-green" style="padding:8px 13px; font-size:12px; font-weight:800;">Invia</button>
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261228_0202"></script>
+  <script type="module" src="./app.js?v=20261228_0315"></script>
 </body>
 </html>
