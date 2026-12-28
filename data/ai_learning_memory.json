@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-28T15:40:26.165Z",
+  "generatedAt": "2026-12-28T16:00:28.044Z",
   "architecture": "2-level-adaptive (L1: leagueProfiles + L2: leagueMarketWeights/marketSummary)",
   "leaguesAnalyzed": 58,
   "fetchedNewEuLeagues": 0,
-  "fixturesScanned": 7875,
-  "predictionsBacktested": 18821,
+  "fixturesScanned": 7876,
+  "predictionsBacktested": 18822,
   "marketsTracked": 22,
   "leagueProfiles": {
     "39": {
@@ -593,12 +593,12 @@
     "399": {
       "leagueId": 399,
       "season": 2027,
-      "matches": 180,
-      "avgGoals": 2.32,
-      "over15Pct": 66.7,
-      "over25Pct": 39.4,
-      "bttsPct": 49.4,
-      "htOver05Pct": 68.7,
+      "matches": 181,
+      "avgGoals": 2.33,
+      "over15Pct": 66.9,
+      "over25Pct": 39.8,
+      "bttsPct": 49.7,
+      "htOver05Pct": 68.9,
       "dc1xPct": 86.7
     },
     "408": {
@@ -708,10 +708,10 @@
       "weightDelta": 0.0071
     },
     "MG_MATCH_1_4": {
-      "won": 1274,
-      "total": 1651,
+      "won": 1275,
+      "total": 1652,
       "winRatePct": 77.2,
-      "weightDelta": 0.0217
+      "weightDelta": 0.0218
     },
     "UNDER_3.5": {
       "won": 683,
@@ -1928,10 +1928,10 @@
       "weightDelta": -0.0252
     },
     "399|MG_MATCH_1_4": {
-      "won": 33,
-      "total": 42,
-      "winRatePct": 78.6,
-      "weightDelta": 0.0276
+      "won": 34,
+      "total": 43,
+      "winRatePct": 79.1,
+      "weightDelta": 0.0297
     },
     "399|HT_OVER_0.5": {
       "won": 19,
