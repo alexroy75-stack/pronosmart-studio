@@ -4719,6 +4719,9 @@ body.mb-full-open {
   bottom: auto !important;
   transform: translate(-50%, -50%) scale(1) !important;
   width: min(368px, 92vw) !important;
+  height: auto !important;
+  max-height: 88vh !important;
+  overflow: visible !important;
   z-index: 9998 !important;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78), 0 0 42px rgba(52, 211, 153, 0.25) !important;
   border-color: rgba(52, 211, 153, 0.55) !important;
@@ -4727,13 +4730,13 @@ body.mb-full-open {
   flex-direction: column !important;
   align-items: center !important;
   text-align: center !important;
-  padding: 14px 14px 12px !important;
+  padding: 14px 14px 14px !important;
   gap: 10px !important;
 }
 #psStudioCoachPanel.is-spotlight .ps-sc-orb-wrap.ps-3d-mounted {
-  width: 214px !important;
-  height: 270px !important;
-  min-width: 214px !important;
+  width: 210px !important;
+  height: 264px !important;
+  min-width: 210px !important;
   border-radius: 22px !important;
   border-width: 2.5px !important;
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62), 0 0 32px rgba(52, 211, 153, 0.3) !important;
@@ -4753,7 +4756,10 @@ body.mb-full-open {
   right: 12px !important;
   bottom: 14px !important;
   transform: translate(0, 0) scale(1) !important;
-  width: min(252px, 72vw) !important;
+  width: min(256px, 74vw) !important;
+  height: auto !important;
+  max-height: 180px !important;
+  overflow: visible !important;
   z-index: 9996 !important;
   opacity: 0.96;
 }

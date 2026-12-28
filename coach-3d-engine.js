@@ -73,6 +73,32 @@ function pickSpontaneousReply(category) {
 const ttsCache = new Map();
 const MAX_CACHE = 50;
 let _warmedUp = false;
+let _sharedAudioEl = null;
+let _audioUnlocked = false;
+const SILENT_WAV_DATA_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+function getSharedAudioEl() {
+  if (!_sharedAudioEl) {
+    _sharedAudioEl = new Audio();
+    _sharedAudioEl.preload = 'auto';
+  }
+  return _sharedAudioEl;
+}
+
+function unlockAudio() {
+  if (_audioUnlocked) return;
+  _audioUnlocked = true;
+  try {
+    const el = getSharedAudioEl();
+    el.src = SILENT_WAV_DATA_URI;
+    const p = el.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => { el.pause(); el.currentTime = 0; }).catch(() => { _audioUnlocked = false; });
+    }
+  } catch {
+    _audioUnlocked = false;
+  }
+}
 
 function warmupTts() {
   if (_warmedUp) return;
@@ -304,8 +330,10 @@ class LivingCoachInstance {
       if (!this.speaking || ctrl.signal.aborted || !tts) return false;
 
       const blobUrl = base64ToBlobUrl(tts.audioBase64, tts.mimeType || 'audio/wav');
-      const audio = new Audio(blobUrl);
-      audio.crossOrigin = 'anonymous';
+      const audio = getSharedAudioEl();
+      audio.pause();
+      audio.src = blobUrl;
+      audio.currentTime = 0;
       this.currentAudio = audio;
 
       let started = false;
@@ -313,7 +341,6 @@ class LivingCoachInstance {
         if (started) return;
         started = true;
         this.setState('talking');
-        this._startMeter(audio);
         if (typeof onStart === 'function') onStart(tts.provider || 'Voce HD');
       };
 
@@ -350,7 +377,7 @@ class LivingCoachInstance {
 const instances = new Map();
 
 async function transcribeSilentAudio(blob) {
-  if (!blob || blob.size < 1800) return '';
+  if (!blob || blob.size < 850) return '';
   const buf = await blob.arrayBuffer();
   const bytes = new Uint8Array(buf);
   let bin = '';
@@ -480,7 +507,7 @@ class SilentMicVAD {
         this.recording = false;
         if (!this.active || !parts.length) return;
         const blob = new Blob(parts, { type: mimeUsed });
-        if (blob.size < 2200) return;
+        if (blob.size < 950) return;
         this.transcribing = true;
         if (typeof this.onSilenceProcessing === 'function') this.onSilenceProcessing();
         try {
@@ -536,26 +563,26 @@ class SilentMicVAD {
       const now = performance.now();
 
       if (now < this.calibratingUntil) {
-        this.noiseFloor = Math.max(0.01, Math.min(0.06, this.noiseFloor * 0.85 + rms * 0.15));
+        this.noiseFloor = Math.max(0.005, Math.min(0.04, this.noiseFloor * 0.85 + rms * 0.15));
         return;
       }
 
-      const threshold = Math.max(0.026, this.noiseFloor * 2.45);
+      const threshold = Math.max(0.011, this.noiseFloor * 1.85);
       if (rms > threshold) {
         this.aboveFrames += 1;
         this.lastVoiceTs = now;
-        if (!this.recording && this.aboveFrames >= 5) {
+        if (!this.recording && this.aboveFrames >= 3) {
           this._beginRecording();
         }
       } else {
         this.aboveFrames = Math.max(0, this.aboveFrames - 1);
         if (!this.recording) {
           // Adatta lentamente il rumore di fondo della stanza
-          this.noiseFloor = Math.max(0.01, Math.min(0.055, this.noiseFloor * 0.992 + rms * 0.008));
+          this.noiseFloor = Math.max(0.005, Math.min(0.038, this.noiseFloor * 0.992 + rms * 0.008));
         } else {
           const silenceMs = now - this.lastVoiceTs;
           const totalMs = now - this.speechStartTs;
-          if (silenceMs >= 1450 || totalMs >= 14000) {
+          if (silenceMs >= 1350 || totalMs >= 14000) {
             this._finishRecording();
           }
         }
@@ -569,6 +596,7 @@ const PronoSmartCoach3D = {
   ROSTER: COACH_ROSTER,
   pickReply: pickSpontaneousReply,
   warmup: warmupTts,
+  unlockAudio,
   SilentMicVAD,
   mount(key, containerEl, opts = {}) {
     if (!containerEl) return null;

@@ -15085,13 +15085,16 @@ function executeStudioCoachActions(rawReply) {
         });
       }
       renderFilterChips();
-      // Lancia esattamente il tasto vero ⚡ Genera Giocata (con il cervello animato! playBrainStudioAnimation gestisce lo scroll sul cervello!)
+      // Lancia SEMPRE il cervello animato con numeri e calcoli e portalo al centro schermo prima della schedina!
+      setStudioCoachSpotlight(false);
       setTimeout(() => {
-        const genBtn = document.getElementById('btnGenerate');
-        if (genBtn) genBtn.click();
-        else if (typeof triggerGeneratorWithBrain === 'function') triggerGeneratorWithBrain(false);
-        else runGenerator(false);
-      }, 140);
+        if (typeof triggerGeneratorWithBrain === 'function') triggerGeneratorWithBrain(false);
+        else {
+          const genBtn = document.getElementById('btnGenerate');
+          if (genBtn) genBtn.click();
+          else runGenerator(false);
+        }
+      }, 120);
     } catch (e) {
       console.error('Coach GEN_SLIP parse error:', e);
     }
@@ -15358,6 +15361,7 @@ function initStudioCoach() {
     b.addEventListener('click', () => applyStudioCoachPersona(b.dataset.scpersona, true));
   });
   document.getElementById('btnPsScLiveCall')?.addEventListener('click', () => {
+    try { window.PronoSmartCoach3D?.unlockAudio?.(); } catch {}
     setStudioCoachLiveCall(!studioCoachState.liveCall);
   });
 
@@ -15380,6 +15384,7 @@ function initStudioCoach() {
       renderStudioCoachMessages();
       setStudioCoachSpotlight(true);
       try {
+        window.PronoSmartCoach3D?.unlockAudio?.();
         window.PronoSmartCoach3D?.warmup?.();
         window.PronoSmartCoach3D?.mount('studio', document.getElementById('psScAvatar'), {
           assetBase: './assets/',
@@ -15462,6 +15467,8 @@ function initStudioCoach() {
       onTranscript: (transcript) => {
         const clean = String(transcript || '').trim();
         if (clean.length >= 2) {
+          const stEl = document.getElementById('psScStatus');
+          if (stEl) stEl.textContent = `🗣️ "${clean.slice(0, 60)}"`;
           if (inp) inp.value = '';
           sendStudioCoachMessage(clean);
         }
