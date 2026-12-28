@@ -14373,32 +14373,69 @@ async function speakStudioCoach(text) {
   });
 }
 
-// HC-58 + HC-59c: Router diretto deterministico (apre SUBITO la pagina o lancia davvero il Generatore col Cervello!)
+// HC-58 + HC-59c + HC-61: Router diretto deterministico (cancella, rigenera varianti, filtri Multigol/Over esatti, piani Masaniello)
+function extractMgRangesFromText(t) {
+  const ranges = [];
+  const norm = String(t || '')
+    .toLowerCase()
+    .replace(/\buno\b/g, '1')
+    .replace(/\bdue\b/g, '2')
+    .replace(/\btre\b/g, '3')
+    .replace(/\bquattro\b/g, '4')
+    .replace(/\bcinque\b/g, '5')
+    .replace(/\bsei\b/g, '6');
+  const valid = new Set(MULTIGOL_RANGES);
+  const rx = /\b([12])\s*(?:-|–|a|al|\/|\s)\s*([23456])\b/g;
+  let m;
+  while ((m = rx.exec(norm)) !== null) {
+    const r = `${m[1]}-${m[2]}`;
+    if (valid.has(r) && !ranges.includes(r)) ranges.push(r);
+  }
+  return ranges;
+}
+
 function executeDirectStudioIntent(userText) {
   const t = String(userText || '').toLowerCase();
 
-  // 1. Crea multipla / schedina diretta (anche senza verbo iniziale es. "multipla da 3 over 1.5")
-  const hasSlipWord = /\b(multipla|schedina|bolletta|doppia|tripla|supercombo)\b/i.test(t);
-  const hasActionOrMarket = /\b(creami|fammi|generami|genera|prepara|over|under|multigol|value|capolist|1x|x2|goal|gg|da\s*[234]|x[234])\b/i.test(t);
-  if (hasSlipWord && hasActionOrMarket && !/\b(cos'[èe]|spiegami|come funziona|non si|perch[éè])\b/i.test(t)) {
-    const count = /\b(doppia|2|due|x2)\b/i.test(t) ? 2 : (/\b(4|quattro|x4)\b/i.test(t) ? 4 : 3);
+  // 0. Cancella / pulisci la multipla o le partite create nel Generatore
+  if (/\b(cancella|elimina|pulisci|azzera|togli|svuota|rimuovi)\b/i.test(t) && /\b(schedin|multipl|bollett|partit|quest[aei]|generator|tutto|risultat|selezion)\b/i.test(t)) {
+    executeStudioCoachActions('[[CLEAR_SLIP]]');
+    return true;
+  }
+
+  // 0b. Creane altre / nuova variante / rigenera altre partite
+  if (/\b(creane altr|fammene altr|trovamene altr|altre partit|nuova variant|un'altra multipl|un'altra schedin|cambiale|cambia partit|rigenera)\b/i.test(t) && !/\b(multigol|over|under|goal|doppia chance|capolist|value)\b/i.test(t)) {
+    executeStudioCoachActions('[[GEN_VARIANT]]');
+    return true;
+  }
+
+  // 1. Crea multipla / schedina / trova N partite con mercato specifico
+  const hasSlipWord = /\b(multipla|schedina|bolletta|doppia|tripla|supercombo|partit[ae]|selezion[ei]|pronostic[io])\b/i.test(t);
+  const hasActionOrMarket = /\b(creami|fammi|generami|genera|prepara|trovami|trova|cercami|dammi|over|under|multigol|multi\s*gol|value|capolist|1x|x2|goal|gg|da\s*[234]|x[234])\b/i.test(t);
+  if (hasSlipWord && hasActionOrMarket && !/\b(cos'[èe]|spiegami|come funziona|non si|perch[éè]|cancella|elimina|pulisci)\b/i.test(t)) {
+    const count = /\b(doppia|2\s*partit|due\s*partit|da\s*2|x2\b)/i.test(t) ? 2 : (/\b(4|quattro|x4)\b/i.test(t) ? 4 : 3);
     const area = /\beuropa\b/i.test(t) ? 'europa' : 'world';
     const markets = [];
+    const mgRanges = extractMgRangesFromText(t);
     if (/over\s*2[.,]5/i.test(t)) markets.push('over_25_only');
     else if (/over\s*1[.,]5/i.test(t)) markets.push('over_15_only');
     else if (/over\s*3[.,]5/i.test(t)) markets.push('over_35');
     else if (/\bover\b/i.test(t)) markets.push('over');
-    if (/under\s*3[.,]5/i.test(t)) markets.push('under_35_only');
+    if (/under\s*2[.,]5/i.test(t)) markets.push('under_25_only');
+    else if (/under\s*3[.,]5/i.test(t)) markets.push('under_35_only');
     else if (/\bunder\b/i.test(t)) markets.push('under');
-    if (/multigol casa/i.test(t)) markets.push('mg_casa');
-    else if (/multigol trasferta/i.test(t)) markets.push('mg_trasf');
-    else if (/multigol/i.test(t)) markets.push('mg_match');
-    if (/doppia chance|1x|x2/i.test(t)) markets.push('dc');
+    if (/multi\s*gol\s*casa/i.test(t)) markets.push('mg_casa');
+    else if (/multi\s*gol\s*trasfert/i.test(t)) markets.push('mg_trasf');
+    else if (/multi\s*gol/i.test(t) || mgRanges.length) markets.push('mg_match');
+    if (/\b1x\b/i.test(t)) markets.push('dc_1x');
+    else if (/\bx2\b/i.test(t) && !/\bmultipla\s*x2\b/i.test(t)) markets.push('dc_x2');
+    else if (/doppia chance/i.test(t)) markets.push('dc');
     if (/\bgoal\b|\bgg\b/i.test(t)) markets.push('goal_gg');
     const spec = {
       area,
       count,
       markets,
+      mgRanges,
       valueOnly: /value\s*bet/i.test(t),
       leadersOnly: /capolist/i.test(t),
       mode: /supercombo/i.test(t) ? 'supercombo' : 'multi',
@@ -14564,7 +14601,32 @@ function executeStudioCoachActions(rawReply) {
     });
   }
 
-  // 2. Generazione REALE di Multipla / SuperCombo nel Generatore
+  // 1b. Cancella / azzera le partite appena create nel Generatore
+  if (/\[\[CLEAR_SLIP\]\]/i.test(clean)) {
+    clean = clean.replace(/\[\[CLEAR_SLIP\]\]/gi, '').trim();
+    switchMainTab('generator');
+    state.lastTicket = null;
+    if (typeof setGeneratorReadyPrompt === 'function') setGeneratorReadyPrompt();
+    const msgEl = document.getElementById('generatorMsg');
+    if (msgEl) msgEl.textContent = '🧹 Schedina cancellata dall\'Assistente Virtuale. Pronto per una nuova ricerca!';
+    requestAnimationFrame(() => {
+      document.getElementById('tab-generator')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  // 1c. Genera ALTRE partite (variante diversa con gli stessi filtri + cervello animato!)
+  if (/\[\[GEN_VARIANT\]\]/i.test(clean)) {
+    clean = clean.replace(/\[\[GEN_VARIANT\]\]/gi, '').trim();
+    switchMainTab('generator');
+    setTimeout(() => {
+      const varBtn = document.getElementById('btnVariant');
+      if (varBtn) varBtn.click();
+      else if (typeof triggerGeneratorWithBrain === 'function') triggerGeneratorWithBrain(true);
+      else runGenerator(true);
+    }, 120);
+  }
+
+  // 2. Generazione REALE di Multipla / SuperCombo nel Generatore (HC-61: filtri Multigol/Over esatti + scroll sul cervello!)
   const genMatch = /\[\[GEN_SLIP:(\{[\s\S]*?\})\]\]/i.exec(clean);
   if (genMatch) {
     clean = clean.replace(/\[\[GEN_SLIP:\{[\s\S]*?\}\]\]/gi, '').trim();
@@ -14584,39 +14646,71 @@ function executeStudioCoachActions(rawReply) {
         if (b.key === 'geo_europa') b.on = wantEu;
         else if (b.key === 'geo_world') b.on = !wantEu;
         else if (b.key === 'valuebet') b.on = Boolean(spec.valueOnly);
-        else if (b.key === 'leaders') b.on = Boolean(spec.leadersOnly);
+        else if (b.key === 'capolista') b.on = Boolean(spec.leadersOnly);
+        else if (b.key === 'top4') b.on = Boolean(spec.top4Only);
         else b.on = false;
       });
-      if (Array.isArray(spec.markets) && spec.markets.length > 0) {
-        const wantSet = new Set(spec.markets.map((x) => String(x).toLowerCase()));
+      const validMgSet = new Set(MULTIGOL_RANGES);
+      const rawRanges = Array.isArray(spec.mgRanges) ? spec.mgRanges : [];
+      const mgRanges = rawRanges
+        .map((r) => String(r || '').replace(/[\s_]+/g, '-').trim())
+        .filter((r) => validMgSet.has(r));
+      // Estrai eventuali fasce anche da chiavi tipo "mg_1_3" dentro spec.markets
+      if (Array.isArray(spec.markets)) {
+        for (const mk of spec.markets) {
+          const mm = /([12])[_-]([23456])/.exec(String(mk || ''));
+          if (mm && /mg|multi/i.test(String(mk))) {
+            const rr = `${mm[1]}-${mm[2]}`;
+            if (validMgSet.has(rr) && !mgRanges.includes(rr)) mgRanges.push(rr);
+          }
+        }
+      }
+      if ((Array.isArray(spec.markets) && spec.markets.length > 0) || mgRanges.length > 0) {
+        const wantSet = new Set((spec.markets || []).map((x) => String(x).toLowerCase()));
+        if (mgRanges.length && !wantSet.has('mg_match') && !wantSet.has('mg_casa') && !wantSet.has('mg_trasf')) {
+          wantSet.add('mg_match');
+        }
         MARKET_FILTERS.forEach((f) => {
           f.on = false;
           f.selectedOpts = [];
-          f.mgRanges = [];
+          if (f.isMultigol) f.mgRanges = [];
           if (wantSet.has(f.key)) {
             f.on = true;
-          } else if (f.key === 'over' && (wantSet.has('over_25_only') || wantSet.has('over_15_only') || wantSet.has('over_35'))) {
+            if (f.isMultigol && mgRanges.length) {
+              f.mgRanges = [...mgRanges];
+              f.selectedOpts = [...mgRanges];
+            }
+          } else if (f.key === 'over' && (wantSet.has('over_25_only') || wantSet.has('over_15_only') || wantSet.has('over_35') || wantSet.has('over_1_5') || wantSet.has('over_2_5') || wantSet.has('over_3_5'))) {
             f.on = true;
             const opts = [];
-            if (wantSet.has('over_15_only')) opts.push('over_15');
-            if (wantSet.has('over_25_only')) opts.push('over_25');
-            if (wantSet.has('over_35')) opts.push('over_35');
+            if (wantSet.has('over_15_only') || wantSet.has('over_1_5')) opts.push('over_1_5');
+            if (wantSet.has('over_25_only') || wantSet.has('over_2_5')) opts.push('over_2_5');
+            if (wantSet.has('over_35') || wantSet.has('over_3_5')) opts.push('over_3_5');
             f.selectedOpts = opts;
-          } else if (f.key === 'under' && wantSet.has('under_35_only')) {
+          } else if (f.key === 'under' && (wantSet.has('under_25_only') || wantSet.has('under_35_only') || wantSet.has('under_2_5') || wantSet.has('under_3_5'))) {
             f.on = true;
-            f.selectedOpts = ['under_35'];
+            const opts = [];
+            if (wantSet.has('under_25_only') || wantSet.has('under_2_5')) opts.push('under_2_5');
+            if (wantSet.has('under_35_only') || wantSet.has('under_3_5')) opts.push('under_3_5');
+            f.selectedOpts = opts;
+          } else if (f.key === 'dc' && (wantSet.has('dc_1x') || wantSet.has('dc_x2') || wantSet.has('dc_12'))) {
+            f.on = true;
+            const opts = [];
+            if (wantSet.has('dc_1x')) opts.push('dc_1x');
+            if (wantSet.has('dc_x2')) opts.push('dc_x2');
+            if (wantSet.has('dc_12')) opts.push('dc_12');
+            f.selectedOpts = opts;
           }
         });
       }
       renderFilterChips();
-      // Lancia esattamente il tasto vero ⚡ Genera Giocata (con il cervello animato!) e scorri sulla schedina
+      // Lancia esattamente il tasto vero ⚡ Genera Giocata (con il cervello animato! playBrainStudioAnimation gestisce lo scroll sul cervello!)
       setTimeout(() => {
         const genBtn = document.getElementById('btnGenerate');
         if (genBtn) genBtn.click();
         else if (typeof triggerGeneratorWithBrain === 'function') triggerGeneratorWithBrain(false);
         else runGenerator(false);
-        document.getElementById('tab-generator')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 120);
+      }, 140);
     } catch (e) {
       console.error('Coach GEN_SLIP parse error:', e);
     }
@@ -14679,8 +14773,22 @@ async function sendStudioCoachMessage(rawText) {
     const data = await resp.json();
     if (!resp.ok || !data?.reply) throw new Error(data?.error || 'Risposta AI non disponibile');
 
-    const hadLlmAction = /\[\[(STUDIO_TAB|GEN_SLIP):/i.test(String(data.reply || ''));
-    const cleanReply = executeStudioCoachActions(data.reply);
+    // Se l'utente ha specificato una fascia Multigol (es. "1-3") e l'LLM l'ha dimenticata nel JSON, iniettala subito!
+    let rawReplyStr = String(data.reply || '');
+    const userMgRanges = extractMgRangesFromText(text);
+    if (userMgRanges.length && /\[\[GEN_SLIP:(\{[\s\S]*?\})\]\]/i.test(rawReplyStr)) {
+      rawReplyStr = rawReplyStr.replace(/\[\[GEN_SLIP:(\{[\s\S]*?\})\]\]/i, (_, jsonStr) => {
+        try {
+          const parsed = JSON.parse(jsonStr);
+          if (!Array.isArray(parsed.mgRanges) || !parsed.mgRanges.length) parsed.mgRanges = userMgRanges;
+          return `[[GEN_SLIP:${JSON.stringify(parsed)}]]`;
+        } catch {
+          return `[[GEN_SLIP:${jsonStr}]]`;
+        }
+      });
+    }
+    const hadLlmAction = /\[\[(STUDIO_TAB|GEN_SLIP|CLEAR_SLIP|GEN_VARIANT):?[^\]]*\]\]/i.test(rawReplyStr);
+    const cleanReply = executeStudioCoachActions(rawReplyStr);
     studioCoachState.messages.push({ role: 'assistant', content: cleanReply, provider: data.provider || 'Assistente AI' });
     if (studioCoachState.messages.length > 20) studioCoachState.messages = studioCoachState.messages.slice(-20);
     try { localStorage.setItem(STUDIO_COACH_LOG_KEY, JSON.stringify(studioCoachState.messages)); } catch {}
@@ -14784,7 +14892,7 @@ function initStudioCoach() {
       const toSend = (finalTranscript || inp?.value || '').trim();
       finalTranscript = '';
       try { rec.stop(); } catch {}
-      if (toSend) {
+      if (toSend.length >= 3) {
         if (inp) inp.value = '';
         sendStudioCoachMessage(toSend);
       }
@@ -14796,8 +14904,8 @@ function initStudioCoach() {
       setStudioCoachAvatarState('listening');
       const stEl = document.getElementById('psScStatus');
       if (stEl) stEl.textContent = studioCoachState.liveCall
-        ? '📞 LIVE ATTIVO — ti ascolto, parla liberamente...'
-        : '🎤 Ti ascolto... parla con calma (invio dopo 1,4s di pausa)';
+        ? '📞 LIVE ATTIVO — parla con calma (invio dopo 2,6s di silenzio)'
+        : '🎤 Ti ascolto... parla con calma (invio dopo 2,6s di pausa)';
       stopStudioCoachVoice();
     };
     rec.onend = () => {
@@ -14828,6 +14936,8 @@ function initStudioCoach() {
       try { rec.stop(); } catch {}
     };
     rec.onresult = (ev) => {
+      // HC-61: Mai catturare eco o interrompere mentre l'Assistente sta parlando o elaborando!
+      if (studioCoachState.speaking || studioCoachState.busy) return;
       let interim = '';
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const chunk = ev.results[i][0]?.transcript || '';
@@ -14837,7 +14947,7 @@ function initStudioCoach() {
       const liveText = `${finalTranscript}${interim}`.trim();
       if (inp && liveText) inp.value = liveText;
       clearSilence();
-      silenceTimer = setTimeout(finishVoice, 1400);
+      silenceTimer = setTimeout(finishVoice, 2600);
     };
     micBtn.addEventListener('click', () => {
       if (studioCoachState.listening) finishVoice();
