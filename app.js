@@ -15118,8 +15118,8 @@ async function sendStudioCoachMessage(rawText) {
     speakStudioCoach(bye);
     return;
   }
-  // HC-64: Ponte Diretto Deterministico verso la Centrale Ingegneria (funziona con QUALSIASI AI o chiave API futura!)
-  if (/\b(segnala|avvisa|manda|scrivi|di'|dici|comunica|inoltra)\b/i.test(text) && /\b(ingegner|central|sviluppator|supporto tecnico)\b/i.test(text)) {
+  // HC-64 + HC-84c: Ponte Diretto Deterministico verso il Centro Assistenza (funziona con QUALSIASI AI o chiave API futura!)
+  if (/\b(segnala|avvisa|manda|scrivi|di'|dici|comunica|inoltra|apri)\b/i.test(text) && /\b(assistenz|ingegner|central|sviluppator|supporto|ticket)\b/i.test(text)) {
     studioCoachState.busy = true;
     stopStudioCoachVoice();
     studioCoachState.messages.push({ role: 'user', content: text });
@@ -15127,22 +15127,22 @@ async function sendStudioCoachMessage(rawText) {
     setStudioCoachAvatarState('thinking');
     try {
       const ticketId = await sendDirectEngineerReport(text);
-      const ack = `Segnalazione numero ${ticketId} inviata subito alla Centrale Ingegneria con la pagina aperta, i filtri e gli errori tecnici! Appena l'ingegnere la risolve te lo confermo.`;
-      studioCoachState.messages.push({ role: 'assistant', content: ack, provider: `Centrale Ingegneria • Ticket #${ticketId}` });
+      const ack = `Segnalazione numero ${ticketId} inviata subito al Centro Assistenza! Appena viene risolta ti avviso qui.`;
+      studioCoachState.messages.push({ role: 'assistant', content: ack, provider: `Centro Assistenza • Ticket #${ticketId}` });
       renderStudioCoachMessages();
       studioCoachState.busy = false;
       speakStudioCoach(ack);
     } catch (err) {
       studioCoachState.busy = false;
-      const failMsg = `Non sono riuscito a contattare la Centrale (${err?.message || 'rete'}). Riprova tra un attimo!`;
+      const failMsg = `Non sono riuscito a contattare il Centro Assistenza (${err?.message || 'rete'}). Riprova tra un attimo!`;
       studioCoachState.messages.push({ role: 'assistant', content: failMsg });
       renderStudioCoachMessages();
       speakStudioCoach(failMsg);
     }
     return;
   }
-  // Controllo stato segnalazioni dalla Centrale ("l'ingegnere ha risolto?", "stato segnalazioni")
-  if (/\b(stato segnalazion|ingegner.*risolt|central.*risolt|mie segnalazion)\b/i.test(text)) {
+  // Controllo stato segnalazioni dal Centro Assistenza ("l'assistenza ha risolto?", "stato segnalazioni")
+  if (/\b(stato segnalazion|assistenz.*risolt|ingegner.*risolt|central.*risolt|mie segnalazion)\b/i.test(text)) {
     studioCoachState.busy = true;
     stopStudioCoachVoice();
     studioCoachState.messages.push({ role: 'user', content: text });
@@ -15156,9 +15156,9 @@ async function sendStudioCoachMessage(rawText) {
       const d = await resp.json();
       const tks = Array.isArray(d?.tickets) ? d.tickets : [];
       const ack = !tks.length
-        ? 'Non ci sono ancora segnalazioni nella Centrale Ingegneria.'
+        ? 'Non ci sono ancora segnalazioni nel Centro Assistenza.'
         : `Ecco le ultime segnalazioni: ${tks.slice(0, 3).map((x) => `ticket ${x.id} (${x.status === 'resolved' ? 'risolto' : 'in lavorazione'})`).join(', ')}.`;
-      studioCoachState.messages.push({ role: 'assistant', content: ack, provider: 'Centrale Ingegneria' });
+      studioCoachState.messages.push({ role: 'assistant', content: ack, provider: 'Centro Assistenza' });
       renderStudioCoachMessages();
       studioCoachState.busy = false;
       speakStudioCoach(ack);
