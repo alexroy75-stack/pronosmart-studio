@@ -3385,9 +3385,73 @@ async function mbSendBrainFeedback(phrase, actionTag, success = true) {
   } catch {}
 }
 
+// HC-68: Supporto Screenshot Vision (allega da file o incolla Ctrl+V + compressione JPEG leggera lato client)
+let mbCoachPendingImage = null; // { base64, mime, dataUrl }
+
+function clearMbCoachPendingImage() {
+  mbCoachPendingImage = null;
+  const bar = document.getElementById('mbCoachImgPreviewBar');
+  const thumb = document.getElementById('mbCoachImgThumb');
+  const finp = document.getElementById('mbCoachFileInput');
+  if (bar) bar.classList.add('hidden');
+  if (thumb) thumb.src = '';
+  if (finp) finp.value = '';
+}
+
+function attachMbCoachImageFile(file) {
+  if (!file || !file.type?.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 1024;
+      const scale = img.width > maxW ? (maxW / img.width) : 1;
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx?.drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+      const base64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+      mbCoachPendingImage = { base64, mime: 'image/jpeg', dataUrl };
+      const bar = document.getElementById('mbCoachImgPreviewBar');
+      const thumb = document.getElementById('mbCoachImgThumb');
+      if (thumb) thumb.src = dataUrl;
+      if (bar) bar.classList.remove('hidden');
+    };
+    img.src = String(reader.result || '');
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('btnCoachShot')?.addEventListener('click', () => {
+  document.getElementById('mbCoachFileInput')?.click();
+});
+document.getElementById('mbCoachFileInput')?.addEventListener('change', (e) => {
+  const f = e.target?.files?.[0];
+  if (f) attachMbCoachImageFile(f);
+});
+document.getElementById('btnMbCoachImgClear')?.addEventListener('click', clearMbCoachPendingImage);
+document.getElementById('mbCoachInput')?.addEventListener('paste', (e) => {
+  const items = e.clipboardData?.items || [];
+  for (const it of items) {
+    if (it.type && it.type.startsWith('image/')) {
+      const f = it.getAsFile();
+      if (f) {
+        e.preventDefault();
+        attachMbCoachImageFile(f);
+        break;
+      }
+    }
+  }
+});
+
 async function sendCoachMessage(rawText) {
   const msg = String(rawText || '').trim();
-  if (!msg) return;
+  const attachedImg = mbCoachPendingImage ? { ...mbCoachPendingImage } : null;
+  if (!msg && !attachedImg) return;
   const sess = getSupabaseSessionFromStorage();
   let inviteCode = '';
   try {
@@ -3436,8 +3500,16 @@ async function sendCoachMessage(rawText) {
   const btn = document.getElementById('btnSendCoach');
   const inp = document.getElementById('mbCoachInput');
   if (inp) inp.value = '';
-  appendCoachBubble('user', msg);
-  const thinkingEl = appendCoachBubble('assistant', '⏳ Sto analizzando i tuoi conti e le tue promo...');
+  clearMbCoachPendingImage();
+  const userBub = appendCoachBubble('user', msg || '📸 [Screenshot allegato — aiutami su questa schermata]');
+  if (attachedImg?.dataUrl && userBub) {
+    const im = document.createElement('img');
+    im.src = attachedImg.dataUrl;
+    im.alt = 'Screenshot inviato';
+    im.style.cssText = 'display:block; margin-top:7px; max-width:220px; max-height:150px; border-radius:8px; border:1px solid rgba(56,189,248,0.45);';
+    userBub.appendChild(im);
+  }
+  const thinkingEl = appendCoachBubble('assistant', attachedImg ? '📸 Sto guardando il tuo screenshot...' : '⏳ Sto analizzando i tuoi conti e le tue promo...');
   setCoachAvatarState('thinking');
   if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
 
@@ -3453,6 +3525,8 @@ async function sendCoachMessage(rawText) {
       body: JSON.stringify({
         mode: 'chat',
         message: msg,
+        imageBase64: attachedImg?.base64 || undefined,
+        imageMime: attachedImg?.mime || undefined,
         history: mbCoachHistory.slice(-8),
         context: buildCoachUserContext(),
         inviteCode: inviteCode || undefined,

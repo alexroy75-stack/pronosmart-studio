@@ -831,9 +831,19 @@
                 </div>
               </div>
 
+              <div id="mbCoachImgPreviewBar" class="hidden" style="display:flex; align-items:center; gap:10px; padding:7px 10px; margin-bottom:6px; border-radius:10px; background:rgba(14,165,233,0.14); border:1px solid rgba(56,189,248,0.45);">
+                <img id="mbCoachImgThumb" src="" alt="Anteprima screenshot" style="height:44px; max-width:74px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.25);" />
+                <div style="flex:1; font-size:11.5px; color:#e0f2fe; line-height:1.3;">
+                  <strong>📸 Screenshot pronto!</strong><br/>
+                  <span style="color:#94a3b8;">Copri eventuali password/numeri carta. Scrivi la domanda o premi Invia!</span>
+                </div>
+                <button id="btnMbCoachImgClear" type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px;" title="Rimuovi screenshot">✕</button>
+              </div>
               <form id="mbCoachForm" style="display:flex; gap:8px; align-items:center;">
+                <input id="mbCoachFileInput" type="file" accept="image/*" class="hidden" />
                 <button id="btnCoachMic" type="button" class="btn-secondary coach-mic-btn" title="Fai la domanda a voce (dettatura italiana gratis)">🎤</button>
-                <input id="mbCoachInput" type="text" placeholder="Scrivi o detta a voce la tua domanda sul Matched Betting..." autocomplete="off" style="flex:1; padding:11px 13px; border-radius:11px; border:1px solid rgba(74,222,128,0.4); background:rgba(10,16,30,0.92); color:#fff; font-size:13.5px;" />
+                <button id="btnCoachShot" type="button" class="btn-secondary coach-mic-btn" title="Allega o incolla (Ctrl+V) uno screenshot della schermata">📸</button>
+                <input id="mbCoachInput" type="text" placeholder="Scrivi, detta o incolla uno screenshot (Ctrl+V)..." autocomplete="off" style="flex:1; padding:11px 13px; border-radius:11px; border:1px solid rgba(74,222,128,0.4); background:rgba(10,16,30,0.92); color:#fff; font-size:13.5px;" />
                 <button id="btnSendCoach" type="submit" class="btn-neon-green" style="padding:11px 18px; font-size:13px; white-space:nowrap;">Invia →</button>
               </form>
             </div>
