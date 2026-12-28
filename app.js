@@ -14168,6 +14168,64 @@ const studioCoachState = {
 };
 let _studioCoachStartMic = null;
 let _studioCoachStopMic = null;
+let _kokoroTts = null;
+let _kokoroLoadingPromise = null;
+let _kokoroCurrentAudio = null;
+
+function float32ToWavBlob(samples, sampleRate = 24000) {
+  const buf = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buf);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, samples.length * 2, true);
+  let off = 44;
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    off += 2;
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+async function ensureKokoroItalianVoice() {
+  if (_kokoroTts) return _kokoroTts;
+  if (_kokoroLoadingPromise) return _kokoroLoadingPromise;
+  const stEl = document.getElementById('psScStatus');
+  if (stEl) stEl.textContent = '⏳ Attivo Voce Umana HD (Kokoro 0€ • solo 1ª volta)...';
+  _kokoroLoadingPromise = (async () => {
+    try {
+      const mod = await import('https://esm.sh/kokoro-js@1.2.1');
+      const KokoroTTS = mod?.KokoroTTS;
+      if (!KokoroTTS) throw new Error('KokoroTTS export non trovato');
+      const modelId = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+      try {
+        _kokoroTts = await KokoroTTS.from_pretrained(modelId, { dtype: 'q8', device: 'wasm' });
+      } catch {
+        _kokoroTts = await KokoroTTS.from_pretrained(modelId, { dtype: 'q4', device: 'wasm' });
+      }
+      if (stEl && !studioCoachState.busy && !studioCoachState.listening) {
+        stEl.textContent = '✨ Voce Umana HD attiva (0€) • Premi 📞 Live per parlare!';
+      }
+      return _kokoroTts;
+    } catch (err) {
+      console.warn('Kokoro HD fallback a voce browser:', err);
+      _kokoroLoadingPromise = null;
+      return null;
+    }
+  })();
+  return _kokoroLoadingPromise;
+}
 
 function setStudioCoachAvatarState(st) {
   const av = document.getElementById('psScAvatar');
@@ -14214,13 +14272,18 @@ function setStudioCoachLiveCall(on) {
 
 function stopStudioCoachVoice() {
   studioCoachState.speaking = false;
+  if (_kokoroCurrentAudio) {
+    try { _kokoroCurrentAudio.pause(); _kokoroCurrentAudio.currentTime = 0; } catch {}
+    _kokoroCurrentAudio = null;
+  }
   try { window.speechSynthesis?.cancel(); } catch {}
   setStudioCoachAvatarState(studioCoachState.listening ? 'listening' : 'idle');
 }
 
-function speakStudioCoach(text) {
+async function speakStudioCoach(text) {
   const onDoneSpeaking = () => {
     studioCoachState.speaking = false;
+    _kokoroCurrentAudio = null;
     setStudioCoachAvatarState('smile');
     setTimeout(() => {
       if (studioCoachState.liveCall && !studioCoachState.busy && typeof _studioCoachStartMic === 'function') {
@@ -14230,7 +14293,7 @@ function speakStudioCoach(text) {
       }
     }, 380);
   };
-  if (!studioCoachState.voiceOn || !window.speechSynthesis) {
+  if (!studioCoachState.voiceOn) {
     onDoneSpeaking();
     return;
   }
@@ -14245,6 +14308,46 @@ function speakStudioCoach(text) {
   }
   stopStudioCoachVoice();
   studioCoachState.speaking = true;
+
+  // HC-59: Prima scelta — Voce Umana Neurale Italiana Kokoro-82M (im_nicola / if_sara) direttamente nel browser a 0€!
+  if (_kokoroTts) {
+    try {
+      setStudioCoachAvatarState('thinking');
+      const stEl = document.getElementById('psScStatus');
+      if (stEl) stEl.textContent = '🎙️ Genero voce umana HD...';
+      const voiceId = studioCoachState.persona === 'elena' ? 'if_sara' : 'im_nicola';
+      const out = await _kokoroTts.generate(clean.slice(0, 650), { voice: voiceId });
+      if (!studioCoachState.speaking) return; // interrotto dall'utente
+      const blob = typeof out?.toBlob === 'function'
+        ? out.toBlob()
+        : (out?.audio ? float32ToWavBlob(out.audio, out.sampling_rate || 24000) : null);
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        _kokoroCurrentAudio = audio;
+        setStudioCoachAvatarState('talking');
+        if (stEl) stEl.textContent = `🔊 ${studioCoachState.persona === 'elena' ? 'Coach Elena' : 'Coach Marco'} (Voce Umana HD)`;
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          onDoneSpeaking();
+        };
+        audio.onerror = () => {
+          URL.revokeObjectURL(url);
+          onDoneSpeaking();
+        };
+        await audio.play();
+        return;
+      }
+    } catch (err) {
+      console.warn('Kokoro playback fallback:', err);
+    }
+  }
+
+  // Fallback istantaneo (solo mentre Kokoro scarica la prima volta o su device senza WASM)
+  if (!window.speechSynthesis) {
+    onDoneSpeaking();
+    return;
+  }
   const voices = window.speechSynthesis.getVoices() || [];
   const wantFemale = studioCoachState.persona === 'elena';
   const itVoices = voices.filter((v) => /it[-_]?IT/i.test(v.lang));
@@ -14576,8 +14679,10 @@ function initStudioCoach() {
     if (!panel) return;
     const opening = panel.classList.contains('hidden');
     panel.classList.toggle('hidden');
-    if (opening) renderStudioCoachMessages();
-    else { setStudioCoachLiveCall(false); stopStudioCoachVoice(); }
+    if (opening) {
+      renderStudioCoachMessages();
+      ensureKokoroItalianVoice();
+    } else { setStudioCoachLiveCall(false); stopStudioCoachVoice(); }
   });
   document.getElementById('btnPsScClose')?.addEventListener('click', () => {
     panel?.classList.add('hidden');
