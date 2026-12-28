@@ -243,7 +243,7 @@ async function fetchHdTts(text, persona = 'marco', signal = null) {
 
   const attemptFetch = async () => {
     const ctrl = new AbortController();
-    const timeout = setTimeout(() => ctrl.abort(), 14000);
+    const timeout = setTimeout(() => ctrl.abort(), 6500);
     const onExternalAbort = () => ctrl.abort();
     if (signal) signal.addEventListener('abort', onExternalAbort, { once: true });
     try {
@@ -264,20 +264,16 @@ async function fetchHdTts(text, persona = 'marco', signal = null) {
   };
 
   try {
-    let data = null;
-    try {
-      data = await attemptFetch();
-    } catch (firstErr) {
-      if (firstErr?.name === 'AbortError') throw firstErr;
-      await new Promise((r) => setTimeout(r, 380));
-      data = await attemptFetch();
-    }
+    const data = await attemptFetch();
     if (ttsCache.size >= MAX_CACHE) {
       const firstKey = ttsCache.keys().next().value;
       if (firstKey) ttsCache.delete(firstKey);
     }
     ttsCache.set(cacheKey, data);
-    idbPutClip(cacheKey, data);
+    // Salva in IndexedDB solo se è vera voce HD (così non sovrascrive con la voce rapida di emergenza)
+    if (!/Rapida/i.test(String(data.provider || ''))) {
+      idbPutClip(cacheKey, data);
+    }
     return data;
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
@@ -518,18 +514,25 @@ async function transcribeSilentAudio(blob) {
     bin += String.fromCharCode(...bytes.subarray(i, i + step));
   }
   const audioBase64 = btoa(bin);
-  const resp = await fetch(TTS_ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      mode: 'stt',
-      audioBase64,
-      mimeType: blob.type || 'audio/webm',
-    }),
-  });
-  if (!resp.ok) throw new Error(`STT HTTP ${resp.status}`);
-  const data = await resp.json();
-  return String(data?.text || '').trim();
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), 7000);
+  try {
+    const resp = await fetch(TTS_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        mode: 'stt',
+        audioBase64,
+        mimeType: blob.type || 'audio/webm',
+      }),
+    });
+    if (!resp.ok) throw new Error(`STT HTTP ${resp.status}`);
+    const data = await resp.json();
+    return String(data?.text || '').trim();
+  } finally {
+    clearTimeout(to);
+  }
 }
 
 class SilentMicVAD {
