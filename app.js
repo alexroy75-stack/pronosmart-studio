@@ -14284,14 +14284,67 @@ async function sendStudioBrainFeedback(phrase, actionTag, success = true, source
     if (resp.ok && d?.ok) updateStudioLearnedBadge(d.learnedCount, d.knowledgeCount);
   } catch {}
 }
-function verifyAndLearnStudioAction(phrase, actionTag) {
+// HC-65: Self-Healing Sicuro + Auto-Escalation all'Officina (senza che l'utente debba sapere come segnalare!)
+const studioFailTracker = { lastKey: '', count: 0, escalatedKeys: new Set() };
+
+function trySelfHealStudioAction(actionTag) {
+  try {
+    // Pulisce stati UI bloccati senza mai alterare la struttura dell'app
+    if (brainAnimTimer) { clearTimeout(brainAnimTimer); brainAnimTimer = null; }
+    if (brainStepTimer) { clearInterval(brainStepTimer); brainStepTimer = null; }
+    openMgDropdown = null;
+    document.getElementById('brainLoader')?.classList.add('hidden');
+    document.getElementById('generatedCardsGrid')?.classList.remove('hidden');
+    if (typeof renderFilterChips === 'function') renderFilterChips();
+    executeStudioCoachActions(actionTag);
+    return true;
+  } catch (e) {
+    studioRecentErrors.push({ at: new Date().toISOString(), msg: `SelfHeal error: ${e?.message || e}` });
+    return false;
+  }
+}
+
+async function autoEscalateToOfficina(phrase, actionTag, reason) {
+  const dedupKey = `${studioCoachState.activeTab}:${actionTag}`;
+  if (studioFailTracker.escalatedKeys.has(dedupKey)) return;
+  studioFailTracker.escalatedKeys.add(dedupKey);
+  try {
+    const ticketId = await sendDirectEngineerReport(
+      `[AUTO-OFFICINA] Fallimento ripetuto dopo auto-ripristino | Frase utente: "${phrase}" | Azione: ${actionTag} | Motivo: ${reason}`
+    );
+    const note = `Ho notato un piccolo problema tecnico su questa funzione: ho già provato a ripristinarla in automatico e ho avvisato subito la nostra Officina Tecnica (ticket #${ticketId}) così la sistemano al volo!`;
+    studioCoachState.messages.push({ role: 'assistant', content: note, provider: `Auto-Officina • Ticket #${ticketId}` });
+    renderStudioCoachMessages();
+    const stEl = document.getElementById('psScStatus');
+    if (stEl) stEl.textContent = `🔧 Officina avvisata in automatico (Ticket #${ticketId})`;
+    if (!studioCoachState.speaking) speakStudioCoach(note);
+  } catch {}
+}
+
+function verifyAndLearnStudioAction(phrase, actionTag, attempt = 1) {
   if (!phrase || !actionTag) return;
   const tag = String(actionTag);
+
+  const handleFailure = (reason) => {
+    sendStudioBrainFeedback(phrase, tag, false, 'auto_verify_fail');
+    if (attempt === 1) {
+      // 1° tentativo: Auto-Ripristino sicuro (Self-Healing) + 1 retry pulito!
+      const stEl = document.getElementById('psScStatus');
+      if (stEl) stEl.textContent = '🔧 Auto-ripristino funzione in corso...';
+      trySelfHealStudioAction(tag);
+      verifyAndLearnStudioAction(phrase, tag, 2);
+    } else {
+      // Anche dopo auto-ripristino fallisce → Chiama in automatico l'Officina!
+      autoEscalateToOfficina(phrase, tag, reason);
+    }
+  };
+
   if (/^\[\[CLEAR_SLIP\]\]/i.test(tag)) {
     setTimeout(() => {
       const ok = !document.getElementById('generatedCardsGrid')?.children?.length;
-      sendStudioBrainFeedback(phrase, tag, ok, 'verified');
-    }, 350);
+      if (ok) sendStudioBrainFeedback(phrase, tag, true, 'verified');
+      else handleFailure('Le card del generatore non si sono svuotate dopo CLEAR_SLIP');
+    }, 380);
   } else if (/^\[\[GEN_(SLIP|VARIANT)/i.test(tag)) {
     let marketHint = '';
     let areaHint = '';
@@ -14306,9 +14359,22 @@ function verifyAndLearnStudioAction(phrase, actionTag) {
       }
     } catch {}
     setTimeout(() => {
-      const ok = Boolean(document.getElementById('generatedCardsGrid')?.children?.length);
-      sendStudioBrainFeedback(phrase, tag, ok, 'verified', { marketHint, areaHint });
-    }, 3700);
+      const hasCards = Boolean(document.getElementById('generatedCardsGrid')?.children?.length);
+      const genMsg = String(document.getElementById('generatorMsg')?.textContent || '');
+      const legitimateEmpty = /nessuna partita|0 partite|non ci sono partite/i.test(genMsg);
+      if (hasCards || legitimateEmpty) {
+        sendStudioBrainFeedback(phrase, tag, true, 'verified', { marketHint, areaHint });
+      } else {
+        handleFailure('Il Generatore non ha prodotto card né messaggio valido');
+      }
+    }, 3800);
+  } else if (/^\[\[STUDIO_TAB:([a-z0-9_-]+)\]\]/i.test(tag)) {
+    const target = /^\[\[STUDIO_TAB:([a-z0-9_-]+)\]\]/i.exec(tag)?.[1]?.toLowerCase() || '';
+    setTimeout(() => {
+      const ok = Boolean(target) && (studioCoachState.activeTab === target || target.startsWith(studioCoachState.activeTab));
+      if (ok) sendStudioBrainFeedback(phrase, tag, true, 'verified');
+      else handleFailure(`Tab atteso "${target}" ma attivo "${studioCoachState.activeTab}"`);
+    }, 400);
   } else {
     setTimeout(() => {
       sendStudioBrainFeedback(phrase, tag, true, 'verified');
@@ -14991,9 +15057,25 @@ async function sendStudioCoachMessage(rawText) {
     speakStudioCoach(ack);
     return;
   }
-  // Auto-correzione: se l'utente segnala che l'azione precedente non è riuscita, penalizza quel percorso su Supabase!
-  if (/\b(non l'hai fatto|non siamo|hai sbagliato|non ha funzionato|non l'ha cancellat|non sei uscito)\b/i.test(text) && studioCoachState.lastExecutedAction && studioCoachState.lastUserPhrase) {
-    sendStudioBrainFeedback(studioCoachState.lastUserPhrase, studioCoachState.lastExecutedAction, false, 'user_correction');
+  // Auto-correzione + Auto-Escalation silenziosa all'Officina se un utente segnala 2 volte che qualcosa non funziona!
+  if (/\b(non funziona|non va|non l'hai fatto|non siamo|hai sbagliato|non ha funzionato|non l'ha cancellat|non sei uscito|non si apre|è rotto|si è bloccato)\b/i.test(text)) {
+    if (studioCoachState.lastExecutedAction && studioCoachState.lastUserPhrase) {
+      sendStudioBrainFeedback(studioCoachState.lastUserPhrase, studioCoachState.lastExecutedAction, false, 'user_correction');
+    }
+    const failKey = `${studioCoachState.activeTab}:${studioCoachState.lastExecutedAction || 'generic'}`;
+    if (studioFailTracker.lastKey === failKey) studioFailTracker.count += 1;
+    else { studioFailTracker.lastKey = failKey; studioFailTracker.count = 1; }
+    if (studioFailTracker.count >= 2) {
+      autoEscalateToOfficina(
+        studioCoachState.lastUserPhrase || text,
+        studioCoachState.lastExecutedAction || `tab:${studioCoachState.activeTab}`,
+        `Utente ha segnalato problema ripetuto (${studioFailTracker.count} volte): "${text}"`
+      );
+      studioFailTracker.count = 0;
+    } else if (studioCoachState.lastExecutedAction) {
+      // Al 1° reclamo, tenta subito un auto-ripristino pulito dell'ultima azione!
+      trySelfHealStudioAction(studioCoachState.lastExecutedAction);
+    }
   }
   studioCoachState.busy = true;
   stopStudioCoachVoice();
