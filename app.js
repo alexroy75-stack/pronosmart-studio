@@ -15457,7 +15457,7 @@ function initStudioCoach() {
 }
 
 // =========================================================================
-// HC-77: RICERCA STORICA & ALMANACCO CALCISTICO (1993-2026 • CACHE 0€ + AI)
+// HC-77 + HC-78: RICERCA STORICA (1898-2026), STORIA CLUB & PRIMA PAGINA GIORNALE D'EPOCA
 // =========================================================================
 function initHistSearchTab() {
   const seasonSel = document.getElementById('hsSeason');
@@ -15465,11 +15465,12 @@ function initHistSearchTab() {
   const leagueSel = document.getElementById('hsLeague');
   const teamInp = document.getElementById('hsTeam');
   const searchBtn = document.getElementById('btnHsSearch');
+  const clubBtn = document.getElementById('btnHsClubHistory');
   const outEl = document.getElementById('hsResultArea');
   if (!seasonSel || !roundSel || !searchBtn || !outEl) return;
 
   const seasons = [];
-  for (let y = 2025; y >= 1993; y -= 1) {
+  for (let y = 2025; y >= 1898; y -= 1) {
     seasons.push(`${y}-${y + 1}`);
   }
   seasonSel.innerHTML = seasons.map((s) => `<option value="${s}">${s}</option>`).join('');
@@ -15481,27 +15482,113 @@ function initHistSearchTab() {
   }
   roundSel.innerHTML = roundOpts;
 
-  const runSearch = async () => {
+  const renderVintageSeasonPaper = (d, alm, extraNumbersHtml = '') => {
+    if (!alm) return '';
+    return `
+      <article class="ps-vintage-paper">
+        <div class="ps-vp-masthead">
+          <div class="ps-vp-brand">📰 LA GAZZETTA STORICA • PRONOSMART</div>
+          <div class="ps-vp-meta">${esc(alm.newspaperDate || d.season)} • ${esc(d.leagueName || '')}</div>
+        </div>
+        <h3 class="ps-vp-headline">${esc(alm.headline || `${d.team} ${d.season}`)}</h3>
+        ${alm.subheadline ? `<p class="ps-vp-subhead">${esc(alm.subheadline)}</p>` : ''}
+        <div class="ps-vp-grid">
+          <div>
+            ${alm.placement || alm.seasonNumbers ? `
+              <div style="margin-bottom:10px; padding:9px 12px; border-radius:8px; background:rgba(120,53,15,0.09); border:1px solid rgba(120,53,15,0.28); font-family:system-ui,sans-serif; font-size:12.5px; color:#1c1917;">
+                ${alm.placement ? `<div><strong>🏆 Piazzamento:</strong> ${esc(alm.placement)}</div>` : ''}
+                ${alm.seasonNumbers ? `<div style="margin-top:3px;"><strong>📊 Numeri Stagione:</strong> ${esc(alm.seasonNumbers)}</div>` : ''}
+              </div>` : ''}
+            ${extraNumbersHtml}
+            ${alm.seasonStory ? `<p style="margin:0 0 12px 0; font-size:14px; color:#1c1917; line-height:1.62;">${esc(alm.seasonStory)}</p>` : ''}
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              ${alm.coach ? `<span class="ps-almanac-player">👔 All. ${esc(alm.coach)}</span>` : ''}
+              ${alm.formation ? `<span class="ps-almanac-player">📐 Modulo ${esc(alm.formation)}</span>` : ''}
+              ${alm.topScorer ? `<span class="ps-almanac-player">🥅 ${esc(alm.topScorer)}</span>` : ''}
+            </div>
+            ${Array.isArray(alm.startingXI) && alm.startingXI.length ? `
+              <div style="margin-top:10px;">
+                <div style="font-family:system-ui,sans-serif; font-size:11px; font-weight:900; color:#7c2d12; text-transform:uppercase; letter-spacing:0.6px;">⚽ Formazione Titolare Tipo</div>
+                <div class="ps-almanac-xi">${alm.startingXI.map((p) => `<span class="ps-almanac-player">${esc(p)}</span>`).join('')}</div>
+              </div>` : ''}
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            ${d.thumbUrl ? `<img src="${esc(d.thumbUrl)}" alt="${esc(d.team)}" style="width:100%; max-height:200px; object-fit:cover; border-radius:8px; border:2px solid rgba(120,53,15,0.35); filter:sepia(22%);" />` : ''}
+            ${Array.isArray(alm.memorableEpisodes) && alm.memorableEpisodes.length ? `
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                <div style="font-family:system-ui,sans-serif; font-size:11px; font-weight:900; color:#92400e; text-transform:uppercase; letter-spacing:0.6px;">✨ Episodi &amp; Particolarità da Prima Pagina</div>
+                ${alm.memorableEpisodes.map((ep) => `<div class="ps-almanac-ep">${esc(ep)}</div>`).join('')}
+              </div>` : ''}
+            ${d.wikiUrl ? `<div style="font-family:system-ui,sans-serif; font-size:11px; color:#57534e;">Fonte enciclopedica: <a href="${esc(d.wikiUrl)}" target="_blank" rel="noopener noreferrer" style="color:#92400e; font-weight:800;">Wikipedia Italia ↗</a> ${d.fromCache ? '• ⚡ Cache' : ''}</div>` : ''}
+          </div>
+        </div>
+      </article>`;
+  };
+
+  const renderClubHistoryPaper = (d) => {
+    const c = d.clubCard || {};
+    return `
+      <article class="ps-vintage-paper">
+        <div class="ps-vp-masthead">
+          <div class="ps-vp-brand">📰 EDIZIONE SPECIALE • STORIA DEL CLUB</div>
+          <div class="ps-vp-meta">${esc(c.newspaperDate || d.team)}</div>
+        </div>
+        <h3 class="ps-vp-headline">${esc(c.headline || `STORIA DI ${d.team}`)}</h3>
+        ${c.subheadline ? `<p class="ps-vp-subhead">${esc(c.subheadline)}</p>` : ''}
+        <div class="ps-vp-grid">
+          <div>
+            <div style="margin-bottom:12px; padding:10px 12px; border-radius:8px; background:rgba(120,53,15,0.09); border:1px solid rgba(120,53,15,0.28); font-family:system-ui,sans-serif; font-size:12.5px; color:#1c1917; display:flex; flex-direction:column; gap:4px;">
+              ${c.founded ? `<div><strong>🏛️ Fondazione:</strong> ${esc(c.founded)}</div>` : ''}
+              ${c.colorsAndIdentity ? `<div><strong>🎨 Identità &amp; Colori:</strong> ${esc(c.colorsAndIdentity)}</div>` : ''}
+            </div>
+            ${c.story ? `<p style="margin:0 0 12px 0; font-size:14px; color:#1c1917; line-height:1.65;">${esc(c.story)}</p>` : ''}
+            ${Array.isArray(c.palmares) && c.palmares.length ? `
+              <div style="margin-top:10px;">
+                <div style="font-family:system-ui,sans-serif; font-size:11px; font-weight:900; color:#7c2d12; text-transform:uppercase;">🏆 Palmarès Principale</div>
+                <div class="ps-almanac-xi">${c.palmares.map((t) => `<span class="ps-almanac-player">🏆 ${esc(t)}</span>`).join('')}</div>
+              </div>` : ''}
+            ${Array.isArray(c.legends) && c.legends.length ? `
+              <div style="margin-top:10px;">
+                <div style="font-family:system-ui,sans-serif; font-size:11px; font-weight:900; color:#7c2d12; text-transform:uppercase;">⭐ Bandiere &amp; Leggende</div>
+                <div class="ps-almanac-xi">${c.legends.map((l) => `<span class="ps-almanac-player">${esc(l)}</span>`).join('')}</div>
+              </div>` : ''}
+            ${Array.isArray(c.iconicCoaches) && c.iconicCoaches.length ? `
+              <div style="margin-top:10px;">
+                <div style="font-family:system-ui,sans-serif; font-size:11px; font-weight:900; color:#7c2d12; text-transform:uppercase;">👔 Allenatori Storici</div>
+                <div class="ps-almanac-xi">${c.iconicCoaches.map((a) => `<span class="ps-almanac-player">${esc(a)}</span>`).join('')}</div>
+              </div>` : ''}
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            ${d.thumbUrl ? `<img src="${esc(d.thumbUrl)}" alt="${esc(d.team)}" style="width:100%; max-height:220px; object-fit:contain; background:rgba(255,255,255,0.65); padding:8px; border-radius:8px; border:2px solid rgba(120,53,15,0.35);" />` : ''}
+            ${Array.isArray(c.memorableEpisodes) && c.memorableEpisodes.length ? `
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                <div style="font-family:system-ui,sans-serif; font-size:11px; font-weight:900; color:#92400e; text-transform:uppercase;">✨ Svolte Storiche &amp; Aneddoti Leggendari</div>
+                ${c.memorableEpisodes.map((ep) => `<div class="ps-almanac-ep">${esc(ep)}</div>`).join('')}
+              </div>` : ''}
+            ${d.wikiUrl ? `<div style="font-family:system-ui,sans-serif; font-size:11px; color:#57534e;">Fonte enciclopedica: <a href="${esc(d.wikiUrl)}" target="_blank" rel="noopener noreferrer" style="color:#92400e; font-weight:800;">Wikipedia Italia ↗</a> ${d.fromCache ? '• ⚡ Cache Permanente' : ''}</div>` : ''}
+          </div>
+        </div>
+      </article>`;
+  };
+
+  const runSearch = async (searchMode = 'season') => {
     const leagueCode = leagueSel?.value || 'I1';
     const season = seasonSel.value || '1999-2000';
     const team = String(teamInp?.value || '').trim();
     const uptoRound = Number(roundSel.value || 0);
     if (!team) {
-      outEl.innerHTML = `<div class="sub-box" style="padding:16px; color:#fca5a5; border-color:rgba(248,113,113,0.45);">Inserisci il nome di una squadra (es. Lazio, Napoli, Inter, Arsenal).</div>`;
+      outEl.innerHTML = `<div class="sub-box" style="padding:16px; color:#fca5a5; border-color:rgba(248,113,113,0.45);">Inserisci il nome di una squadra (es. Lazio, Roma, Juventus, Inter, Napoli).</div>`;
       return;
     }
     searchBtn.disabled = true;
-    searchBtn.textContent = '⏳ Cerco nell\'archivio...';
-    outEl.innerHTML = `<div class="sub-box" style="padding:20px; text-align:center; color:#fde047; border-color:rgba(250,204,21,0.4);">🔎 Carico i dati reali di <strong>${esc(team)} (${esc(season)})</strong> e preparo la Scheda Almanacco Storico...</div>`;
+    if (clubBtn) clubBtn.disabled = true;
+    outEl.innerHTML = `<div class="sub-box" style="padding:20px; text-align:center; color:#fde047; border-color:rgba(250,204,21,0.4);">📰 Stampo la Prima Pagina Storica di <strong>${esc(team)}</strong> ${searchMode === 'club_history' ? '(Storia Completa dalla fondazione)' : `(${esc(season)})`}...</div>`;
 
     try {
       const resp = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-history-search`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
-        },
-        body: JSON.stringify({ leagueCode, season, team, uptoRound }),
+        headers: { 'Content-Type': 'application/json', apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY },
+        body: JSON.stringify({ mode: searchMode, leagueCode, season, team, uptoRound }),
       });
       const d = await resp.json();
       if (!resp.ok || !d?.ok) {
@@ -15509,36 +15596,20 @@ function initHistSearchTab() {
         return;
       }
 
+      if (d.mode === 'club_history') {
+        outEl.innerHTML = renderClubHistoryPaper(d);
+        return;
+      }
+
+      if (d.mode === 'classic_season') {
+        outEl.innerHTML = renderVintageSeasonPaper(d, d.almanac);
+        return;
+      }
+
       const st = d.stats;
       const mk = st.markets;
-      const alm = d.almanac;
       const roundLabel = uptoRound > 0 ? `Fino alla ${st.played}ª giornata` : `Intera stagione (${st.played} gare)`;
-
-      const almanacHtml = alm ? `
-        <div class="ps-almanac-light">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
-            <div>
-              <div class="ps-almanac-eyebrow">📜 SCHEDA ALMANACCO STORICO • ${esc(d.leagueName)} ${esc(d.season)}</div>
-              <h3>${esc(d.team)} — ${esc(alm.headline || d.season)}</h3>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              ${alm.coach ? `<span class="ps-almanac-player">👔 All. ${esc(alm.coach)}</span>` : ''}
-              ${alm.formation ? `<span class="ps-almanac-player">📐 Modulo ${esc(alm.formation)}</span>` : ''}
-            </div>
-          </div>
-          ${alm.seasonStory ? `<p style="margin:10px 0 12px 0; font-size:13.5px; color:#1e293b; line-height:1.6;">${esc(alm.seasonStory)}</p>` : ''}
-          ${Array.isArray(alm.startingXI) && alm.startingXI.length ? `
-            <div style="margin-top:10px;">
-              <div style="font-size:11px; font-weight:900; color:#475569; text-transform:uppercase; letter-spacing:0.6px;">⚽ Formazione Titolare Tipo</div>
-              <div class="ps-almanac-xi">${alm.startingXI.map((p) => `<span class="ps-almanac-player">${esc(p)}</span>`).join('')}</div>
-            </div>` : ''}
-          ${alm.topScorer ? `<div style="margin-top:10px; font-size:12.5px; color:#334155;"><strong>🥅 Capocannoniere / Protagonista:</strong> ${esc(alm.topScorer)}</div>` : ''}
-          ${Array.isArray(alm.memorableEpisodes) && alm.memorableEpisodes.length ? `
-            <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
-              <div style="font-size:11px; font-weight:900; color:#b45309; text-transform:uppercase; letter-spacing:0.6px;">✨ Episodi &amp; Particolarità Indimenticabili</div>
-              ${alm.memorableEpisodes.map((ep) => `<div class="ps-almanac-ep">${esc(ep)}</div>`).join('')}
-            </div>` : ''}
-        </div>` : '';
+      const almanacHtml = renderVintageSeasonPaper(d, d.almanac);
 
       const matchesRows = (d.matches || []).map((m) => {
         const badgeCol = m.result === 'W' ? '#4ade80' : (m.result === 'D' ? '#fbbf24' : '#fb7185');
@@ -15599,13 +15670,14 @@ function initHistSearchTab() {
       outEl.innerHTML = `<div class="sub-box" style="padding:16px; color:#fca5a5;">Errore di connessione: ${esc(e?.message || 'rete')}. Riprova tra un secondo.</div>`;
     } finally {
       searchBtn.disabled = false;
-      searchBtn.textContent = '🔎 Cerca Statistiche';
+      if (clubBtn) clubBtn.disabled = false;
     }
   };
 
-  searchBtn.addEventListener('click', runSearch);
+  searchBtn.addEventListener('click', () => runSearch('season'));
+  clubBtn?.addEventListener('click', () => runSearch('club_history'));
   teamInp?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); runSearch(); }
+    if (e.key === 'Enter') { e.preventDefault(); runSearch('season'); }
   });
   document.querySelectorAll('.hs-preset').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -15613,7 +15685,13 @@ function initHistSearchTab() {
       seasonSel.value = btn.dataset.season || '1999-2000';
       if (teamInp) teamInp.value = btn.dataset.team || 'Lazio';
       roundSel.value = btn.dataset.round || '0';
-      runSearch();
+      runSearch('season');
+    });
+  });
+  document.querySelectorAll('.hs-preset-club').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (teamInp) teamInp.value = btn.dataset.team || 'Lazio';
+      runSearch('club_history');
     });
   });
 }

@@ -223,9 +223,9 @@
           <div class="desc">Cassa, Bilancio Mensile &amp; Annuale, ROI, Win Rate, Cash Out ed Export Excel CSV.</div>
         </button>
         <button id="nav-histsearch" class="lunar-card interactive t-amber nav-card nav-card-wide" data-tab="histsearch">
-          <div class="kicker" style="color:#fde047;">Archivio 1993–2026 • Almanacco AI</div>
-          <div class="title">🏛️ Ricerca Storica &amp; Statistiche</div>
-          <div class="desc">Cerca qualsiasi squadra e stagione (es. Lazio 1999-2000 alla 15ª giornata): numeri reali, formazione tipo &amp; episodi storici!</div>
+          <div class="kicker" style="color:#fde047;">Archivio 1898–2026 • Giornale d'Epoca</div>
+          <div class="title">🏛️ Ricerca Storica &amp; Storia Club</div>
+          <div class="desc">Cerca qualsiasi squadra e stagione dal 1898 (es. Juve 1949-50, Lazio 1999-2000) o la Storia Completa del Club in stile Prima Pagina d'Epoca!</div>
         </button>
         <button id="nav-guide-home" class="lunar-card interactive t-sky nav-card nav-card-wide" data-tab="guide">
           <div class="kicker" style="color:#38bdf8;">Accademia &amp; Manuale Completo</div>
@@ -1570,8 +1570,8 @@
         <div class="lunar-card t-amber panel">
           <div class="panel-head">
             <div>
-              <h2 style="color:#fde047;">🏛️ Ricerca Storica &amp; Almanacco Calcistico (1993–2026)</h2>
-              <p class="subline">Cerca qualsiasi squadra, campionato e stagione (anche fino a una giornata precisa!): <strong>numeri reali certificati</strong> + <strong>Scheda Almanacco</strong> con formazione tipo ed episodi indimenticabili.</p>
+              <h2 style="color:#fde047;">🏛️ Ricerca Storica, Giornale d'Epoca &amp; Storia dei Club (1898–2026)</h2>
+              <p class="subline">Cerca qualsiasi squadra e stagione dal <strong>1898 al 2026</strong> (con dati partita-per-partita dal 1993 e archivio Wikipedia dal 1898) oppure apri la <strong>Storia Completa del Club</strong> in stile <strong>Prima Pagina di Giornale d'Epoca</strong>!</p>
             </div>
             <span class="tag-pill" style="border-color:rgba(250,204,21,0.5); color:#fde047; background:rgba(66,32,6,0.45);">⚡ Cache Permanente 0 €</span>
           </div>
@@ -1609,18 +1609,20 @@
                 <option value="0">Tutta la stagione</option>
               </select>
             </div>
-            <div style="display:flex; align-items:flex-end;">
-              <button id="btnHsSearch" type="button" class="glow-btn t-amber" style="width:100%; padding:10px 14px; font-weight:900; color:#fef08a;">🔎 Cerca Statistiche</button>
+            <div style="display:flex; align-items:flex-end; gap:8px;">
+              <button id="btnHsSearch" type="button" class="glow-btn t-amber" style="flex:1; padding:10px 12px; font-weight:900; color:#fef08a;">🔎 Cerca Stagione</button>
+              <button id="btnHsClubHistory" type="button" class="glow-btn t-sky" style="flex:1; padding:10px 12px; font-weight:900;" title="Apri la storia completa del club dalla fondazione ad oggi!">📖 Storia Club</button>
             </div>
           </div>
 
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center;">
             <span style="font-size:11px; color:#94a3b8; font-weight:700;">ESEMPI VELOCI:</span>
+            <button type="button" class="mini-filter-btn hs-preset-club" data-team="Lazio">🦅 Storia Lazio (dal 1900)</button>
+            <button type="button" class="mini-filter-btn hs-preset-club" data-team="Roma">🐺 Storia Roma (dal 1927)</button>
+            <button type="button" class="mini-filter-btn hs-preset" data-league="I1" data-season="1949-1950" data-team="Juventus" data-round="0">⚪⚫ Juve 1949-50</button>
             <button type="button" class="mini-filter-btn hs-preset" data-league="I1" data-season="1999-2000" data-team="Lazio" data-round="15">🦅 Lazio 1999-2000 (15ª gg)</button>
-            <button type="button" class="mini-filter-btn hs-preset" data-league="I1" data-season="1999-2000" data-team="Lazio" data-round="0">🏆 Lazio Scudetto 1999-2000 (Intera)</button>
-            <button type="button" class="mini-filter-btn hs-preset" data-league="I1" data-season="2022-2023" data-team="Napoli" data-round="0">🌋 Napoli Scudetto 2022-2023</button>
-            <button type="button" class="mini-filter-btn hs-preset" data-league="I1" data-season="2009-2010" data-team="Inter" data-round="0">⚫🔵 Inter Triplete 2009-2010</button>
-            <button type="button" class="mini-filter-btn hs-preset" data-league="E0" data-season="2003-2004" data-team="Arsenal" data-round="0">🔴 Arsenal Invincibili 2003-2004</button>
+            <button type="button" class="mini-filter-btn hs-preset" data-league="I1" data-season="2022-2023" data-team="Napoli" data-round="0">🌋 Napoli 2022-2023</button>
+            <button type="button" class="mini-filter-btn hs-preset" data-league="I1" data-season="2009-2010" data-team="Inter" data-round="0">⚫🔵 Inter Triplete 2009-10</button>
           </div>
         </div>
 
@@ -2331,6 +2333,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261228_0626"></script>
+  <script type="module" src="./app.js?v=20261228_0638"></script>
 </body>
 </html>
