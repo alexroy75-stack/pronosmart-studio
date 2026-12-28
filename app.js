@@ -14407,6 +14407,41 @@ function executeDirectStudioIntent(userText) {
     return true;
   }
 
+  // 1b. Apri un piano Masaniello/D'Alembert specifico per nome o posizione ("apri il primo piano", "entra nel piano 1.85", "apri il piano Under 3.5")
+  if (/\b(piano|masaniello)\b/i.test(t) && /\b(entra|apri|mostra|vai|primo|secondo|terzo|quarto|1|2|3|4)\b/i.test(t) && Array.isArray(state.plans) && state.plans.length) {
+    const activePlans = state.plans.filter((p) => p && !p.archived);
+    let picked = null;
+    // Cerca prima corrispondenza per nome/parole chiave
+    const words = t.replace(/[^a-z0-9.,\s]/gi, ' ').split(/\s+/).filter((w) => w.length >= 2 && !['apri', 'entra', 'nel', 'piano', 'del', 'masaniello', 'vai', 'sul', 'mio', 'mostrami'].includes(w));
+    if (words.length) {
+      picked = activePlans.find((p) => words.some((w) => String(p.name || '').toLowerCase().includes(w)));
+    }
+    if (!picked) {
+      if (/\b(primo|1°|n\.?\s*1)\b/i.test(t)) picked = activePlans[0];
+      else if (/\b(secondo|2°|n\.?\s*2)\b/i.test(t)) picked = activePlans[1];
+      else if (/\b(terzo|3°|n\.?\s*3)\b/i.test(t)) picked = activePlans[2];
+      else if (/\b(quarto|4°|n\.?\s*4)\b/i.test(t)) picked = activePlans[3];
+    }
+    if (picked) {
+      switchMainTab('masaniello');
+      if (picked.planType === 'dalembert') {
+        state.dal = picked;
+        renderDalembert();
+        openDalWorkspace();
+      } else {
+        state.activeMasa = picked;
+        const oddInp = document.getElementById('activeStepOdd');
+        if (oddInp) oddInp.value = Math.max(1.05, Number(picked.pendingOdd || picked.q || 1.85)).toFixed(2);
+        renderActiveMasa();
+        openMasaWorkspace();
+      }
+      requestAnimationFrame(() => {
+        document.getElementById('tab-masaniello')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      return true;
+    }
+  }
+
   const wantsOpen = /\b(portami|apri|vai|mostrami|fammi vedere|entra|portaci|creami|fammi|generami|genera)\b/i.test(t);
   if (!wantsOpen) return false;
 
@@ -14604,8 +14639,6 @@ async function sendStudioCoachMessage(rawText) {
   }
   studioCoachState.busy = true;
   stopStudioCoachVoice();
-  // Esegui SUBITO eventuali comandi di navigazione o generazione schedina in modo deterministico al 100%!
-  const didDirectAction = executeDirectStudioIntent(text);
   studioCoachState.messages.push({ role: 'user', content: text });
   renderStudioCoachMessages();
   setStudioCoachAvatarState('thinking');
@@ -14646,11 +14679,14 @@ async function sendStudioCoachMessage(rawText) {
     const data = await resp.json();
     if (!resp.ok || !data?.reply) throw new Error(data?.error || 'Risposta AI non disponibile');
 
+    const hadLlmAction = /\[\[(STUDIO_TAB|GEN_SLIP):/i.test(String(data.reply || ''));
     const cleanReply = executeStudioCoachActions(data.reply);
-    studioCoachState.messages.push({ role: 'assistant', content: cleanReply, provider: data.provider || 'Coach AI' });
+    studioCoachState.messages.push({ role: 'assistant', content: cleanReply, provider: data.provider || 'Assistente AI' });
     if (studioCoachState.messages.length > 20) studioCoachState.messages = studioCoachState.messages.slice(-20);
     try { localStorage.setItem(STUDIO_COACH_LOG_KEY, JSON.stringify(studioCoachState.messages)); } catch {}
     renderStudioCoachMessages();
+    // Esegui eventuale azione diretta IN SINCRONIA con la voce (non 3 secondi prima!)
+    if (!hadLlmAction) executeDirectStudioIntent(text);
     speakStudioCoach(cleanReply);
   } catch (err) {
     studioCoachState.messages.push({ role: 'assistant', content: `Ops, piccolo intoppo momentaneo (${err?.message || 'rete'}). Riprova tra un secondo!` });
