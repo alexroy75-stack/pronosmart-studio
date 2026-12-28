@@ -14373,15 +14373,15 @@ async function speakStudioCoach(text) {
   });
 }
 
-// HC-58: Router diretto deterministico (apre SUBITO la pagina richiesta al 100%, senza dipendere dai tag LLM!)
+// HC-58 + HC-59c: Router diretto deterministico (apre SUBITO la pagina o lancia davvero il Generatore col Cervello!)
 function executeDirectStudioIntent(userText) {
   const t = String(userText || '').toLowerCase();
-  const wantsOpen = /\b(portami|apri|vai|mostrami|fammi vedere|entra|portaci|creami|fammi|generami|genera)\b/i.test(t);
-  if (!wantsOpen) return false;
 
-  // 1. Crea multipla / schedina diretta
-  if (/\b(creami|fammi|generami|genera)\b/i.test(t) && /\b(multipla|schedina|bolletta|doppia|tripla|supercombo)\b/i.test(t)) {
-    const count = /\b(doppia|2|due)\b/i.test(t) ? 2 : (/\b(4|quattro)\b/i.test(t) ? 4 : 3);
+  // 1. Crea multipla / schedina diretta (anche senza verbo iniziale es. "multipla da 3 over 1.5")
+  const hasSlipWord = /\b(multipla|schedina|bolletta|doppia|tripla|supercombo)\b/i.test(t);
+  const hasActionOrMarket = /\b(creami|fammi|generami|genera|prepara|over|under|multigol|value|capolist|1x|x2|goal|gg|da\s*[234]|x[234])\b/i.test(t);
+  if (hasSlipWord && hasActionOrMarket && !/\b(cos'[èe]|spiegami|come funziona|non si|perch[éè])\b/i.test(t)) {
+    const count = /\b(doppia|2|due|x2)\b/i.test(t) ? 2 : (/\b(4|quattro|x4)\b/i.test(t) ? 4 : 3);
     const area = /\beuropa\b/i.test(t) ? 'europa' : 'world';
     const markets = [];
     if (/over\s*2[.,]5/i.test(t)) markets.push('over_25_only');
@@ -14406,6 +14406,9 @@ function executeDirectStudioIntent(userText) {
     executeStudioCoachActions(`[[GEN_SLIP:${JSON.stringify(spec)}]]`);
     return true;
   }
+
+  const wantsOpen = /\b(portami|apri|vai|mostrami|fammi vedere|entra|portaci|creami|fammi|generami|genera)\b/i.test(t);
+  if (!wantsOpen) return false;
 
   // 2. Navigazione diretta a qualsiasi reparto
   if (/piani.*masaniello|masaniello.*piani|miei piani/i.test(t)) {
@@ -14571,10 +14574,14 @@ function executeStudioCoachActions(rawReply) {
         });
       }
       renderFilterChips();
-      runGenerator(false);
-      requestAnimationFrame(() => {
+      // Lancia esattamente il tasto vero ⚡ Genera Giocata (con il cervello animato!) e scorri sulla schedina
+      setTimeout(() => {
+        const genBtn = document.getElementById('btnGenerate');
+        if (genBtn) genBtn.click();
+        else if (typeof triggerGeneratorWithBrain === 'function') triggerGeneratorWithBrain(false);
+        else runGenerator(false);
         document.getElementById('tab-generator')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+      }, 120);
     } catch (e) {
       console.error('Coach GEN_SLIP parse error:', e);
     }
@@ -14702,7 +14709,10 @@ function initStudioCoach() {
     e.currentTarget.textContent = studioCoachState.voiceOn ? '🔊' : '🔇';
     if (!studioCoachState.voiceOn) stopStudioCoachVoice();
   });
-  document.getElementById('btnPsScStopVoice')?.addEventListener('click', stopStudioCoachVoice);
+  document.getElementById('btnPsScStopVoice')?.addEventListener('click', () => {
+    setStudioCoachLiveCall(false);
+    stopStudioCoachVoice();
+  });
   document.getElementById('btnPsScSend')?.addEventListener('click', () => {
     if (!inp) return;
     const v = inp.value;
