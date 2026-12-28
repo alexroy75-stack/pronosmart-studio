@@ -3515,6 +3515,8 @@ function runGenerator(rotate = false) {
           (activeBases.includes('top4') && o.sessionId === 'top4_testacoda')
         );
       if (!mktOk) continue;
+      // HC-87: Scudo Integrità Statistica — MAI inserire pronostici deboli (< 60%) nel Generatore, nemmeno per forzare una Quota Desiderata!
+      if (Number(o.probPct || 0) < 60) continue;
       pool.push({
         fixtureId: m.fixtureId,
         leagueId: m.leagueId || null,
@@ -3567,10 +3569,13 @@ function runGenerator(rotate = false) {
     const buildCombo = (startIdx, acc) => {
       if (acc.length === kLegs) {
         const prod = acc.reduce((s, item) => s * Number(estimateLegOdd(item).odd || 1), 1);
-        const avgProb = acc.reduce((s, item) => s + Number(item.probPct || 70), 0) / acc.length;
+        const probs = acc.map((item) => Number(item.probPct || 70));
+        const avgProb = probs.reduce((a, b) => a + b, 0) / probs.length;
+        const minProb = Math.min(...probs);
         const relErr = Math.abs(prod - genTargetQ) / genTargetQ;
         const inBand = prod >= genTargetQ * 0.85 && prod <= genTargetQ * 1.25;
-        const score = (inBand ? 120 : 0) + avgProb - relErr * 85;
+        // HC-87: La qualità statistica reale (avgProb + minProb) pesa sempre più della corsa cieca alla quota!
+        const score = (inBand ? 75 : 0) + (avgProb * 1.35) + (minProb * 0.55) - relErr * 65;
         combos.push({ acc, prod, score });
         return;
       }
