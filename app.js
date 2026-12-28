@@ -14196,6 +14196,50 @@ function updateStudioLearnedBadge(remoteLearned = null, remoteKnowledge = null) 
     el.title = `Cervello Centrale Supabase: ${cmds} comandi appresi + ${know} conoscenze Memory Bank`;
   }
 }
+// HC-64: Cattura automatica errori JS + Ponte Diretto Assistente → Centrale Ingegneria (indipendente dal modello AI!)
+const studioRecentErrors = [];
+window.addEventListener('error', (ev) => {
+  studioRecentErrors.push({ at: new Date().toISOString(), msg: String(ev?.message || 'JS Error').slice(0, 240), src: String(ev?.filename || '').slice(-80), line: ev?.lineno || 0 });
+  if (studioRecentErrors.length > 8) studioRecentErrors.shift();
+});
+window.addEventListener('unhandledrejection', (ev) => {
+  studioRecentErrors.push({ at: new Date().toISOString(), msg: String(ev?.reason?.message || ev?.reason || 'Promise rejection').slice(0, 240) });
+  if (studioRecentErrors.length > 8) studioRecentErrors.shift();
+});
+
+async function sendDirectEngineerReport(userText) {
+  const activeMarkets = MARKET_FILTERS.filter((f) => f.on).map((f) => ({
+    key: f.key,
+    opts: f.selectedOpts || [],
+    mgRanges: f.mgRanges || [],
+  }));
+  const kind = /\b(crea|aggiungi|nuov[ao]|metti|vorrei|implementa)\b/i.test(userText) ? 'feature' : 'bug';
+  const resp = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-studio-coach`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': PRONOSMART_CONFIG.SUPABASE_ANON_KEY },
+    body: JSON.stringify({
+      mode: 'report_engineer',
+      userKey: getStudioUserKey(),
+      kind,
+      title: String(userText || '').slice(0, 140),
+      details: String(userText || ''),
+      activeTab: studioCoachState.activeTab || 'generator',
+      context: {
+        activeTab: studioCoachState.activeTab,
+        area: BASE_FILTERS.find((b) => b.geo && b.on)?.key || 'geo_world',
+        count: state.count,
+        mode: state.mode,
+        activeMarkets,
+        url: window.location.href,
+      },
+      recentErrors: studioRecentErrors.slice(-8),
+    }),
+  });
+  const d = await resp.json();
+  if (!resp.ok || !d?.ok) throw new Error(d?.error || 'Invio alla Centrale non riuscito');
+  return d.ticketId;
+}
+
 function getStudioUserKey() {
   return String(state?.user?.email || state?.user?.id || 'default').toLowerCase().slice(0, 80);
 }
@@ -14887,6 +14931,56 @@ async function sendStudioCoachMessage(rawText) {
     speakStudioCoach(bye);
     return;
   }
+  // HC-64: Ponte Diretto Deterministico verso la Centrale Ingegneria (funziona con QUALSIASI AI o chiave API futura!)
+  if (/\b(segnala|avvisa|manda|scrivi|di'|dici|comunica|inoltra)\b/i.test(text) && /\b(ingegner|central|sviluppator|supporto tecnico)\b/i.test(text)) {
+    studioCoachState.busy = true;
+    stopStudioCoachVoice();
+    studioCoachState.messages.push({ role: 'user', content: text });
+    renderStudioCoachMessages();
+    setStudioCoachAvatarState('thinking');
+    try {
+      const ticketId = await sendDirectEngineerReport(text);
+      const ack = `Segnalazione numero ${ticketId} inviata subito alla Centrale Ingegneria con la pagina aperta, i filtri e gli errori tecnici! Appena l'ingegnere la risolve te lo confermo.`;
+      studioCoachState.messages.push({ role: 'assistant', content: ack, provider: `Centrale Ingegneria • Ticket #${ticketId}` });
+      renderStudioCoachMessages();
+      studioCoachState.busy = false;
+      speakStudioCoach(ack);
+    } catch (err) {
+      studioCoachState.busy = false;
+      const failMsg = `Non sono riuscito a contattare la Centrale (${err?.message || 'rete'}). Riprova tra un attimo!`;
+      studioCoachState.messages.push({ role: 'assistant', content: failMsg });
+      renderStudioCoachMessages();
+      speakStudioCoach(failMsg);
+    }
+    return;
+  }
+  // Controllo stato segnalazioni dalla Centrale ("l'ingegnere ha risolto?", "stato segnalazioni")
+  if (/\b(stato segnalazion|ingegner.*risolt|central.*risolt|mie segnalazion)\b/i.test(text)) {
+    studioCoachState.busy = true;
+    stopStudioCoachVoice();
+    studioCoachState.messages.push({ role: 'user', content: text });
+    renderStudioCoachMessages();
+    try {
+      const resp = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-studio-coach`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': PRONOSMART_CONFIG.SUPABASE_ANON_KEY },
+        body: JSON.stringify({ mode: 'engineer_inbox', userKey: getStudioUserKey() }),
+      });
+      const d = await resp.json();
+      const tks = Array.isArray(d?.tickets) ? d.tickets : [];
+      const ack = !tks.length
+        ? 'Non ci sono ancora segnalazioni nella Centrale Ingegneria.'
+        : `Ecco le ultime segnalazioni: ${tks.slice(0, 3).map((x) => `ticket ${x.id} (${x.status === 'resolved' ? 'risolto' : 'in lavorazione'})`).join(', ')}.`;
+      studioCoachState.messages.push({ role: 'assistant', content: ack, provider: 'Centrale Ingegneria' });
+      renderStudioCoachMessages();
+      studioCoachState.busy = false;
+      speakStudioCoach(ack);
+    } catch {
+      studioCoachState.busy = false;
+    }
+    return;
+  }
+
   // Comando esplicito per memorizzare l'ultimo comando riuscito nel Cervello Centrale Supabase
   if (/\b(memorizza|ricorda questo|impara questo|salva questo comando)\b/i.test(text) && studioCoachState.lastExecutedAction && studioCoachState.lastUserPhrase) {
     saveLearnedStudioCommand(studioCoachState.lastUserPhrase, studioCoachState.lastExecutedAction);
@@ -14940,6 +15034,7 @@ async function sendStudioCoachMessage(rawText) {
           bankrollCurrent: bkCur,
           bankrollOpen: bkOpenCnt,
           learnedCommands: studioCoachState.learned.slice(0, 12),
+          recentErrors: studioRecentErrors.slice(-8),
         },
       }),
     });
