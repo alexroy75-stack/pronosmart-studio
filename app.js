@@ -4011,7 +4011,7 @@ function renderSchedina(legs) {
           <button type="button" class="btn-ticket-action btn-masa-ticket" id="btnTicketToMasa">Portami al Masaniello →</button>
           <button type="button" class="btn-ticket-action btn-dal-ticket" id="btnTicketToDal">Portami a D'Alembert →</button>
           <button type="button" class="btn-ticket-action btn-attach-ticket hidden" id="btnTicketAttach">Aggancia a un Piano Aperto →</button>
-          <button type="button" class="btn-ticket-action btn-copy" id="btnSaveTicketToBankroll" style="background:linear-gradient(135deg,#0f766e,#14b8a6); color:#fff; border-color:#5eead4;">📒 Salva nel Registro</button>
+          <button type="button" class="btn-ticket-action btn-copy" id="btnSaveTicketToBankroll" style="background:linear-gradient(135deg,#059669,#10b981); color:#ffffff; border:1.5px solid #6ee7b7; box-shadow:0 0 16px rgba(16,185,129,0.55); font-weight:900;">📒 Salva nel Registro</button>
           <button type="button" class="btn-ticket-action btn-next-ticket" id="btnTicketNextVariant">🔄 Genera un'altra</button>
           <button type="button" class="btn-ticket-action btn-copy" id="btnCopyTicket">📋 Copia Schedina</button>
           <button type="button" class="btn-ticket-action btn-clear-ticket" id="btnClearTicket">🗑 Cancella Schedina</button>
@@ -13493,31 +13493,52 @@ function renderBankrollTab() {
   const roi = periodInvested > 0 ? ((periodNet / periodInvested) * 100).toFixed(1) : '0.0';
   const netColor = periodNet > 0 ? '#4ade80' : (periodNet < 0 ? '#fb7185' : '#e2e8f0');
 
+  // HC-74: Calcolo diretto Bilancio Annuale + Bilancio Mensile (per anno/mese selezionati o correnti)
+  const nowObj = new Date();
+  const targetYear = bankrollState.yearFilter !== 'all' ? bankrollState.yearFilter : String(nowObj.getFullYear());
+  const targetMonth = bankrollState.monthFilter !== 'all' ? bankrollState.monthFilter : String(nowObj.getMonth() + 1).padStart(2, '0');
+  const mNamesShort = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+  const targetMonthLbl = `${mNamesShort[Math.max(0, Number(targetMonth) - 1)] || targetMonth} ${targetYear}`;
+  let annualNet = 0;
+  let monthlyNet = 0;
+  for (const e of bankrollState.entries) {
+    if (e.status === 'open') continue;
+    if (bankrollState.typeFilter !== 'all' && e.type !== bankrollState.typeFilter) continue;
+    const [ey, em] = String(e.monthKey || '').split('-');
+    const n = calcBankrollNet(e);
+    if (ey === targetYear) {
+      annualNet += n;
+      if (em === targetMonth) monthlyNet += n;
+    }
+  }
+  const annualColor = annualNet > 0 ? '#4ade80' : (annualNet < 0 ? '#fb7185' : '#e2e8f0');
+  const monthlyColor = monthlyNet > 0 ? '#4ade80' : (monthlyNet < 0 ? '#fb7185' : '#e2e8f0');
+
   kpiEl.innerHTML = `
     <div class="lunar-card interactive t-teal" style="padding:12px;">
       <div style="font-size:10.5px; color:#5eead4; font-weight:800; text-transform:uppercase;">🏦 Cassa Disponibile</div>
-      <div style="font-size:22px; font-weight:900; color:#f8fafc; margin-top:4px;">${currentBankroll.toFixed(2)} €</div>
+      <div style="font-size:21px; font-weight:900; color:#f8fafc; margin-top:4px;">${currentBankroll.toFixed(2)} €</div>
       <div style="font-size:11px; color:#94a3b8; margin-top:2px;">Budget iniziale: ${bankrollState.initialBudget.toFixed(0)} €</div>
     </div>
-    <div class="lunar-card interactive ${periodNet >= 0 ? 't-green' : 't-coral'}" style="padding:12px;">
-      <div style="font-size:10.5px; color:${netColor}; font-weight:800; text-transform:uppercase;">📊 Bilancio Netto</div>
-      <div style="font-size:22px; font-weight:900; color:${netColor}; margin-top:4px;">${periodNet >= 0 ? '+' : ''}${periodNet.toFixed(2)} €</div>
-      <div style="font-size:11px; color:#94a3b8; margin-top:2px;">ROI periodo: <strong style="color:${netColor};">${Number(roi) >= 0 ? '+' : ''}${roi}%</strong></div>
+    <div class="lunar-card interactive ${annualNet >= 0 ? 't-green' : 't-coral'}" style="padding:12px;">
+      <div style="font-size:10.5px; color:${annualColor}; font-weight:800; text-transform:uppercase;">📆 Bilancio Anno ${targetYear}</div>
+      <div style="font-size:21px; font-weight:900; color:${annualColor}; margin-top:4px;">${annualNet >= 0 ? '+' : ''}${annualNet.toFixed(2)} €</div>
+      <div style="font-size:11px; color:#94a3b8; margin-top:2px;">Resoconto annuale</div>
+    </div>
+    <div class="lunar-card interactive ${monthlyNet >= 0 ? 't-green' : 't-coral'}" style="padding:12px;">
+      <div style="font-size:10.5px; color:${monthlyColor}; font-weight:800; text-transform:uppercase;">📅 Bilancio ${targetMonthLbl}</div>
+      <div style="font-size:21px; font-weight:900; color:${monthlyColor}; margin-top:4px;">${monthlyNet >= 0 ? '+' : ''}${monthlyNet.toFixed(2)} €</div>
+      <div style="font-size:11px; color:#94a3b8; margin-top:2px;">ROI filtro: <strong style="color:${netColor};">${Number(roi) >= 0 ? '+' : ''}${roi}%</strong></div>
     </div>
     <div class="lunar-card interactive t-sky" style="padding:12px;">
-      <div style="font-size:10.5px; color:#38bdf8; font-weight:800; text-transform:uppercase;">💶 Investito / Incassato</div>
-      <div style="font-size:19px; font-weight:900; color:#f8fafc; margin-top:4px;">${periodInvested.toFixed(0)} € <span style="color:#64748b;">→</span> <span style="color:#4ade80;">${periodReturned.toFixed(0)} €</span></div>
-      <div style="font-size:11px; color:#94a3b8; margin-top:2px;">Su ${settledCount} giocate chiuse</div>
+      <div style="font-size:10.5px; color:#38bdf8; font-weight:800; text-transform:uppercase;">💶 Annotato / Ritorno</div>
+      <div style="font-size:18px; font-weight:900; color:#f8fafc; margin-top:4px;">${periodInvested.toFixed(0)} € <span style="color:#64748b;">→</span> <span style="color:#4ade80;">${periodReturned.toFixed(0)} €</span></div>
+      <div style="font-size:11px; color:#94a3b8; margin-top:2px;">Su ${settledCount} chiuse • ⏳ ${openCount} aperte</div>
     </div>
     <div class="lunar-card interactive t-amber" style="padding:12px;">
       <div style="font-size:10.5px; color:#fbbf24; font-weight:800; text-transform:uppercase;">🎯 Win Rate</div>
-      <div style="font-size:22px; font-weight:900; color:#fef08a; margin-top:4px;">${winRate}%</div>
+      <div style="font-size:21px; font-weight:900; color:#fef08a; margin-top:4px;">${winRate}%</div>
       <div style="font-size:11px; color:#94a3b8; margin-top:2px;">✅ ${wonCount} Vinte • ❌ ${lostCount} Perse</div>
-    </div>
-    <div class="lunar-card interactive t-indigo" style="padding:12px;">
-      <div style="font-size:10.5px; color:#a5b4fc; font-weight:800; text-transform:uppercase;">⏳ In Corso</div>
-      <div style="font-size:22px; font-weight:900; color:#e0e7ff; margin-top:4px;">${allOpenExposure.toFixed(2)} €</div>
-      <div style="font-size:11px; color:#94a3b8; margin-top:2px;">${openCount} giocate aperte nel filtro</div>
     </div>`;
 
   if (stripEl) {
