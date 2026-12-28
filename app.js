@@ -15201,7 +15201,54 @@ async function sendStudioCoachMessage(rawText) {
   renderStudioCoachMessages();
   setStudioCoachAvatarState('thinking');
   const stEl = document.getElementById('psScStatus');
-  if (stEl) stEl.textContent = 'Sto ragionando...';
+  if (stEl) stEl.textContent = '⚡ Elaboro subito...';
+
+  // HC-83 TURBO FAST-PATH: Comandi diretti e saluti eseguiti in 0ms SENZA attendere il giro LLM (~2,5s risparmiati!)
+  const lowT = text.toLowerCase();
+  const isQuestion = /\b(cos'[èe]|cosa significa|spiegami|come funziona|perch[éè]|qual [èe]|consigliami|strategia|ricorda che|impara che)\b/i.test(lowT);
+  if (!isQuestion) {
+    // 1. Saluti / test microfono ("Mi senti?", "Ci sei?", "Ciao")
+    if (/^(ciao|ehi|hey|mi senti|ci sei|pronto|buongiorno|buonasera|salve|eccomi)[\s?!.,]*$/i.test(lowT)) {
+      const reply = window.PronoSmartCoach3D?.pickReply?.('greeting') || 'Sì, ti sento forte e chiaro! Dimmi pure.';
+      studioCoachState.messages.push({ role: 'assistant', content: reply, provider: 'Turbo Live' });
+      renderStudioCoachMessages();
+      studioCoachState.busy = false;
+      speakStudioCoach(reply);
+      return;
+    }
+
+    // 2. Comandi operativi diretti (multipla, cancella, variante, esci, apertura reparti)
+    const isDirectSlip = /\b(multipla|schedina|bolletta|doppia|tripla|supercombo|partit[ae]|selezion[ei]|pronostic[io])\b/i.test(lowT)
+      && /\b(creami|fammi|generami|genera|prepara|trovami|trova|cercami|dammi|over|under|multigol|multi\s*gol|value|capolist|1x|x2|goal|gg|da\s*[234]|x[234])\b/i.test(lowT)
+      && !/\b(cancella|elimina|pulisci)\b/i.test(lowT);
+    const isDirectClear = /\b(cancella|cancellal[aeo]|elimina|eliminal[aeo]|pulisci|azzera|togli|svuota|rimuovi)\b/i.test(lowT)
+      && (studioCoachState.activeTab === 'generator' || /\b(schedin|multipl|bollett|partit|quest[aei]|generator|tutto|risultat|selezion)\b/i.test(lowT));
+    const isDirectVariant = /\b(creane altr|fammene altr|trovamene altr|altre partit|nuova variant|un'altra multipl|un'altra schedin|cambiale|cambia partit|rigenera)\b/i.test(lowT)
+      && !/\b(multigol|over|under|goal|doppia chance|capolist|value)\b/i.test(lowT);
+    const isDirectExit = /\b(esci|uscire|torna indietro|indietro|chiudi piano|chiudi questo|torna alla home|torna alla dashboard|torna su)\b/i.test(lowT)
+      && !/\b(cancella|creami|fammi)\b/i.test(lowT);
+    const isDirectNav = /\b(portami|apri|aprimi|vai|mostrami|mostra|fammi vedere|entra)\b/i.test(lowT)
+      && /\b(pian[io]|masaniello|generatore|multiple|trading|exchange|bankroll|conti|excel|bilancio|sistemi|ridott|classifica|storico|storia|club|matched|betting|guida|fibonacci|kelly|session)\b/i.test(lowT);
+
+    if (isDirectSlip || isDirectClear || isDirectVariant || isDirectExit || isDirectNav) {
+      const cat = isDirectSlip ? 'gen_slip' : isDirectClear ? 'clear_slip' : isDirectVariant ? 'gen_variant' : isDirectExit ? 'exit_tab' : 'open_tab';
+      const reply = window.PronoSmartCoach3D?.pickReply?.(cat) || 'Subito!';
+      studioCoachState.messages.push({ role: 'assistant', content: reply, provider: 'Turbo Live' });
+      if (studioCoachState.messages.length > 20) studioCoachState.messages = studioCoachState.messages.slice(-20);
+      try { localStorage.setItem(STUDIO_COACH_LOG_KEY, JSON.stringify(studioCoachState.messages)); } catch {}
+      renderStudioCoachMessages();
+      studioCoachState.busy = false;
+      speakStudioCoach(reply, () => {
+        setStudioCoachSpotlight(false);
+        const ok = executeDirectStudioIntent(text);
+        if (ok && studioCoachState.lastExecutedAction) {
+          studioCoachState.lastUserPhrase = text;
+          verifyAndLearnStudioAction(text, studioCoachState.lastExecutedAction);
+        }
+      });
+      return;
+    }
+  }
 
   try {
     const allM = Array.isArray(state.data?.matches) ? state.data.matches : [];

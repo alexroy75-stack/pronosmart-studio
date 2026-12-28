@@ -56,6 +56,12 @@ const SPONTANEOUS_POOLS = {
     'Tranquillo, ti aspetto qui appena sei pronto.',
     'Ok, mi fermo. Chiamami quando vuoi riprendere!',
   ],
+  greeting: [
+    'Sì, ti sento forte e chiaro! Dimmi pure.',
+    'Eccomi, ti sento benissimo! Cosa facciamo?',
+    'Presente! Dimmi tutto.',
+    'Certo che ti sento! Dimmi cosa ti serve.',
+  ],
 };
 
 const lastPickedIdx = {};
@@ -71,7 +77,88 @@ function pickSpontaneousReply(category) {
 }
 
 const ttsCache = new Map();
-const MAX_CACHE = 50;
+const MAX_CACHE = 80;
+const IDB_NAME = 'ps_hd_tts_cache_v1';
+const IDB_STORE = 'clips';
+let _idbPromise = null;
+
+function openTtsDb() {
+  if (_idbPromise) return _idbPromise;
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  _idbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE, { keyPath: 'key' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+  return _idbPromise;
+}
+
+async function idbGetClip(key) {
+  try {
+    const db = await openTtsDb();
+    if (!db) return null;
+    return await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function idbPutClip(key, data) {
+  try {
+    const db = await openTtsDb();
+    if (!db) return;
+    await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put({
+        key,
+        audioBase64: data.audioBase64,
+        mimeType: data.mimeType || 'audio/wav',
+        provider: data.provider || 'Voce HD (Cache)',
+        ts: Date.now(),
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {}
+}
+
+async function idbFindAnyPersonaClip(persona) {
+  const prefix = `${persona}::`;
+  for (const [k, v] of ttsCache.entries()) {
+    if (k.startsWith(prefix) && v?.audioBase64) return v;
+  }
+  try {
+    const db = await openTtsDb();
+    if (!db) return null;
+    return await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).getAll();
+      req.onsuccess = () => {
+        const rows = Array.isArray(req.result) ? req.result : [];
+        const hit = rows.find((r) => String(r.key || '').startsWith(prefix) && r.audioBase64);
+        resolve(hit || null);
+      };
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
 let _warmedUp = false;
 let _sharedAudioEl = null;
 let _sharedAudioCtx = null;
@@ -147,30 +234,59 @@ async function fetchHdTts(text, persona = 'marco', signal = null) {
   const cacheKey = `${pKey}::${clean}`;
   if (ttsCache.has(cacheKey)) return ttsCache.get(cacheKey);
 
-  const ctrl = new AbortController();
-  const timeout = setTimeout(() => ctrl.abort(), 16000);
-  const onExternalAbort = () => ctrl.abort();
-  if (signal) signal.addEventListener('abort', onExternalAbort, { once: true });
+  // HC-83: Cache permanente IndexedDB (0 ms, 0 chiamate API, sopravvive al reload!)
+  const persisted = await idbGetClip(cacheKey);
+  if (persisted?.audioBase64) {
+    ttsCache.set(cacheKey, persisted);
+    return persisted;
+  }
+
+  const attemptFetch = async () => {
+    const ctrl = new AbortController();
+    const timeout = setTimeout(() => ctrl.abort(), 14000);
+    const onExternalAbort = () => ctrl.abort();
+    if (signal) signal.addEventListener('abort', onExternalAbort, { once: true });
+    try {
+      const resp = await fetch(TTS_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: clean, persona: pKey }),
+        signal: ctrl.signal,
+      });
+      if (!resp.ok) throw new Error(`TTS HTTP ${resp.status}`);
+      const data = await resp.json();
+      if (!data?.ok || !data?.audioBase64) throw new Error(data?.error || 'Audio HD non disponibile');
+      return data;
+    } finally {
+      clearTimeout(timeout);
+      if (signal) signal.removeEventListener('abort', onExternalAbort);
+    }
+  };
 
   try {
-    const resp = await fetch(TTS_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: clean, persona: pKey }),
-      signal: ctrl.signal,
-    });
-    if (!resp.ok) throw new Error(`TTS HTTP ${resp.status}`);
-    const data = await resp.json();
-    if (!data?.ok || !data?.audioBase64) throw new Error(data?.error || 'Audio HD non disponibile');
+    let data = null;
+    try {
+      data = await attemptFetch();
+    } catch (firstErr) {
+      if (firstErr?.name === 'AbortError') throw firstErr;
+      await new Promise((r) => setTimeout(r, 380));
+      data = await attemptFetch();
+    }
     if (ttsCache.size >= MAX_CACHE) {
       const firstKey = ttsCache.keys().next().value;
       if (firstKey) ttsCache.delete(firstKey);
     }
     ttsCache.set(cacheKey, data);
+    idbPutClip(cacheKey, data);
     return data;
-  } finally {
-    clearTimeout(timeout);
-    if (signal) signal.removeEventListener('abort', onExternalAbort);
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+    // Se il piano gratuito è momentaneamente saturo (429), NON cadere mai sulla voce robotica di Android se abbiamo una frase HD breve in cache dello stesso Coach!
+    if (clean.length <= 60) {
+      const cachedSame = await idbFindAnyPersonaClip(pKey);
+      if (cachedSame?.audioBase64) return cachedSame;
+    }
+    throw err;
   }
 }
 
@@ -604,7 +720,7 @@ class SilentMicVAD {
         } else {
           const silenceMs = now - this.lastVoiceTs;
           const totalMs = now - this.speechStartTs;
-          if (silenceMs >= 1350 || totalMs >= 14000) {
+          if (silenceMs >= 950 || totalMs >= 14000) {
             this._finishRecording();
           }
         }
