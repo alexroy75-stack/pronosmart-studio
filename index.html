@@ -46,6 +46,7 @@
           <span>📒 Registro Giocate &amp; Bankroll</span>
           <span id="bankrollOpenBadge" class="hidden ps-sb-badge">0</span>
         </button>
+        <button type="button" class="ps-sb-btn" data-sb-tab="histsearch" data-sb-nav="nav-histsearch">🏛️ Ricerca Storica &amp; Almanacco</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="history" data-sb-nav="nav-history">📊 Dati Reali &amp; Stato PRO</button>
       </nav>
 
@@ -214,17 +215,22 @@
         <div class="desc">Apri subito i tuoi Piani Masaniello &amp; D'Alembert salvati</div>
       </button>
 
-      <!-- HC-70: RIGA 3 — 2 CARD LARGHE (50% + 50%) ALLINEATE CON LE 2 RIGHE DA 5 -->
+      <!-- HC-70 + HC-77: RIGA 3 — 3 CARD LARGHE ALLINEATE CON LE 2 RIGHE DA 5 -->
       <div class="nav-grid-wide-row">
         <button id="nav-bankroll-home" class="lunar-card interactive t-green nav-card nav-card-wide" data-tab="bankroll">
           <div class="kicker" style="color:#4ade80;">Contabilità Personale • Excel Live</div>
           <div class="title">📒 Registro Giocate &amp; Bankroll</div>
-          <div class="desc">Il tuo foglio conti automatico collegato in 1 clic a tutta l'app: Cassa, Bilancio mensile, ROI, Win Rate, Cash Out ed Export Excel CSV.</div>
+          <div class="desc">Cassa, Bilancio Mensile &amp; Annuale, ROI, Win Rate, Cash Out ed Export Excel CSV.</div>
+        </button>
+        <button id="nav-histsearch" class="lunar-card interactive t-amber nav-card nav-card-wide" data-tab="histsearch">
+          <div class="kicker" style="color:#fde047;">Archivio 1993–2026 • Almanacco AI</div>
+          <div class="title">🏛️ Ricerca Storica &amp; Statistiche</div>
+          <div class="desc">Cerca qualsiasi squadra e stagione (es. Lazio 1999-2000 alla 15ª giornata): numeri reali, formazione tipo &amp; episodi storici!</div>
         </button>
         <button id="nav-guide-home" class="lunar-card interactive t-sky nav-card nav-card-wide" data-tab="guide">
           <div class="kicker" style="color:#38bdf8;">Accademia &amp; Manuale Completo</div>
           <div class="title">ℹ️ Guida &amp; Come Funziona</div>
-          <div class="desc">Spiegazione chiara di tutti i reparti di PronoSmart Studio: Motore AI 2 Livelli, Generatore, Masaniello, Fibonacci, Kelly, Trading Exchange e Assistente Vocale.</div>
+          <div class="desc">Profilazione personale su misura e spiegazione chiara di tutti i reparti di PronoSmart Studio.</div>
         </button>
       </div>
     </nav>
@@ -1559,6 +1565,72 @@
         </div>
       </section>
 
+      <!-- ==================== TAB RICERCA STORICA & ALMANACCO (HC-77) ==================== -->
+      <section id="tab-histsearch" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="lunar-card t-amber panel">
+          <div class="panel-head">
+            <div>
+              <h2 style="color:#fde047;">🏛️ Ricerca Storica &amp; Almanacco Calcistico (1993–2026)</h2>
+              <p class="subline">Cerca qualsiasi squadra, campionato e stagione (anche fino a una giornata precisa!): <strong>numeri reali certificati</strong> + <strong>Scheda Almanacco</strong> con formazione tipo ed episodi indimenticabili.</p>
+            </div>
+            <span class="tag-pill" style="border-color:rgba(250,204,21,0.5); color:#fde047; background:rgba(66,32,6,0.45);">⚡ Cache Permanente 0 €</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin-top:14px;">
+            <div>
+              <label for="hsLeague" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">CAMPIONATO</label>
+              <select id="hsLeague" style="width:100%; padding:9px 10px; border-radius:9px; border:1px solid rgba(250,204,21,0.35); background:#090d16; color:#f8fafc; font-weight:700;">
+                <option value="I1">🇮🇹 Serie A (Italia)</option>
+                <option value="I2">🇮🇹 Serie B (Italia)</option>
+                <option value="E0">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League</option>
+                <option value="E1">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Championship</option>
+                <option value="SP1">🇪🇸 La Liga (Spagna)</option>
+                <option value="D1">🇩🇪 Bundesliga (Germania)</option>
+                <option value="F1">🇫🇷 Ligue 1 (Francia)</option>
+                <option value="N1">🇳🇱 Eredivisie (Olanda)</option>
+                <option value="P1">🇵🇹 Primeira Liga</option>
+                <option value="SC0">🏴󠁧󠁢󠁳󠁣󠁴󠁿 Premiership (Scozia)</option>
+                <option value="B1">🇧🇪 Pro League (Belgio)</option>
+                <option value="T1">🇹🇷 Süper Lig (Turchia)</option>
+                <option value="G1">🇬🇷 Super League (Grecia)</option>
+              </select>
+            </div>
+            <div>
+              <label for="hsSeason" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">STAGIONE</label>
+              <select id="hsSeason" style="width:100%; padding:9px 10px; border-radius:9px; border:1px solid rgba(148,163,184,0.35); background:#090d16; color:#f8fafc; font-weight:700;"></select>
+            </div>
+            <div>
+              <label for="hsTeam" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">SQUADRA</label>
+              <input id="hsTeam" type="text" placeholder="Es. Lazio, Napoli, Inter, Arsenal..." value="Lazio" style="width:100%; padding:9px 10px; border-radius:9px; border:1px solid rgba(148,163,184,0.35); background:#090d16; color:#f8fafc; font-weight:700;" />
+            </div>
+            <div>
+              <label for="hsRound" style="display:block; font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:4px;">FINO ALLA GIORNATA</label>
+              <select id="hsRound" style="width:100%; padding:9px 10px; border-radius:9px; border:1px solid rgba(148,163,184,0.35); background:#090d16; color:#f8fafc; font-weight:700;">
+                <option value="0">Tutta la stagione</option>
+              </select>
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button id="btnHsSearch" type="button" class="glow-btn t-amber" style="width:100%; padding:10px 14px; font-weight:900; color:#fef08a;">🔎 Cerca Statistiche</button>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center;">
+            <span style="font-size:11px; color:#94a3b8; font-weight:700;">ESEMPI VELOCI:</span>
+            <button type="button" class="mini-filter-btn hs-preset" data-league="I1" data-season="1999-2000" data-team="Lazio" data-round="15">🦅 Lazio 1999-2000 (15ª gg)</button>
+            <button type="button" class="mini-filter-btn hs-preset" data-league="I1" data-season="1999-2000" data-team="Lazio" data-round="0">🏆 Lazio Scudetto 1999-2000 (Intera)</button>
+            <button type="button" class="mini-filter-btn hs-preset" data-league="I1" data-season="2022-2023" data-team="Napoli" data-round="0">🌋 Napoli Scudetto 2022-2023</button>
+            <button type="button" class="mini-filter-btn hs-preset" data-league="I1" data-season="2009-2010" data-team="Inter" data-round="0">⚫🔵 Inter Triplete 2009-2010</button>
+            <button type="button" class="mini-filter-btn hs-preset" data-league="E0" data-season="2003-2004" data-team="Arsenal" data-round="0">🔴 Arsenal Invincibili 2003-2004</button>
+          </div>
+        </div>
+
+        <div id="hsResultArea" style="display:flex; flex-direction:column; gap:16px;">
+          <div class="sub-box" style="padding:18px; text-align:center; color:#cbd5e1; border-color:rgba(250,204,21,0.35);">
+            Scegli <strong>Campionato, Stagione, Squadra</strong> (e volendo la <strong>Giornata</strong>) oppure clicca uno degli <strong>Esempi Veloci</strong> qui sopra per aprire subito la <strong>Scheda Storica &amp; Almanacco</strong>!
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== TAB GUIDA COMPLETA DI TUTTI I REPARTI (HC-70) ==================== -->
       <section id="tab-guide" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
         <div class="lunar-card t-sky panel">
@@ -2259,6 +2331,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261228_0542"></script>
+  <script type="module" src="./app.js?v=20261228_0626"></script>
 </body>
 </html>

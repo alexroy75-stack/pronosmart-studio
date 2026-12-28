@@ -9158,13 +9158,14 @@ function switchMainTab(tab, activeNavId = null) {
       systems: '🧮 Sistemi Ridotti Integrali',
       trading: '📈 Trading Sportivo Exchange ADM',
       bankroll: '📒 Registro Giocate & Bankroll Personale',
+      histsearch: '🏛️ Ricerca Storica & Almanacco Calcistico',
       guide: 'ℹ️ Guida & Accademia PronoSmart',
-      history: '📊 Storico & Stato PRO',
+      history: '📊 Dati Reali & Stato PRO',
     };
     lblEl.textContent = names[tab] || '';
   }
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
-  ['generator', 'masaniello', 'rankings', 'sessions', 'systems', 'trading', 'fibkelly', 'bankroll', 'guide', 'history', 'matched-betting'].forEach((t) => {
+  ['generator', 'masaniello', 'rankings', 'sessions', 'systems', 'trading', 'fibkelly', 'bankroll', 'histsearch', 'guide', 'history', 'matched-betting'].forEach((t) => {
     document.getElementById(`tab-${t}`)?.classList.toggle('hidden', isHomeView || t !== tab);
     const navEl = document.getElementById(`nav-${t}`);
     if (navEl) {
@@ -15455,9 +15456,172 @@ function initStudioCoach() {
   }
 }
 
+// =========================================================================
+// HC-77: RICERCA STORICA & ALMANACCO CALCISTICO (1993-2026 • CACHE 0€ + AI)
+// =========================================================================
+function initHistSearchTab() {
+  const seasonSel = document.getElementById('hsSeason');
+  const roundSel = document.getElementById('hsRound');
+  const leagueSel = document.getElementById('hsLeague');
+  const teamInp = document.getElementById('hsTeam');
+  const searchBtn = document.getElementById('btnHsSearch');
+  const outEl = document.getElementById('hsResultArea');
+  if (!seasonSel || !roundSel || !searchBtn || !outEl) return;
+
+  const seasons = [];
+  for (let y = 2025; y >= 1993; y -= 1) {
+    seasons.push(`${y}-${y + 1}`);
+  }
+  seasonSel.innerHTML = seasons.map((s) => `<option value="${s}">${s}</option>`).join('');
+  seasonSel.value = '1999-2000';
+
+  let roundOpts = `<option value="0">Tutta la stagione</option>`;
+  for (let r = 1; r <= 38; r += 1) {
+    roundOpts += `<option value="${r}">Fino alla ${r}ª giornata</option>`;
+  }
+  roundSel.innerHTML = roundOpts;
+
+  const runSearch = async () => {
+    const leagueCode = leagueSel?.value || 'I1';
+    const season = seasonSel.value || '1999-2000';
+    const team = String(teamInp?.value || '').trim();
+    const uptoRound = Number(roundSel.value || 0);
+    if (!team) {
+      outEl.innerHTML = `<div class="sub-box" style="padding:16px; color:#fca5a5; border-color:rgba(248,113,113,0.45);">Inserisci il nome di una squadra (es. Lazio, Napoli, Inter, Arsenal).</div>`;
+      return;
+    }
+    searchBtn.disabled = true;
+    searchBtn.textContent = '⏳ Cerco nell\'archivio...';
+    outEl.innerHTML = `<div class="sub-box" style="padding:20px; text-align:center; color:#fde047; border-color:rgba(250,204,21,0.4);">🔎 Carico i dati reali di <strong>${esc(team)} (${esc(season)})</strong> e preparo la Scheda Almanacco Storico...</div>`;
+
+    try {
+      const resp = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-history-search`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({ leagueCode, season, team, uptoRound }),
+      });
+      const d = await resp.json();
+      if (!resp.ok || !d?.ok) {
+        outEl.innerHTML = `<div class="sub-box" style="padding:16px; color:#fca5a5; border-color:rgba(248,113,113,0.45);">⚠️ ${esc(d?.error || 'Stagione o squadra non trovata.')}</div>`;
+        return;
+      }
+
+      const st = d.stats;
+      const mk = st.markets;
+      const alm = d.almanac;
+      const roundLabel = uptoRound > 0 ? `Fino alla ${st.played}ª giornata` : `Intera stagione (${st.played} gare)`;
+
+      const almanacHtml = alm ? `
+        <div class="ps-almanac-light">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+            <div>
+              <div class="ps-almanac-eyebrow">📜 SCHEDA ALMANACCO STORICO • ${esc(d.leagueName)} ${esc(d.season)}</div>
+              <h3>${esc(d.team)} — ${esc(alm.headline || d.season)}</h3>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              ${alm.coach ? `<span class="ps-almanac-player">👔 All. ${esc(alm.coach)}</span>` : ''}
+              ${alm.formation ? `<span class="ps-almanac-player">📐 Modulo ${esc(alm.formation)}</span>` : ''}
+            </div>
+          </div>
+          ${alm.seasonStory ? `<p style="margin:10px 0 12px 0; font-size:13.5px; color:#1e293b; line-height:1.6;">${esc(alm.seasonStory)}</p>` : ''}
+          ${Array.isArray(alm.startingXI) && alm.startingXI.length ? `
+            <div style="margin-top:10px;">
+              <div style="font-size:11px; font-weight:900; color:#475569; text-transform:uppercase; letter-spacing:0.6px;">⚽ Formazione Titolare Tipo</div>
+              <div class="ps-almanac-xi">${alm.startingXI.map((p) => `<span class="ps-almanac-player">${esc(p)}</span>`).join('')}</div>
+            </div>` : ''}
+          ${alm.topScorer ? `<div style="margin-top:10px; font-size:12.5px; color:#334155;"><strong>🥅 Capocannoniere / Protagonista:</strong> ${esc(alm.topScorer)}</div>` : ''}
+          ${Array.isArray(alm.memorableEpisodes) && alm.memorableEpisodes.length ? `
+            <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
+              <div style="font-size:11px; font-weight:900; color:#b45309; text-transform:uppercase; letter-spacing:0.6px;">✨ Episodi &amp; Particolarità Indimenticabili</div>
+              ${alm.memorableEpisodes.map((ep) => `<div class="ps-almanac-ep">${esc(ep)}</div>`).join('')}
+            </div>` : ''}
+        </div>` : '';
+
+      const matchesRows = (d.matches || []).map((m) => {
+        const badgeCol = m.result === 'W' ? '#4ade80' : (m.result === 'D' ? '#fbbf24' : '#fb7185');
+        const resLbl = m.result === 'W' ? 'V' : (m.result === 'D' ? 'P' : 'S');
+        return `<tr>
+          <td style="padding:6px 8px; color:#94a3b8;">${m.round}ª</td>
+          <td style="padding:6px 8px; color:#94a3b8;">${esc(m.date)}</td>
+          <td style="padding:6px 8px; font-weight:700; color:#f8fafc;">${esc(m.home)} - ${esc(m.away)}</td>
+          <td style="padding:6px 8px; text-align:center; font-weight:900; color:${badgeCol};">${esc(m.score)}</td>
+          <td style="padding:6px 8px; text-align:center; color:#94a3b8;">${esc(m.ht)}</td>
+          <td style="padding:6px 8px; text-align:center; font-weight:900; color:${badgeCol};">${resLbl}</td>
+        </tr>`;
+      }).join('');
+
+      outEl.innerHTML = `
+        ${almanacHtml}
+        <div class="lunar-card t-sky panel">
+          <div class="panel-head">
+            <div>
+              <h3>📊 Numeri Reali Certificati: ${esc(d.team)} (${esc(d.season)} • ${esc(roundLabel)})</h3>
+              <p class="subline">${esc(d.leagueName)} • ${d.fromCache ? '⚡ Risposta istantanea da Cache Permanente Supabase' : '✅ Stagione appena archiviata in Cache Permanente Supabase'}</p>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-top:12px;">
+            <div class="sub-box" style="padding:10px;"><div class="lbl">Punti / Bilancio</div><div class="val" style="color:#fde047;">${st.points} pt</div><div style="font-size:11px; color:#94a3b8;">${st.wins}V • ${st.draws}P • ${st.losses}S</div></div>
+            <div class="sub-box" style="padding:10px;"><div class="lbl">Gol Fatti / Subiti</div><div class="val" style="color:#4ade80;">${st.gf} <span style="color:#64748b;">/</span> <span style="color:#fb7185;">${st.ga}</span></div><div style="font-size:11px; color:#94a3b8;">Diff. reti: ${st.gd >= 0 ? '+' : ''}${st.gd}</div></div>
+            <div class="sub-box" style="padding:10px;"><div class="lbl">Media Gol Partita</div><div class="val" style="color:#38bdf8;">${st.avgTotalGoals}</div><div style="font-size:11px; color:#94a3b8;">Fatti ${st.avgGf} • Subiti ${st.avgGa}</div></div>
+            <div class="sub-box" style="padding:10px;"><div class="lbl">Casa vs Trasferta</div><div class="val" style="font-size:14px; color:#e2e8f0;">🏠 ${st.home.gf}-${st.home.ga} | ✈️ ${st.away.gf}-${st.away.ga}</div><div style="font-size:11px; color:#94a3b8;">Max imbattibilità: ${st.maxUnbeaten} gare</div></div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:8px; margin-top:12px;">
+            <div class="sub-box" style="padding:9px; border-color:rgba(56,189,248,0.4);"><div class="lbl">Over 1.5</div><div class="val" style="color:#38bdf8; font-size:18px;">${mk.over15.pct}%</div><div style="font-size:10.5px; color:#94a3b8;">${mk.over15.count}/${st.played} gare</div></div>
+            <div class="sub-box" style="padding:9px; border-color:rgba(74,222,128,0.4);"><div class="lbl">Over 2.5</div><div class="val" style="color:#4ade80; font-size:18px;">${mk.over25.pct}%</div><div style="font-size:10.5px; color:#94a3b8;">${mk.over25.count}/${st.played} gare</div></div>
+            <div class="sub-box" style="padding:9px; border-color:rgba(45,212,191,0.4);"><div class="lbl">Multigol 1-3</div><div class="val" style="color:#5eead4; font-size:18px;">${mk.mg13.pct}%</div><div style="font-size:10.5px; color:#94a3b8;">${mk.mg13.count}/${st.played} gare</div></div>
+            <div class="sub-box" style="padding:9px; border-color:rgba(45,212,191,0.4);"><div class="lbl">Multigol 1-4</div><div class="val" style="color:#5eead4; font-size:18px;">${mk.mg14.pct}%</div><div style="font-size:10.5px; color:#94a3b8;">${mk.mg14.count}/${st.played} gare</div></div>
+            <div class="sub-box" style="padding:9px; border-color:rgba(250,204,21,0.4);"><div class="lbl">Multigol 2-5</div><div class="val" style="color:#fde047; font-size:18px;">${mk.mg25.pct}%</div><div style="font-size:10.5px; color:#94a3b8;">${mk.mg25.count}/${st.played} gare</div></div>
+            <div class="sub-box" style="padding:9px; border-color:rgba(167,139,250,0.4);"><div class="lbl">Under 3.5</div><div class="val" style="color:#c4b5fd; font-size:18px;">${mk.under35.pct}%</div><div style="font-size:10.5px; color:#94a3b8;">${mk.under35.count}/${st.played} gare</div></div>
+            <div class="sub-box" style="padding:9px; border-color:rgba(251,191,36,0.4);"><div class="lbl">Goal (GG)</div><div class="val" style="color:#fcd34d; font-size:18px;">${mk.gg.pct}%</div><div style="font-size:10.5px; color:#94a3b8;">${mk.gg.count}/${st.played} gare</div></div>
+            ${mk.htOver05.known > 0 ? `<div class="sub-box" style="padding:9px; border-color:rgba(56,189,248,0.35);"><div class="lbl">Over 0.5 1°T</div><div class="val" style="color:#7dd3fc; font-size:18px;">${mk.htOver05.pct}%</div><div style="font-size:10.5px; color:#94a3b8;">${mk.htOver05.count}/${mk.htOver05.known} gare</div></div>` : ''}
+          </div>
+
+          <details style="margin-top:14px;">
+            <summary style="cursor:pointer; font-size:12.5px; font-weight:800; color:#38bdf8;">📋 Mostra tutte le ${st.played} partite del periodo (${esc(roundLabel)})</summary>
+            <div style="overflow-x:auto; margin-top:10px;">
+              <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                <thead>
+                  <tr style="border-bottom:1px solid rgba(148,163,184,0.25); color:#94a3b8; text-align:left;">
+                    <th style="padding:6px 8px;">Gg</th><th style="padding:6px 8px;">Data</th><th style="padding:6px 8px;">Partita</th>
+                    <th style="padding:6px 8px; text-align:center;">Fin</th><th style="padding:6px 8px; text-align:center;">1°T</th><th style="padding:6px 8px; text-align:center;">Esito</th>
+                  </tr>
+                </thead>
+                <tbody>${matchesRows}</tbody>
+              </table>
+            </div>
+          </details>
+        </div>`;
+    } catch (e) {
+      outEl.innerHTML = `<div class="sub-box" style="padding:16px; color:#fca5a5;">Errore di connessione: ${esc(e?.message || 'rete')}. Riprova tra un secondo.</div>`;
+    } finally {
+      searchBtn.disabled = false;
+      searchBtn.textContent = '🔎 Cerca Statistiche';
+    }
+  };
+
+  searchBtn.addEventListener('click', runSearch);
+  teamInp?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); runSearch(); }
+  });
+  document.querySelectorAll('.hs-preset').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (leagueSel) leagueSel.value = btn.dataset.league || 'I1';
+      seasonSel.value = btn.dataset.season || '1999-2000';
+      if (teamInp) teamInp.value = btn.dataset.team || 'Lazio';
+      roundSel.value = btn.dataset.round || '0';
+      runSearch();
+    });
+  });
+}
+
 bootstrap();
 initQuartzClock();
 initStudioCoach();
+initHistSearchTab();
 initAdminHealthEvents();
 initSystemsTabEvents();
 initTradingTabEvents();
