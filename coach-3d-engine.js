@@ -509,7 +509,7 @@ class LivingCoachInstance {
 const instances = new Map();
 
 async function transcribeSilentAudio(blob) {
-  if (!blob || blob.size < 850) return '';
+  if (!blob || blob.size < 300) return '';
   const buf = await blob.arrayBuffer();
   const bytes = new Uint8Array(buf);
   let bin = '';
@@ -634,9 +634,7 @@ class SilentMicVAD {
     this.lastVoiceTs = this.speechStartTs;
     try {
       const mime = this._pickMimeType();
-      const recOpts = mime ? { mimeType: mime, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 };
-      try { this.recorder = new MediaRecorder(this.stream, recOpts); }
-      catch { this.recorder = mime ? new MediaRecorder(this.stream, { mimeType: mime }) : new MediaRecorder(this.stream); }
+      this.recorder = mime ? new MediaRecorder(this.stream, { mimeType: mime }) : new MediaRecorder(this.stream);
       this.recorder.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) this.chunks.push(ev.data);
       };
@@ -647,7 +645,10 @@ class SilentMicVAD {
         this.recording = false;
         if (!this.active || !parts.length) return;
         const blob = new Blob(parts, { type: mimeUsed });
-        if (blob.size < 950) return;
+        if (blob.size < 300) {
+          if (this.active && typeof this.onStateChange === 'function') this.onStateChange('listening');
+          return;
+        }
         this.transcribing = true;
         if (typeof this.onSilenceProcessing === 'function') this.onSilenceProcessing();
         try {
@@ -656,12 +657,12 @@ class SilentMicVAD {
           if (this.active && text && text.length >= 2 && typeof this.onTranscript === 'function') {
             this.onTranscript(text);
           } else if (this.active && typeof this.onStateChange === 'function') {
-            this.onStateChange('listening');
+            this.onStateChange('no_speech');
           }
         } catch (err) {
           this.transcribing = false;
           console.warn('[SilentMicVAD] STT err:', err);
-          if (this.active && typeof this.onStateChange === 'function') this.onStateChange('listening');
+          if (this.active && typeof this.onStateChange === 'function') this.onStateChange('stt_error');
         }
       };
       this.recorder.start(220);
@@ -722,7 +723,7 @@ class SilentMicVAD {
         } else {
           const silenceMs = now - this.lastVoiceTs;
           const totalMs = now - this.speechStartTs;
-          if (silenceMs >= 750 || totalMs >= 12000) {
+          if (silenceMs >= 1050 || totalMs >= 12000) {
             this._finishRecording();
           }
         }

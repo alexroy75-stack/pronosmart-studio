@@ -15554,6 +15554,12 @@ function initStudioCoach() {
             setStudioCoachAvatarState('listening');
             if (stEl) stEl.textContent = '🟢 In ascolto silenzioso — parla quando vuoi!';
           }
+        } else if (st === 'no_speech') {
+          if (stEl) stEl.textContent = '🎤 Non ho sentito parole chiare — riprova pure!';
+          if (!studioCoachState.busy && !studioCoachState.speaking) setStudioCoachAvatarState('listening');
+        } else if (st === 'stt_error') {
+          if (stEl) stEl.textContent = '⚠️ Rete lenta sull\'audio — riprova tra 1 secondo!';
+          if (!studioCoachState.busy && !studioCoachState.speaking) setStudioCoachAvatarState('listening');
         } else if (st === 'stopped') {
           studioCoachState.listening = false;
           micBtn.classList.remove('listening');
