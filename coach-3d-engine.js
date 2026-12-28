@@ -634,7 +634,9 @@ class SilentMicVAD {
     this.lastVoiceTs = this.speechStartTs;
     try {
       const mime = this._pickMimeType();
-      this.recorder = mime ? new MediaRecorder(this.stream, { mimeType: mime }) : new MediaRecorder(this.stream);
+      const recOpts = mime ? { mimeType: mime, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 };
+      try { this.recorder = new MediaRecorder(this.stream, recOpts); }
+      catch { this.recorder = mime ? new MediaRecorder(this.stream, { mimeType: mime }) : new MediaRecorder(this.stream); }
       this.recorder.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) this.chunks.push(ev.data);
       };
@@ -720,7 +722,7 @@ class SilentMicVAD {
         } else {
           const silenceMs = now - this.lastVoiceTs;
           const totalMs = now - this.speechStartTs;
-          if (silenceMs >= 950 || totalMs >= 14000) {
+          if (silenceMs >= 750 || totalMs >= 12000) {
             this._finishRecording();
           }
         }

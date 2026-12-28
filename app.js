@@ -14737,7 +14737,9 @@ function extractMgRangesFromText(t) {
     .replace(/\btre\b/g, '3')
     .replace(/\bquattro\b/g, '4')
     .replace(/\bcinque\b/g, '5')
-    .replace(/\bsei\b/g, '6');
+    .replace(/\bsei\b/g, '6')
+    // Cattura anche quando la trascrizione vocale fonde "multigol 15" -> "multigol 1-5"
+    .replace(/(multi\s*gol|multigol|mg)\s*([12])([23456])\b/g, '$1 $2-$3');
   const valid = new Set(MULTIGOL_RANGES);
   const rx = /\b([12])\s*(?:-|–|a|al|\/|\s)\s*([23456])\b/g;
   let m;
@@ -14772,11 +14774,12 @@ function executeDirectStudioIntent(userText) {
     return true;
   }
 
-  // 1. Crea multipla / schedina / trova N partite o incontri con mercato specifico
-  const hasSlipWord = /\b(multipla|schedina|bolletta|doppia|tripla|supercombo|partit[ae]|incontr[oi]|gar[ae]|match|selezion[ei]|pronostic[io])\b/i.test(t);
-  const hasActionOrMarket = /\b(creami|fammi|generami|genera|prepara|trovami|trova|cercami|dammi|over|under|multigol|multi\s*gol|value|capolist|1x|x2|goal|gg|da\s*[234]|x[234])\b/i.test(t);
-  if (hasSlipWord && hasActionOrMarket && !/\b(cos'[èe]|spiegami|come funziona|non si|perch[éè]|cancella|elimina|pulisci)\b/i.test(t)) {
-    const count = /\b(doppia|2\s*(?:partit|incontr|gar)|due\s*(?:partit|incontr|gar)|da\s*2|x2\b)/i.test(t) ? 2 : (/\b(4|quattro|x4)\b/i.test(t) ? 4 : 3);
+  // 1. Crea multipla / schedina / trova N partite o incontri con mercato specifico (anche "trova i migliori over 1.5" senza dire "multipla"!)
+  const hasSlipWord = /\b(multipla|schedina|bolletta|doppia|tripla|supercombo|partit[ae]|incontr[oi]|gar[ae]|match|selezion[ei]|pronostic[io]|miglior[ei])\b/i.test(t);
+  const hasExplicitMarket = /\b(over\s*[123][.,]5|under\s*[234][.,]5|multigol|multi\s*gol|doppia chance|1x|x2)\b/i.test(t);
+  const hasActionOrMarket = /\b(creami|fammi|generami|genera|prepara|trovami|trova|cercami|cerca|dammi|over|under|multigol|multi\s*gol|value|capolist|1x|x2|goal|gg|da\s*[234]|x[234])\b/i.test(t);
+  if ((hasSlipWord || hasExplicitMarket) && hasActionOrMarket && !/\b(cos'[èe]|spiegami|come funziona|non si|perch[éè]|cancella|elimina|pulisci|portami|apri|vai)\b/i.test(t)) {
+    const count = /\b(doppia|2\s*(?:partit|incontr|gar|squadr)|due\s*(?:partit|incontr|gar|squadr)|da\s*2|a\s*2|a\s*due|x2\b)/i.test(t) ? 2 : (/\b(4|quattro|x4)\b/i.test(t) ? 4 : 3);
     const area = /\beuropa\b/i.test(t) ? 'europa' : 'world';
     const markets = [];
     const mgRanges = extractMgRangesFromText(t);
@@ -15233,10 +15236,11 @@ async function sendStudioCoachMessage(rawText) {
       }
     }
 
-    // 2. Comandi operativi diretti (multipla, incontri, cancella, variante, esci, apertura reparti)
-    const isDirectSlip = /\b(multipla|schedina|bolletta|doppia|tripla|supercombo|partit[ae]|incontr[oi]|gar[ae]|match|selezion[ei]|pronostic[io])\b/i.test(lowT)
-      && /\b(creami|fammi|generami|genera|prepara|trovami|trova|cercami|dammi|over|under|multigol|multi\s*gol|value|capolist|1x|x2|goal|gg|da\s*[234]|x[234])\b/i.test(lowT)
-      && !/\b(cancella|elimina|pulisci)\b/i.test(lowT);
+    // 2. Comandi operativi diretti (multipla, incontri, "trova i migliori over 1.5", cancella, variante, esci, apertura reparti)
+    const isDirectSlip = (/\b(multipla|schedina|bolletta|doppia|tripla|supercombo|partit[ae]|incontr[oi]|gar[ae]|match|selezion[ei]|pronostic[io]|miglior[ei])\b/i.test(lowT)
+      || /\b(over\s*[123][.,]5|under\s*[234][.,]5|multigol|multi\s*gol)\b/i.test(lowT))
+      && /\b(creami|fammi|generami|genera|prepara|trovami|trova|cercami|cerca|dammi|over|under|multigol|multi\s*gol|value|capolist|1x|x2|goal|gg|da\s*[234]|x[234])\b/i.test(lowT)
+      && !/\b(cancella|elimina|pulisci|portami|apri|vai)\b/i.test(lowT);
     const isDirectClear = /\b(cancella|cancellal[aeo]|elimina|eliminal[aeo]|pulisci|azzera|togli|svuota|rimuovi)\b/i.test(lowT)
       && (studioCoachState.activeTab === 'generator' || /\b(schedin|multipl|bollett|partit|quest[aei]|generator|tutto|risultat|selezion)\b/i.test(lowT));
     const isDirectVariant = /\b(creane altr|fammene altr|trovamene altr|altre partit|nuova variant|un'altra multipl|un'altra schedin|cambiale|cambia partit|rigenera)\b/i.test(lowT)
@@ -15347,12 +15351,15 @@ async function sendStudioCoachMessage(rawText) {
       if (hadLlmAction) {
         setTimeout(() => setStudioCoachSpotlight(false), 380);
         executeStudioCoachActions(rawReplyStr);
-        if (llmTagMatch?.[0]) {
-          studioCoachState.lastExecutedAction = llmTagMatch[0];
-          studioCoachState.lastUserPhrase = text;
-          saveLearnedStudioCommand(text, llmTagMatch[0]);
-          verifyAndLearnStudioAction(text, llmTagMatch[0]);
-        }
+    if (hadLlmAction) {
+      studioCoachState.lastExecutedAction = llmTagMatch?.[0] || '';
+      studioCoachState.lastUserPhrase = text;
+      // Non salvare mai [[STUDIO_TAB:generator]] per frasi di generazione multipla o errore!
+      if (llmTagMatch?.[0] && !(llmTagMatch[0] === '[[STUDIO_TAB:generator]]' && /\b(multipla|over|under|multigol|incontr|partit|non si|ciao)\b/i.test(text))) {
+        saveLearnedStudioCommand(text, llmTagMatch[0]);
+        verifyAndLearnStudioAction(text, llmTagMatch[0]);
+      }
+    }
       } else {
         const didDirect = executeDirectStudioIntent(text);
         if (didDirect && studioCoachState.lastExecutedAction) {
