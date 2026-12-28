@@ -4400,6 +4400,23 @@ body.mb-full-open {
   }
 }
 
+/* HC-70: Riga 3 con 2 Card Larghe (50% + 50%) allineate con la griglia a 5 colonne */
+.nav-grid-wide-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.nav-card-wide {
+  min-height: 102px;
+  justify-content: center;
+}
+@media (max-width: 780px) {
+  .nav-grid-wide-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .ps-sc-panel {
   position: fixed;
   right: 18px;

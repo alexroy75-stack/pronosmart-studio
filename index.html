@@ -91,7 +91,7 @@
           <div class="ps-unified-hero-top">
             <div class="header-left-group" style="flex-direction:row; align-items:center; gap:12px;">
               <button id="btnTogglePsSidebar" type="button" class="ps-sb-hamburger" title="Apri/Chiudi menu laterale" aria-label="Menu laterale">☰</button>
-              <div class="brand">
+              <div class="brand" style="cursor:pointer;" onclick="document.querySelector('.js-go-dashboard')?.click()" title="Torna alla Dashboard Principale">
                 <span class="brand-bar"></span>
                 <div>
                   <h1>PRONOSMART <span>STUDIO</span></h1>
@@ -213,7 +213,27 @@
         <div class="title">📋 Vai ai Piani</div>
         <div class="desc">Apri subito i tuoi Piani Masaniello &amp; D'Alembert salvati</div>
       </button>
+
+      <!-- HC-70: RIGA 3 — 2 CARD LARGHE (50% + 50%) ALLINEATE CON LE 2 RIGHE DA 5 -->
+      <div class="nav-grid-wide-row">
+        <button id="nav-bankroll-home" class="lunar-card interactive t-green nav-card nav-card-wide" data-tab="bankroll">
+          <div class="kicker" style="color:#4ade80;">Contabilità Personale • Excel Live</div>
+          <div class="title">📒 Registro Giocate &amp; Bankroll</div>
+          <div class="desc">Il tuo foglio conti automatico collegato in 1 clic a tutta l'app: Cassa, Bilancio mensile, ROI, Win Rate, Cash Out ed Export Excel CSV.</div>
+        </button>
+        <button id="nav-guide-home" class="lunar-card interactive t-sky nav-card nav-card-wide" data-tab="guide">
+          <div class="kicker" style="color:#38bdf8;">Accademia &amp; Manuale Completo</div>
+          <div class="title">ℹ️ Guida &amp; Come Funziona</div>
+          <div class="desc">Spiegazione chiara di tutti i reparti di PronoSmart Studio: Motore AI 2 Livelli, Generatore, Masaniello, Fibonacci, Kelly, Trading Exchange e Assistente Vocale.</div>
+        </button>
+      </div>
     </nav>
+
+    <!-- BARRA RITORNO RAPIDO ALLA DASHBOARD (visibile quando entri in qualsiasi reparto) -->
+    <div id="psBackToHomeBar" class="hidden" style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:2px;">
+      <button type="button" class="glow-btn t-sky js-go-dashboard" style="padding:8px 14px; font-size:12.5px; font-weight:800;">← Torna alla Dashboard (Home)</button>
+      <span id="psActiveSectionLabel" style="font-size:12px; color:#94a3b8; font-weight:700;"></span>
+    </div>
 
     <!-- ACCESS GATE BANNER (locked if user hasn't activated 14-day trial or PRO pass) -->
     <div id="gateBanner" class="lunar-card t-green panel hidden">
@@ -230,7 +250,7 @@
     <main id="mainAppArea" style="display:flex; flex-direction:column; gap:18px;">
 
       <!-- ==================== TAB 1: GENERATORE MULTIPLE & SUPERCOMBO ==================== -->
-      <section id="tab-generator" style="display:flex; flex-direction:column; gap:16px;">
+      <section id="tab-generator" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
         <div class="lunar-card t-sky panel">
           <div class="panel-head">
             <div>
@@ -1527,6 +1547,53 @@
         </div>
       </section>
 
+      <!-- ==================== TAB GUIDA COMPLETA DI TUTTI I REPARTI (HC-70) ==================== -->
+      <section id="tab-guide" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="lunar-card t-sky panel">
+          <div class="panel-head">
+            <div>
+              <h2>ℹ️ Guida Completa &amp; Accademia PronoSmart Studio</h2>
+              <p class="subline">Tutto quello che devi sapere, in parole semplici e pratiche, per sfruttare al 100% ogni reparto della piattaforma.</p>
+            </div>
+            <button type="button" class="glow-btn t-green" onclick="document.getElementById('btnOpenStudioCoach')?.click()">🎙️ Chiedi all'Assistente</button>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px; margin-top:14px;">
+            <div class="sub-box" style="padding:14px; border-color:rgba(56,189,248,0.35);">
+              <h3 style="color:#38bdf8; margin-bottom:6px;">🎯 1. Generatore Multiple &amp; SuperCombo</h3>
+              <p style="font-size:12.5px; color:#cbd5e1; line-height:1.5;">Crea multiple da 2, 3 o 4 partite (Europa o World) o SuperCombo sulla stessa partita. Puoi filtrare per <strong>Solo Capoliste</strong>, <strong>Top 4 Testa-Coda</strong>, <strong>Solo Value Bet</strong> e scegliere fasce esatte come <em>Multigol 1-3, 1-4, 2-5, Over/Under, Doppia Chance, Corner e Cartellini</em>. Zero coppe: solo campionati puri.</p>
+            </div>
+            <div class="sub-box" style="padding:14px; border-color:rgba(74,222,128,0.35);">
+              <h3 style="color:#4ade80; margin-bottom:6px;">🧠 2. Motore AI 2 Livelli + Forza Avversari (SOS)</h3>
+              <p style="font-size:12.5px; color:#cbd5e1; line-height:1.5;">Addestrato su <strong>58 campionati storici</strong> (oltre 18.500 pronostici verificati), calibra le probabilità reali per campionato e singolo mercato. Con l'<strong>Indice Forza Avversari</strong> pesa la classifica delle ultime 8 avversarie affrontate ed evidenzia automaticamente le vere <strong>Value Bet</strong> dove la quota del bookmaker paga più della probabilità reale.</p>
+            </div>
+            <div class="sub-box" style="padding:14px; border-color:rgba(167,139,250,0.35);">
+              <h3 style="color:#c4b5fd; margin-bottom:6px;">📐 3. Masaniello Pro, Automatico AI &amp; D'Alembert</h3>
+              <p style="font-size:12.5px; color:#cbd5e1; line-height:1.5;">Imposti cassa, numero eventi <strong>N</strong> e vittorie attese <strong>K</strong> (es. 14 su 25): il Masaniello ricalcola ogni puntata in modo matematico per centrare il profitto anche sbagliando diverse giocate. Nella modalità <strong>Automatico AI</strong> sceglie le partite ogni giorno e si referta da solo ogni 5 minuti via API live.</p>
+            </div>
+            <div class="sub-box" style="padding:14px; border-color:rgba(129,140,248,0.35);">
+              <h3 style="color:#a5b4fc; margin-bottom:6px;">📊 4. Fibonacci &amp; Criterio di Kelly PRO</h3>
+              <p style="font-size:12.5px; color:#cbd5e1; line-height:1.5;"><strong>Fibonacci</strong> usa la sequenza 1-1-2-3-5-8-13 (+1 passo se perdi, -2 passi se vinci, con Stop Loss di protezione). Il <strong>Criterio di Kelly PRO</strong> (consigliato Mezzo Kelly) si collega alle nostre Value Bet del giorno e calcola la % matematica esatta della cassa da puntare.</p>
+            </div>
+            <div class="sub-box" style="padding:14px; border-color:rgba(250,204,21,0.4);">
+              <h3 style="color:#fde047; margin-bottom:6px;">📈 5. Trading Sportivo Exchange (ADM)</h3>
+              <p style="font-size:12.5px; color:#cbd5e1; line-height:1.5;">Seleziona solo campionati ad alta liquidità ordinati per orario per 5 strategie: <strong>Over 1.5 Partita</strong> (attesa 15'–20' e uscita al 1° gol con micro-copertura 0-0 facoltativa), <strong>Banca X</strong>, <strong>Under 3.5/4.5</strong> (uscita al 20'–25'), <strong>Scalping Under 2.5</strong> e <strong>Favorita 1X2</strong>.</p>
+            </div>
+            <div class="sub-box" style="padding:14px; border-color:rgba(45,212,191,0.35);">
+              <h3 style="color:#5eead4; margin-bottom:6px;">📒 6. Registro Giocate &amp; Bankroll Personale</h3>
+              <p style="font-size:12.5px; color:#cbd5e1; line-height:1.5;">Il tuo foglio Excel integrato e collegato in 1 clic a tutta l'app. Tiene traccia di cassa disponibile, bilancio mensile, ROI, Win Rate, andamento storico, <strong>Cash Out</strong> con cifra esatta ed <strong>Export Excel CSV</strong>. Le giocate si auto-refertano a fine gara.</p>
+            </div>
+            <div class="sub-box" style="padding:14px; border-color:rgba(251,191,36,0.35);">
+              <h3 style="color:#fcd34d; margin-bottom:6px;">🧮 7. Sistemi Ridotti, Classifica &amp; Sessioni Top 4</h3>
+              <p style="font-size:12.5px; color:#cbd5e1; line-height:1.5;"><strong>Sistemi Ridotti</strong> sviluppa 3, 4 o 6 bollette bilanciate. <strong>Classifica Multigol &amp; Over</strong> mostra la Top 50/100 stagionale delle squadre più regolari. <strong>Sessioni &amp; Top 4</strong> apre le schede squadra complete con medie gol Casa/Trasferta.</p>
+            </div>
+            <div class="sub-box" style="padding:14px; border-color:rgba(74,222,128,0.45);">
+              <h3 style="color:#4ade80; margin-bottom:6px;">💎 8. Matched Betting PRO &amp; 🎙️ Assistente Vocale</h3>
+              <p style="font-size:12.5px; color:#cbd5e1; line-height:1.5;">L'area VIP <strong>Matched Betting PRO</strong> guida passo-passo alla monetizzazione matematica dei bonus ADM (anche con lettura <strong>📸 Screenshot</strong>!). L'<strong>Assistente Virtuale</strong> ti ascolta a voce: puoi chiedergli di aprire qualsiasi reparto, creare multiple, cancellarle o spiegarti ogni strategia. <em>Gioco responsabile 18+.</em></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== TAB 4: STORICO & PASS ACCESSO PRO ==================== -->
       <section id="tab-history" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
         <div class="lunar-card t-green panel">
@@ -2150,6 +2217,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261228_0446"></script>
+  <script type="module" src="./app.js?v=20261228_0510"></script>
 </body>
 </html>

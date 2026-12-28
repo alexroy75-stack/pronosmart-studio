@@ -9140,18 +9140,33 @@ function switchMainTab(tab, activeNavId = null) {
     document.body.classList.remove('mb-full-open');
     document.getElementById('mbFrameWrap')?.classList.remove('mb-fullscreen-mode');
   }
-  const isStandaloneView = tab === 'history' || tab === 'matched-betting' || tab === 'bankroll';
-  document.querySelector('.ps-hero-banner')?.classList.toggle('hidden', isStandaloneView);
+  const isHomeView = tab === 'home';
+  const isStandaloneView = !isHomeView;
   document.getElementById('mainNavGrid')?.classList.toggle('hidden', isStandaloneView);
-  if (isStandaloneView) {
-    document.getElementById('inAppNotifBanner')?.classList.add('hidden');
+  const backBar = document.getElementById('psBackToHomeBar');
+  if (backBar) backBar.classList.toggle('hidden', isHomeView || tab === 'matched-betting');
+  const lblEl = document.getElementById('psActiveSectionLabel');
+  if (lblEl) {
+    const names = {
+      generator: '🎯 Generatore Multiple & SuperCombo',
+      masaniello: '📐 Masaniello Pro, Automatico AI & Piani',
+      fibkelly: '📊 Fibonacci & Criterio di Kelly PRO',
+      rankings: '🏆 Classifica Multigol & Over',
+      sessions: '🔍 Analisi Complete, Sessioni & Top 4',
+      systems: '🧮 Sistemi Ridotti Integrali',
+      trading: '📈 Trading Sportivo Exchange ADM',
+      bankroll: '📒 Registro Giocate & Bankroll Personale',
+      guide: 'ℹ️ Guida & Accademia PronoSmart',
+      history: '📊 Storico & Stato PRO',
+    };
+    lblEl.textContent = names[tab] || '';
   }
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
-  ['generator', 'masaniello', 'rankings', 'sessions', 'systems', 'trading', 'fibkelly', 'bankroll', 'history', 'matched-betting'].forEach((t) => {
-    document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
+  ['generator', 'masaniello', 'rankings', 'sessions', 'systems', 'trading', 'fibkelly', 'bankroll', 'guide', 'history', 'matched-betting'].forEach((t) => {
+    document.getElementById(`tab-${t}`)?.classList.toggle('hidden', isHomeView || t !== tab);
     const navEl = document.getElementById(`nav-${t}`);
     if (navEl) {
-      navEl.classList.toggle('active', activeNavId ? navEl.id === activeNavId : t === tab);
+      navEl.classList.toggle('active', !isHomeView && (activeNavId ? navEl.id === activeNavId : t === tab));
     }
   });
   if (tab === 'masaniello' || tab === 'history') {
@@ -9211,7 +9226,6 @@ function switchMainTab(tab, activeNavId = null) {
 }
 
 function setMoneyMode(mm) {
-  document.getElementById('mainNavGrid')?.classList.remove('hidden');
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
   document.getElementById('plansHomeView')?.classList.remove('hidden');
   document.getElementById('masaWorkspaceView')?.classList.add('hidden');
@@ -9288,8 +9302,9 @@ function openContextInfoModal(overrideCtx = null) {
 window.__openInfo = openContextInfoModal;
 
 async function bootstrap() {
-  // HC-69: Al ricaricamento apri SEMPRE in cima (Orologio + Assistente Virtuale + Card Dashboard), mai scrollato giù sul Generatore!
+  // HC-69 + HC-70: Apri SEMPRE sulla Home Dashboard pulita (Hero Unificata + 12 Card, nessun Generatore tagliato sotto!)
   try {
+    switchMainTab('home');
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
     setTimeout(() => window.scrollTo(0, 0), 120);
@@ -14861,7 +14876,7 @@ function executeStudioCoachActions(rawReply) {
       masaWs?.classList.add('hidden');
       dalWs?.classList.add('hidden');
     } else {
-      switchMainTab('generator');
+      switchMainTab('home');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
@@ -15412,7 +15427,7 @@ initBankrollTabEvents();
 initFibKellyTabEvents();
 document.querySelectorAll('.js-go-dashboard').forEach((btn) => {
   btn.addEventListener('click', () => {
-    switchMainTab('generator');
+    switchMainTab('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 });
