@@ -4,8 +4,8 @@
 const TTS_ENDPOINT = 'https://rtrvbecwxmhztbqqmywc.supabase.co/functions/v1/ps-tts';
 
 const COACH_ROSTER = [
-  { id: 'marco',  name: 'Marco',  gender: 'M', voice: 'Orus',   role: 'Analista Senior',     img: 'coach-marco.jpg',  video: { file: 'coach-marco-live.mp4', idleStart: 0.72, idleEnd: 1.92, talkStart: 2.15, talkEnd: 7.55 } },
-  { id: 'elena',  name: 'Elena',  gender: 'F', voice: 'Aoede',  role: 'Consulente PRO',      img: 'coach-elena.jpg',  video: { file: 'coach-elena-live.mp4', idleStart: 0.08, idleEnd: 1.82, talkStart: 2.08, talkEnd: 7.42 } },
+  { id: 'marco',  name: 'Marco',  gender: 'M', voice: 'Orus',   role: 'Analista Senior',     img: 'coach-marco.jpg',  video: { file: 'coach-marco-live.mp4', idleStart: 0.72, idleEnd: 1.92, talkStart: 2.15, talkSkipFrom: 7.65, talkSkipTo: 9.85, talkEnd: 18.65 } },
+  { id: 'elena',  name: 'Elena',  gender: 'F', voice: 'Aoede',  role: 'Consulente PRO',      img: 'coach-elena.jpg',  video: { file: 'coach-elena-live.mp4', idleStart: 0.08, idleEnd: 1.82, talkStart: 2.10, talkSkipFrom: 7.55, talkSkipTo: 10.15, talkEnd: 19.15 } },
   { id: 'luca',   name: 'Luca',   gender: 'M', voice: 'Charon', role: 'Stratega Quote',      img: 'coach-luca.jpg' },
   { id: 'matteo', name: 'Matteo', gender: 'M', voice: 'Puck',   role: 'Specialista Live',    img: 'coach-matteo.jpg' },
   { id: 'sofia',  name: 'Sofia',  gender: 'F', voice: 'Kore',   role: 'Esperta Statistiche', img: 'coach-sofia.jpg' },
@@ -384,7 +384,9 @@ class LivingCoachInstance {
       const s = isTalk ? this.videoCfg.talkStart : this.videoCfg.idleStart;
       const e = isTalk ? this.videoCfg.talkEnd : this.videoCfg.idleEnd;
       const ct = this.vidEl.currentTime || 0;
-      if (ct < s - 0.08 || ct >= e) {
+      if (isTalk && this.videoCfg.talkSkipFrom && this.videoCfg.talkSkipTo && ct >= this.videoCfg.talkSkipFrom && ct < this.videoCfg.talkSkipTo - 0.1) {
+        try { this.vidEl.currentTime = this.videoCfg.talkSkipTo; } catch {}
+      } else if (ct < s - 0.08 || ct >= e) {
         try { this.vidEl.currentTime = s; } catch {}
       }
       if (this.vidEl.paused) {
@@ -405,7 +407,7 @@ class LivingCoachInstance {
     this.videoCfg = found.video || null;
     if (this.vidEl) {
       if (this.videoCfg) {
-        const nextSrc = `${this.assetBase}${this.videoCfg.file}?v=20261228_vid1`;
+        const nextSrc = `${this.assetBase}${this.videoCfg.file}?v=20261228_vid20`;
         if (!this.vidEl.src || !this.vidEl.src.includes(this.videoCfg.file)) {
           this.vidEl.classList.add('hidden');
           this.vidEl.src = nextSrc;
