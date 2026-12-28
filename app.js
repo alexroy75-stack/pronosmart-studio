@@ -13307,6 +13307,7 @@ const BANKROLL_STORAGE_KEY = 'ps_bankroll_ledger_v1';
 let bankrollState = {
   initialBudget: 500,
   entries: [],
+  yearFilter: 'all',
   monthFilter: 'all',
   statusFilter: 'all',
   typeFilter: 'all',
@@ -13416,6 +13417,7 @@ function renderBankrollTab() {
   const stripEl = document.getElementById('bankrollProgressionStrip');
   const listEl = document.getElementById('bankrollEntriesList');
   const initInput = document.getElementById('bankrollInitialInput');
+  const yearSel = document.getElementById('bankrollYearFilter');
   const monthSel = document.getElementById('bankrollMonthFilter');
   if (!kpiEl || !listEl) return;
 
@@ -13423,23 +13425,30 @@ function renderBankrollTab() {
     initInput.value = String(bankrollState.initialBudget);
   }
 
-  // Popola filtro mesi dinamicamente (include sempre il mese corrente + ultimi 11 mesi + eventuali altri mesi salvati)
+  // HC-73: Selettore ANNO + MESE separati (per consultare storico multi-anno es. Maggio 2026 anche nel 2028!)
+  if (yearSel) {
+    const nowY = new Date().getFullYear();
+    const yearSet = new Set();
+    for (let y = Math.min(2025, nowY - 1); y <= nowY + 2; y += 1) yearSet.add(String(y));
+    bankrollState.entries.forEach((e) => {
+      const y = String(e.monthKey || '').slice(0, 4);
+      if (/^\d{4}$/.test(y)) yearSet.add(y);
+    });
+    const years = [...yearSet].sort().reverse();
+    const curY = bankrollState.yearFilter || 'all';
+    yearSel.innerHTML = `<option value="all">📆 Tutti gli Anni</option>` + years.map((y) => `<option value="${y}">${y}</option>`).join('');
+    yearSel.value = years.includes(curY) ? curY : 'all';
+    bankrollState.yearFilter = yearSel.value;
+  }
+
   if (monthSel) {
-    const monthSet = new Set(bankrollState.entries.map((e) => e.monthKey).filter(Boolean));
-    const nowD = new Date();
-    for (let i = 0; i < 12; i++) {
-      const d = new Date(nowD.getFullYear(), nowD.getMonth() - i, 1);
-      monthSet.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
-    }
-    const months = [...monthSet].sort().reverse();
     const curVal = bankrollState.monthFilter || 'all';
     const monthNames = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
-    monthSel.innerHTML = `<option value="all">📅 Tutti i Mesi</option>` + months.map((mk) => {
-      const [yy, mm] = mk.split('-');
-      const lbl = `${monthNames[Math.max(0, Number(mm) - 1)] || mm} ${yy}`;
-      return `<option value="${mk}">${lbl}</option>`;
+    monthSel.innerHTML = `<option value="all">📅 Tutti i Mesi</option>` + monthNames.map((lbl, idx) => {
+      const mm = String(idx + 1).padStart(2, '0');
+      return `<option value="${mm}">${lbl}</option>`;
     }).join('');
-    monthSel.value = months.includes(curVal) ? curVal : 'all';
+    monthSel.value = /^(0[1-9]|1[0-2])$/.test(curVal) ? curVal : 'all';
     bankrollState.monthFilter = monthSel.value;
   }
 
@@ -13453,7 +13462,9 @@ function renderBankrollTab() {
   const currentBankroll = bankrollState.initialBudget + allNet - allOpenExposure;
 
   const filtered = bankrollState.entries.filter((e) => {
-    if (bankrollState.monthFilter !== 'all' && e.monthKey !== bankrollState.monthFilter) return false;
+    const [ey, em] = String(e.monthKey || '').split('-');
+    if (bankrollState.yearFilter !== 'all' && ey !== bankrollState.yearFilter) return false;
+    if (bankrollState.monthFilter !== 'all' && em !== bankrollState.monthFilter) return false;
     if (bankrollState.statusFilter !== 'all' && e.status !== bankrollState.statusFilter) return false;
     if (bankrollState.typeFilter !== 'all' && e.type !== bankrollState.typeFilter) return false;
     return true;
@@ -13708,6 +13719,10 @@ function initBankrollTabEvents() {
       saveBankrollLedger();
       renderBankrollTab();
     }
+  });
+  document.getElementById('bankrollYearFilter')?.addEventListener('change', (e) => {
+    bankrollState.yearFilter = e.target.value || 'all';
+    renderBankrollTab();
   });
   document.getElementById('bankrollMonthFilter')?.addEventListener('change', (e) => {
     bankrollState.monthFilter = e.target.value || 'all';
