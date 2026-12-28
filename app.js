@@ -14244,7 +14244,7 @@ function applyStudioCoachPersona(p) {
     img.src = key === 'elena' ? './assets/coach-elena.jpg' : './assets/coach-marco.jpg';
     img.alt = key === 'elena' ? 'Coach Elena' : 'Coach Marco';
   }
-  if (nameEl) nameEl.textContent = key === 'elena' ? 'Coach Elena' : 'Coach Marco';
+  if (nameEl) nameEl.textContent = key === 'elena' ? 'Elena • Assistente Virtuale' : 'Marco • Assistente Virtuale';
   document.querySelectorAll('#psScPersonaSwitch [data-scpersona]').forEach((b) => {
     b.classList.toggle('active', b.dataset.scpersona === key);
   });
@@ -14326,7 +14326,7 @@ async function speakStudioCoach(text) {
         const audio = new Audio(url);
         _kokoroCurrentAudio = audio;
         setStudioCoachAvatarState('talking');
-        if (stEl) stEl.textContent = `🔊 ${studioCoachState.persona === 'elena' ? 'Coach Elena' : 'Coach Marco'} (Voce Umana HD)`;
+        if (stEl) stEl.textContent = `🔊 ${studioCoachState.persona === 'elena' ? 'Elena' : 'Marco'} (Voce Umana HD)`;
         audio.onended = () => {
           URL.revokeObjectURL(url);
           onDoneSpeaking();
@@ -14670,7 +14670,7 @@ function initStudioCoach() {
   if (!studioCoachState.messages.length) {
     studioCoachState.messages.push({
       role: 'assistant',
-      content: 'Ciao! Sono il tuo Coach AI di PronoSmart Studio. Posso spiegarti Masaniello, Fibonacci, Kelly, Trading Exchange e Value Bet — ma soprattutto posso aprirti qualsiasi pagina o crearti una multipla al volo! Provami a voce o scrivi qui sotto.',
+      content: 'Ciao! Sono il tuo Assistente Virtuale di PronoSmart Studio. Posso spiegarti Masaniello, Fibonacci, Kelly, Trading Exchange e Value Bet — e posso aprirti qualsiasi reparto o crearti una multipla al volo! Provami a voce o scrivi qui sotto.',
     });
   }
   renderStudioCoachMessages();
@@ -14761,7 +14761,7 @@ function initStudioCoach() {
       const stEl = document.getElementById('psScStatus');
       if (stEl) stEl.textContent = studioCoachState.liveCall
         ? '📞 LIVE ATTIVO — ti ascolto, parla liberamente...'
-        : '🎤 Ti ascolto... parla con calma (invio dopo 2,4s di pausa)';
+        : '🎤 Ti ascolto... parla con calma (invio dopo 1,4s di pausa)';
       stopStudioCoachVoice();
     };
     rec.onend = () => {
@@ -14801,7 +14801,7 @@ function initStudioCoach() {
       const liveText = `${finalTranscript}${interim}`.trim();
       if (inp && liveText) inp.value = liveText;
       clearSilence();
-      silenceTimer = setTimeout(finishVoice, 2400);
+      silenceTimer = setTimeout(finishVoice, 1400);
     };
     micBtn.addEventListener('click', () => {
       if (studioCoachState.listening) finishVoice();
