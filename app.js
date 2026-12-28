@@ -8117,6 +8117,8 @@ function bindSessionsMobileGlow(container) {
 }
 
 function renderHistoryAndPassTab() {
+  const isAdmin = state.profile?.role === 'admin' || Boolean(state.profile?.is_admin);
+  document.getElementById('adminAutoMasaHistoryPanel')?.classList.toggle('hidden', !isAdmin);
   document.getElementById('passPlansGrid').innerHTML = PRONOSMART_CONFIG.PASS_PLANS.map((pl) => `
     <div class="lunar-card interactive t-green" style="padding:14px;">
       <div style="font-size:15px; font-weight:800; color:#4ade80;">${esc(pl.name)}</div>
