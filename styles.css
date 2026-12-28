@@ -4684,6 +4684,93 @@ body.mb-full-open {
 .ps-sc-orb-wrap.ps-3d-ready .ps-sc-orb-wave {
   display: none !important;
 }
+
+/* HC-82: EFFETTO CINEMATOGRAFICO SPOTLIGHT (PRIMO PIANO CENTRALE) ↔ DOCK ANGOLETTO */
+.ps-sc-spotlight-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9994;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: auto;
+}
+.ps-sc-spotlight-backdrop.is-visible {
+  opacity: 1;
+}
+#psStudioCoachPanel {
+  transition:
+    top 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    right 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.42s ease,
+    box-shadow 0.45s ease !important;
+}
+#psStudioCoachPanel.is-spotlight {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) scale(1) !important;
+  width: min(368px, 92vw) !important;
+  z-index: 9998 !important;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78), 0 0 42px rgba(52, 211, 153, 0.25) !important;
+  border-color: rgba(52, 211, 153, 0.55) !important;
+}
+#psStudioCoachPanel.is-spotlight .ps-sc-stage {
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  padding: 14px 14px 12px !important;
+  gap: 10px !important;
+}
+#psStudioCoachPanel.is-spotlight .ps-sc-orb-wrap.ps-3d-mounted {
+  width: 214px !important;
+  height: 270px !important;
+  min-width: 214px !important;
+  border-radius: 22px !important;
+  border-width: 2.5px !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62), 0 0 32px rgba(52, 211, 153, 0.3) !important;
+}
+#psStudioCoachPanel.is-spotlight #psScCoachName {
+  font-size: 16px !important;
+}
+#psStudioCoachPanel.is-spotlight #psScStatus {
+  font-size: 12px !important;
+  white-space: normal !important;
+  text-align: center !important;
+}
+#psStudioCoachPanel.is-docked {
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
+  right: 12px !important;
+  bottom: 14px !important;
+  transform: translate(0, 0) scale(1) !important;
+  width: min(252px, 72vw) !important;
+  z-index: 9996 !important;
+  opacity: 0.96;
+}
+#psStudioCoachPanel.is-docked .ps-sc-roster-bar {
+  display: none !important;
+}
+#psStudioCoachPanel.is-docked .ps-sc-orb-wrap.ps-3d-mounted {
+  width: 58px !important;
+  height: 74px !important;
+  min-width: 58px !important;
+  border-radius: 13px !important;
+  cursor: pointer;
+}
+#psStudioCoachPanel.is-docked .ps-sc-stage {
+  padding: 8px 10px !important;
+  gap: 8px !important;
+}
 .ps-sc-learned-badge {
   font-size: 10px;
   font-weight: 800;

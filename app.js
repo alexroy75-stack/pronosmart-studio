@@ -14547,6 +14547,26 @@ function applyStudioCoachPersona(p) {
   } catch {}
 }
 
+function setStudioCoachSpotlight(on) {
+  const panel = document.getElementById('psStudioCoachPanel');
+  const backdrop = document.getElementById('psScSpotlightBackdrop');
+  if (!panel) return;
+  const spot = Boolean(on);
+  panel.classList.toggle('is-spotlight', spot);
+  panel.classList.toggle('is-docked', !spot);
+  if (backdrop) {
+    if (spot) {
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => backdrop.classList.add('is-visible'));
+    } else {
+      backdrop.classList.remove('is-visible');
+      setTimeout(() => {
+        if (!panel.classList.contains('is-spotlight')) backdrop.classList.add('hidden');
+      }, 420);
+    }
+  }
+}
+
 function setStudioCoachLiveCall(on) {
   studioCoachState.liveCall = Boolean(on);
   const btn = document.getElementById('btnPsScLiveCall');
@@ -15257,7 +15277,9 @@ async function sendStudioCoachMessage(rawText) {
     }
 
     const runPendingAction = () => {
+      // HC-82: Appena scatta un'azione sulla pagina, sfuma e scivola dolcemente nell'angoletto per mostrarti subito il risultato!
       if (hadLlmAction) {
+        setTimeout(() => setStudioCoachSpotlight(false), 380);
         executeStudioCoachActions(rawReplyStr);
         if (llmTagMatch?.[0]) {
           studioCoachState.lastExecutedAction = llmTagMatch[0];
@@ -15268,11 +15290,13 @@ async function sendStudioCoachMessage(rawText) {
       } else {
         const didDirect = executeDirectStudioIntent(text);
         if (didDirect && studioCoachState.lastExecutedAction) {
+          setTimeout(() => setStudioCoachSpotlight(false), 380);
           studioCoachState.lastUserPhrase = text;
           verifyAndLearnStudioAction(text, studioCoachState.lastExecutedAction);
         } else if (!didDirect) {
           const centralAct = data.matchedLearnedAction || findLearnedStudioCommand(text);
           if (centralAct) {
+            setTimeout(() => setStudioCoachSpotlight(false), 380);
             executeStudioCoachActions(centralAct);
             studioCoachState.lastExecutedAction = centralAct;
             studioCoachState.lastUserPhrase = text;
@@ -15347,6 +15371,7 @@ function initStudioCoach() {
     panel.classList.toggle('hidden');
     if (opening) {
       renderStudioCoachMessages();
+      setStudioCoachSpotlight(true);
       try {
         window.PronoSmartCoach3D?.warmup?.();
         window.PronoSmartCoach3D?.mount('studio', document.getElementById('psScAvatar'), {
@@ -15354,12 +15379,21 @@ function initStudioCoach() {
           persona: studioCoachState.persona,
         });
       } catch {}
-      // HC-62: Apri automaticamente il microfono sempre attivo quando apri la Mini-Card!
+      // HC-62: Apri automaticamente il microfono silenzioso sempre attivo quando apri l'Assistente!
       setStudioCoachLiveCall(true);
-    } else { setStudioCoachLiveCall(false); stopStudioCoachVoice(); }
+    } else { setStudioCoachSpotlight(false); setStudioCoachLiveCall(false); stopStudioCoachVoice(); }
+  });
+  document.getElementById('psScSpotlightBackdrop')?.addEventListener('click', () => {
+    setStudioCoachSpotlight(false);
+  });
+  document.getElementById('psScAvatar')?.addEventListener('click', () => {
+    if (panel && !panel.classList.contains('hidden') && panel.classList.contains('is-docked')) {
+      setStudioCoachSpotlight(true);
+    }
   });
   document.getElementById('btnPsScClose')?.addEventListener('click', () => {
     panel?.classList.add('hidden');
+    setStudioCoachSpotlight(false);
     setStudioCoachLiveCall(false);
     stopStudioCoachVoice();
   });
@@ -15391,10 +15425,80 @@ function initStudioCoach() {
     b.addEventListener('click', () => sendStudioCoachMessage(b.dataset.scq || ''));
   });
 
-  // Microfono vocale gratuito con PAUSA LUNGA (2.4s di silenzio prima di inviare, così non stacca se prendi fiato!)
+  // HC-82: PRIORITÀ 1 — Microfono Continuo 100% SILENZIOSO (SilentMicVAD + Gemini Audio STT → ZERO "tu-dum" su Android + Auto-Spotlight quando parli!)
   const micBtn = document.getElementById('btnPsScMic');
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (micBtn && SR) {
+  const SilentVAD = window.PronoSmartCoach3D?.SilentMicVAD;
+  if (micBtn && SilentVAD && SilentVAD.isSupported()) {
+    const vad = new SilentVAD({
+      isPaused: () => Boolean(studioCoachState.speaking || studioCoachState.busy),
+      onVoiceStart: () => {
+        studioCoachState.listening = true;
+        micBtn.classList.add('listening');
+        setStudioCoachAvatarState('listening');
+        // Appena sente la tua voce, si riallarga automaticamente in Primo Piano senza toccare nulla!
+        if (panel && !panel.classList.contains('hidden')) {
+          setStudioCoachSpotlight(true);
+        }
+        const stEl = document.getElementById('psScStatus');
+        if (stEl) stEl.textContent = '🎤 Ti ascolto... parla pure!';
+      },
+      onSilenceProcessing: () => {
+        setStudioCoachAvatarState('thinking');
+        const stEl = document.getElementById('psScStatus');
+        if (stEl) stEl.textContent = '✨ Capisco cosa mi hai chiesto...';
+      },
+      onTranscript: (transcript) => {
+        const clean = String(transcript || '').trim();
+        if (clean.length >= 2) {
+          if (inp) inp.value = '';
+          sendStudioCoachMessage(clean);
+        }
+      },
+      onStateChange: (st) => {
+        const stEl = document.getElementById('psScStatus');
+        if (st === 'listening') {
+          studioCoachState.listening = true;
+          micBtn.classList.add('listening');
+          if (!studioCoachState.busy && !studioCoachState.speaking) {
+            setStudioCoachAvatarState('listening');
+            if (stEl) stEl.textContent = '🟢 In ascolto silenzioso — parla quando vuoi!';
+          }
+        } else if (st === 'stopped') {
+          studioCoachState.listening = false;
+          micBtn.classList.remove('listening');
+          if (!studioCoachState.busy && !studioCoachState.speaking) {
+            setStudioCoachAvatarState('idle');
+          }
+        }
+      },
+      onError: () => {
+        setStudioCoachLiveCall(false);
+        const stEl = document.getElementById('psScStatus');
+        if (stEl) stEl.textContent = '⚠️ Consenti il microfono nel browser per parlare!';
+      },
+    });
+    _studioCoachStartMic = () => {
+      if (vad.active) {
+        studioCoachState.listening = true;
+        micBtn.classList.add('listening');
+        setStudioCoachAvatarState('listening');
+        const stEl = document.getElementById('psScStatus');
+        if (stEl && !studioCoachState.busy && !studioCoachState.speaking) {
+          stEl.textContent = '🟢 In ascolto silenzioso — parla quando vuoi!';
+        }
+        return;
+      }
+      vad.start();
+    };
+    _studioCoachStopMic = () => {
+      vad.stop();
+    };
+    micBtn.addEventListener('click', () => {
+      if (vad.active) setStudioCoachLiveCall(false);
+      else setStudioCoachLiveCall(true);
+    });
+  } else if (micBtn && SR) {
     const rec = new SR();
     rec.lang = 'it-IT';
     rec.continuous = true;

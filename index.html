@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261228_6c1" />
+  <link rel="stylesheet" href="./styles.css?v=20261228_sp1" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -2296,8 +2296,11 @@
     </div>
   </div>
 
-  <!-- HC-56 + HC-62: ASSISTENTE VIRTUALE MINI-CARD COMPATTA (MARCO / ELENA + MIC SEMPRE APERTO + MEMORIA COMANDI) -->
-  <div id="psStudioCoachPanel" class="ps-sc-panel is-compact hidden" role="dialog" aria-label="Assistente Virtuale PronoSmart Studio">
+  <!-- HC-82: BACKDROP SFOCATO PER MODALITÀ PRIMO PIANO (SPOTLIGHT) -->
+  <div id="psScSpotlightBackdrop" class="ps-sc-spotlight-backdrop hidden" aria-hidden="true"></div>
+
+  <!-- HC-56 + HC-62 + HC-82: ASSISTENTE VIRTUALE SPOTLIGHT ↔ ANGOLETTO (6 VOLTI FOTOREALISTICI + MICROFONO SILENZIOSO) -->
+  <div id="psStudioCoachPanel" class="ps-sc-panel is-compact is-spotlight hidden" role="dialog" aria-label="Assistente Virtuale PronoSmart Studio">
     <div id="psScDragHandle" class="ps-sc-header" title="Trascina per spostare la card">
       <div style="display:flex; align-items:center; gap:6px;">
         <span style="font-size:12px; font-weight:900; color:#4ade80;">✥</span>
@@ -2356,7 +2359,7 @@
     </div>
   </div>
 
-  <script type="module" src="./coach-3d-engine.js?v=20261228_6c1"></script>
-  <script type="module" src="./app.js?v=20261228_6c1"></script>
+  <script type="module" src="./coach-3d-engine.js?v=20261228_sp1"></script>
+  <script type="module" src="./app.js?v=20261228_sp1"></script>
 </body>
 </html>

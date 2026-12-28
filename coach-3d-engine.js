@@ -349,10 +349,227 @@ class LivingCoachInstance {
 
 const instances = new Map();
 
+async function transcribeSilentAudio(blob) {
+  if (!blob || blob.size < 1800) return '';
+  const buf = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + step));
+  }
+  const audioBase64 = btoa(bin);
+  const resp = await fetch(TTS_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      mode: 'stt',
+      audioBase64,
+      mimeType: blob.type || 'audio/webm',
+    }),
+  });
+  if (!resp.ok) throw new Error(`STT HTTP ${resp.status}`);
+  const data = await resp.json();
+  return String(data?.text || '').trim();
+}
+
+class SilentMicVAD {
+  constructor({ isPaused, onVoiceStart, onSilenceProcessing, onTranscript, onError, onStateChange } = {}) {
+    this.isPaused = typeof isPaused === 'function' ? isPaused : () => false;
+    this.onVoiceStart = onVoiceStart;
+    this.onSilenceProcessing = onSilenceProcessing;
+    this.onTranscript = onTranscript;
+    this.onError = onError;
+    this.onStateChange = onStateChange;
+    this.active = false;
+    this.stream = null;
+    this.audioCtx = null;
+    this.analyser = null;
+    this.rafId = null;
+    this.recorder = null;
+    this.chunks = [];
+    this.recording = false;
+    this.speechStartTs = 0;
+    this.lastVoiceTs = 0;
+    this.aboveFrames = 0;
+    this.noiseFloor = 0.015;
+    this.calibratingUntil = 0;
+    this.transcribing = false;
+  }
+
+  static isSupported() {
+    return Boolean(navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined');
+  }
+
+  async start() {
+    if (this.active) return true;
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.audioCtx = new AC();
+      if (this.audioCtx.state === 'suspended') await this.audioCtx.resume().catch(() => {});
+      const source = this.audioCtx.createMediaStreamSource(this.stream);
+      this.analyser = this.audioCtx.createAnalyser();
+      this.analyser.fftSize = 512;
+      source.connect(this.analyser);
+
+      this.active = true;
+      this.noiseFloor = 0.015;
+      this.calibratingUntil = performance.now() + 450;
+      this.aboveFrames = 0;
+      if (typeof this.onStateChange === 'function') this.onStateChange('listening');
+      this._loop();
+      return true;
+    } catch (err) {
+      if (typeof this.onError === 'function') this.onError(err);
+      return false;
+    }
+  }
+
+  stop() {
+    this.active = false;
+    if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+    if (this.recorder && this.recorder.state !== 'inactive') {
+      try { this.recorder.onstop = null; this.recorder.stop(); } catch {}
+    }
+    this.recorder = null;
+    this.recording = false;
+    this.chunks = [];
+    if (this.stream) {
+      try { this.stream.getTracks().forEach((t) => t.stop()); } catch {}
+      this.stream = null;
+    }
+    if (this.audioCtx) {
+      try { this.audioCtx.close(); } catch {}
+      this.audioCtx = null;
+    }
+    this.analyser = null;
+    if (typeof this.onStateChange === 'function') this.onStateChange('stopped');
+  }
+
+  _pickMimeType() {
+    const prefs = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    for (const m of prefs) {
+      try { if (MediaRecorder.isTypeSupported(m)) return m; } catch {}
+    }
+    return '';
+  }
+
+  _beginRecording() {
+    if (this.recording || !this.stream || !this.active) return;
+    this.chunks = [];
+    this.recording = true;
+    this.speechStartTs = performance.now();
+    this.lastVoiceTs = this.speechStartTs;
+    try {
+      const mime = this._pickMimeType();
+      this.recorder = mime ? new MediaRecorder(this.stream, { mimeType: mime }) : new MediaRecorder(this.stream);
+      this.recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) this.chunks.push(ev.data);
+      };
+      this.recorder.onstop = async () => {
+        const parts = this.chunks.slice();
+        const mimeUsed = this.recorder?.mimeType || 'audio/webm';
+        this.chunks = [];
+        this.recording = false;
+        if (!this.active || !parts.length) return;
+        const blob = new Blob(parts, { type: mimeUsed });
+        if (blob.size < 2200) return;
+        this.transcribing = true;
+        if (typeof this.onSilenceProcessing === 'function') this.onSilenceProcessing();
+        try {
+          const text = await transcribeSilentAudio(blob);
+          this.transcribing = false;
+          if (this.active && text && text.length >= 2 && typeof this.onTranscript === 'function') {
+            this.onTranscript(text);
+          } else if (this.active && typeof this.onStateChange === 'function') {
+            this.onStateChange('listening');
+          }
+        } catch (err) {
+          this.transcribing = false;
+          console.warn('[SilentMicVAD] STT err:', err);
+          if (this.active && typeof this.onStateChange === 'function') this.onStateChange('listening');
+        }
+      };
+      this.recorder.start(220);
+      if (typeof this.onVoiceStart === 'function') this.onVoiceStart();
+    } catch (err) {
+      this.recording = false;
+      console.warn('[SilentMicVAD] MediaRecorder start err:', err);
+    }
+  }
+
+  _finishRecording() {
+    if (!this.recording || !this.recorder) return;
+    try {
+      if (this.recorder.state !== 'inactive') this.recorder.stop();
+    } catch {}
+  }
+
+  _loop() {
+    if (!this.active || !this.analyser) return;
+    const data = new Float32Array(this.analyser.fftSize);
+    const step = () => {
+      if (!this.active || !this.analyser) return;
+      this.rafId = requestAnimationFrame(step);
+
+      if (this.isPaused() || this.transcribing) {
+        this.aboveFrames = 0;
+        if (this.recording) {
+          try { this.recorder.onstop = null; this.recorder.stop(); } catch {}
+          this.recording = false;
+          this.chunks = [];
+        }
+        return;
+      }
+
+      this.analyser.getFloatTimeDomainData(data);
+      let sq = 0;
+      for (let i = 0; i < data.length; i++) sq += data[i] * data[i];
+      const rms = Math.sqrt(sq / data.length);
+      const now = performance.now();
+
+      if (now < this.calibratingUntil) {
+        this.noiseFloor = Math.max(0.01, Math.min(0.06, this.noiseFloor * 0.85 + rms * 0.15));
+        return;
+      }
+
+      const threshold = Math.max(0.026, this.noiseFloor * 2.45);
+      if (rms > threshold) {
+        this.aboveFrames += 1;
+        this.lastVoiceTs = now;
+        if (!this.recording && this.aboveFrames >= 5) {
+          this._beginRecording();
+        }
+      } else {
+        this.aboveFrames = Math.max(0, this.aboveFrames - 1);
+        if (!this.recording) {
+          // Adatta lentamente il rumore di fondo della stanza
+          this.noiseFloor = Math.max(0.01, Math.min(0.055, this.noiseFloor * 0.992 + rms * 0.008));
+        } else {
+          const silenceMs = now - this.lastVoiceTs;
+          const totalMs = now - this.speechStartTs;
+          if (silenceMs >= 1450 || totalMs >= 14000) {
+            this._finishRecording();
+          }
+        }
+      }
+    };
+    this.rafId = requestAnimationFrame(step);
+  }
+}
+
 const PronoSmartCoach3D = {
   ROSTER: COACH_ROSTER,
   pickReply: pickSpontaneousReply,
   warmup: warmupTts,
+  SilentMicVAD,
   mount(key, containerEl, opts = {}) {
     if (!containerEl) return null;
     let inst = instances.get(key);
@@ -376,4 +593,4 @@ const PronoSmartCoach3D = {
 };
 
 window.PronoSmartCoach3D = PronoSmartCoach3D;
-export { PronoSmartCoach3D, COACH_ROSTER, pickSpontaneousReply, fetchHdTts };
+export { PronoSmartCoach3D, COACH_ROSTER, pickSpontaneousReply, fetchHdTts, SilentMicVAD };
