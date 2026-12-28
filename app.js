@@ -14526,6 +14526,7 @@ function setStudioCoachAvatarState(st) {
   if (!av) return;
   av.classList.remove('state-idle', 'state-thinking', 'state-talking', 'state-listening', 'state-smile');
   av.classList.add(`state-${st || 'idle'}`);
+  try { window.PronoSmartCoach3D?.get('studio')?.setState(st || 'idle'); } catch {}
 }
 
 function applyStudioCoachPersona(p) {
@@ -14566,6 +14567,7 @@ function setStudioCoachLiveCall(on) {
 
 function stopStudioCoachVoice() {
   studioCoachState.speaking = false;
+  try { window.PronoSmartCoach3D?.get('studio')?.stop(); } catch {}
   if (_kokoroCurrentAudio) {
     try { _kokoroCurrentAudio.pause(); _kokoroCurrentAudio.currentTime = 0; } catch {}
     _kokoroCurrentAudio = null;
@@ -14603,7 +14605,26 @@ async function speakStudioCoach(text) {
   stopStudioCoachVoice();
   studioCoachState.speaking = true;
 
-  // HC-59: Prima scelta — Voce Umana Neurale Italiana Kokoro-82M (im_nicola / if_sara) direttamente nel browser a 0€!
+  // HC-80: PRIORITÀ 1 ASSOLUTA — Voce Umana HD Gemini 2.5 Flash (Aoede / Orus) + Lip-Sync 3D TalkingHead in tempo reale (0 €)!
+  const coach3d = window.PronoSmartCoach3D?.get('studio')
+    || window.PronoSmartCoach3D?.mount('studio', document.getElementById('psScAvatar'), { cameraView: 'head', cameraDistance: 0.34, cameraY: 0.03 });
+  if (coach3d) {
+    const stEl = document.getElementById('psScStatus');
+    const okHd = await coach3d.speak(clean, {
+      persona: studioCoachState.persona,
+      onStatus: (msg) => {
+        if (stEl) stEl.textContent = msg;
+      },
+      onStart: (prov) => {
+        setStudioCoachAvatarState('talking');
+        if (stEl) stEl.textContent = `🔊 ${studioCoachState.persona === 'elena' ? 'Elena' : 'Marco'} • ${prov}`;
+      },
+      onDone: onDoneSpeaking,
+    });
+    if (okHd) return;
+  }
+
+  // HC-59: Seconda scelta automatica — Voce Umana Neurale Italiana Kokoro-82M (im_nicola / if_sara) direttamente nel browser a 0€!
   if (_kokoroTts) {
     try {
       setStudioCoachAvatarState('thinking');
@@ -15285,7 +15306,13 @@ function initStudioCoach() {
     panel.classList.toggle('hidden');
     if (opening) {
       renderStudioCoachMessages();
-      ensureKokoroItalianVoice();
+      try {
+        window.PronoSmartCoach3D?.mount('studio', document.getElementById('psScAvatar'), {
+          cameraView: 'head',
+          cameraDistance: 0.34,
+          cameraY: 0.03,
+        });
+      } catch {}
       // HC-62: Apri automaticamente il microfono sempre attivo quando apri la Mini-Card!
       setStudioCoachLiveCall(true);
     } else { setStudioCoachLiveCall(false); stopStudioCoachVoice(); }

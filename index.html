@@ -11,7 +11,17 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261228_0032" />
+  <link rel="stylesheet" href="./styles.css?v=20261228_3d1" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186/build/three.module.js/+esm",
+      "three/examples/": "https://cdn.jsdelivr.net/npm/three@0.186/examples/",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186/examples/jsm/",
+      "talkinghead": "https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.8/modules/talkinghead.mjs"
+    }
+  }
+  </script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -2349,6 +2359,7 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=20261228_0638"></script>
+  <script type="module" src="./coach-3d-engine.js?v=20261228_3d1"></script>
+  <script type="module" src="./app.js?v=20261228_3d1"></script>
 </body>
 </html>

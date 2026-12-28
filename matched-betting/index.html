@@ -9,6 +9,16 @@
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
   <link rel="stylesheet" href="./css/styles.css?v=20261227_1028" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186/build/three.module.js/+esm",
+      "three/examples/": "https://cdn.jsdelivr.net/npm/three@0.186/examples/",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186/examples/jsm/",
+      "talkinghead": "https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.8/modules/talkinghead.mjs"
+    }
+  }
+  </script>
 </head>
 <body>
   <div id="app" class="app-layout">
@@ -1049,6 +1059,7 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261227_1028"></script>
+  <script type="module" src="../coach-3d-engine.js?v=20261228_3d1"></script>
+  <script type="module" src="./js/app.js?v=20261228_3d1"></script>
 </body>
 </html>

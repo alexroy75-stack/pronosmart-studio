@@ -3747,6 +3747,7 @@ function setCoachAvatarState(mode) {
       el.classList.add(`state-${mode}`);
     }
   });
+  try { window.PronoSmartCoach3D?.get('mb')?.setState(mode || 'idle'); } catch {}
   if (card) {
     card.classList.toggle('is-thinking', mode === 'thinking');
     card.classList.toggle('is-talking', mode === 'talking');
@@ -3762,12 +3763,13 @@ function setCoachAvatarState(mode) {
 
 function stopCoachSpeech() {
   if (coachTalkTimer) { clearTimeout(coachTalkTimer); coachTalkTimer = null; }
+  try { window.PronoSmartCoach3D?.get('mb')?.stop(); } catch {}
   try { window.speechSynthesis?.cancel(); } catch {}
   document.getElementById('btnCoachVoiceStop')?.classList.add('hidden');
   setCoachAvatarState('idle');
 }
 
-function animateAndSpeakCoachReply(rawText) {
+async function animateAndSpeakCoachReply(rawText) {
   stopCoachSpeech();
   setCoachAvatarState('talking');
   const cleanText = String(rawText || '')
@@ -3777,6 +3779,30 @@ function animateAndSpeakCoachReply(rawText) {
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
     .replace(/\s+/g, ' ')
     .trim();
+
+  if (coachVoiceEnabled && cleanText && window.PronoSmartCoach3D) {
+    const slot = document.getElementById('mbCoachAvatarSlot');
+    const c3d = window.PronoSmartCoach3D.get('mb')
+      || (slot ? window.PronoSmartCoach3D.mount('mb', slot, { cameraView: 'upper', cameraDistance: 0.46, cameraY: 0.02 }) : null);
+    const personaKey = COACH_PERSONAS[activeCoachPersona]?.voicePref === 'female' ? 'elena' : 'marco';
+    const statusEl = document.getElementById('mbCoachStageStatus');
+    document.getElementById('btnCoachVoiceStop')?.classList.remove('hidden');
+    const okHd = c3d
+      ? await c3d.speak(cleanText, {
+          persona: personaKey,
+          onStatus: (msg) => { if (statusEl) statusEl.textContent = msg; },
+          onStart: () => {
+            setCoachAvatarState('talking');
+            if (statusEl) statusEl.textContent = '🗣️ Voce Umana HD attiva';
+          },
+          onDone: () => stopCoachSpeech(),
+        })
+      : await window.PronoSmartCoach3D.speakDirect(cleanText, {
+          persona: personaKey,
+          onDone: () => stopCoachSpeech(),
+        });
+    if (okHd) return;
+  }
 
   if (coachVoiceEnabled && typeof window.speechSynthesis !== 'undefined' && cleanText) {
     try {
@@ -3849,7 +3875,18 @@ function selectCoachPersona(personaId) {
     b.classList.toggle('active', b.dataset.coachPersona === personaId);
   });
   const slot = document.getElementById('mbCoachAvatarSlot');
-  if (slot) slot.innerHTML = buildCoachAvatarSvg(personaId);
+  if (slot) {
+    slot.style.position = 'relative';
+    slot.style.minHeight = '175px';
+    slot.style.borderRadius = '16px';
+    slot.style.overflow = 'hidden';
+    if (!slot.classList.contains('ps-3d-mounted')) {
+      slot.innerHTML = buildCoachAvatarSvg(personaId);
+    }
+    try {
+      window.PronoSmartCoach3D?.mount('mb', slot, { cameraView: 'upper', cameraDistance: 0.46, cameraY: 0.02 });
+    } catch {}
+  }
   const nameEl = document.getElementById('mbCoachStageName');
   const roleEl = document.getElementById('mbCoachStageRole');
   if (nameEl) nameEl.textContent = p.name;

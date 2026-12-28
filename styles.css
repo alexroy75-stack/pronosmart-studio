@@ -4544,6 +4544,21 @@ body.mb-full-open {
   height: 44px !important;
   min-width: 44px !important;
 }
+.ps-sc-orb-wrap.ps-3d-mounted,
+.ps-sc-panel.is-compact .ps-sc-orb-wrap.ps-3d-mounted {
+  width: 82px !important;
+  height: 104px !important;
+  min-width: 82px !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+  border: 2px solid rgba(52, 211, 153, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(52, 211, 153, 0.22);
+}
+.ps-sc-orb-wrap.ps-3d-ready .ps-sc-orb-halo,
+.ps-sc-orb-wrap.ps-3d-ready .ps-sc-orb-core,
+.ps-sc-orb-wrap.ps-3d-ready .ps-sc-orb-wave {
+  display: none !important;
+}
 .ps-sc-learned-badge {
   font-size: 10px;
   font-weight: 800;
