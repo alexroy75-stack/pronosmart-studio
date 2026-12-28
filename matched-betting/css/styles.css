@@ -2031,3 +2031,76 @@ body[data-theme="pietra"] .hist-step:hover {
   .mb-qc-hm { font-size: 17px; }
   .mb-qc-sec { font-size: 13.5px; }
 }
+
+
+/* HC-81: Living Photorealistic Coach Portrait (6 Coaches) */
+.ps-live-portrait-wrap {
+  --voice-lvl: 0;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #0b1220;
+  border: 2px solid rgba(52, 211, 153, 0.55);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48), 0 0 18px rgba(52, 211, 153, 0.22);
+}
+.ps-live-portrait-img,
+.ps-live-portrait-vid {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+  transform-origin: center 35%;
+  animation: mbLivingBreathe 5.5s ease-in-out infinite;
+  transition: filter 0.25s ease, transform 0.22s ease;
+}
+.ps-live-portrait-wrap.state-talking .ps-live-portrait-img {
+  animation: mbLivingTalk 1.6s ease-in-out infinite;
+  transform: scale(calc(1.03 + var(--voice-lvl) * 0.045));
+  filter: brightness(calc(1.03 + var(--voice-lvl) * 0.09)) contrast(1.03);
+}
+.ps-live-voice-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: box-shadow 0.14s ease;
+}
+.ps-live-portrait-wrap.state-talking .ps-live-voice-ring {
+  box-shadow: inset 0 0 0 2.5px rgba(52, 211, 153, 0.92), inset 0 0 26px rgba(52, 211, 153, calc(0.22 + var(--voice-lvl) * 0.45));
+}
+.ps-live-eq {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 22px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(2, 6, 23, 0.72);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.ps-live-portrait-wrap.state-talking .ps-live-eq { opacity: 1; }
+.ps-live-eq span {
+  width: 3px;
+  height: 4px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #38bdf8, #34d399);
+  transition: height 0.08s linear;
+}
+@keyframes mbLivingBreathe {
+  0%, 100% { transform: scale(1.01) translateY(0px); }
+  50% { transform: scale(1.035) translateY(-1.5px); }
+}
+@keyframes mbLivingTalk {
+  0%, 100% { transform: scale(1.035) translateY(0px) rotate(0deg); }
+  35% { transform: scale(1.055) translateY(-1.5px) rotate(0.55deg); }
+  70% { transform: scale(1.045) translateY(-0.5px) rotate(-0.45deg); }
+}

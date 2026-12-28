@@ -8,17 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261227_1028" />
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.186/build/three.module.js/+esm",
-      "three/examples/": "https://cdn.jsdelivr.net/npm/three@0.186/examples/",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186/examples/jsm/",
-      "talkinghead": "https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.8/modules/talkinghead.mjs"
-    }
-  }
-  </script>
+  <link rel="stylesheet" href="./css/styles.css?v=20261228_6c1" />
 </head>
 <body>
   <div id="app" class="app-layout">
@@ -791,19 +781,32 @@
             </div>
           </div>
 
-          <!-- SELETTORE 3 COACH ACCADEMIA -->
-          <div id="mbCoachPersonaBar" class="coach-persona-bar">
+          <!-- SELETTORE 6 COACH FOTOREALISTICI (3 UOMINI + 3 DONNE) -->
+          <div style="font-size:12px; font-weight:800; color:#86efac; letter-spacing:0.3px; margin-bottom:6px;">✨ Scegli il tuo Coach (Voce Umana HD)</div>
+          <div id="mbCoachPersonaBar" class="coach-persona-bar" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(128px, 1fr)); gap:8px;">
             <button type="button" class="coach-persona-btn active" data-coach-persona="marco">
-              <span class="cp-ico">👨‍💼</span>
+              <img src="../assets/coach-marco.jpg?v=20261228_6c1" alt="Coach Marco" style="width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:center top;border:1.5px solid #34d399;flex-shrink:0;" />
               <span><strong>Coach Marco</strong><small>Senior Strategist</small></span>
             </button>
+            <button type="button" class="coach-persona-btn" data-coach-persona="luca">
+              <img src="../assets/coach-luca.jpg?v=20261228_6c1" alt="Coach Luca" style="width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:center top;border:1.5px solid #38bdf8;flex-shrink:0;" />
+              <span><strong>Coach Luca</strong><small>Stratega Quote</small></span>
+            </button>
+            <button type="button" class="coach-persona-btn" data-coach-persona="matteo">
+              <img src="../assets/coach-matteo.jpg?v=20261228_6c1" alt="Coach Matteo" style="width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:center top;border:1.5px solid #34d399;flex-shrink:0;" />
+              <span><strong>Coach Matteo</strong><small>Specialista Live</small></span>
+            </button>
             <button type="button" class="coach-persona-btn" data-coach-persona="elena">
-              <span class="cp-ico">👩‍💼</span>
+              <img src="../assets/coach-elena.jpg?v=20261228_6c1" alt="Coach Elena" style="width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:center top;border:1.5px solid #34d399;flex-shrink:0;" />
               <span><strong>Coach Elena</strong><small>Tutor Principianti</small></span>
             </button>
-            <button type="button" class="coach-persona-btn" data-coach-persona="nova">
-              <span class="cp-ico">🤖</span>
-              <span><strong>Coach Nova</strong><small>AI Quant 24/7</small></span>
+            <button type="button" class="coach-persona-btn" data-coach-persona="sofia">
+              <img src="../assets/coach-sofia.jpg?v=20261228_6c1" alt="Coach Sofia" style="width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:center top;border:1.5px solid #38bdf8;flex-shrink:0;" />
+              <span><strong>Coach Sofia</strong><small>Esperta Bonus</small></span>
+            </button>
+            <button type="button" class="coach-persona-btn" data-coach-persona="giulia">
+              <img src="../assets/coach-giulia.jpg?v=20261228_6c1" alt="Coach Giulia" style="width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:center top;border:1.5px solid #f59e0b;flex-shrink:0;" />
+              <span><strong>Coach Giulia</strong><small>Guida Passo-Passo</small></span>
             </button>
           </div>
 
@@ -1059,7 +1062,7 @@
     </div>
   </div>
 
-  <script type="module" src="../coach-3d-engine.js?v=20261228_3d1"></script>
-  <script type="module" src="./js/app.js?v=20261228_3d1"></script>
+  <script type="module" src="../coach-3d-engine.js?v=20261228_6c1"></script>
+  <script type="module" src="./js/app.js?v=20261228_6c1"></script>
 </body>
 </html>

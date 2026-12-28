@@ -3602,7 +3602,39 @@ const COACH_PERSONAS = {
     icon: '👩‍💼',
     role: 'Tutor Principianti / Neofiti • Guida Passo-Passo',
     voicePref: 'female',
-    greeting: 'Ciao! Sono <strong>Coach Elena</strong>. Hai subito <strong>3 Bonus Gratuiti</strong> senza rischio! <br/><span style="color:#7dd3fc;">🧭 <strong>Non sai dove cliccare?</strong> Dimmi <em>"Aprimi il Simulatore"</em> o <em>"Aprimi il Calcolatore"</em> e ti ci porto io automaticamente!</span>',
+    greeting: 'Ciao! Sono <strong>Coach Elena</strong>. Hai subito <strong>3 Bonus Gratuiti</strong> senza rischio! Dimmi pure da dove vuoi partire o mandami uno screenshot 📸 se hai dubbi.',
+  },
+  luca: {
+    id: 'luca',
+    name: 'Coach Luca',
+    icon: '👨‍💼',
+    role: 'Stratega Quote & Exchange • Matched Betting PRO',
+    voicePref: 'male',
+    greeting: 'Ciao! Sono <strong>Coach Luca</strong>. Ti aiuto a scegliere le quote migliori e a non sbagliare un solo centesimo. Dimmi pure cosa vuoi fare adesso!',
+  },
+  matteo: {
+    id: 'matteo',
+    name: 'Coach Matteo',
+    icon: '👨‍💼',
+    role: 'Specialista Live & Ricorrenti • Matched Betting PRO',
+    voicePref: 'male',
+    greeting: 'Ciao! Sono <strong>Coach Matteo</strong>. Possiamo aprire insieme il primo bonus o controllare le promo ricevute via email. Da dove iniziamo?',
+  },
+  sofia: {
+    id: 'sofia',
+    name: 'Coach Sofia',
+    icon: '👩‍💼',
+    role: 'Esperta Bonus & Profilazione • Matched Betting PRO',
+    voicePref: 'female',
+    greeting: 'Ciao! Sono <strong>Coach Sofia</strong>. Ti seguo con calma passo dopo passo — e se ti blocchi su una pagina del bookmaker, inviami uno screenshot 📸 e ti dico subito dove cliccare!',
+  },
+  giulia: {
+    id: 'giulia',
+    name: 'Coach Giulia',
+    icon: '👩‍💼',
+    role: 'Guida Passo-Passo • Matched Betting PRO',
+    voicePref: 'female',
+    greeting: 'Ciao! Sono <strong>Coach Giulia</strong>. Pronta ad accompagnarti dal primo bonus in poi in totale tranquillità. Parlami o scrivimi qui sotto!',
   },
   nova: {
     id: 'nova',
@@ -3782,9 +3814,9 @@ async function animateAndSpeakCoachReply(rawText) {
 
   if (coachVoiceEnabled && cleanText && window.PronoSmartCoach3D) {
     const slot = document.getElementById('mbCoachAvatarSlot');
+    const personaKey = ['marco', 'luca', 'matteo', 'elena', 'sofia', 'giulia'].includes(activeCoachPersona) ? activeCoachPersona : 'marco';
     const c3d = window.PronoSmartCoach3D.get('mb')
-      || (slot ? window.PronoSmartCoach3D.mount('mb', slot, { cameraView: 'upper', cameraDistance: 0.46, cameraY: 0.02 }) : null);
-    const personaKey = COACH_PERSONAS[activeCoachPersona]?.voicePref === 'female' ? 'elena' : 'marco';
+      || (slot ? window.PronoSmartCoach3D.mount('mb', slot, { assetBase: '../assets/', persona: personaKey }) : null);
     const statusEl = document.getElementById('mbCoachStageStatus');
     document.getElementById('btnCoachVoiceStop')?.classList.remove('hidden');
     const okHd = c3d
@@ -3877,15 +3909,17 @@ function selectCoachPersona(personaId) {
   const slot = document.getElementById('mbCoachAvatarSlot');
   if (slot) {
     slot.style.position = 'relative';
-    slot.style.minHeight = '175px';
-    slot.style.borderRadius = '16px';
+    slot.style.width = '180px';
+    slot.style.height = '226px';
+    slot.style.margin = '0 auto';
+    slot.style.borderRadius = '18px';
     slot.style.overflow = 'hidden';
-    if (!slot.classList.contains('ps-3d-mounted')) {
+    try {
+      const pKey = ['marco', 'luca', 'matteo', 'elena', 'sofia', 'giulia'].includes(personaId) ? personaId : 'marco';
+      window.PronoSmartCoach3D?.mount('mb', slot, { assetBase: '../assets/', persona: pKey });
+    } catch {
       slot.innerHTML = buildCoachAvatarSvg(personaId);
     }
-    try {
-      window.PronoSmartCoach3D?.mount('mb', slot, { cameraView: 'upper', cameraDistance: 0.46, cameraY: 0.02 });
-    } catch {}
   }
   const nameEl = document.getElementById('mbCoachStageName');
   const roleEl = document.getElementById('mbCoachStageRole');

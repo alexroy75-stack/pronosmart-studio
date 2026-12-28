@@ -14530,19 +14530,21 @@ function setStudioCoachAvatarState(st) {
 }
 
 function applyStudioCoachPersona(p) {
-  const key = p === 'elena' ? 'elena' : 'marco';
+  const valid = ['marco', 'luca', 'matteo', 'elena', 'sofia', 'giulia'];
+  const key = valid.includes(String(p || '').toLowerCase()) ? String(p).toLowerCase() : 'marco';
   studioCoachState.persona = key;
   try { localStorage.setItem(STUDIO_COACH_PERSONA_KEY, key); } catch {}
-  const img = document.getElementById('psScAvatarImg');
+  const roster = window.PronoSmartCoach3D?.ROSTER || [];
+  const meta = roster.find((c) => c.id === key) || { name: key.charAt(0).toUpperCase() + key.slice(1), role: 'Live' };
   const nameEl = document.getElementById('psScCoachName');
-  if (img) {
-    img.src = key === 'elena' ? './assets/coach-elena.jpg' : './assets/coach-marco.jpg';
-    img.alt = key === 'elena' ? 'Coach Elena' : 'Coach Marco';
-  }
-  if (nameEl) nameEl.textContent = key === 'elena' ? 'Elena • Live' : 'Marco • Live';
+  if (nameEl) nameEl.textContent = `${meta.name} • ${meta.role || 'Live'}`;
   document.querySelectorAll('#psScPersonaSwitch [data-scpersona]').forEach((b) => {
     b.classList.toggle('active', b.dataset.scpersona === key);
   });
+  try {
+    const inst = window.PronoSmartCoach3D?.get('studio');
+    if (inst) inst.setPersona(key);
+  } catch {}
 }
 
 function setStudioCoachLiveCall(on) {
@@ -14576,8 +14578,17 @@ function stopStudioCoachVoice() {
   setStudioCoachAvatarState(studioCoachState.listening ? 'listening' : 'idle');
 }
 
-async function speakStudioCoach(text) {
+async function speakStudioCoach(text, onVoiceStart = null) {
+  let startFired = false;
+  const fireVoiceStart = () => {
+    if (startFired) return;
+    startFired = true;
+    if (typeof onVoiceStart === 'function') {
+      try { onVoiceStart(); } catch (e) { console.error('onVoiceStart err:', e); }
+    }
+  };
   const onDoneSpeaking = () => {
+    fireVoiceStart();
     studioCoachState.speaking = false;
     _kokoroCurrentAudio = null;
     setStudioCoachAvatarState('smile');
@@ -14605,24 +14616,29 @@ async function speakStudioCoach(text) {
   stopStudioCoachVoice();
   studioCoachState.speaking = true;
 
-  // HC-80: PRIORITÀ 1 ASSOLUTA — Voce Umana HD Gemini 2.5 Flash (Aoede / Orus) + Lip-Sync 3D TalkingHead in tempo reale (0 €)!
+  // HC-80 + HC-81: PRIORITÀ 1 ASSOLUTA — Voce Umana HD Gemini 2.5 Flash (6 voci distinte) sincronizzata al millisecondo con l'azione!
   const coach3d = window.PronoSmartCoach3D?.get('studio')
-    || window.PronoSmartCoach3D?.mount('studio', document.getElementById('psScAvatar'), { cameraView: 'head', cameraDistance: 0.34, cameraY: 0.03 });
+    || window.PronoSmartCoach3D?.mount('studio', document.getElementById('psScAvatar'), { assetBase: './assets/', persona: studioCoachState.persona });
   if (coach3d) {
     const stEl = document.getElementById('psScStatus');
+    const roster = window.PronoSmartCoach3D?.ROSTER || [];
+    const meta = roster.find((c) => c.id === studioCoachState.persona);
+    const labelName = meta?.name || studioCoachState.persona;
     const okHd = await coach3d.speak(clean, {
       persona: studioCoachState.persona,
       onStatus: (msg) => {
         if (stEl) stEl.textContent = msg;
       },
       onStart: (prov) => {
+        fireVoiceStart();
         setStudioCoachAvatarState('talking');
-        if (stEl) stEl.textContent = `🔊 ${studioCoachState.persona === 'elena' ? 'Elena' : 'Marco'} • ${prov}`;
+        if (stEl) stEl.textContent = `🔊 ${labelName} • ${prov}`;
       },
       onDone: onDoneSpeaking,
     });
     if (okHd) return;
   }
+  fireVoiceStart();
 
   // HC-59: Seconda scelta automatica — Voce Umana Neurale Italiana Kokoro-82M (im_nicola / if_sara) direttamente nel browser a 0€!
   if (_kokoroTts) {
@@ -15218,36 +15234,61 @@ async function sendStudioCoachMessage(rawText) {
     }
     const llmTagMatch = /\[\[(STUDIO_TAB|GEN_SLIP|CLEAR_SLIP|GEN_VARIANT|STUDIO_EXIT)(?::[^\]]*)?\]\]/i.exec(rawReplyStr);
     const hadLlmAction = Boolean(llmTagMatch);
-    const cleanReply = executeStudioCoachActions(rawReplyStr);
-    if (hadLlmAction && llmTagMatch?.[0]) {
-      studioCoachState.lastExecutedAction = llmTagMatch[0];
-      studioCoachState.lastUserPhrase = text;
-      saveLearnedStudioCommand(text, llmTagMatch[0]);
-      verifyAndLearnStudioAction(text, llmTagMatch[0]);
+    const actionKind = llmTagMatch?.[1]?.toUpperCase() || '';
+
+    // HC-81: Estrai il testo pulito SENZA eseguire subito l'azione — l'azione scatta allo STESSO millisecondo della voce HD!
+    let cleanReply = String(rawReplyStr || '')
+      .replace(/\[\[(?:STUDIO_TAB|GEN_SLIP|CLEAR_SLIP|GEN_VARIANT|STUDIO_EXIT|TEACH_KNOWLEDGE|REPORT_ENGINEER)(?::[\s\S]*?)?\]\]/gi, '')
+      .trim();
+
+    // Rendi spontanee e sempre varie le risposte brevi operative (mai "Ecco, ti creo la multipla" ripetitivo!)
+    if (hadLlmAction && window.PronoSmartCoach3D?.pickReply) {
+      const catMap = {
+        GEN_SLIP: 'gen_slip',
+        GEN_VARIANT: 'gen_variant',
+        CLEAR_SLIP: 'clear_slip',
+        STUDIO_TAB: 'open_tab',
+        STUDIO_EXIT: 'exit_tab',
+      };
+      const isRepetitive = cleanReply.length < 115 && /\b(ecco|ti creo|ti genero|ti apro|ti porto|subito|perfetto)\b/i.test(cleanReply);
+      if (!cleanReply || isRepetitive) {
+        cleanReply = window.PronoSmartCoach3D.pickReply(catMap[actionKind] || 'open_tab');
+      }
     }
+
+    const runPendingAction = () => {
+      if (hadLlmAction) {
+        executeStudioCoachActions(rawReplyStr);
+        if (llmTagMatch?.[0]) {
+          studioCoachState.lastExecutedAction = llmTagMatch[0];
+          studioCoachState.lastUserPhrase = text;
+          saveLearnedStudioCommand(text, llmTagMatch[0]);
+          verifyAndLearnStudioAction(text, llmTagMatch[0]);
+        }
+      } else {
+        const didDirect = executeDirectStudioIntent(text);
+        if (didDirect && studioCoachState.lastExecutedAction) {
+          studioCoachState.lastUserPhrase = text;
+          verifyAndLearnStudioAction(text, studioCoachState.lastExecutedAction);
+        } else if (!didDirect) {
+          const centralAct = data.matchedLearnedAction || findLearnedStudioCommand(text);
+          if (centralAct) {
+            executeStudioCoachActions(centralAct);
+            studioCoachState.lastExecutedAction = centralAct;
+            studioCoachState.lastUserPhrase = text;
+            verifyAndLearnStudioAction(text, centralAct);
+          }
+        }
+      }
+    };
+
     studioCoachState.messages.push({ role: 'assistant', content: cleanReply, provider: data.provider || 'Assistente AI' });
     if (studioCoachState.messages.length > 20) studioCoachState.messages = studioCoachState.messages.slice(-20);
     try { localStorage.setItem(STUDIO_COACH_LOG_KEY, JSON.stringify(studioCoachState.messages)); } catch {}
     renderStudioCoachMessages();
-    // Esegui azione diretta o dal Cervello Centrale Supabase se l'LLM ha dimenticato il tag!
-    if (!hadLlmAction) {
-      const didDirect = executeDirectStudioIntent(text);
-      if (didDirect && studioCoachState.lastExecutedAction) {
-        studioCoachState.lastUserPhrase = text;
-        verifyAndLearnStudioAction(text, studioCoachState.lastExecutedAction);
-      } else if (!didDirect) {
-        const centralAct = data.matchedLearnedAction || findLearnedStudioCommand(text);
-        if (centralAct) {
-          executeStudioCoachActions(centralAct);
-          studioCoachState.lastExecutedAction = centralAct;
-          studioCoachState.lastUserPhrase = text;
-          verifyAndLearnStudioAction(text, centralAct);
-        }
-      }
-    }
-    // HC-62: Libera busy PRIMA di parlare così a fine voce il microfono si riapre SEMPRE automaticamente!
+    // HC-62 + HC-81: Libera busy PRIMA di parlare e lancia l'azione nello STESSO millisecondo in cui parte la voce HD!
     studioCoachState.busy = false;
-    speakStudioCoach(cleanReply);
+    speakStudioCoach(cleanReply, runPendingAction);
   } catch (err) {
     studioCoachState.busy = false;
     studioCoachState.messages.push({ role: 'assistant', content: `Ops, piccolo intoppo momentaneo (${err?.message || 'rete'}). Riprova tra un secondo!` });
@@ -15307,10 +15348,10 @@ function initStudioCoach() {
     if (opening) {
       renderStudioCoachMessages();
       try {
+        window.PronoSmartCoach3D?.warmup?.();
         window.PronoSmartCoach3D?.mount('studio', document.getElementById('psScAvatar'), {
-          cameraView: 'head',
-          cameraDistance: 0.34,
-          cameraY: 0.03,
+          assetBase: './assets/',
+          persona: studioCoachState.persona,
         });
       } catch {}
       // HC-62: Apri automaticamente il microfono sempre attivo quando apri la Mini-Card!

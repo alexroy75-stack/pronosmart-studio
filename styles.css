@@ -4544,15 +4544,140 @@ body.mb-full-open {
   height: 44px !important;
   min-width: 44px !important;
 }
+.ps-sc-roster-bar {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  padding: 6px 10px 4px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(15, 23, 42, 0.55);
+}
+.ps-sc-roster-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 2px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 9.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.ps-sc-roster-item img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.ps-sc-roster-item:hover img {
+  transform: scale(1.07);
+}
+.ps-sc-roster-item.active {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #ecfdf5;
+}
+.ps-sc-roster-item.active img {
+  border-color: #34d399;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.55);
+}
 .ps-sc-orb-wrap.ps-3d-mounted,
 .ps-sc-panel.is-compact .ps-sc-orb-wrap.ps-3d-mounted {
-  width: 82px !important;
-  height: 104px !important;
-  min-width: 82px !important;
+  width: 104px !important;
+  height: 132px !important;
+  min-width: 104px !important;
   border-radius: 16px !important;
   overflow: hidden;
-  border: 2px solid rgba(52, 211, 153, 0.55);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(52, 211, 153, 0.22);
+  border: 2px solid rgba(52, 211, 153, 0.58);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52), 0 0 18px rgba(52, 211, 153, 0.22);
+}
+@media (max-width: 640px) {
+  .ps-sc-orb-wrap.ps-3d-mounted,
+  .ps-sc-panel.is-compact .ps-sc-orb-wrap.ps-3d-mounted {
+    width: 112px !important;
+    height: 142px !important;
+    min-width: 112px !important;
+  }
+}
+.ps-live-portrait-wrap {
+  --voice-lvl: 0;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #0b1220;
+}
+.ps-live-portrait-img,
+.ps-live-portrait-vid {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+  transform-origin: center 35%;
+  animation: psLivingBreathe 5.5s ease-in-out infinite;
+  transition: filter 0.25s ease, transform 0.22s ease;
+}
+.ps-live-portrait-wrap.state-talking .ps-live-portrait-img {
+  animation: psLivingTalk 1.6s ease-in-out infinite;
+  transform: scale(calc(1.03 + var(--voice-lvl) * 0.045));
+  filter: brightness(calc(1.03 + var(--voice-lvl) * 0.09)) contrast(1.03);
+}
+.ps-live-portrait-wrap.state-listening .ps-live-voice-ring {
+  box-shadow: inset 0 0 0 2.5px rgba(248, 113, 113, 0.85), inset 0 0 22px rgba(248, 113, 113, 0.32);
+}
+.ps-live-portrait-wrap.state-talking .ps-live-voice-ring {
+  box-shadow: inset 0 0 0 2.5px rgba(52, 211, 153, 0.92), inset 0 0 26px rgba(52, 211, 153, calc(0.22 + var(--voice-lvl) * 0.45));
+}
+.ps-live-voice-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: box-shadow 0.14s ease;
+}
+.ps-live-eq {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 22px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(2, 6, 23, 0.68);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.ps-live-portrait-wrap.state-talking .ps-live-eq {
+  opacity: 1;
+}
+.ps-live-eq span {
+  width: 3px;
+  height: 4px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #38bdf8, #34d399);
+  transition: height 0.08s linear;
+}
+@keyframes psLivingBreathe {
+  0%, 100% { transform: scale(1.01) translateY(0px); }
+  50% { transform: scale(1.035) translateY(-1.5px); }
+}
+@keyframes psLivingTalk {
+  0%, 100% { transform: scale(1.035) translateY(0px) rotate(0deg); }
+  35% { transform: scale(1.055) translateY(-1.5px) rotate(0.55deg); }
+  70% { transform: scale(1.045) translateY(-0.5px) rotate(-0.45deg); }
 }
 .ps-sc-orb-wrap.ps-3d-ready .ps-sc-orb-halo,
 .ps-sc-orb-wrap.ps-3d-ready .ps-sc-orb-core,
