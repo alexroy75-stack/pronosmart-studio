@@ -14185,9 +14185,91 @@ function loadLearnedStudioCommands() {
   } catch { studioCoachState.learned = []; }
   updateStudioLearnedBadge();
 }
-function updateStudioLearnedBadge() {
+function updateStudioLearnedBadge(remoteLearned = null, remoteKnowledge = null) {
   const el = document.getElementById('psScLearnedBadge');
-  if (el) el.textContent = `🧠 ${studioCoachState.learned.length}`;
+  if (remoteLearned !== null) studioCoachState.remoteLearnedCount = Number(remoteLearned) || 0;
+  if (remoteKnowledge !== null) studioCoachState.remoteKnowledgeCount = Number(remoteKnowledge) || 0;
+  const cmds = Math.max(studioCoachState.learned.length, studioCoachState.remoteLearnedCount || 0);
+  const know = studioCoachState.remoteKnowledgeCount || 9;
+  if (el) {
+    el.textContent = `🧠 ${cmds + know}`;
+    el.title = `Cervello Centrale Supabase: ${cmds} comandi appresi + ${know} conoscenze Memory Bank`;
+  }
+}
+function getStudioUserKey() {
+  return String(state?.user?.email || state?.user?.id || 'default').toLowerCase().slice(0, 80);
+}
+async function syncStudioCentralBrain() {
+  try {
+    const resp = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-studio-coach`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': PRONOSMART_CONFIG.SUPABASE_ANON_KEY },
+      body: JSON.stringify({ mode: 'stats', userKey: getStudioUserKey() }),
+    });
+    const d = await resp.json();
+    if (resp.ok && d?.ok) {
+      if (Array.isArray(d.learnedCommands)) {
+        for (const row of d.learnedCommands) {
+          if (!studioCoachState.learned.some((x) => x.phrase === row.phrase_norm)) {
+            studioCoachState.learned.push({ phrase: row.phrase_norm, action: row.action_tag, hits: row.success_count || 1 });
+          }
+        }
+      }
+      updateStudioLearnedBadge(d.learnedCount, d.knowledgeCount);
+    }
+  } catch {}
+}
+async function sendStudioBrainFeedback(phrase, actionTag, success = true, source = 'verified', extra = {}) {
+  if (!phrase || !actionTag) return;
+  try {
+    const resp = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-studio-coach`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': PRONOSMART_CONFIG.SUPABASE_ANON_KEY },
+      body: JSON.stringify({
+        mode: 'feedback',
+        userKey: getStudioUserKey(),
+        phrase,
+        actionTag,
+        success,
+        source,
+        marketHint: extra.marketHint || '',
+        areaHint: extra.areaHint || '',
+      }),
+    });
+    const d = await resp.json();
+    if (resp.ok && d?.ok) updateStudioLearnedBadge(d.learnedCount, d.knowledgeCount);
+  } catch {}
+}
+function verifyAndLearnStudioAction(phrase, actionTag) {
+  if (!phrase || !actionTag) return;
+  const tag = String(actionTag);
+  if (/^\[\[CLEAR_SLIP\]\]/i.test(tag)) {
+    setTimeout(() => {
+      const ok = !document.getElementById('generatedCardsGrid')?.children?.length;
+      sendStudioBrainFeedback(phrase, tag, ok, 'verified');
+    }, 350);
+  } else if (/^\[\[GEN_(SLIP|VARIANT)/i.test(tag)) {
+    let marketHint = '';
+    let areaHint = '';
+    try {
+      const m = /\[\[GEN_SLIP:(\{[\s\S]*?\})\]\]/i.exec(tag);
+      if (m) {
+        const sp = JSON.parse(m[1]);
+        areaHint = sp.area || '';
+        marketHint = Array.isArray(sp.mgRanges) && sp.mgRanges.length
+          ? `mg_${sp.mgRanges[0]}`
+          : (Array.isArray(sp.markets) && sp.markets[0] ? sp.markets[0] : '');
+      }
+    } catch {}
+    setTimeout(() => {
+      const ok = Boolean(document.getElementById('generatedCardsGrid')?.children?.length);
+      sendStudioBrainFeedback(phrase, tag, ok, 'verified', { marketHint, areaHint });
+    }, 3700);
+  } else {
+    setTimeout(() => {
+      sendStudioBrainFeedback(phrase, tag, true, 'verified');
+    }, 350);
+  }
 }
 function saveLearnedStudioCommand(phrase, actionTag) {
   const norm = normLearnedPhrase(phrase);
@@ -14805,14 +14887,19 @@ async function sendStudioCoachMessage(rawText) {
     speakStudioCoach(bye);
     return;
   }
-  // Comando esplicito per memorizzare l'ultimo comando riuscito
+  // Comando esplicito per memorizzare l'ultimo comando riuscito nel Cervello Centrale Supabase
   if (/\b(memorizza|ricorda questo|impara questo|salva questo comando)\b/i.test(text) && studioCoachState.lastExecutedAction && studioCoachState.lastUserPhrase) {
     saveLearnedStudioCommand(studioCoachState.lastUserPhrase, studioCoachState.lastExecutedAction);
-    const ack = 'Perfetto! Ho salvato questo comando nella mia memoria permanente, così dalla prossima volta lo eseguo subito al primo colpo.';
+    sendStudioBrainFeedback(studioCoachState.lastUserPhrase, studioCoachState.lastExecutedAction, true, 'user_taught');
+    const ack = 'Perfetto! Ho salvato questo comando nel Cervello Centrale di PronoSmart, così lo ricorderò per sempre su tutti i dispositivi.';
     studioCoachState.messages.push({ role: 'user', content: text }, { role: 'assistant', content: ack });
     renderStudioCoachMessages();
     speakStudioCoach(ack);
     return;
+  }
+  // Auto-correzione: se l'utente segnala che l'azione precedente non è riuscita, penalizza quel percorso su Supabase!
+  if (/\b(non l'hai fatto|non siamo|hai sbagliato|non ha funzionato|non l'ha cancellat|non sei uscito)\b/i.test(text) && studioCoachState.lastExecutedAction && studioCoachState.lastUserPhrase) {
+    sendStudioBrainFeedback(studioCoachState.lastUserPhrase, studioCoachState.lastExecutedAction, false, 'user_correction');
   }
   studioCoachState.busy = true;
   stopStudioCoachVoice();
@@ -14841,6 +14928,8 @@ async function sendStudioCoachMessage(rawText) {
         'apikey': PRONOSMART_CONFIG.SUPABASE_ANON_KEY,
       },
       body: JSON.stringify({
+        mode: 'chat',
+        userKey: getStudioUserKey(),
         message: text,
         history: studioCoachState.messages.slice(-10),
         context: {
@@ -14871,6 +14960,9 @@ async function sendStudioCoachMessage(rawText) {
         }
       });
     }
+    if (typeof data.learnedCount === 'number' || typeof data.knowledgeCount === 'number') {
+      updateStudioLearnedBadge(data.learnedCount, data.knowledgeCount);
+    }
     const llmTagMatch = /\[\[(STUDIO_TAB|GEN_SLIP|CLEAR_SLIP|GEN_VARIANT|STUDIO_EXIT)(?::[^\]]*)?\]\]/i.exec(rawReplyStr);
     const hadLlmAction = Boolean(llmTagMatch);
     const cleanReply = executeStudioCoachActions(rawReplyStr);
@@ -14878,19 +14970,26 @@ async function sendStudioCoachMessage(rawText) {
       studioCoachState.lastExecutedAction = llmTagMatch[0];
       studioCoachState.lastUserPhrase = text;
       saveLearnedStudioCommand(text, llmTagMatch[0]);
+      verifyAndLearnStudioAction(text, llmTagMatch[0]);
     }
     studioCoachState.messages.push({ role: 'assistant', content: cleanReply, provider: data.provider || 'Assistente AI' });
     if (studioCoachState.messages.length > 20) studioCoachState.messages = studioCoachState.messages.slice(-20);
     try { localStorage.setItem(STUDIO_COACH_LOG_KEY, JSON.stringify(studioCoachState.messages)); } catch {}
     renderStudioCoachMessages();
-    // Esegui azione diretta o da Memoria Comandi Appresi se l'LLM ha dimenticato il tag!
+    // Esegui azione diretta o dal Cervello Centrale Supabase se l'LLM ha dimenticato il tag!
     if (!hadLlmAction) {
       const didDirect = executeDirectStudioIntent(text);
-      if (!didDirect) {
-        const learnedAct = findLearnedStudioCommand(text);
-        if (learnedAct) executeStudioCoachActions(learnedAct);
-      } else {
+      if (didDirect && studioCoachState.lastExecutedAction) {
         studioCoachState.lastUserPhrase = text;
+        verifyAndLearnStudioAction(text, studioCoachState.lastExecutedAction);
+      } else if (!didDirect) {
+        const centralAct = data.matchedLearnedAction || findLearnedStudioCommand(text);
+        if (centralAct) {
+          executeStudioCoachActions(centralAct);
+          studioCoachState.lastExecutedAction = centralAct;
+          studioCoachState.lastUserPhrase = text;
+          verifyAndLearnStudioAction(text, centralAct);
+        }
       }
     }
     // HC-62: Libera busy PRIMA di parlare così a fine voce il microfono si riapre SEMPRE automaticamente!
@@ -14938,6 +15037,7 @@ function initStudioCoach() {
   });
 
   loadLearnedStudioCommands();
+  syncStudioCentralBrain();
 
   const panel = document.getElementById('psStudioCoachPanel');
   const inp = document.getElementById('psScInput');
