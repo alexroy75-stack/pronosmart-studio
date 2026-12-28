@@ -3277,7 +3277,10 @@ function appendCoachBubble(role, text, meta = '') {
   }
 
   const p = (typeof COACH_PERSONAS !== 'undefined' && COACH_PERSONAS[activeCoachPersona]) ? COACH_PERSONAS[activeCoachPersona] : { icon: '🤖', name: 'Coach AI' };
-  const safeHtml = esc(displayText).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>');
+  const safeHtml = esc(displayText)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:underline; font-weight:800;">$1 ↗</a>')
+    .replace(/\n/g, '<br/>');
   const btnsHtml = actionButtons.length
     ? `<div style="display:flex; flex-wrap:wrap; gap:7px; margin-top:9px;">${actionButtons
         .map((a) => `<button type="button" class="btn-neon-green" data-coach-open-tab="${esc(a.tabId)}" style="padding:7px 12px; font-size:12px; font-weight:800;">👉 ${esc(a.label)}</button>`)
