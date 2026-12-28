@@ -14772,11 +14772,11 @@ function executeDirectStudioIntent(userText) {
     return true;
   }
 
-  // 1. Crea multipla / schedina / trova N partite con mercato specifico
-  const hasSlipWord = /\b(multipla|schedina|bolletta|doppia|tripla|supercombo|partit[ae]|selezion[ei]|pronostic[io])\b/i.test(t);
+  // 1. Crea multipla / schedina / trova N partite o incontri con mercato specifico
+  const hasSlipWord = /\b(multipla|schedina|bolletta|doppia|tripla|supercombo|partit[ae]|incontr[oi]|gar[ae]|match|selezion[ei]|pronostic[io])\b/i.test(t);
   const hasActionOrMarket = /\b(creami|fammi|generami|genera|prepara|trovami|trova|cercami|dammi|over|under|multigol|multi\s*gol|value|capolist|1x|x2|goal|gg|da\s*[234]|x[234])\b/i.test(t);
   if (hasSlipWord && hasActionOrMarket && !/\b(cos'[èe]|spiegami|come funziona|non si|perch[éè]|cancella|elimina|pulisci)\b/i.test(t)) {
-    const count = /\b(doppia|2\s*partit|due\s*partit|da\s*2|x2\b)/i.test(t) ? 2 : (/\b(4|quattro|x4)\b/i.test(t) ? 4 : 3);
+    const count = /\b(doppia|2\s*(?:partit|incontr|gar)|due\s*(?:partit|incontr|gar)|da\s*2|x2\b)/i.test(t) ? 2 : (/\b(4|quattro|x4)\b/i.test(t) ? 4 : 3);
     const area = /\beuropa\b/i.test(t) ? 'europa' : 'world';
     const markets = [];
     const mgRanges = extractMgRangesFromText(t);
@@ -15217,8 +15217,24 @@ async function sendStudioCoachMessage(rawText) {
       return;
     }
 
-    // 2. Comandi operativi diretti (multipla, cancella, variante, esci, apertura reparti)
-    const isDirectSlip = /\b(multipla|schedina|bolletta|doppia|tripla|supercombo|partit[ae]|selezion[ei]|pronostic[io])\b/i.test(lowT)
+    // 1b. Conferma rapida ("Sì, fammelo", "Sì, falla", "Ok procedi") dopo che il Coach ha proposto una multipla/fascia!
+    if (/^(s[ìi]|ok|va bene|certo|vai|procedi|fammelo|falla|fallo|generala|generalo|confermo|esatto)(\s+(fammelo|falla|fallo|procedi|vai|subito|pure|grazie|generala|genera))?[\s!.,]*$/i.test(lowT)) {
+      const recentCtx = studioCoachState.messages.slice(-4, -1).map((m) => m.content || '').join(' ');
+      if (/\b(multipla|schedina|multigol|multi\s*gol|over|under|1-5|1-3|1-4|2-4|incontr|partit)\b/i.test(recentCtx)) {
+        const reply = window.PronoSmartCoach3D?.pickReply?.('gen_slip') || 'Ok, te la preparo subito!';
+        studioCoachState.messages.push({ role: 'assistant', content: reply, provider: 'Turbo Live' });
+        renderStudioCoachMessages();
+        studioCoachState.busy = false;
+        speakStudioCoach(reply, () => {
+          setStudioCoachSpotlight(false);
+          executeDirectStudioIntent(`creami ${recentCtx}`);
+        });
+        return;
+      }
+    }
+
+    // 2. Comandi operativi diretti (multipla, incontri, cancella, variante, esci, apertura reparti)
+    const isDirectSlip = /\b(multipla|schedina|bolletta|doppia|tripla|supercombo|partit[ae]|incontr[oi]|gar[ae]|match|selezion[ei]|pronostic[io])\b/i.test(lowT)
       && /\b(creami|fammi|generami|genera|prepara|trovami|trova|cercami|dammi|over|under|multigol|multi\s*gol|value|capolist|1x|x2|goal|gg|da\s*[234]|x[234])\b/i.test(lowT)
       && !/\b(cancella|elimina|pulisci)\b/i.test(lowT);
     const isDirectClear = /\b(cancella|cancellal[aeo]|elimina|eliminal[aeo]|pulisci|azzera|togli|svuota|rimuovi)\b/i.test(lowT)
@@ -15314,7 +15330,7 @@ async function sendStudioCoachMessage(rawText) {
       .replace(/\[\[(?:STUDIO_TAB|GEN_SLIP|CLEAR_SLIP|GEN_VARIANT|STUDIO_EXIT|TEACH_KNOWLEDGE|REPORT_ENGINEER)(?::[\s\S]*?)?\]\]/gi, '')
       .trim();
 
-    // Rendi spontanee e sempre varie le risposte brevi operative (mai "Ecco, ti creo la multipla" ripetitivo!)
+    // HC-84: Quando scatta un'azione operativa, rispondi SEMPRE con una frase breve e spontanea (mai la tiratella ripetitiva dei filtri!)
     if (hadLlmAction && window.PronoSmartCoach3D?.pickReply) {
       const catMap = {
         GEN_SLIP: 'gen_slip',
@@ -15323,10 +15339,7 @@ async function sendStudioCoachMessage(rawText) {
         STUDIO_TAB: 'open_tab',
         STUDIO_EXIT: 'exit_tab',
       };
-      const isRepetitive = cleanReply.length < 115 && /\b(ecco|ti creo|ti genero|ti apro|ti porto|subito|perfetto)\b/i.test(cleanReply);
-      if (!cleanReply || isRepetitive) {
-        cleanReply = window.PronoSmartCoach3D.pickReply(catMap[actionKind] || 'open_tab');
-      }
+      cleanReply = window.PronoSmartCoach3D.pickReply(catMap[actionKind] || 'open_tab');
     }
 
     const runPendingAction = () => {
@@ -15433,6 +15446,11 @@ function initStudioCoach() {
       try {
         window.PronoSmartCoach3D?.unlockAudio?.();
         window.PronoSmartCoach3D?.warmup?.();
+        fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/ps-studio-coach`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': PRONOSMART_CONFIG.SUPABASE_ANON_KEY },
+          body: JSON.stringify({ warmup: true }),
+        }).catch(() => {});
         window.PronoSmartCoach3D?.mount('studio', document.getElementById('psScAvatar'), {
           assetBase: './assets/',
           persona: studioCoachState.persona,
