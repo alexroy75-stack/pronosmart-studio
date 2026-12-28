@@ -14493,15 +14493,19 @@ function executeStudioCoachActions(rawReply) {
   if (tabMatch) {
     const target = tabMatch[1].toLowerCase();
     clean = clean.replace(/\[\[STUDIO_TAB:[^\]]+\]\]/gi, '').trim();
+    let scrollTargetId = `tab-${target}`;
     if (target === 'auto_masa') {
       switchMainTab('masaniello', 'nav-auto-masa');
       setMoneyMode('auto');
+      scrollTargetId = 'tab-masaniello';
     } else if (target === 'masa_plans' || target === 'masaniello_plans') {
       switchMainTab('masaniello');
       setMoneyMode('plans');
+      scrollTargetId = 'tab-masaniello';
     } else if (target === 'fibonacci' || target === 'kelly') {
       fkState.mode = target;
       switchMainTab('fibkelly');
+      scrollTargetId = 'tab-fibkelly';
     } else if (target.startsWith('trading')) {
       const mapT = { trading_o15: 'lay00_o15', trading_ltd: 'ltd', trading_u35: 'under35_45', trading_u25: 'scalp_u25', trading_fav: 'fav_1x2' };
       if (mapT[target]) {
@@ -14511,11 +14515,14 @@ function executeStudioCoachActions(rawReply) {
         });
       }
       switchMainTab('trading');
+      scrollTargetId = 'tab-trading';
     } else {
       switchMainTab(target);
     }
     requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const el = document.getElementById(scrollTargetId);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 
