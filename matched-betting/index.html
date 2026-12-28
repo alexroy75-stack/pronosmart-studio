@@ -781,9 +781,12 @@
             </div>
           </div>
 
-          <!-- SELETTORE 6 COACH FOTOREALISTICI (3 UOMINI + 3 DONNE) -->
-          <div style="font-size:12px; font-weight:800; color:#86efac; letter-spacing:0.3px; margin-bottom:6px;">✨ Scegli il tuo Coach (Voce Umana HD)</div>
-          <div id="mbCoachPersonaBar" class="coach-persona-bar" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(128px, 1fr)); gap:8px;">
+          <!-- SELETTORE 6 COACH FOTOREALISTICI (SI NASCONDE SUBITO DOPO LA SCELTA) -->
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <span style="font-size:12px; font-weight:800; color:#86efac; letter-spacing:0.3px;">✨ Il tuo Coach Personale (Voce Umana HD)</span>
+            <button id="btnMbChangeCoach" type="button" class="mini-btn" style="padding:5px 10px; font-size:11.5px; font-weight:800; border-color:rgba(52,211,153,0.45); color:#86efac;">🔄 Cambia Coach</button>
+          </div>
+          <div id="mbCoachPersonaBar" class="coach-persona-bar hidden" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(128px, 1fr)); gap:8px;">
             <button type="button" class="coach-persona-btn active" data-coach-persona="marco">
               <img src="../assets/coach-marco.jpg?v=20261228_6c1" alt="Coach Marco" style="width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:center top;border:1.5px solid #34d399;flex-shrink:0;" />
               <span><strong>Coach Marco</strong><small>Senior Strategist</small></span>
@@ -1062,7 +1065,7 @@
     </div>
   </div>
 
-  <script type="module" src="../coach-3d-engine.js?v=20261228_6c1"></script>
-  <script type="module" src="./js/app.js?v=20261228_6c1"></script>
+  <script type="module" src="../coach-3d-engine.js?v=20261228_sp2"></script>
+  <script type="module" src="./js/app.js?v=20261228_sp2"></script>
 </body>
 </html>

@@ -3906,6 +3906,8 @@ function selectCoachPersona(personaId) {
   document.querySelectorAll('#mbCoachPersonaBar [data-coach-persona]').forEach((b) => {
     b.classList.toggle('active', b.dataset.coachPersona === personaId);
   });
+  document.getElementById('mbCoachPersonaBar')?.classList.add('hidden');
+  document.getElementById('mbCoachPersonaBar')?.setAttribute('style', 'display:none;');
   const slot = document.getElementById('mbCoachAvatarSlot');
   if (slot) {
     slot.style.position = 'relative';
@@ -3957,6 +3959,18 @@ if (Array.isArray(state.coachChatLog) && state.coachChatLog.length > 0) {
 
 document.querySelectorAll('#mbCoachPersonaBar [data-coach-persona]').forEach((b) => {
   b.addEventListener('click', () => selectCoachPersona(b.dataset.coachPersona));
+});
+document.getElementById('btnMbChangeCoach')?.addEventListener('click', () => {
+  const bar = document.getElementById('mbCoachPersonaBar');
+  if (!bar) return;
+  const isHidden = bar.classList.contains('hidden') || bar.style.display === 'none';
+  if (isHidden) {
+    bar.classList.remove('hidden');
+    bar.setAttribute('style', 'display:grid; grid-template-columns:repeat(auto-fit, minmax(128px, 1fr)); gap:8px; margin-bottom:10px;');
+  } else {
+    bar.classList.add('hidden');
+    bar.setAttribute('style', 'display:none;');
+  }
 });
 document.getElementById('btnCoachVoiceToggle')?.addEventListener('click', () => {
   coachVoiceEnabled = !coachVoiceEnabled;

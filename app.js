@@ -14529,7 +14529,7 @@ function setStudioCoachAvatarState(st) {
   try { window.PronoSmartCoach3D?.get('studio')?.setState(st || 'idle'); } catch {}
 }
 
-function applyStudioCoachPersona(p) {
+function applyStudioCoachPersona(p, hidePicker = false) {
   const valid = ['marco', 'luca', 'matteo', 'elena', 'sofia', 'giulia'];
   const key = valid.includes(String(p || '').toLowerCase()) ? String(p).toLowerCase() : 'marco';
   studioCoachState.persona = key;
@@ -14541,6 +14541,9 @@ function applyStudioCoachPersona(p) {
   document.querySelectorAll('#psScPersonaSwitch [data-scpersona]').forEach((b) => {
     b.classList.toggle('active', b.dataset.scpersona === key);
   });
+  if (hidePicker) {
+    document.getElementById('psScPersonaSwitch')?.classList.add('hidden');
+  }
   try {
     const inst = window.PronoSmartCoach3D?.get('studio');
     if (inst) inst.setPersona(key);
@@ -15347,8 +15350,12 @@ function initStudioCoach() {
     applyStudioCoachPersona(savedPersona === 'elena' ? 'elena' : 'marco');
   } catch { applyStudioCoachPersona('marco'); }
 
+  // Mostra i 6 assistenti solo la primissima volta; una volta scelto il tuo, gli altri spariscono!
+  const hasSavedCoach = Boolean(localStorage.getItem(STUDIO_COACH_PERSONA_KEY));
+  const swEl = document.getElementById('psScPersonaSwitch');
+  if (swEl) swEl.classList.toggle('hidden', hasSavedCoach);
   document.querySelectorAll('#psScPersonaSwitch [data-scpersona]').forEach((b) => {
-    b.addEventListener('click', () => applyStudioCoachPersona(b.dataset.scpersona));
+    b.addEventListener('click', () => applyStudioCoachPersona(b.dataset.scpersona, true));
   });
   document.getElementById('btnPsScLiveCall')?.addEventListener('click', () => {
     setStudioCoachLiveCall(!studioCoachState.liveCall);
@@ -15382,6 +15389,10 @@ function initStudioCoach() {
       // HC-62: Apri automaticamente il microfono silenzioso sempre attivo quando apri l'Assistente!
       setStudioCoachLiveCall(true);
     } else { setStudioCoachSpotlight(false); setStudioCoachLiveCall(false); stopStudioCoachVoice(); }
+  });
+  document.getElementById('btnPsScChangeCoach')?.addEventListener('click', () => {
+    const sw = document.getElementById('psScPersonaSwitch');
+    if (sw) sw.classList.toggle('hidden');
   });
   document.getElementById('psScSpotlightBackdrop')?.addEventListener('click', () => {
     setStudioCoachSpotlight(false);
