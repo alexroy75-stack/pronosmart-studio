@@ -2336,6 +2336,43 @@ function renderCard(item) {
         </div>
       </div>
 
+      <div class="mg-row" style="flex-wrap:wrap; gap:6px; padding:7px 10px; background:rgba(14,165,233,0.08); border:1px solid rgba(56,189,248,0.28); border-radius:9px; font-size:11px;">
+        ${(() => {
+          const pt = item.proTipster || {};
+          const hRk = Number(item.homeRank || 0);
+          const aRk = Number(item.awayRank || 0);
+          const gH = Number(item.goalHomeAvg ?? 1.2);
+          const gcH = Number(item.goalHomeConcededAvg ?? 1.2);
+          const gA = Number(item.goalAwayAvg ?? 1.2);
+          const gcA = Number(item.goalAwayConcededAvg ?? 1.2);
+          const estElo = (rk, gf, ga, isH) => Math.max(1250, Math.min(1900, 1500 + (rk > 0 ? Math.round(((20 - Math.min(20, rk)) / 19 - 0.5) * 260) : 0) + Math.round((gf - ga) * 65) + (isH ? 35 : 0)));
+          const eloH = pt.homeElo || estElo(hRk, gH, gcH, true);
+          const eloA = pt.awayElo || estElo(aRk, gA, gcA, false);
+          const mot = (rk) => (!rk ? '' : rk <= 2 ? '🏆 Titolo' : rk <= 5 ? '🇪🇺 Europa' : rk >= 16 ? '🔥 Salvezza' : '');
+          const mH = pt.motivationHome || mot(hRk);
+          const mA = pt.motivationAway || mot(aRk);
+          const pills = [];
+          pills.push(`<span style="color:#7dd3fc; font-weight:800;" title="Rating Elo / Forza Reale calcolato da classifica, differenza reti e fattore campo">⚡ Elo ${eloH} vs ${eloA}</span>`);
+          if (pt.xgHome != null && pt.xgAway != null) {
+            pills.push(`<span style="color:#86efac; font-weight:800;" title="Expected Goals medi reali (occasioni create)">🎯 xG ${pt.xgHome} vs ${pt.xgAway}</span>`);
+          }
+          if (pt.restDaysHome != null && pt.restDaysAway != null) {
+            const fatCol = pt.fatigueAlert ? '#fbbf24' : '#cbd5e1';
+            pills.push(`<span style="color:${fatCol}; font-weight:700;" title="Giorni di riposo dall'ultima partita">${pt.fatigueAlert || `🔋 Riposo ${pt.restDaysHome}gg vs ${pt.restDaysAway}gg`}</span>`);
+          }
+          const injH = Array.isArray(pt.injuriesHome) ? pt.injuriesHome : [];
+          const injA = Array.isArray(pt.injuriesAway) ? pt.injuriesAway : [];
+          if (injH.length || injA.length) {
+            const tip = [...injH.map((x) => `Casa: ${x.name} (${x.reason})`), ...injA.map((x) => `Trasf: ${x.name} (${x.reason})`)].join(' | ');
+            pills.push(`<span style="color:#fda4af; font-weight:800;" title="${esc(tip)}">🏥 Assenze ${injH.length} vs ${injA.length}</span>`);
+          }
+          if (mH || mA) {
+            pills.push(`<span style="color:#e2e8f0; font-weight:700;">${esc([mH, mA].filter(Boolean).join(' • '))}</span>`);
+          }
+          return pills.join(' <span style="opacity:0.35;">|</span> ');
+        })()}
+      </div>
+
       <div class="mg-row">
         <span style="color:var(--text-muted); font-weight:700;">MULTIGOL CONSIGLIATO</span>
         <strong>${esc(item.multigolAdvice || '2-4 / 2-5')}</strong>
@@ -3598,6 +3635,7 @@ function runGenerator(rotate = false) {
           awayName: m.awayName,
           cardsMeta: m.cardsMeta || null,
           cornerSummary: m.cornerSummary || null,
+          proTipster: m.proTipster || null,
           cornerDataAvailable: Boolean(m.cornerDataAvailable),
           htDataAvailable: Boolean(m.htDataAvailable),
           uoAdvice: m.uoAdvice,
