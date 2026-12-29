@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-29T10:40:29.362Z",
+  "generatedAt": "2026-12-29T11:00:25.808Z",
   "architecture": "2-level-adaptive (L1: leagueProfiles + L2: leagueMarketWeights/marketSummary)",
   "leaguesAnalyzed": 58,
   "fetchedNewEuLeagues": 0,
-  "fixturesScanned": 7895,
+  "fixturesScanned": 7896,
   "predictionsBacktested": 18898,
   "marketsTracked": 22,
   "leagueProfiles": {
@@ -252,13 +252,13 @@
     "188": {
       "leagueId": 188,
       "season": 2026,
-      "matches": 50,
-      "avgGoals": 2.74,
-      "over15Pct": 76,
-      "over25Pct": 58,
-      "bttsPct": 62,
-      "htOver05Pct": 68,
-      "dc1xPct": 74
+      "matches": 51,
+      "avgGoals": 2.75,
+      "over15Pct": 76.5,
+      "over25Pct": 58.8,
+      "bttsPct": 62.7,
+      "htOver05Pct": 68.6,
+      "dc1xPct": 72.5
     },
     "197": {
       "leagueId": 197,
