@@ -15237,6 +15237,9 @@ function executeStudioCoachActions(rawReply) {
       }
       switchMainTab('trading');
       scrollTargetId = 'tab-trading';
+    } else if (target === 'matched-betting' || target === 'matched_betting') {
+      window.location.href = './matched-betting/index.html';
+      return clean;
     } else {
       switchMainTab(target);
     }
