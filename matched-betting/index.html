@@ -582,7 +582,24 @@
               </label>
               <label class="field span-2">
                 <span>Incontro &amp; Mercato (solo informativo, nessun link esterno)</span>
-                <input id="calcMatch" type="text" placeholder="es. Inter - Milan • Over 2.5" />
+                <input id="calcMatch" type="text" placeholder="es. Inter - Milan • 1 (Inter)" />
+              </label>
+              <label class="field">
+                <span>Esito Puntato (per Auto-Chiusura 🤖)</span>
+                <select id="calcOutcome">
+                  <option value="auto">🤖 Rileva in automatico dal testo</option>
+                  <option value="1">1 — Vince Casa</option>
+                  <option value="X">X — Pareggio</option>
+                  <option value="2">2 — Vince Trasferta</option>
+                  <option value="1X">1X — Casa o Pareggio</option>
+                  <option value="X2">X2 — Pareggio o Trasferta</option>
+                  <option value="12">12 — Casa o Trasferta</option>
+                  <option value="OVER25">Over 2.5 Gol</option>
+                  <option value="UNDER25">Under 2.5 Gol</option>
+                  <option value="OVER15">Over 1.5 Gol</option>
+                  <option value="GG">Goal (Entrambe segnano)</option>
+                  <option value="NG">No Goal</option>
+                </select>
               </label>
               <label class="field">
                 <span>Importo Puntata (step 5 €)</span>
@@ -635,8 +652,11 @@
           </div>
 
           <div class="card t-teal">
-            <h2 class="card-title">💰 Diario Profitto Reale &amp; Operazioni</h2>
-            <p class="muted">A fine incontro conferma l’esito in 1 tap: il software aggiorna subito il Fondo Coperture e il tuo profitto netto reale.</p>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+              <h2 class="card-title" style="margin:0;">💰 Diario Profitto Reale &amp; Auto-Chiusura</h2>
+              <button id="btnAutoCheckResults" type="button" class="mini-btn" style="border-color:rgba(56,189,248,0.55); color:#7dd3fc;">🤖 Controlla Risultati Finiti</button>
+            </div>
+            <p class="muted" style="margin-bottom:8px;">Appena clicchi <strong>Segna come fatto</strong>, a fine partita il sistema controlla da solo il risultato e chiude i conteggi in automatico (oppure puoi chiudere tu in 1 tap). <span id="mbAutoSettleStatus" style="color:#86efac; font-weight:700;"></span></p>
             <div id="mbProfitSummaryBar" style="margin-bottom:12px;"></div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:12px; padding:9px 10px; border-radius:10px; background:rgba(16,185,129,0.08); border:1px solid rgba(74,222,128,0.3);">
               <input id="mbBonusBookInput" type="text" placeholder="Bookmaker (es. bet365 / bwin)" style="flex:1 1 130px; min-width:120px; padding:7px 9px; border-radius:8px; border:1px solid rgba(148,163,184,0.3); background:rgba(15,23,42,0.85); color:#fff; font-size:12px;" />
@@ -1110,7 +1130,7 @@
     </div>
   </div>
 
-  <script type="module" src="../coach-3d-engine.js?v=20261229_hc92"></script>
-  <script type="module" src="./js/app.js?v=20261229_hc92"></script>
+  <script type="module" src="../coach-3d-engine.js?v=20261229_hc93"></script>
+  <script type="module" src="./js/app.js?v=20261229_hc93"></script>
 </body>
 </html>

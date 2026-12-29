@@ -1756,11 +1756,11 @@ function renderOperationsList() {
   list.innerHTML = state.operations.slice().reverse().map((op) => {
     const opObj = state.operators.find((x) => x.id === op.operatorId);
     const statusLabel = op.status === 'open'
-      ? '🟡 Aperta (in attesa chiusura)'
+      ? '🟡 Aperta (auto-controllo attivo 🤖)'
       : op.status === 'settled_hedge_win'
-        ? '🟢 Chiusa (Vinta su Copertura)'
+        ? (op.autoSettled ? `🤖 Auto-chiusa (${esc(op.finalScore || 'FT')} • Copertura)` : '🟢 Chiusa (Vinta su Copertura)')
         : op.status === 'settled_book_win'
-          ? '🔵 Chiusa (Vinta su Book)'
+          ? (op.autoSettled ? `🤖 Auto-chiusa (${esc(op.finalScore || 'FT')} • Book)` : '🔵 Chiusa (Vinta su Book)')
           : '⚪ Annullata';
     return `
       <div class="item-card">
@@ -1769,7 +1769,7 @@ function renderOperationsList() {
           <span class="tag">${statusLabel}</span>
         </div>
         <div class="muted" style="margin-bottom:8px;">
-          ${esc(opObj?.name || 'ADM')} • ${esc(op.league)} • Puntata ${fmtEur(op.stake)} @ ${op.backOdd} • Copertura ${op.hedgeMode === 'exchange' ? 'Exchange' : 'Punta-Punta'} ${fmtEur(op.hedgeStake)} (Impegno ${fmtEur(op.committedLiability)})
+          ${esc(opObj?.name || 'ADM')} • ${esc(op.league)} • Puntata ${fmtEur(op.stake)} @ ${op.backOdd} • Copertura ${op.hedgeMode === 'exchange' ? 'Exchange' : 'Punta-Punta'} ${fmtEur(op.hedgeStake)} (Impegno ${fmtEur(op.committedLiability)})${op.pickedOutcome ? ` • Esito: <strong>${esc(op.pickedOutcome)}</strong>` : ''}
         </div>
         ${op.status === 'open' ? `<button type="button" class="mini-btn" data-open-settle="${op.id}">Conferma chiusura (1 tap)</button>` : ''}
       </div>
@@ -1787,29 +1787,154 @@ function renderOperationsList() {
   });
 }
 
-function settleOperation(outcome) {
-  const op = state.operations.find((x) => x.id === pendingSettleOpId);
-  if (!op || op.status !== 'open') return;
+function parseTeamsAndOutcome(matchLabel, explicitOutcome = 'auto') {
+  const raw = String(matchLabel || '').trim();
+  const mainPart = raw.split(/[•|]/)[0].trim();
+  const teams = mainPart.split(/\s+(?:-|vs\.?|–|—)\s+/i).map((s) => s.trim()).filter(Boolean);
+  const home = teams[0] || '';
+  const away = teams[1] || '';
+  let outcome = explicitOutcome && explicitOutcome !== 'auto' ? explicitOutcome : '';
+  if (!outcome) {
+    const tail = (raw.split(/[•|]/)[1] || raw).toUpperCase();
+    if (/\bOVER\s*2[.,]5\b/.test(tail)) outcome = 'OVER25';
+    else if (/\bUNDER\s*2[.,]5\b/.test(tail)) outcome = 'UNDER25';
+    else if (/\bOVER\s*1[.,]5\b/.test(tail)) outcome = 'OVER15';
+    else if (/\bNO\s*GOAL\b|\bNG\b/.test(tail)) outcome = 'NG';
+    else if (/\bGOAL\b|\bGG\b/.test(tail)) outcome = 'GG';
+    else if (/\b1X\b/.test(tail)) outcome = '1X';
+    else if (/\bX2\b/.test(tail)) outcome = 'X2';
+    else if (/\b12\b/.test(tail)) outcome = '12';
+    else if (/(?:^|\s)1(?:\s|\(|$)/.test(tail)) outcome = '1';
+    else if (/(?:^|\s)X(?:\s|\(|$)|PAREGGIO/.test(tail)) outcome = 'X';
+    else if (/(?:^|\s)2(?:\s|\(|$)/.test(tail)) outcome = '2';
+  }
+  return { home, away, outcome };
+}
+
+function evaluateOutcomeWin(outcomeCode, hs, as) {
+  const h = Number(hs);
+  const a = Number(as);
+  if (!Number.isFinite(h) || !Number.isFinite(a)) return null;
+  const tot = h + a;
+  switch (String(outcomeCode || '').toUpperCase()) {
+    case '1': return h > a;
+    case 'X': return h === a;
+    case '2': return a > h;
+    case '1X': return h >= a;
+    case 'X2': return a >= h;
+    case '12': return h !== a;
+    case 'OVER25': return tot >= 3;
+    case 'UNDER25': return tot <= 2;
+    case 'OVER15': return tot >= 2;
+    case 'GG': return h > 0 && a > 0;
+    case 'NG': return h === 0 || a === 0;
+    default: return null;
+  }
+}
+
+function settleOperationById(opId, outcome, autoScore = '') {
+  const op = state.operations.find((x) => x.id === opId);
+  if (!op || op.status !== 'open') return false;
   const book = state.operators.find((x) => x.id === op.operatorId);
+  const isSnr = op.bonusMode === 'snr';
 
   if (outcome === 'hedge_win') {
     op.status = 'settled_hedge_win';
-    if (book) book.balance = round2(Math.max(0, book.balance - op.stake));
-    state.profile.poolTotal = round2(state.profile.poolTotal + op.stake - op.estimatedCost);
-    state.profile.monthlyUsed = round2(state.profile.monthlyUsed + op.estimatedCost);
+    if (!isSnr && book) book.balance = round2(Math.max(0, book.balance - op.stake));
+    if (isSnr) {
+      state.profile.poolTotal = round2(state.profile.poolTotal + Math.max(0, Number(op.guaranteedProfit || 0)));
+    } else {
+      state.profile.poolTotal = round2(state.profile.poolTotal + op.stake - op.estimatedCost);
+      state.profile.monthlyUsed = round2(state.profile.monthlyUsed + op.estimatedCost);
+    }
   } else if (outcome === 'book_win') {
     op.status = 'settled_book_win';
     if (book) book.balance = round2(book.balance + op.stake * (op.backOdd - 1));
     state.profile.poolTotal = round2(Math.max(0, state.profile.poolTotal - op.committedLiability));
-    state.profile.monthlyUsed = round2(state.profile.monthlyUsed + op.estimatedCost);
+    if (!isSnr) state.profile.monthlyUsed = round2(state.profile.monthlyUsed + op.estimatedCost);
   } else {
     op.status = 'voided';
   }
 
+  if (autoScore) {
+    op.finalScore = autoScore;
+    op.autoSettled = true;
+  }
+  op.settledAt = new Date().toISOString();
+  return true;
+}
+
+function settleOperation(outcome) {
+  if (!settleOperationById(pendingSettleOpId, outcome, '')) return;
   pendingSettleOpId = null;
   document.getElementById('settleModal').classList.add('hidden');
   saveState();
   renderAll();
+}
+
+let __mbAutoSettleRunning = false;
+async function runAutoSettleOpenOperations(manual = false) {
+  if (__mbAutoSettleRunning) return;
+  const statusEl = document.getElementById('mbAutoSettleStatus');
+  const openOps = (state.operations || []).filter((o) => o.status === 'open');
+  if (!openOps.length) {
+    if (manual && statusEl) statusEl.textContent = 'Nessuna operazione aperta da controllare.';
+    return;
+  }
+  const queries = openOps
+    .map((op) => {
+      const parsed = parseTeamsAndOutcome(op.matchLabel, op.pickedOutcome || 'auto');
+      return { id: op.id, home: op.homeTeam || parsed.home, away: op.awayTeam || parsed.away, outcome: op.pickedOutcome || parsed.outcome };
+    })
+    .filter((q) => q.home && q.away && q.outcome);
+  if (!queries.length) {
+    if (manual && statusEl) statusEl.textContent = 'Inserisci "Squadra A - Squadra B" + Esito per attivare la chiusura automatica.';
+    return;
+  }
+
+  const sess = getSupabaseSessionFromStorage();
+  let inviteCode = '';
+  try {
+    const rawProf = JSON.parse(localStorage.getItem('ps_profile') || 'null');
+    if (rawProf?.role === 'invite' && rawProf?.inviteCode) inviteCode = String(rawProf.inviteCode).trim();
+  } catch {}
+  if ((!sess?.token && !inviteCode) || !PRONOSMART_CONFIG?.SUPABASE_URL) return;
+
+  __mbAutoSettleRunning = true;
+  if (manual && statusEl) statusEl.textContent = '⏳ Controllo risultati ufficiali...';
+  try {
+    const headers = { 'Content-Type': 'application/json', apikey: PRONOSMART_CONFIG.SUPABASE_ANON_KEY };
+    if (sess?.token) headers.Authorization = `Bearer ${sess.token}`;
+    const res = await fetch(`${PRONOSMART_CONFIG.SUPABASE_URL}/functions/v1/mb-ai-coach`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ mode: 'check_results', matches: queries, inviteCode: inviteCode || undefined }),
+    });
+    const data = await res.json().catch(() => ({}));
+    const rows = Array.isArray(data?.results) ? data.results : [];
+    let closedCount = 0;
+    for (const r of rows) {
+      if (!r?.completed) continue;
+      const q = queries.find((x) => x.id === r.id);
+      if (!q) continue;
+      const bookWon = evaluateOutcomeWin(q.outcome, r.homeScore, r.awayScore);
+      if (bookWon === null) continue;
+      if (settleOperationById(r.id, bookWon ? 'book_win' : 'hedge_win', r.scoreLabel || `FT ${r.homeScore}-${r.awayScore}`)) {
+        closedCount += 1;
+      }
+    }
+    if (closedCount > 0) {
+      saveState();
+      renderAll();
+      if (statusEl) statusEl.textContent = `✅ ${closedCount} ${closedCount === 1 ? 'partita chiusa' : 'partite chiuse'} automaticamente!`;
+    } else if (manual && statusEl) {
+      statusEl.textContent = `Nessuna delle ${queries.length} partite aperte risulta ancora conclusa.`;
+    }
+  } catch {
+    if (manual && statusEl) statusEl.textContent = 'Controllo risultati temporaneamente non raggiungibile.';
+  } finally {
+    __mbAutoSettleRunning = false;
+  }
 }
 
 // ==================== TAB 2: MULTIPLE SEQUENZIALI ====================
@@ -2939,13 +3064,19 @@ function initEvents() {
     const op1 = ensureOperatorBySelectValue(op1Raw);
     const op2 = hedgeMode === 'punta_punta' ? ensureOperatorBySelectValue(op2Raw) : null;
 
+    const matchText = document.getElementById('calcMatch').value.trim() || 'Incontro senza titolo';
+    const parsedMO = parseTeamsAndOutcome(matchText, document.getElementById('calcOutcome')?.value || 'auto');
+
     state.operations.push({
       id: `op_${Date.now()}`,
       operatorId: op1,
       hedgeOperatorId: hedgeMode === 'punta_punta' ? op2 : null,
       sport: document.getElementById('calcSport').value,
       league: document.getElementById('calcLeague').value.trim() || 'Serie A',
-      matchLabel: document.getElementById('calcMatch').value.trim() || 'Incontro senza titolo',
+      matchLabel: matchText,
+      homeTeam: parsedMO.home,
+      awayTeam: parsedMO.away,
+      pickedOutcome: parsedMO.outcome || '',
       hedgeMode,
       stake: res.backStake,
       backOdd: Number(document.getElementById('calcBackOdd').value),
@@ -2963,6 +3094,9 @@ function initEvents() {
     fb.textContent = 'Operazione registrata nel diario. Responsabilità impegnata sul Fondo Coperture.';
     renderAll();
   });
+
+  // HC-93: Bottone manuale Auto-Chiusura Risultati Finiti
+  document.getElementById('btnAutoCheckResults')?.addEventListener('click', () => runAutoSettleOpenOperations(true));
 
   // Settle modal buttons
   document.getElementById('btnSettleHedgeWin').addEventListener('click', () => settleOperation('hedge_win'));
@@ -4350,7 +4484,9 @@ const runMbSilentLiveSync = async () => {
   await fetchCloudPromos();
   await loadLiveExchangeOdds(false);
   updateLiveExchangeBadge();
+  await runAutoSettleOpenOperations(false);
 };
+setTimeout(() => runAutoSettleOpenOperations(false), 3500);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && (Date.now() - __mbLastAutoSyncMs) > 60_000) {
     runMbSilentLiveSync();
