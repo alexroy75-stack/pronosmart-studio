@@ -4417,16 +4417,35 @@ document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
   }
   stopCoachSpeech();
   if (btn) btn.textContent = '🔴 Chiudi Chiamata';
+  const allPromos = [
+    ...(Array.isArray(cloudPromos) ? cloudPromos : []),
+    ...(Array.isArray(state.promos) ? state.promos : []),
+  ].slice(0, 6);
+  const promosSummary = allPromos.length
+    ? allPromos.map((p, i) => `#${i + 1} ${p.operatore || p.operator || 'ADM'} (${p.tipo_promo || p.type || 'Promo'}${p.bonus_importo ? ` ${p.bonus_importo}€` : ''}${p.importo_min ? ` min ${p.importo_min}€` : ''})`).join(' | ')
+    : 'Nessuna promo in lista al momento (può cliccare Aggiorna Promo o incollare uno screenshot nella sezione Promo).';
   window.PronoSmartCoach3D?.startLiveCall?.({
     scope: 'mb',
     persona: activeCoachPersona || 'elena',
-    contextHint: `Capitale libero: ${getPoolStats().free}€, Conti aperti: ${(state.operators || []).length}`,
+    contextHint: `Capitale libero: ${getPoolStats().free}€, Conti aperti: ${(state.operators || []).length}. PROMO EMAIL RICEVUTE: ${promosSummary}`,
     onState: (st) => setCoachAvatarState(st),
     onStatus: (msg) => { if (stEl) stEl.textContent = msg; },
     onToolCall: async (name, args) => {
       if (name === 'mb_open_section' && args?.tab) {
         switchTab(String(args.tab));
+        if (String(args.tab) === 'promos') fetchCloudPromos().catch(() => {});
         return { ok: true, opened: args.tab };
+      }
+      if (name === 'mb_open_promo') {
+        switchTab('promos');
+        fetchCloudPromos().catch(() => {});
+        const idx = Math.max(0, Number(args?.promo_number || 1) - 1);
+        const picked = allPromos[idx];
+        if (picked && typeof openPromoGuideModal === 'function') {
+          setTimeout(() => openPromoGuideModal(picked), 220);
+          return { ok: true, openedPromo: picked.operatore || picked.operator || 'Promo' };
+        }
+        return { ok: true, openedTab: 'promos', count: allPromos.length };
       }
       return { ok: false };
     },
