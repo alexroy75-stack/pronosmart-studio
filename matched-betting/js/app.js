@@ -282,6 +282,25 @@ async function loadLiveExchangeOdds(force = false) {
             ? `2 (${s.runner_name || ev.away_team})`
             : 'X (Pareggio)';
         const ratingPct = Number(s.rating_pct || round2((backOdd / (layOdd - 0.05)) * 100));
+        // HC-103: Live Odds Movement Tracker (Opening -> Current) per Matched Betting PRO
+        let openBack = backOdd;
+        let openLay = layOdd;
+        try {
+          window.__mbOddsTrendCache = window.__mbOddsTrendCache || JSON.parse(localStorage.getItem('mb_odds_trend_v1') || '{}');
+          const tKey = `${ev.event_name}|${s.outcome}`;
+          const prevT = window.__mbOddsTrendCache[tKey];
+          if (prevT && prevT.ts && (Date.now() - prevT.ts) < 18 * 3600 * 1000) {
+            openBack = Number(prevT.openBack || backOdd);
+            openLay = Number(prevT.openLay || layOdd);
+          } else {
+            window.__mbOddsTrendCache[tKey] = { openBack: backOdd, openLay: layOdd, ts: Date.now() };
+          }
+          const ks = Object.keys(window.__mbOddsTrendCache);
+          if (ks.length > 250) delete window.__mbOddsTrendCache[ks[0]];
+          localStorage.setItem('mb_odds_trend_v1', JSON.stringify(window.__mbOddsTrendCache));
+        } catch {}
+        const backTrend = backOdd >= openBack + 0.02 ? 'up' : backOdd <= openBack - 0.02 ? 'down' : 'flat';
+        const layTrend = layOdd >= openLay + 0.02 ? 'up' : layOdd <= openLay - 0.02 ? 'down' : 'flat';
         candidates.push({
           isLiveExchange: true,
           isStale: evStale,
@@ -290,8 +309,12 @@ async function loadLiveExchangeOdds(force = false) {
           league: `${ev.country ? `${ev.country} · ` : ''}${ev.competition || 'Top League'}`,
           match: `${ev.event_name} • ${outcomeLabel}`,
           backOdd,
+          openBackOdd: openBack,
+          backTrend,
           backBook: s.best_back_book || 'Bookmaker EU',
           layOdd,
+          openLayOdd: openLay,
+          layTrend,
           layLevels,
           layExchange: s.lay_exchange || ev.exchange_source || 'Exchange',
           liquidityEur: layLevels[0]?.liquidity_eur ?? null,
@@ -2461,6 +2484,16 @@ function renderPromoGuideSteps() {
       const liqDisplay = pm.liquidityEur != null
         ? `€ ${Math.round(Number(pm.liquidityEur))}`
         : `€ ${Math.ceil(Number(hedge?.layStake || stake) + 25)}`;
+      const backTrendHtml = pm.backTrend === 'up'
+        ? ` <span style="color:#4ade80; font-weight:800;" title="Quota Punta in salita da ${Number(pm.openBackOdd).toFixed(2)} (ottimo se hai già bancato)">↗️ ${Number(pm.openBackOdd).toFixed(2)}→${backO.toFixed(2)}</span>`
+        : pm.backTrend === 'down'
+          ? ` <span style="color:#fbbf24; font-weight:800;" title="Quota Punta in calo da ${Number(pm.openBackOdd).toFixed(2)}">↘️ ${Number(pm.openBackOdd).toFixed(2)}→${backO.toFixed(2)}</span>`
+          : '';
+      const layTrendHtml = pm.layTrend === 'down'
+        ? ` <span style="color:#4ade80; font-weight:800;" title="Quota Banca in calo da ${Number(pm.openLayOdd).toFixed(2)} (risparmi sulla qualificante!)">↘️ ${Number(pm.openLayOdd).toFixed(2)}→${layO.toFixed(2)}</span>`
+        : pm.layTrend === 'up'
+          ? ` <span style="color:#fb7185; font-weight:800;" title="Quota Banca in salita da ${Number(pm.openLayOdd).toFixed(2)}">↗️ ${Number(pm.openLayOdd).toFixed(2)}→${layO.toFixed(2)}</span>`
+          : '';
       readyMatchHtml = `
         <div style="margin:8px 0 10px; padding:10px 12px; border-radius:10px; background:rgba(34,197,94,0.12); border:1px solid rgba(74,222,128,0.45); font-size:12.5px; line-height:1.5;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
@@ -2475,8 +2508,8 @@ function renderPromoGuideSteps() {
             </div>
           </div>
           <div>🏟️ <strong>Partita:</strong> ${esc(pm.match)} ${pm.timeHHMM ? `(${esc(pm.timeHHMM)})` : ''} — <em>${esc(pm.league)}</em></div>
-          <div>1️⃣ <strong>Punta ${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong> a quota <strong>@${backO.toFixed(2)}</strong>${pm.backBook ? ` <span class="muted" style="font-size:11px;">(rif. mercato: ${esc(pm.backBook)})</span>` : ''}</div>
-          <div>2️⃣ <strong>Banca ${fmtEur(hedge?.layStake || stake)}</strong> su <strong>BetFlag Exchange</strong> (o Betfair • ${layMetaStr})</div>
+          <div>1️⃣ <strong>Punta ${fmtEur(stake)}</strong> su <strong>${esc(opName)}</strong> a quota <strong>@${backO.toFixed(2)}</strong>${backTrendHtml}${pm.backBook ? ` <span class="muted" style="font-size:11px;">(rif. mercato: ${esc(pm.backBook)})</span>` : ''}</div>
+          <div>2️⃣ <strong>Banca ${fmtEur(hedge?.layStake || stake)}</strong> su <strong>BetFlag Exchange</strong> (o Betfair • ${layMetaStr}${layTrendHtml})</div>
           <div class="muted" style="margin:5px 0 0; font-size:11.5px;">
             ⚠️ <strong>Controllo Liquidità (esempio visivo):</strong> prima di puntare sul bookmaker, verifica <strong>dentro la casella BANCA</strong> dell’Exchange che i soldi disponibili siano almeno <strong>${fmtEur(hedge?.layStake || stake)}</strong>:
             <div class="ex-visual-row">

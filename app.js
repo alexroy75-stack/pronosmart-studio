@@ -2379,6 +2379,34 @@ function renderCard(item) {
           if (fNotes.length) {
             pills.push(`<span style="color:#fde68a; font-weight:800;" title="Motore Decisionale Incrociato HC-102">${esc(fNotes.join(' • '))}</span>`);
           }
+          // HC-103: Odds Movement Tracker (Opening -> Current, stile LiveScore.in)
+          const curOddNum = Number(item.numericOdd || 0);
+          let openOddNum = Number(item.openingOdd || 0);
+          if (curOddNum > 1.01 && item.fixtureId && item.ruleCode) {
+            try {
+              const oKey = `${item.fixtureId}:${String(item.ruleCode).toUpperCase()}`;
+              window.__psOddsOpenCache = window.__psOddsOpenCache || JSON.parse(localStorage.getItem('ps_odds_open_v1') || '{}');
+              if (!openOddNum) {
+                if (window.__psOddsOpenCache[oKey] > 1.01) {
+                  openOddNum = Number(window.__psOddsOpenCache[oKey]);
+                } else {
+                  window.__psOddsOpenCache[oKey] = curOddNum;
+                  const ks = Object.keys(window.__psOddsOpenCache);
+                  if (ks.length > 600) delete window.__psOddsOpenCache[ks[0]];
+                  localStorage.setItem('ps_odds_open_v1', JSON.stringify(window.__psOddsOpenCache));
+                  openOddNum = curOddNum;
+                }
+              }
+            } catch {}
+          }
+          if (curOddNum > 1.01 && openOddNum > 1.01 && Math.abs(curOddNum - openOddNum) >= 0.03) {
+            const dPct = Number((((curOddNum - openOddNum) / openOddNum) * 100).toFixed(1));
+            const isDrop = curOddNum < openOddNum;
+            const col = isDrop ? '#4ade80' : '#fbbf24';
+            const arrow = isDrop ? '↘️' : '↗️';
+            const lbl = isDrop ? 'Quota in calo' : 'Quota in salita';
+            pills.push(`<span style="color:${col}; font-weight:800;" title="Andamento quota dall'apertura (${openOddNum.toFixed(2)} -> ${curOddNum.toFixed(2)})">${arrow} ${openOddNum.toFixed(2)}→${curOddNum.toFixed(2)} (${dPct > 0 ? '+' : ''}${dPct}%) • ${lbl}</span>`);
+          }
           return pills.join(' <span style="opacity:0.35;">|</span> ');
         })()}
       </div>
