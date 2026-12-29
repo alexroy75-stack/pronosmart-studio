@@ -14740,18 +14740,75 @@ function setStudioCoachLiveCall(on) {
   const btn = document.getElementById('btnPsScLiveCall');
   if (btn) {
     btn.classList.toggle('live-on', studioCoachState.liveCall);
-    btn.textContent = studioCoachState.liveCall ? '🔴 Mic Aperto' : '🎤 Apri Mic';
+    btn.textContent = studioCoachState.liveCall ? '🔴 In Linea Live' : '📞 Chiama Live';
   }
   const stEl = document.getElementById('psScStatus');
   if (studioCoachState.liveCall) {
+    if (typeof _studioCoachStopMic === 'function') _studioCoachStopMic();
+    stopStudioCoachVoice();
+    if (window.PronoSmartCoach3D?.startLiveCall) {
+      window.PronoSmartCoach3D.startLiveCall({
+        scope: 'studio',
+        persona: studioCoachState.persona || 'elena',
+        contextHint: `Sezione attuale: ${studioCoachState.activeTab || 'generator'}`,
+        onState: (st) => setStudioCoachAvatarState(st),
+        onStatus: (msg) => { if (stEl) stEl.textContent = msg; },
+        onToolCall: async (name, args) => {
+          if (name === 'open_section' && args?.tab) {
+            executeStudioCoachActions(`[[STUDIO_TAB:${args.tab}]]`);
+            return { ok: true, opened: args.tab };
+          }
+          if (name === 'generate_slip') {
+            const spec = {
+              area: args?.area === 'europa' ? 'europa' : 'world',
+              count: [2, 3, 4].includes(Number(args?.count)) ? Number(args.count) : 3,
+              markets: args?.market ? [String(args.market)] : ['over_25_only'],
+              mgRanges: args?.mg_range ? [String(args.mg_range)] : [],
+              mode: args?.mode === 'supercombo' ? 'supercombo' : 'multi',
+            };
+            executeStudioCoachActions(`[[GEN_SLIP:${JSON.stringify(spec)}]]`);
+            return { ok: true, generated: spec };
+          }
+          if (name === 'clear_slip') {
+            executeStudioCoachActions('[[CLEAR_SLIP]]');
+            return { ok: true };
+          }
+          if (name === 'next_variant') {
+            executeStudioCoachActions('[[GEN_VARIANT]]');
+            return { ok: true };
+          }
+          if (name === 'go_back') {
+            executeStudioCoachActions('[[STUDIO_EXIT]]');
+            return { ok: true };
+          }
+          return { ok: false };
+        },
+        onEnd: (err) => {
+          if (err && studioCoachState.liveCall) {
+            if (stEl) stEl.textContent = '🔴 Mic standard attivo — parla liberamente!';
+            if (typeof _studioCoachStartMic === 'function') _studioCoachStartMic();
+          } else {
+            studioCoachState.liveCall = false;
+            if (btn) {
+              btn.classList.remove('live-on');
+              btn.textContent = '📞 Chiama Live';
+            }
+            setStudioCoachAvatarState('idle');
+            if (stEl) stEl.textContent = 'Chiamata chiusa • Premi 📞 Chiama Live per parlare';
+          }
+        },
+      });
+      return;
+    }
     if (stEl) stEl.textContent = '🔴 Mic sempre aperto — parla liberamente!';
     if (!studioCoachState.busy && !studioCoachState.speaking && typeof _studioCoachStartMic === 'function') {
       _studioCoachStartMic();
     }
   } else {
+    try { window.PronoSmartCoach3D?.stopLiveCall?.(); } catch {}
     if (typeof _studioCoachStopMic === 'function') _studioCoachStopMic();
     setStudioCoachAvatarState('idle');
-    if (stEl) stEl.textContent = 'Mic spento • Premi 🎤 Apri Mic per parlare';
+    if (stEl) stEl.textContent = 'Chiamata chiusa • Premi 📞 Chiama Live per parlare';
   }
 }
 

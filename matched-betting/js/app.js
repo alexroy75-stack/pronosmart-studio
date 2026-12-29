@@ -4405,6 +4405,30 @@ const startCoachVoiceDictation = () => {
     setListeningUi(false);
   }
 };
+document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
+  const btn = document.getElementById('btnCoachLiveCall');
+  const stEl = document.getElementById('mbCoachStageStatus');
+  if (window.PronoSmartCoach3D?.isLiveCallActive?.()) {
+    window.PronoSmartCoach3D.stopLiveCall();
+    if (btn) btn.textContent = '📞 Chiama Live (0 attesa)';
+    setCoachAvatarState('idle');
+    if (stEl) stEl.textContent = '🟢 Chiamata chiusa';
+    return;
+  }
+  stopCoachSpeech();
+  if (btn) btn.textContent = '🔴 Chiudi Chiamata Live';
+  window.PronoSmartCoach3D?.startLiveCall?.({
+    scope: 'mb',
+    persona: activeCoachPersona || 'elena',
+    contextHint: `Capitale libero: ${getPoolStats().free}€, Conti aperti: ${(state.operators || []).length}`,
+    onState: (st) => setCoachAvatarState(st),
+    onStatus: (msg) => { if (stEl) stEl.textContent = msg; },
+    onEnd: () => {
+      if (btn) btn.textContent = '📞 Chiama Live (0 attesa)';
+      setCoachAvatarState('idle');
+    },
+  });
+});
 document.getElementById('btnCoachMic')?.addEventListener('click', startCoachVoiceDictation);
 document.getElementById('btnCoachStageMic')?.addEventListener('click', startCoachVoiceDictation);
 document.getElementById('btnPipMic')?.addEventListener('click', startCoachVoiceDictation);

@@ -785,12 +785,209 @@ class SilentMicVAD {
   }
 }
 
+class RealtimeVoiceCall {
+  constructor() {
+    this.pc = null;
+    this.dc = null;
+    this.stream = null;
+    this.audioEl = null;
+    this.active = false;
+    this.idleTimer = null;
+    this.opts = {};
+  }
+
+  _resetIdleTimer() {
+    if (this.idleTimer) clearTimeout(this.idleTimer);
+    this.idleTimer = setTimeout(() => {
+      if (this.active) {
+        this.opts.onStatus?.('📞 Chiamata chiusa per inattività (risparmio credito)');
+        this.stop();
+      }
+    }, 180000);
+  }
+
+  async start(opts = {}) {
+    this.stop();
+    this.opts = opts || {};
+    this.active = true;
+    const {
+      scope = 'studio',
+      persona = 'elena',
+      contextHint = '',
+      onState = () => {},
+      onStatus = () => {},
+      onToolCall = async () => ({ ok: true }),
+      onEnd = () => {},
+    } = this.opts;
+
+    try {
+      onState('thinking');
+      onStatus('📞 Connessione telefonata Live...');
+      const tokRes = await fetch(TTS_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'realtime_token', persona, scope, contextHint }),
+      });
+      const tokData = await tokRes.json().catch(() => ({}));
+      if (!tokRes.ok || !tokData?.ok || !tokData?.token) {
+        throw new Error(tokData?.error || 'Token Realtime non disponibile');
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      if (!this.active) {
+        stream.getTracks().forEach((t) => t.stop());
+        return false;
+      }
+      this.stream = stream;
+
+      const pc = new RTCPeerConnection();
+      this.pc = pc;
+
+      const audioEl = document.createElement('audio');
+      audioEl.autoplay = true;
+      audioEl.playsInline = true;
+      audioEl.setAttribute('playsinline', '');
+      audioEl.style.display = 'none';
+      document.body.appendChild(audioEl);
+      this.audioEl = audioEl;
+
+      pc.ontrack = (ev) => {
+        if (ev.streams && ev.streams[0]) {
+          audioEl.srcObject = ev.streams[0];
+          audioEl.play().catch(() => {});
+        }
+      };
+
+      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+      const dc = pc.createDataChannel('oai-events');
+      this.dc = dc;
+
+      dc.onopen = () => {
+        if (!this.active) return;
+        this._resetIdleTimer();
+        onState('idle');
+        onStatus('📞 In linea Live — parla liberamente!');
+      };
+
+      dc.onmessage = async (ev) => {
+        if (!this.active) return;
+        let msg = null;
+        try { msg = JSON.parse(ev.data); } catch { return; }
+        const t = String(msg?.type || '');
+        if (t === 'input_audio_buffer.speech_started') {
+          this._resetIdleTimer();
+          onState('idle');
+          onStatus('🎙️ Ti ascolto...');
+        } else if (t === 'response.created') {
+          this._resetIdleTimer();
+          onState('thinking');
+        } else if (t === 'output_audio_buffer.started' || t === 'response.output_audio.delta' || t === 'response.audio.delta') {
+          this._resetIdleTimer();
+          onState('talking');
+          onStatus('🗣️ In linea Live (parla pure per interrompere)');
+        } else if (t === 'output_audio_buffer.stopped' || t === 'response.done') {
+          this._resetIdleTimer();
+          onState('idle');
+          onStatus('📞 In linea Live — parla liberamente!');
+        } else if (t === 'response.function_call_arguments.done') {
+          this._resetIdleTimer();
+          const fnName = String(msg.name || '');
+          const callId = String(msg.call_id || '');
+          let args = {};
+          try { args = JSON.parse(msg.arguments || '{}'); } catch {}
+          let out = { ok: true };
+          try {
+            out = (await onToolCall(fnName, args)) || { ok: true };
+          } catch (e) {
+            out = { ok: false, error: String(e?.message || e) };
+          }
+          if (this.dc && this.dc.readyState === 'open' && callId) {
+            this.dc.send(JSON.stringify({
+              type: 'conversation.item.create',
+              item: { type: 'function_call_output', call_id: callId, output: JSON.stringify(out) },
+            }));
+            this.dc.send(JSON.stringify({ type: 'response.create' }));
+          }
+        }
+      };
+
+      dc.onclose = () => {
+        if (this.active) this.stop();
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (['failed', 'disconnected', 'closed'].includes(pc.connectionState) && this.active) {
+          this.stop();
+        }
+      };
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+
+      const sdpRes = await fetch(tokData.webrtcUrl || `https://api.openai.com/v1/realtime/calls?model=${encodeURIComponent(tokData.model || 'gpt-realtime-mini')}`, {
+        method: 'POST',
+        body: offer.sdp,
+        headers: {
+          Authorization: `Bearer ${tokData.token}`,
+          'Content-Type': 'application/sdp',
+        },
+      });
+      if (!sdpRes.ok) {
+        throw new Error(`WebRTC HTTP ${sdpRes.status}`);
+      }
+      const answerSdp = await sdpRes.text();
+      if (!this.active) return false;
+      await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
+      this._resetIdleTimer();
+      return true;
+    } catch (err) {
+      this.stop();
+      onState('idle');
+      onEnd(err);
+      return false;
+    }
+  }
+
+  stop() {
+    const wasActive = this.active;
+    this.active = false;
+    if (this.idleTimer) { clearTimeout(this.idleTimer); this.idleTimer = null; }
+    try { this.dc?.close(); } catch {}
+    this.dc = null;
+    try { this.pc?.close(); } catch {}
+    this.pc = null;
+    try { this.stream?.getTracks?.().forEach((t) => t.stop()); } catch {}
+    this.stream = null;
+    if (this.audioEl) {
+      try { this.audioEl.pause(); this.audioEl.srcObject = null; this.audioEl.remove(); } catch {}
+      this.audioEl = null;
+    }
+    if (wasActive && typeof this.opts?.onEnd === 'function') {
+      try { this.opts.onEnd(null); } catch {}
+    }
+  }
+}
+
+const activeLiveCall = new RealtimeVoiceCall();
+
 const PronoSmartCoach3D = {
   ROSTER: COACH_ROSTER,
   pickReply: pickSpontaneousReply,
   warmup: warmupTts,
   unlockAudio,
   SilentMicVAD,
+  startLiveCall(opts) {
+    return activeLiveCall.start(opts);
+  },
+  stopLiveCall() {
+    activeLiveCall.stop();
+  },
+  isLiveCallActive() {
+    return Boolean(activeLiveCall.active);
+  },
   mount(key, containerEl, opts = {}) {
     if (!containerEl) return null;
     let inst = instances.get(key);
