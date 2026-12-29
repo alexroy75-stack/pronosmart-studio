@@ -4644,14 +4644,28 @@ function formatAutoScheduleLabel(autoCfg) {
 function isWeakAttackOverTrap(m, o) {
   const rc = String(o?.ruleCode || '').toUpperCase();
   const sid = String(o?.sessionId || '').toLowerCase();
-  const isOver = rc === 'OVER_1.5' || rc === 'OVER_2.5' || sid === 'over_15' || sid === 'over_25' || sid === 'over_1_5' || sid === 'over_2_5';
-  if (!isOver) return false;
   const gH = Number(m?.goalHomeAvg ?? 0);
   const gA = Number(m?.goalAwayAvg ?? 0);
   const gcH = Number(m?.goalHomeConcededAvg ?? 0);
   const gcA = Number(m?.goalAwayConcededAvg ?? 0);
   const hRk = Number(m?.homeRank || 0);
   const aRk = Number(m?.awayRank || 0);
+
+  // HC-100: Scudo Scontro Diretto al Vertice (es. 1ª vs 2ª, 1ª vs 3ª, 2ª vs 3ª, 3ª vs 4ª):
+  // Partite tattiche e imprevedibili -> blocca segni 1/2/1X/X2 e, se almeno una difesa subisce <= 1.05 gol, blocca anche Over/GG!
+  const isTightTopClash = hRk > 0 && aRk > 0 && hRk <= 4 && aRk <= 4 && Math.abs(hRk - aRk) <= 2;
+  if (isTightTopClash) {
+    const isOutcomeSign = /^(1|2|1X|X2)$/.test(rc) || rc.startsWith('COMBO_1X_') || rc.startsWith('COMBO_X2_') || rc.startsWith('1X_') || rc.startsWith('X2_');
+    if (isOutcomeSign) return true;
+    const isGoalAttackMarket = rc === 'OVER_1.5' || rc === 'OVER_2.5' || rc === 'OVER_3.5' || rc === 'GG' || rc === 'GOAL_GG'
+      || rc === 'MG_MATCH_2_5' || rc === 'MG_MATCH_2_6'
+      || sid === 'over_15' || sid === 'over_25' || sid === 'over_1_5' || sid === 'over_2_5' || sid === 'goal_gg';
+    const hasTightDefense = (gcH > 0 && gcH <= 1.05) || (gcA > 0 && gcA <= 1.05);
+    if (isGoalAttackMarket && hasTightDefense) return true;
+  }
+
+  const isOver = rc === 'OVER_1.5' || rc === 'OVER_2.5' || sid === 'over_15' || sid === 'over_25' || sid === 'over_1_5' || sid === 'over_2_5';
+  if (!isOver) return false;
   // 1. Blocca scontri tra due attacchi sterili (es. 0.80 vs 1.00 = trappola 0-0!)
   if (gH < 1.10 && gA < 1.10) return true;
   // 2. Blocca sfide salvezza bassa classifica con attacchi mediocri (es. 15ª vs 18ª)
