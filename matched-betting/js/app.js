@@ -1756,7 +1756,7 @@ function renderOperationsList() {
   list.innerHTML = state.operations.slice().reverse().map((op) => {
     const opObj = state.operators.find((x) => x.id === op.operatorId);
     const statusLabel = op.status === 'open'
-      ? '🟡 Aperta (auto-controllo attivo 🤖)'
+      ? (op.autoTrackConfirmed ? '🟡 Aperta (auto-controllo attivo 🤖)' : '🟡 Aperta (chiusura manuale)')
       : op.status === 'settled_hedge_win'
         ? (op.autoSettled ? `🤖 Auto-chiusa (${esc(op.finalScore || 'FT')} • Copertura)` : '🟢 Chiusa (Vinta su Copertura)')
         : op.status === 'settled_book_win'
@@ -1876,9 +1876,9 @@ let __mbAutoSettleRunning = false;
 async function runAutoSettleOpenOperations(manual = false) {
   if (__mbAutoSettleRunning) return;
   const statusEl = document.getElementById('mbAutoSettleStatus');
-  const openOps = (state.operations || []).filter((o) => o.status === 'open');
+  const openOps = (state.operations || []).filter((o) => o.status === 'open' && o.autoTrackConfirmed === true);
   if (!openOps.length) {
-    if (manual && statusEl) statusEl.textContent = 'Nessuna operazione aperta da controllare.';
+    if (manual && statusEl) statusEl.textContent = 'Nessuna giocata confermata con spunta "Ho piazzato la giocata" da controllare.';
     return;
   }
   const queries = openOps
@@ -3064,8 +3064,23 @@ function initEvents() {
     const op1 = ensureOperatorBySelectValue(op1Raw);
     const op2 = hedgeMode === 'punta_punta' ? ensureOperatorBySelectValue(op2Raw) : null;
 
-    const matchText = document.getElementById('calcMatch').value.trim() || 'Incontro senza titolo';
+    const confirmChk = document.getElementById('calcConfirmPlayedChk');
+    const isConfirmedPlayed = Boolean(confirmChk?.checked);
+    const matchText = document.getElementById('calcMatch').value.trim();
     const parsedMO = parseTeamsAndOutcome(matchText, document.getElementById('calcOutcome')?.value || 'auto');
+
+    if (!isConfirmedPlayed) {
+      fb.className = 'feedback-line err';
+      fb.textContent = 'Spunta prima la casella verde "Confermo di aver piazzato davvero Punta + Copertura" qui sopra (così sappiamo che la giocata è reale e possiamo controllarla in automatico).';
+      document.getElementById('calcConfirmDoneBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (!parsedMO.home || !parsedMO.away) {
+      fb.className = 'feedback-line err';
+      fb.textContent = 'Scrivi l\'Incontro nel campo sopra (es. "Inter - Milan • 1") così a fine partita possiamo controllarne il risultato in automatico!';
+      document.getElementById('calcMatch')?.focus();
+      return;
+    }
 
     state.operations.push({
       id: `op_${Date.now()}`,
@@ -3073,10 +3088,11 @@ function initEvents() {
       hedgeOperatorId: hedgeMode === 'punta_punta' ? op2 : null,
       sport: document.getElementById('calcSport').value,
       league: document.getElementById('calcLeague').value.trim() || 'Serie A',
-      matchLabel: matchText,
+      matchLabel: matchText || 'Incontro senza titolo',
       homeTeam: parsedMO.home,
       awayTeam: parsedMO.away,
       pickedOutcome: parsedMO.outcome || '',
+      autoTrackConfirmed: true,
       hedgeMode,
       stake: res.backStake,
       backOdd: Number(document.getElementById('calcBackOdd').value),
@@ -3090,8 +3106,9 @@ function initEvents() {
       status: 'open',
       createdAt: new Date().toISOString(),
     });
+    if (confirmChk) confirmChk.checked = false;
     saveState();
-    fb.textContent = 'Operazione registrata nel diario. Responsabilità impegnata sul Fondo Coperture.';
+    fb.textContent = `Operazione confermata! A fine partita (${parsedMO.home} - ${parsedMO.away}) controlleremo il risultato e chiuderemo i conteggi in automatico 🤖.`;
     renderAll();
   });
 

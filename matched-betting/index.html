@@ -644,7 +644,18 @@
 
             <div id="calcOutput" class="result-box"></div>
 
-            <div class="action-row">
+            <!-- HC-94: Card Conferma Esplicita Giocata Piazzata (senza spunta NON parte l'auto-controllo!) -->
+            <div id="calcConfirmDoneBox" style="margin-top:10px; padding:10px 12px; border-radius:11px; background:rgba(34,197,94,0.09); border:1px solid rgba(74,222,128,0.45);">
+              <label style="display:flex; align-items:flex-start; gap:9px; cursor:pointer; font-size:12.5px; line-height:1.45; color:#e2e8f0;">
+                <input id="calcConfirmPlayedChk" type="checkbox" style="margin-top:3px; width:17px; height:17px; accent-color:#4ade80; flex-shrink:0;" />
+                <span>
+                  <strong style="color:#86efac;">☑️ Confermo di aver piazzato davvero Punta (Book) + Copertura (Exchange / 2° Book)</strong><br/>
+                  <span style="font-size:11.5px; color:#cbd5e1;">Spunta questa casella solo <em>dopo</em> aver fatto le giocate reali e controlla di aver scritto sopra l'<strong>Incontro (es. Inter - Milan)</strong> e l'<strong>Esito</strong>: da quel momento a fine partita controllo io il risultato e aggiorno i conteggi in automatico!</span>
+                </span>
+              </label>
+            </div>
+
+            <div class="action-row" style="margin-top:10px;">
               <button id="btnCopyHedge" type="button" class="btn-secondary">📋 Copia importo copertura</button>
               <button id="btnConfirmOp" type="button" class="btn-primary">✓ Segna come fatto</button>
             </div>
@@ -1130,7 +1141,7 @@
     </div>
   </div>
 
-  <script type="module" src="../coach-3d-engine.js?v=20261229_hc93"></script>
-  <script type="module" src="./js/app.js?v=20261229_hc93"></script>
+  <script type="module" src="../coach-3d-engine.js?v=20261229_hc94"></script>
+  <script type="module" src="./js/app.js?v=20261229_hc94"></script>
 </body>
 </html>

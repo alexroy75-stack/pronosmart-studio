@@ -89,11 +89,15 @@ const MARKET_FILTERS = [
   {
     key: 'htft', label: 'Parziale / Finale', theme: 't-violet', on: false, requiresHtData: true, selectedOpts: [],
     dropdownOptions: [
-      { id: 'htft_1_1', label: '1/1', filterKey: 'htft_1_1', ruleCode: 'HTFT_1_1' },
-      { id: 'htft_x_1', label: 'X/1', filterKey: 'htft_x_1', ruleCode: 'HTFT_X_1' },
-      { id: 'htft_x_x', label: 'X/X', filterKey: 'htft_x_x', ruleCode: 'HTFT_X_X' },
-      { id: 'htft_x_2', label: 'X/2', filterKey: 'htft_x_2', ruleCode: 'HTFT_X_2' },
-      { id: 'htft_2_2', label: '2/2', filterKey: 'htft_2_2', ruleCode: 'HTFT_2_2' },
+      { id: 'htft_1_1', label: '1/1 (Casa → Casa)', filterKey: 'htft_1_1', ruleCode: 'HTFT_1_1' },
+      { id: 'htft_1_x', label: '1/X (Casa → Pari)', filterKey: 'htft_1_x', ruleCode: 'HTFT_1_X' },
+      { id: 'htft_1_2', label: '1/2 (Casa → Trasf.)', filterKey: 'htft_1_2', ruleCode: 'HTFT_1_2' },
+      { id: 'htft_x_1', label: 'X/1 (Pari → Casa)', filterKey: 'htft_x_1', ruleCode: 'HTFT_X_1' },
+      { id: 'htft_x_x', label: 'X/X (Pari → Pari)', filterKey: 'htft_x_x', ruleCode: 'HTFT_X_X' },
+      { id: 'htft_x_2', label: 'X/2 (Pari → Trasf.)', filterKey: 'htft_x_2', ruleCode: 'HTFT_X_2' },
+      { id: 'htft_2_1', label: '2/1 (Trasf. → Casa)', filterKey: 'htft_2_1', ruleCode: 'HTFT_2_1' },
+      { id: 'htft_2_x', label: '2/X (Trasf. → Pari)', filterKey: 'htft_2_x', ruleCode: 'HTFT_2_X' },
+      { id: 'htft_2_2', label: '2/2 (Trasf. → Trasf.)', filterKey: 'htft_2_2', ruleCode: 'HTFT_2_2' },
     ],
   },
   {
@@ -7181,6 +7185,18 @@ function evaluateRuleAgainstOutcome(ruleCode, o) {
   if (mMatch) return o.totalCorners != null ? (Number(o.totalCorners) > Number(mMatch[1]) ? 'WIN' : 'LOSS') : 'PENDING';
   const mCards = /^CARDS_(\d+(?:\.\d+)?)$/.exec(rc);
   if (mCards) return o.totalCards != null ? (Number(o.totalCards) > Number(mCards[1]) ? 'WIN' : 'LOSS') : 'PENDING';
+  // Refertazione automatica Parziale / Finale (tutti e 9 gli esiti HTFT_1_1 .. HTFT_2_2)
+  const htftM = /^HTFT_([1X2])_([1X2])$/.exec(rc);
+  if (htftM) {
+    if (o.htGh == null || o.htGa == null || o.gh == null || o.ga == null) return 'PENDING';
+    const hgh = Number(o.htGh);
+    const hga = Number(o.htGa);
+    const fgh = Number(o.gh);
+    const fga = Number(o.ga);
+    const htSign = hgh > hga ? '1' : (hga > hgh ? '2' : 'X');
+    const ftSign = fgh > fga ? '1' : (fga > fgh ? '2' : 'X');
+    return (htSign === htftM[1] && ftSign === htftM[2]) ? 'WIN' : 'LOSS';
+  }
   // Refertazione automatica 1° Tempo (HT)
   if (rc.startsWith('HT_')) {
     if (o.htGh == null || o.htGa == null) return 'PENDING';
