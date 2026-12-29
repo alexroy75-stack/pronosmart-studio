@@ -3385,15 +3385,74 @@ async function mbSendBrainFeedback(phrase, actionTag, success = true) {
   } catch {}
 }
 
-// HC-68: Supporto Screenshot Vision (allega da file o incolla Ctrl+V + compressione JPEG leggera lato client)
+// HC-68 + HC-91: Bacheca Screenshot Vision (allega, trascina Drag&Drop, Ctrl+V ovunque + archivio rapido ultimi 6 screenshot)
+const MB_SHOT_BOARD_KEY = 'mb_shot_board_v1';
 let mbCoachPendingImage = null; // { base64, mime, dataUrl }
+
+function loadMbShotBoard() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(MB_SHOT_BOARD_KEY) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+
+function saveMbShotBoard(list) {
+  try { localStorage.setItem(MB_SHOT_BOARD_KEY, JSON.stringify((list || []).slice(0, 6))); } catch {}
+}
+
+function renderMbShotBoard() {
+  const gal = document.getElementById('mbShotBoardGallery');
+  if (!gal) return;
+  const list = loadMbShotBoard();
+  if (!list.length) {
+    gal.classList.add('hidden');
+    gal.innerHTML = '';
+    return;
+  }
+  gal.classList.remove('hidden');
+  gal.style.display = 'flex';
+  gal.innerHTML = list.map((item, idx) => `
+    <div style="flex:0 0 118px; background:rgba(15,23,42,0.88); border:1px solid rgba(56,189,248,0.35); border-radius:9px; padding:5px; display:flex; flex-direction:column; gap:4px;">
+      <div style="position:relative;">
+        <img src="${item.dataUrl}" alt="Screenshot ${idx + 1}" style="width:100%; height:56px; object-fit:cover; border-radius:6px; display:block; cursor:pointer;" data-board-use="${idx}" title="Clicca per caricarlo nel Coach" />
+        <button type="button" data-board-del="${idx}" title="Rimuovi dalla bacheca" style="position:absolute; top:2px; right:2px; width:18px; height:18px; border-radius:50%; border:none; background:rgba(15,23,42,0.85); color:#fda4af; font-size:10px; cursor:pointer; line-height:1;">✕</button>
+      </div>
+      <div style="font-size:10px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.time || 'Recente'}</div>
+      <button type="button" class="mini-btn" data-board-use="${idx}" style="padding:3px 5px; font-size:10px; width:100%; border-color:rgba(74,222,128,0.45); color:#86efac;">🤖 Usa ora</button>
+    </div>
+  `).join('');
+  gal.querySelectorAll('[data-board-use]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const idx = Number(el.dataset.boardUse);
+      const it = loadMbShotBoard()[idx];
+      if (!it?.dataUrl) return;
+      const base64 = it.dataUrl.replace(/^data:image\/[a-z0-9.+-]+;base64,/i, '');
+      mbCoachPendingImage = { base64, mime: 'image/jpeg', dataUrl: it.dataUrl };
+      const bar = document.getElementById('mbCoachImgPreviewBar');
+      const thumb = document.getElementById('mbCoachImgThumb');
+      if (thumb) thumb.src = it.dataUrl;
+      if (bar) { bar.classList.remove('hidden'); bar.style.display = 'flex'; }
+      document.getElementById('mbCoachInput')?.focus();
+    });
+  });
+  gal.querySelectorAll('[data-board-del]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = Number(el.dataset.boardDel);
+      const cur = loadMbShotBoard();
+      cur.splice(idx, 1);
+      saveMbShotBoard(cur);
+      renderMbShotBoard();
+    });
+  });
+}
 
 function clearMbCoachPendingImage() {
   mbCoachPendingImage = null;
   const bar = document.getElementById('mbCoachImgPreviewBar');
   const thumb = document.getElementById('mbCoachImgThumb');
   const finp = document.getElementById('mbCoachFileInput');
-  if (bar) bar.classList.add('hidden');
+  if (bar) { bar.classList.add('hidden'); bar.style.display = 'none'; }
   if (thumb) thumb.src = '';
   if (finp) finp.value = '';
 }
@@ -3419,7 +3478,21 @@ function attachMbCoachImageFile(file) {
       const bar = document.getElementById('mbCoachImgPreviewBar');
       const thumb = document.getElementById('mbCoachImgThumb');
       if (thumb) thumb.src = dataUrl;
-      if (bar) bar.classList.remove('hidden');
+      if (bar) { bar.classList.remove('hidden'); bar.style.display = 'flex'; }
+      // Salva anche nella Bacheca Screenshot (versione compressa leggera per localStorage)
+      try {
+        const bW = Math.min(w, 720);
+        const bH = Math.max(1, Math.round(h * (bW / w)));
+        const bc = document.createElement('canvas');
+        bc.width = bW; bc.height = bH;
+        bc.getContext('2d')?.drawImage(img, 0, 0, bW, bH);
+        const boardUrl = bc.toDataURL('image/jpeg', 0.65);
+        const nowStr = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        const cur = loadMbShotBoard();
+        cur.unshift({ dataUrl: boardUrl, time: `Oggi ${nowStr}` });
+        saveMbShotBoard(cur.slice(0, 6));
+        renderMbShotBoard();
+      } catch {}
     };
     img.src = String(reader.result || '');
   };
@@ -3429,12 +3502,46 @@ function attachMbCoachImageFile(file) {
 document.getElementById('btnCoachShot')?.addEventListener('click', () => {
   document.getElementById('mbCoachFileInput')?.click();
 });
+document.getElementById('btnBoardUploadShot')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  document.getElementById('mbCoachFileInput')?.click();
+});
+const mbShotDropZoneEl = document.getElementById('mbShotDropZone');
+if (mbShotDropZoneEl) {
+  mbShotDropZoneEl.addEventListener('click', () => document.getElementById('mbCoachFileInput')?.click());
+  ['dragenter', 'dragover'].forEach((evName) => {
+    mbShotDropZoneEl.addEventListener(evName, (e) => {
+      e.preventDefault();
+      const board = document.getElementById('mbScreenshotBoard');
+      if (board) board.style.borderColor = '#4ade80';
+    });
+  });
+  ['dragleave', 'drop'].forEach((evName) => {
+    mbShotDropZoneEl.addEventListener(evName, (e) => {
+      e.preventDefault();
+      const board = document.getElementById('mbScreenshotBoard');
+      if (board) board.style.borderColor = 'rgba(56,189,248,0.52)';
+      if (evName === 'drop') {
+        const f = e.dataTransfer?.files?.[0];
+        if (f) attachMbCoachImageFile(f);
+      }
+    });
+  });
+}
+document.querySelectorAll('[data-shot-action]').forEach((b) => {
+  b.addEventListener('click', () => {
+    const promptTxt = b.dataset.shotAction || '';
+    if (promptTxt && mbCoachPendingImage) sendCoachMessage(promptTxt);
+  });
+});
 document.getElementById('mbCoachFileInput')?.addEventListener('change', (e) => {
   const f = e.target?.files?.[0];
   if (f) attachMbCoachImageFile(f);
 });
 document.getElementById('btnMbCoachImgClear')?.addEventListener('click', clearMbCoachPendingImage);
-document.getElementById('mbCoachInput')?.addEventListener('paste', (e) => {
+document.addEventListener('paste', (e) => {
+  const tabCoach = document.getElementById('tab-coach');
+  if (!tabCoach || tabCoach.classList.contains('hidden')) return;
   const items = e.clipboardData?.items || [];
   for (const it of items) {
     if (it.type && it.type.startsWith('image/')) {
@@ -3447,6 +3554,7 @@ document.getElementById('mbCoachInput')?.addEventListener('paste', (e) => {
     }
   }
 });
+renderMbShotBoard();
 
 async function sendCoachMessage(rawText) {
   const msg = String(rawText || '').trim();
@@ -3463,24 +3571,24 @@ async function sendCoachMessage(rawText) {
     return;
   }
 
-  // Ponte Diretto Deterministico verso la Centrale Ingegneria (funziona con QUALSIASI AI o chiave API futura!)
-  if (/\b(segnala|avvisa|manda|scrivi|di'|dici|comunica|inoltra)\b/i.test(msg) && /\b(ingegner|central|officin|sviluppator|supporto tecnico)\b/i.test(msg)) {
+  // Ponte Diretto Deterministico verso il Centro Assistenza (funziona con QUALSIASI AI o chiave API futura!)
+  if (/\b(segnala|avvisa|manda|scrivi|di'|dici|comunica|inoltra)\b/i.test(msg) && /\b(assistenz|ingegner|central|officin|sviluppator|supporto tecnico)\b/i.test(msg)) {
     const inp0 = document.getElementById('mbCoachInput');
     if (inp0) inp0.value = '';
     appendCoachBubble('user', msg);
     try {
       const kind = /\b(crea|aggiungi|nuov[ao]|metti|vorrei)\b/i.test(msg) ? 'feature' : 'bug';
       const ticketId = await mbSendOfficinaTicket(msg, kind);
-      const ack = `Fatto! Ho inviato subito la segnalazione #${ticketId} alla Centrale Ingegneria con tutti i dettagli tecnici di questa schermata.`;
-      appendCoachBubble('assistant', ack, `Centrale Ingegneria • Ticket #${ticketId}`);
+      const ack = `Fatto! Ho inviato subito la segnalazione #${ticketId} al Centro Assistenza con tutti i dettagli tecnici di questa schermata.`;
+      appendCoachBubble('assistant', ack, `Centro Assistenza • Ticket #${ticketId}`);
       animateAndSpeakCoachReply(ack);
     } catch (e) {
-      appendCoachBubble('assistant', `Non sono riuscito a inviare alla Centrale (${e?.message || 'rete'}). Riprova tra un attimo!`);
+      appendCoachBubble('assistant', `Non sono riuscita a inviare al Centro Assistenza (${e?.message || 'rete'}). Riprova tra un attimo!`);
     }
     return;
   }
 
-  // Self-Healing + Auto-Escalation silenziosa all'Officina se un utente segnala 2 volte che una funzione non va!
+  // Self-Healing + Auto-Escalation silenziosa al Centro Assistenza se un utente segnala 2 volte che una funzione non va!
   if (/\b(non funziona|non va|non si apre|è rotto|si è bloccato|non clicca|non parte)\b/i.test(msg)) {
     if (mbLastActionTag && mbLastUserPhrase) mbSendBrainFeedback(mbLastUserPhrase, mbLastActionTag, false);
     const key = `${document.querySelector('.mb-tab.active')?.dataset?.tab || 'start'}:${mbLastActionTag || 'generic'}`;
@@ -3489,9 +3597,9 @@ async function sendCoachMessage(rawText) {
     if (mbFailTracker.count >= 2 && !mbFailTracker.escalated.has(key)) {
       mbFailTracker.escalated.add(key);
       mbFailTracker.count = 0;
-      mbSendOfficinaTicket(`[AUTO-OFFICINA MB] Problema ripetuto: "${msg}" | Ultima azione: ${mbLastActionTag || 'n/a'}`, 'bug')
+      mbSendOfficinaTicket(`[AUTO-ASSISTENZA MB] Problema ripetuto: "${msg}" | Ultima azione: ${mbLastActionTag || 'n/a'}`, 'bug')
         .then((tid) => {
-          appendCoachBubble('assistant', `🔧 Ho rilevato un blocco ripetuto su questa funzione e ho già avvisato in automatico la nostra Officina Tecnica (Ticket #${tid})!`, `Auto-Officina • #${tid}`);
+          appendCoachBubble('assistant', `🔧 Ho rilevato un blocco ripetuto su questa funzione e ho già avvisato in automatico il Centro Assistenza (Ticket #${tid})!`, `Centro Assistenza • #${tid}`);
         })
         .catch(() => {});
     }
@@ -3646,8 +3754,8 @@ const COACH_PERSONAS = {
   },
 };
 
-let activeCoachPersona = localStorage.getItem('mb_coach_persona_v1') || 'marco';
-if (!COACH_PERSONAS[activeCoachPersona]) activeCoachPersona = 'marco';
+let activeCoachPersona = localStorage.getItem('mb_coach_persona_v1') || 'elena';
+if (!COACH_PERSONAS[activeCoachPersona]) activeCoachPersona = 'elena';
 // Voce ON di default così chi parla col Coach sente subito la risposta a voce!
 let coachVoiceEnabled = localStorage.getItem('mb_coach_voice_v1') !== '0';
 let coachTalkTimer = null;

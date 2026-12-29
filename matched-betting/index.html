@@ -769,9 +769,9 @@
         <div class="card t-green" style="display:flex; flex-direction:column; gap:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <div>
-              <span class="hero-kicker">🎓 ACCADEMIA MATCHED BETTING PRO • 3 COACH ANIMATI + VOCE ITALIANA (0€)</span>
+              <span class="hero-kicker">🎓 ACCADEMIA MATCHED BETTING PRO • STUDIO LIVE 4K + LETTORE SCREENSHOT 📸</span>
               <h2 class="card-title" style="margin:2px 0 0;">Il Tuo Coach AI Personale</h2>
-              <p class="muted" style="margin:3px 0 0;">Scegli il tuo Coach preferito: conosce i tuoi conti ADM e le tue promo attive (zero password) e può risponderti anche a voce.</p>
+              <p class="muted" style="margin:3px 0 0;">Parla a voce oppure carica uno screenshot nella bacheca qui sotto: il Coach legge promo, quote e schermate e ti guida passo dopo passo (zero password).</p>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
               <span id="mbCoachMemBadge" class="mini-btn" style="cursor:default; font-size:11.5px; opacity:0.9;" title="Il Coach ricorda automaticamente le tue sessioni precedenti (salvate sul dispositivo + cloud)">🧠 Memoria: 0 note</span>
@@ -820,15 +820,27 @@
               <div class="coach-think-dots" aria-hidden="true"><span></span><span></span><span></span></div>
               <div id="mbCoachAvatarSlot" class="coach-avatar-slot state-idle"></div>
               <div class="coach-stage-meta">
-                <strong id="mbCoachStageName">Coach Marco</strong>
-                <span id="mbCoachStageRole" class="muted" style="font-size:11.5px;">Senior Strategist • Matched Betting PRO</span>
+                <strong id="mbCoachStageName">Coach Elena</strong>
+                <span id="mbCoachStageRole" class="muted" style="font-size:11.5px;">Tutor Principianti / Neofiti • Guida Passo-Passo</span>
                 <span id="mbCoachStageStatus" class="coach-status-pill">🟢 In ascolto</span>
                 <button id="btnCoachStageMic" type="button" class="btn-neon-green coach-stage-mic-btn">🎤 Premi qui per parlare col Coach</button>
               </div>
             </div>
 
-            <!-- COLONNA CHAT INTERATTIVA -->
+            <!-- COLONNA CHAT INTERATTIVA + BACHECA SCREENSHOT -->
             <div class="coach-chat-col">
+              <!-- BACHECA SCREENSHOT VISIVA (DRAG & DROP / CTRL+V / 1-CLIC NEOFITA) -->
+              <div id="mbScreenshotBoard" style="padding:10px 12px; border-radius:12px; background:linear-gradient(135deg, rgba(14,165,233,0.12), rgba(16,185,129,0.08)); border:1px dashed rgba(56,189,248,0.52); margin-bottom:8px;">
+                <div id="mbShotDropZone" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; cursor:pointer;">
+                  <div style="flex:1 1 220px;">
+                    <strong style="font-size:12.5px; color:#7dd3fc;">📸 Bacheca Screenshot Guidata (Trascina, Clicca o Ctrl+V)</strong>
+                    <div style="font-size:11.5px; color:#cbd5e1; margin-top:2px;">Carica la foto di una promo, delle quote o della schermata dove ti sei bloccato: il Coach la legge subito e ti dice cosa fare!</div>
+                  </div>
+                  <button id="btnBoardUploadShot" type="button" class="btn-neon-green" style="padding:7px 12px; font-size:12px; font-weight:800; white-space:nowrap;">📸 Inserisci Screenshot</button>
+                </div>
+                <div id="mbShotBoardGallery" class="hidden" style="display:flex; gap:8px; overflow-x:auto; margin-top:9px; padding-top:8px; border-top:1px solid rgba(56,189,248,0.22);"></div>
+              </div>
+
               <div class="coach-quick-grid" id="mbCoachQuickRow">
                 <button type="button" class="mini-btn coach-quick-card" data-coach-q="Sono un principiante, parto da zero: da dove inizio oggi passo dopo passo?">🧭 Sono principiante: da dove parto?</button>
                 <button type="button" class="mini-btn coach-quick-card" data-coach-q="Come funziona la simulazione dei 41 bookmaker e i 3 bonus gratuiti?">🎁 3 Bonus Gratuiti &amp; Simulazione</button>
@@ -838,8 +850,8 @@
 
               <div id="mbCoachMessages" style="min-height:280px; max-height:430px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:12px; background:rgba(7,11,20,0.72); border:1px solid rgba(74,222,128,0.28);">
                 <div class="item-card" style="margin:0; border-color:rgba(74,222,128,0.4); background:rgba(34,197,94,0.09);">
-                  <strong style="color:#4ade80; font-size:12px;">👨‍💼 Coach Marco • Matched Betting PRO</strong>
-                  <div style="font-size:13px; margin-top:4px; line-height:1.5;">Ciao! Sono <strong>Coach Marco</strong>. Conosco la tua cassa, i tuoi conti ADM e le tue promo (zero password). Scrivimi qui sotto, usa il microfono 🎤 oppure attiva <strong>🔊 Voce</strong> in alto!
+                  <strong style="color:#4ade80; font-size:12px;">👩‍💼 Coach Elena • Matched Betting PRO</strong>
+                  <div style="font-size:13px; margin-top:4px; line-height:1.5;">Ciao! Sono <strong>Coach Elena</strong>. Ti guido passo dopo passo senza stress: parlami col microfono 🎤 oppure inserisci uno <strong>screenshot 📸 nella bacheca qui sopra</strong> e lo leggo subito per te!
                     <div style="margin-top:6px; padding:6px 9px; border-radius:8px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); font-size:12px;">
                       🧭 <strong>Novità: posso aprirti io le pagine dell'app!</strong> Scrivimi o dimmi a voce <em>"Aprimi il Simulatore 41 Book"</em>, <em>"Aprimi il Calcolatore Exchange"</em> o <em>"Aprimi le Email Promo"</em> e ti porto lì subito!
                     </div>
@@ -847,13 +859,20 @@
                 </div>
               </div>
 
-              <div id="mbCoachImgPreviewBar" class="hidden" style="display:flex; align-items:center; gap:10px; padding:7px 10px; margin-bottom:6px; border-radius:10px; background:rgba(14,165,233,0.14); border:1px solid rgba(56,189,248,0.45);">
-                <img id="mbCoachImgThumb" src="" alt="Anteprima screenshot" style="height:44px; max-width:74px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.25);" />
-                <div style="flex:1; font-size:11.5px; color:#e0f2fe; line-height:1.3;">
-                  <strong>📸 Screenshot pronto!</strong><br/>
-                  <span style="color:#94a3b8;">Copri eventuali password/numeri carta. Scrivi la domanda o premi Invia!</span>
+              <div id="mbCoachImgPreviewBar" class="hidden" style="display:flex; flex-direction:column; gap:8px; padding:9px 11px; margin-bottom:6px; border-radius:10px; background:rgba(14,165,233,0.14); border:1px solid rgba(56,189,248,0.5);">
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <img id="mbCoachImgThumb" src="" alt="Anteprima screenshot" style="height:48px; max-width:82px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.25);" />
+                  <div style="flex:1; font-size:11.5px; color:#e0f2fe; line-height:1.3;">
+                    <strong>📸 Screenshot pronto per il Coach!</strong><br/>
+                    <span style="color:#94a3b8;">Copri eventuali password/CVV. Clicca un'azione rapida qui sotto oppure scrivi la tua domanda:</span>
+                  </div>
+                  <button id="btnMbCoachImgClear" type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px;" title="Rimuovi screenshot">✕</button>
                 </div>
-                <button id="btnMbCoachImgClear" type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px;" title="Rimuovi screenshot">✕</button>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="mini-btn" data-shot-action="Analizza questa promozione e i Termini e Condizioni: dimmi bookmaker, deposito, tipo di bonus, quota minima, eventuali trappole e quanto guadagno netto ci tiro fuori passo dopo passo." style="border-color:rgba(74,222,128,0.55); color:#86efac;">🎁 Analizza Promo / T&amp;C</button>
+                  <button type="button" class="mini-btn" data-shot-action="Leggi le quote Punta e Banca in questo screenshot, controlla la liquidità disponibile sull'Exchange e calcolami subito quanto bancare, la responsabilità e il risultato netto." style="border-color:rgba(56,189,248,0.55); color:#7dd3fc;">⚖️ Calcola Punta-Banca</button>
+                  <button type="button" class="mini-btn" data-shot-action="Sono fermo su questa schermata: spiegami in parole semplicissime passo dopo passo cosa devo cliccare o compilare adesso." style="border-color:rgba(251,191,36,0.55); color:#fde68a;">🧭 Guidami su questa Schermata</button>
+                </div>
               </div>
               <form id="mbCoachForm" style="display:flex; gap:8px; align-items:center;">
                 <input id="mbCoachFileInput" type="file" accept="image/*" class="hidden" />
@@ -1065,7 +1084,7 @@
     </div>
   </div>
 
-  <script type="module" src="../coach-3d-engine.js?v=20261229_vid22"></script>
-  <script type="module" src="./js/app.js?v=20261229_vid22"></script>
+  <script type="module" src="../coach-3d-engine.js?v=20261229_hc91"></script>
+  <script type="module" src="./js/app.js?v=20261229_hc91"></script>
 </body>
 </html>
