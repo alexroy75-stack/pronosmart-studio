@@ -12,33 +12,84 @@ export function round2(n) {
 }
 
 /**
- * Calcolo copertura classica su Exchange (BetFlag / Betfair)
+ * Calcolo copertura su Exchange (BetFlag / Betfair)
+ * Supporta:
+ * - 'normal': Qualificante / Real Bonus 1x
+ * - 'snr': Freebet SNR (Stake Not Returned — solo vincita netta)
+ * - 'refund': Rimborso / Cashback se perdi sul bookmaker (refundValue = valore reale atteso del bonus, es. 80%)
  */
-export function calcExchangeHedge(backStake, backOdd, layOdd, commissionPct = 5) {
+export function calcExchangeHedge(
+  backStake,
+  backOdd,
+  layOdd,
+  commissionPct = 5,
+  bonusMode = 'normal',
+  refundValue = 0,
+) {
   const S = Number(backStake);
   const B = Number(backOdd);
   const L = Number(layOdd);
   const c = Math.max(0, Math.min(20, Number(commissionPct))) / 100;
+  const R = Math.max(0, Number(refundValue) || 0);
 
   if (!(S > 0 && B > 1.01 && L > 1.01)) return null;
 
-  const layStake = (S * B) / (L - c);
+  let layStake = 0;
+  let netIfBookWins = 0;
+  let netIfExchangeWins = 0;
+
+  if (bonusMode === 'snr') {
+    layStake = (S * (B - 1)) / (L - c);
+    const liability = layStake * (L - 1);
+    netIfBookWins = S * (B - 1) - liability;
+    netIfExchangeWins = layStake * (1 - c);
+  } else if (bonusMode === 'refund') {
+    layStake = Math.max(0, ((S * B) - R) / (L - c));
+    const liability = layStake * (L - 1);
+    netIfBookWins = S * (B - 1) - liability;
+    netIfExchangeWins = layStake * (1 - c) - S + R;
+  } else {
+    layStake = (S * B) / (L - c);
+    const liability = layStake * (L - 1);
+    netIfBookWins = S * (B - 1) - liability;
+    netIfExchangeWins = layStake * (1 - c) - S;
+  }
+
   const liability = layStake * (L - 1);
-  const netIfBookWins = S * (B - 1) - liability;
-  const netIfExchangeWins = layStake * (1 - c) - S;
   const worstNet = Math.min(netIfBookWins, netIfExchangeWins);
-  const ratingPct = ((S + worstNet) / S) * 100;
+  const ratingPct = bonusMode === 'snr'
+    ? (worstNet / S) * 100
+    : ((S + worstNet) / S) * 100;
 
   return {
     mode: 'exchange',
+    bonusMode,
+    refundValue: round2(R),
     backStake: round2(S),
     layStake: round2(layStake),
     liability: round2(liability),
     netIfBookWins: round2(netIfBookWins),
     netIfHedgeWins: round2(netIfExchangeWins),
+    worstNet: round2(worstNet),
     estimatedCost: round2(Math.max(0, -worstNet)),
     ratingPct: round2(ratingPct),
   };
+}
+
+/**
+ * Calcolo Quota Media Ponderata su 2° Livello Exchange quando la liquidità del 1° livello non basta.
+ */
+export function calcTwoLevelLay(layStakeNeeded, odd1, liq1, odd2) {
+  const need = Number(layStakeNeeded);
+  const o1 = Number(odd1);
+  const l1 = Math.max(0, Number(liq1) || 0);
+  const o2 = Number(odd2);
+  if (!(need > 0 && o1 > 1.01 && o2 >= o1 && l1 > 0 && l1 < need)) return null;
+  const take1 = round2(l1);
+  const take2 = round2(need - l1);
+  const weightedOdd = round2(((take1 * o1) + (take2 * o2)) / need);
+  const totalLiability = round2((take1 * (o1 - 1)) + (take2 * (o2 - 1)));
+  return { take1, take2, odd1: o1, odd2: o2, weightedOdd, totalLiability };
 }
 
 /**

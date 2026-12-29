@@ -1,6 +1,7 @@
 import {
   round2,
   calcExchangeHedge,
+  calcTwoLevelLay,
   calcPuntaPunta,
   calcSequentialPlan,
   checkAndSanitizePromoText,
@@ -1620,18 +1621,23 @@ function getCurrentCalcResult() {
   const backOdd = Number(document.getElementById('calcBackOdd').value);
   const hedgeOdd = Number(document.getElementById('calcHedgeOdd').value);
   const comm = Number(document.getElementById('calcComm').value);
+  const bonusMode = document.getElementById('calcBonusMode')?.value || 'normal';
+  const refundVal = Number(document.getElementById('calcRefundVal')?.value || 0);
 
   if (hedgeMode === 'exchange') {
-    return calcExchangeHedge(stake, backOdd, hedgeOdd, comm);
+    return calcExchangeHedge(stake, backOdd, hedgeOdd, comm, bonusMode, refundVal);
   }
   return calcPuntaPunta(stake, backOdd, hedgeOdd, 5);
 }
 
 function renderCalculatorPreview() {
   const box = document.getElementById('calcOutput');
+  const bonusMode = document.getElementById('calcBonusMode')?.value || 'normal';
+  document.getElementById('calcRefundWrap')?.classList.toggle('hidden', hedgeMode !== 'exchange' || bonusMode !== 'refund');
+  document.getElementById('calcLiqWrap')?.classList.toggle('hidden', hedgeMode !== 'exchange');
+
   const res = getCurrentCalcResult();
   const pool = getPoolStats();
-  const remBudget = round2(Math.max(0, state.profile.monthlyBudget - state.profile.monthlyUsed));
 
   if (!res) {
     box.className = 'result-box warn';
@@ -1643,22 +1649,105 @@ function renderCalculatorPreview() {
     && document.getElementById('calcOp1').value === document.getElementById('calcOp2').value;
   const overPool = res.liability > pool.free;
 
-  box.className = `result-box ${sameOpError || overPool ? 'err' : ''}`;
+  // HC-92: Scudo Liquidità Exchange + Calcolo Automatico 2° Livello
+  const liqAvail = hedgeMode === 'exchange' ? Number(document.getElementById('calcLiqAvail')?.value || 0) : 0;
+  const lowLiq = hedgeMode === 'exchange' && liqAvail > 0 && res.layStake > liqAvail;
+  document.getElementById('calcOdd2Wrap')?.classList.toggle('hidden', !lowLiq);
+  const odd2 = Number(document.getElementById('calcOdd2')?.value || 0);
+  const twoLvl = lowLiq && odd2 >= Number(document.getElementById('calcHedgeOdd').value)
+    ? calcTwoLevelLay(res.layStake, Number(document.getElementById('calcHedgeOdd').value), liqAvail, odd2)
+    : null;
+  const snrLowOddWarn = hedgeMode === 'exchange' && bonusMode === 'snr' && Number(document.getElementById('calcBackOdd').value) < 3.5;
+
+  box.className = `result-box ${sameOpError || overPool || (lowLiq && !twoLvl) ? 'err' : ''}`;
 
   const hedgeAmt = res.mode === 'exchange' ? res.layStake : res.hedgeStake;
-  const hedgeLabel = res.mode === 'exchange' ? 'Importo Bancata Exchange' : 'Puntata Opposta (2° Operatore, step 5 €)';
+  const hedgeLabel = res.mode === 'exchange'
+    ? (bonusMode === 'snr' ? 'Importo Bancata Freebet SNR' : bonusMode === 'refund' ? 'Importo Bancata Rimborso' : 'Importo Bancata Exchange')
+    : 'Puntata Opposta (2° Operatore, step 5 €)';
+
+  const worstNetVal = typeof res.worstNet === 'number' ? res.worstNet : -res.estimatedCost;
+  const netSummaryLine = worstNetVal >= 0
+    ? `<div><strong>💰 Profitto Netto Garantito:</strong> <span style="color:#4ade80;font-weight:800;">+${fmtEur(worstNetVal)}</span> • Resa: <strong>${res.ratingPct}%</strong></div>`
+    : `<div><strong>Scarto matematico copertura:</strong> ${fmtEur(res.estimatedCost)} • Rating: <strong>${res.ratingPct}%</strong></div>`;
+
+  const liqAlertHtml = lowLiq
+    ? (twoLvl
+        ? `<div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.5); color:#fde68a; font-size:12px;">
+            📐 <strong>2° Livello Calcolato:</strong> abbina <strong>${fmtEur(twoLvl.take1)} @ ${twoLvl.odd1}</strong> + <strong>${fmtEur(twoLvl.take2)} @ ${twoLvl.odd2}</strong><br/>
+            → Quota Media Ponderata: <strong>${twoLvl.weightedOdd}</strong> • Responsabilità Totale: <strong>${fmtEur(twoLvl.totalLiability)}</strong>
+          </div>`
+        : `<div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(244,63,94,0.14); border:1px solid rgba(251,113,133,0.55); color:#fda4af; font-size:12px;">
+            ⛔ <strong>LIQUIDITÀ INSUFFICIENTE!</strong> Devi bancare <strong>${fmtEur(res.layStake)}</strong>, ma in casella ce ne sono solo <strong>${fmtEur(liqAvail)}</strong> (mancano <strong>${fmtEur(round2(res.layStake - liqAvail))}</strong>).<br/>
+            Non puntare ancora: inserisci la <strong>Quota 2° Livello</strong> qui sopra, aspetta 30 min prima del match, cambia partita oppure passa a <strong>Punta-Punta</strong>!
+          </div>`)
+    : '';
 
   box.innerHTML = `
     <div><strong>${hedgeLabel}:</strong> <span style="color:var(--sky);font-size:15px;">${fmtEur(hedgeAmt)}</span></div>
     <div><strong>Impegno sul Capitale Coperture:</strong> ${fmtEur(res.liability)} (Libero reale: ${fmtEur(pool.free)})</div>
-    <div><strong>Scarto matematico copertura:</strong> ${fmtEur(res.estimatedCost)} • Rating: <strong>${res.ratingPct}%</strong></div>
+    ${netSummaryLine}
     <div><strong>Esito netto stimato:</strong> Book vince ${fmtEur(res.netIfBookWins)} | Copertura vince ${fmtEur(res.netIfHedgeWins)}</div>
+    ${snrLowOddWarn ? '<div style="color:#fbbf24;margin-top:6px;">💡 Consiglio Freebet SNR: sotto quota 3.50 estrai poco. Cerca una quota tra <strong>4.00 e 6.50</strong> per incassare il 70–80% pulito!</div>' : ''}
+    ${liqAlertHtml}
     ${sameOpError ? '<div style="color:var(--coral);margin-top:6px;">⛔ Vietato usare lo stesso operatore ADM su entrambi i lati.</div>' : ''}
     ${overPool ? '<div style="color:var(--coral);margin-top:6px;">⛔ Impegno superiore al Capitale Coperture libero. Aggiorna il Capitale in alto o riduci la puntata.</div>' : ''}
   `;
 }
 
+function renderProfitDiaryBar() {
+  const bar = document.getElementById('mbProfitSummaryBar');
+  if (!bar) return;
+  const ops = Array.isArray(state.operations) ? state.operations : [];
+  const bonuses = Array.isArray(state.bonusCredits) ? state.bonusCredits : [];
+  const openCnt = ops.filter((o) => o.status === 'open').length;
+  const closedOps = ops.filter((o) => o.status === 'settled_hedge_win' || o.status === 'settled_book_win');
+  const totalScarti = round2(closedOps.reduce((acc, o) => acc + Math.max(0, Number(o.estimatedCost || 0)), 0));
+  const totalOpProfits = round2(closedOps.reduce((acc, o) => acc + Math.max(0, Number(o.guaranteedProfit || 0)), 0));
+  const totalBonusEur = round2(bonuses.reduce((acc, b) => acc + Number(b.amount || 0), 0));
+  const netRealProfit = round2(totalBonusEur + totalOpProfits - totalScarti);
+  const netColor = netRealProfit >= 0 ? '#4ade80' : '#fb7185';
+  const netSign = netRealProfit >= 0 ? '+' : '';
+
+  const bonusTags = bonuses.slice(-4).reverse().map((b) => `
+    <span class="tag" style="background:rgba(34,197,94,0.14); border:1px solid rgba(74,222,128,0.4); color:#86efac; display:inline-flex; align-items:center; gap:5px;">
+      🎁 ${esc(b.book)} +${fmtEur(b.amount)}
+      <button type="button" data-del-bonus="${b.id}" style="background:none;border:none;color:#fda4af;cursor:pointer;padding:0;font-size:11px;" title="Rimuovi">✕</button>
+    </span>
+  `).join('');
+
+  bar.innerHTML = `
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:8px; padding:10px 12px; border-radius:11px; background:rgba(15,23,42,0.72); border:1px solid rgba(56,189,248,0.3);">
+      <div>
+        <div style="font-size:10.5px; color:#94a3b8;">PROFITTO NETTO REALE</div>
+        <div style="font-size:18px; font-weight:900; color:${netColor};">${netSign}${fmtEur(netRealProfit)}</div>
+      </div>
+      <div>
+        <div style="font-size:10.5px; color:#94a3b8;">BONUS INCASSATI</div>
+        <div style="font-size:14px; font-weight:800; color:#86efac;">+${fmtEur(round2(totalBonusEur + totalOpProfits))}</div>
+      </div>
+      <div>
+        <div style="font-size:10.5px; color:#94a3b8;">SCARTI QUALIF.</div>
+        <div style="font-size:14px; font-weight:800; color:#fbbf24;">-${fmtEur(totalScarti)}</div>
+      </div>
+      <div>
+        <div style="font-size:10.5px; color:#94a3b8;">OPERAZIONI</div>
+        <div style="font-size:13.5px; font-weight:800; color:#e2e8f0;">${openCnt} aperte • ${closedOps.length} chiuse</div>
+      </div>
+    </div>
+    ${bonusTags ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:7px;">${bonusTags}</div>` : ''}
+  `;
+  bar.querySelectorAll('[data-del-bonus]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.bonusCredits = (state.bonusCredits || []).filter((x) => x.id !== btn.dataset.delBonus);
+      saveState();
+      renderOperationsList();
+    });
+  });
+}
+
 function renderOperationsList() {
+  renderProfitDiaryBar();
   const list = document.getElementById('operationsList');
   if (!state.operations.length) {
     list.innerHTML = '<p class="muted">Nessuna operazione registrata. Usa la mini-scheda a sinistra per registrare la prima operazione.</p>';
@@ -2786,9 +2875,26 @@ function initEvents() {
     });
   });
 
-  ['calcOp1', 'calcOp2', 'calcComm', 'calcStake', 'calcBackOdd', 'calcHedgeOdd'].forEach((id) => {
-    document.getElementById(id).addEventListener('input', renderCalculatorPreview);
-    document.getElementById(id).addEventListener('change', renderCalculatorPreview);
+  ['calcOp1', 'calcOp2', 'calcComm', 'calcStake', 'calcBackOdd', 'calcHedgeOdd', 'calcBonusMode', 'calcRefundVal', 'calcLiqAvail', 'calcOdd2'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', renderCalculatorPreview);
+    el.addEventListener('change', renderCalculatorPreview);
+  });
+
+  // HC-92: Registra Bonus Incassato nel Diario Profitto Reale
+  document.getElementById('btnAddRealBonus')?.addEventListener('click', () => {
+    const bookInp = document.getElementById('mbBonusBookInput');
+    const eurInp = document.getElementById('mbBonusEurInput');
+    const amt = round2(Number(eurInp?.value || 0));
+    if (!(amt > 0)) return;
+    const book = String(bookInp?.value || 'Bonus ADM').trim().slice(0, 40) || 'Bonus ADM';
+    if (!Array.isArray(state.bonusCredits)) state.bonusCredits = [];
+    state.bonusCredits.push({ id: `bn_${Date.now()}`, book, amount: amt, createdAt: new Date().toISOString() });
+    if (bookInp) bookInp.value = '';
+    if (eurInp) eurInp.value = '';
+    saveState();
+    renderOperationsList();
   });
 
   // Copy hedge stake
@@ -2847,6 +2953,8 @@ function initEvents() {
       hedgeStake: res.mode === 'exchange' ? res.layStake : res.hedgeStake,
       committedLiability: res.liability,
       estimatedCost: res.estimatedCost,
+      guaranteedProfit: typeof res.worstNet === 'number' && res.worstNet > 0 ? res.worstNet : 0,
+      bonusMode: document.getElementById('calcBonusMode')?.value || 'normal',
       isPromo: document.getElementById('calcIsPromo').value === '1',
       status: 'open',
       createdAt: new Date().toISOString(),
