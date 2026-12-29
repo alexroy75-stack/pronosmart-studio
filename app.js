@@ -166,26 +166,26 @@ const MARKET_FILTERS = [
   { key: 'goal_gg', label: 'Goal (GG)', theme: 't-green', on: false },
   { key: 'goal_ng', label: 'NoGoal (NG)', theme: 't-slate', on: false },
   {
-    key: 'corner', label: 'Corner (Squadra / Match)', theme: 't-teal', on: false, selectedOpts: [],
+    key: 'corner', label: 'Corner (Squadra / Match)', theme: 't-teal', on: false, isCornerStepper: true, selectedOpts: [],
+    cornerCfg: {
+      match: { on: false, dir: 'over', line: 6.5, min: 3.5, max: 13.5 },
+      home: { on: false, dir: 'over', line: 3.5, min: 1.5, max: 8.5 },
+      away: { on: false, dir: 'over', line: 3.5, min: 1.5, max: 8.5 },
+    },
     dropdownOptions: [
+      { id: 'corner_match_over_4_5', label: 'Match Ov 4.5', filterKey: 'corner_match_over_4_5', ruleCode: 'CORNER_MATCH_4.5' },
+      { id: 'corner_match_over_5_5', label: 'Match Ov 5.5', filterKey: 'corner_match_over_5_5', ruleCode: 'CORNER_MATCH_5.5' },
+      { id: 'corner_match_over_6_5', label: 'Match Ov 6.5', filterKey: 'corner_match_over_6_5', ruleCode: 'CORNER_MATCH_6.5' },
       { id: 'corner_match_over_7_5', label: 'Match Ov 7.5', filterKey: 'corner_match_over_7_5', ruleCode: 'CORNER_MATCH_7.5' },
       { id: 'corner_match_over_8_5', label: 'Match Ov 8.5', filterKey: 'corner_match_over_8_5', ruleCode: 'CORNER_MATCH_8.5' },
       { id: 'corner_match_over_9_5', label: 'Match Ov 9.5', filterKey: 'corner_match_over_9_5', ruleCode: 'CORNER_MATCH_9.5' },
       { id: 'corner_match_over_10_5', label: 'Match Ov 10.5', filterKey: 'corner_match_over_10_5', ruleCode: 'CORNER_MATCH_10.5' },
-      { id: 'corner_match_under_8_5', label: 'Match Un 8.5', filterKey: 'corner_match_under_8_5', ruleCode: 'CORNER_MATCH_UNDER_8.5' },
-      { id: 'corner_match_under_9_5', label: 'Match Un 9.5', filterKey: 'corner_match_under_9_5', ruleCode: 'CORNER_MATCH_UNDER_9.5' },
-      { id: 'corner_match_under_10_5', label: 'Match Un 10.5', filterKey: 'corner_match_under_10_5', ruleCode: 'CORNER_MATCH_UNDER_10.5' },
-      { id: 'corner_match_under_11_5', label: 'Match Un 11.5', filterKey: 'corner_match_under_11_5', ruleCode: 'CORNER_MATCH_UNDER_11.5' },
+      { id: 'corner_home_over_2_5', label: 'Casa Ov 2.5', filterKey: 'corner_home_over_2_5', ruleCode: 'CORNER_HOME_2.5' },
       { id: 'corner_home_over_3_5', label: 'Casa Ov 3.5', filterKey: 'corner_home_over_3_5', ruleCode: 'CORNER_HOME_3.5' },
       { id: 'corner_home_over_4_5', label: 'Casa Ov 4.5', filterKey: 'corner_home_over_4_5', ruleCode: 'CORNER_HOME_4.5' },
-      { id: 'corner_home_over_5_5', label: 'Casa Ov 5.5', filterKey: 'corner_home_over_5_5', ruleCode: 'CORNER_HOME_5.5' },
-      { id: 'corner_home_under_4_5', label: 'Casa Un 4.5', filterKey: 'corner_home_under_4_5', ruleCode: 'CORNER_HOME_UNDER_4.5' },
-      { id: 'corner_home_under_5_5', label: 'Casa Un 5.5', filterKey: 'corner_home_under_5_5', ruleCode: 'CORNER_HOME_UNDER_5.5' },
+      { id: 'corner_away_over_2_5', label: 'Trasf. Ov 2.5', filterKey: 'corner_away_over_2_5', ruleCode: 'CORNER_AWAY_2.5' },
       { id: 'corner_away_over_3_5', label: 'Trasf. Ov 3.5', filterKey: 'corner_away_over_3_5', ruleCode: 'CORNER_AWAY_3.5' },
       { id: 'corner_away_over_4_5', label: 'Trasf. Ov 4.5', filterKey: 'corner_away_over_4_5', ruleCode: 'CORNER_AWAY_4.5' },
-      { id: 'corner_away_over_5_5', label: 'Trasf. Ov 5.5', filterKey: 'corner_away_over_5_5', ruleCode: 'CORNER_AWAY_5.5' },
-      { id: 'corner_away_under_4_5', label: 'Trasf. Un 4.5', filterKey: 'corner_away_under_4_5', ruleCode: 'CORNER_AWAY_UNDER_4.5' },
-      { id: 'corner_away_under_5_5', label: 'Trasf. Un 5.5', filterKey: 'corner_away_under_5_5', ruleCode: 'CORNER_AWAY_UNDER_5.5' },
     ],
   },
   {
@@ -206,8 +206,25 @@ const AUTO_MARKET_FILTERS = MARKET_FILTERS.map((f) => ({
   on: Boolean(f.core),
   ...(f.requiresHtData ? { requiresHtData: true } : {}),
   ...(f.isMultigol ? { isMultigol: true, mgRanges: Array.isArray(f.mgRanges) ? [...f.mgRanges] : [] } : {}),
+  ...(f.isCornerStepper ? { isCornerStepper: true, cornerCfg: JSON.parse(JSON.stringify(f.cornerCfg)) } : {}),
   ...(Array.isArray(f.dropdownOptions) ? { dropdownOptions: f.dropdownOptions, selectedOpts: [] } : {}),
 }));
+
+function buildCornerRuleCode(side, dir, line) {
+  const s = side === 'home' ? 'HOME' : side === 'away' ? 'AWAY' : 'MATCH';
+  const lStr = Number(line).toFixed(1);
+  return dir === 'under' ? `CORNER_${s}_UNDER_${lStr}` : `CORNER_${s}_${lStr}`;
+}
+
+function syncCornerFilterSelection(f) {
+  if (!f?.isCornerStepper || !f.cornerCfg) return;
+  const sel = [];
+  for (const side of ['match', 'home', 'away']) {
+    const c = f.cornerCfg[side];
+    if (c?.on) sel.push(buildCornerRuleCode(side, c.dir || 'over', c.line));
+  }
+  f.selectedOpts = sel;
+}
 
 let openMgDropdown = null;
 
@@ -739,6 +756,9 @@ function matchBelongsToMarket(sessionId, marketKey, ruleCode = '', filterList = 
   const rc = String(ruleCode || '');
   const filterDef = filterList.find((x) => x.key === marketKey);
   const selOpts = getActiveDropdownSelection(marketKey, filterList);
+  if (filterDef?.isCornerStepper && selOpts.length) {
+    if (selOpts.includes(rc)) return true;
+  }
   if (filterDef?.dropdownOptions?.length && selOpts.length) {
     if (marketKey === 'combo') {
       const is1xCombo = (sid.startsWith('combo_1x_') && !sid.includes('over') && !sid.includes('under')) || rc.startsWith('COMBO_1X_MG_') || rc.startsWith('1X_MG_');
@@ -1544,7 +1564,7 @@ function enrichMatchBookmakerOptions(m) {
     }
   }
 
-  // Corner estesi (Match / Casa / Trasferta, Over & Under) solo quando esistono dati corner reali
+  // Corner estesi (Match / Casa / Trasferta, Over & Under + linee dinamiche scelte con +/-) solo quando esistono dati corner reali
   if (hasMatchCornerStats(m) || m?.cornerDataAvailable) {
     const cs = m.cornerSummary || {};
     const avgTotC = Number(cs.matchAvg || cs.totalAvg || 0);
@@ -1552,53 +1572,58 @@ function enrichMatchBookmakerOptions(m) {
     const avgAwayC = Number(cs.awayFor ?? cs.awayAvg ?? (avgTotC ? avgTotC * 0.46 : 0));
     const sumForC = (cs.homeFor != null && cs.awayFor != null) ? (Number(cs.homeFor) + Number(cs.awayFor)) : avgTotC;
     const maxForC = (cs.homeFor != null && cs.awayFor != null) ? Math.max(Number(cs.homeFor), Number(cs.awayFor)) : Math.max(avgHomeC, avgAwayC);
+    const cFilter = MARKET_FILTERS.find((x) => x.key === 'corner')?.cornerCfg || {};
+    const matchOverLines = Array.from(new Set([4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, ...(cFilter.match?.on && cFilter.match.dir === 'over' ? [Number(cFilter.match.line)] : [])]));
+    const matchUnderLines = Array.from(new Set([7.5, 8.5, 9.5, 10.5, 11.5, ...(cFilter.match?.on && cFilter.match.dir === 'under' ? [Number(cFilter.match.line)] : [])]));
     if (avgTotC > 0) {
-      for (const l of [7.5, 8.5, 9.5, 10.5]) {
-        const rc = `CORNER_MATCH_${l}`;
+      for (const l of matchOverLines) {
+        const rc = `CORNER_MATCH_${Number(l).toFixed(1)}`;
         if (!hasRule(rc) && sumForC * 0.70 >= l && avgTotC * 0.70 >= l && maxForC >= 4.5) {
           const p = psPoissonRange(Math.min(avgTotC, sumForC), Math.ceil(l), 24);
           if (p >= 0.45) {
-            const odd = Number(Math.max(1.22, Math.min(3.40, 0.92 / Math.max(0.28, p))).toFixed(2));
-            existing.push({ sessionId: `corner_match_${String(l).replace('.', '')}`, sessionTheme: 'teal', market: 'Corner Partita', ruleCode: rc, label: `Corner Match Over ${l} • Quota ${odd.toFixed(2)}`, probPct: Math.min(92, Math.round(p * 100)), numericOdd: odd, compatGroup: 'corner_total', isValueBet: false, isLeader: false, isTop4TestaCoda: false });
+            const odd = Number(Math.max(1.08, Math.min(3.80, 0.92 / Math.max(0.24, p))).toFixed(2));
+            existing.push({ sessionId: `corner_match_${String(l).replace('.', '')}`, sessionTheme: 'teal', market: 'Corner Partita', ruleCode: rc, label: `Corner Match Over ${l} • Quota ${odd.toFixed(2)}`, probPct: Math.min(95, Math.round(p * 100)), numericOdd: odd, compatGroup: 'corner_total', isValueBet: false, isLeader: false, isTop4TestaCoda: false });
           }
         }
       }
-      for (const l of [8.5, 9.5, 10.5, 11.5]) {
-        const rc = `CORNER_MATCH_UNDER_${l}`;
+      for (const l of matchUnderLines) {
+        const rc = `CORNER_MATCH_UNDER_${Number(l).toFixed(1)}`;
         if (!hasRule(rc)) {
           const p = psPoissonRange(avgTotC, 0, Math.floor(l));
           if (p >= 0.48) {
-            const odd = Number(Math.max(1.22, Math.min(3.40, 0.92 / Math.max(0.28, p))).toFixed(2));
-            existing.push({ sessionId: `corner_match_u_${String(l).replace('.', '')}`, sessionTheme: 'teal', market: 'Corner Partita', ruleCode: rc, label: `Corner Match Under ${l} • Quota ${odd.toFixed(2)}`, probPct: Math.min(92, Math.round(p * 100)), numericOdd: odd, compatGroup: 'corner_total', isValueBet: false, isLeader: false, isTop4TestaCoda: false });
+            const odd = Number(Math.max(1.12, Math.min(3.80, 0.92 / Math.max(0.24, p))).toFixed(2));
+            existing.push({ sessionId: `corner_match_u_${String(l).replace('.', '')}`, sessionTheme: 'teal', market: 'Corner Partita', ruleCode: rc, label: `Corner Match Under ${l} • Quota ${odd.toFixed(2)}`, probPct: Math.min(94, Math.round(p * 100)), numericOdd: odd, compatGroup: 'corner_total', isValueBet: false, isLeader: false, isTop4TestaCoda: false });
           }
         }
       }
     }
-    const pushSideCorner = (sideKey, sideLabel, avgS) => {
+    const pushSideCorner = (sideKey, sideLabel, avgS, cfgSide) => {
       if (!avgS || avgS <= 0) return;
-      for (const l of [3.5, 4.5, 5.5]) {
-        const rc = `CORNER_${sideKey}_${l}`;
+      const sideOverLines = Array.from(new Set([2.5, 3.5, 4.5, 5.5, ...(cfgSide?.on && cfgSide.dir === 'over' ? [Number(cfgSide.line)] : [])]));
+      const sideUnderLines = Array.from(new Set([3.5, 4.5, 5.5, 6.5, ...(cfgSide?.on && cfgSide.dir === 'under' ? [Number(cfgSide.line)] : [])]));
+      for (const l of sideOverLines) {
+        const rc = `CORNER_${sideKey}_${Number(l).toFixed(1)}`;
         if (!hasRule(rc)) {
           const p = psPoissonRange(avgS, Math.ceil(l), 18);
           if (p >= 0.42) {
-            const odd = Number(Math.max(1.22, Math.min(3.60, 0.92 / Math.max(0.26, p))).toFixed(2));
-            existing.push({ sessionId: `corner_${sideKey.toLowerCase()}_${String(l).replace('.', '')}`, sessionTheme: 'teal', market: `Corner ${sideLabel}`, ruleCode: rc, label: `Corner ${sideLabel} Over ${l} • Quota ${odd.toFixed(2)}`, probPct: Math.min(91, Math.round(p * 100)), numericOdd: odd, compatGroup: `corner_${sideKey.toLowerCase()}`, isValueBet: false, isLeader: false, isTop4TestaCoda: false });
+            const odd = Number(Math.max(1.10, Math.min(3.80, 0.92 / Math.max(0.24, p))).toFixed(2));
+            existing.push({ sessionId: `corner_${sideKey.toLowerCase()}_${String(l).replace('.', '')}`, sessionTheme: 'teal', market: `Corner ${sideLabel}`, ruleCode: rc, label: `Corner ${sideLabel} Over ${l} • Quota ${odd.toFixed(2)}`, probPct: Math.min(94, Math.round(p * 100)), numericOdd: odd, compatGroup: `corner_${sideKey.toLowerCase()}`, isValueBet: false, isLeader: false, isTop4TestaCoda: false });
           }
         }
       }
-      for (const l of [4.5, 5.5]) {
-        const rc = `CORNER_${sideKey}_UNDER_${l}`;
+      for (const l of sideUnderLines) {
+        const rc = `CORNER_${sideKey}_UNDER_${Number(l).toFixed(1)}`;
         if (!hasRule(rc)) {
           const p = psPoissonRange(avgS, 0, Math.floor(l));
           if (p >= 0.48) {
-            const odd = Number(Math.max(1.22, Math.min(3.40, 0.92 / Math.max(0.28, p))).toFixed(2));
-            existing.push({ sessionId: `corner_${sideKey.toLowerCase()}_u_${String(l).replace('.', '')}`, sessionTheme: 'teal', market: `Corner ${sideLabel}`, ruleCode: rc, label: `Corner ${sideLabel} Under ${l} • Quota ${odd.toFixed(2)}`, probPct: Math.min(91, Math.round(p * 100)), numericOdd: odd, compatGroup: `corner_${sideKey.toLowerCase()}`, isValueBet: false, isLeader: false, isTop4TestaCoda: false });
+            const odd = Number(Math.max(1.12, Math.min(3.80, 0.92 / Math.max(0.24, p))).toFixed(2));
+            existing.push({ sessionId: `corner_${sideKey.toLowerCase()}_u_${String(l).replace('.', '')}`, sessionTheme: 'teal', market: `Corner ${sideLabel}`, ruleCode: rc, label: `Corner ${sideLabel} Under ${l} • Quota ${odd.toFixed(2)}`, probPct: Math.min(94, Math.round(p * 100)), numericOdd: odd, compatGroup: `corner_${sideKey.toLowerCase()}`, isValueBet: false, isLeader: false, isTop4TestaCoda: false });
           }
         }
       }
     };
-    pushSideCorner('HOME', 'Casa', avgHomeC);
-    pushSideCorner('AWAY', 'Trasf.', avgAwayC);
+    pushSideCorner('HOME', 'Casa', avgHomeC, cFilter.home);
+    pushSideCorner('AWAY', 'Trasf.', avgAwayC, cFilter.away);
   }
 
   // Handicap su scarto gol FT 90' (solo se la tendina Handicap è attiva)
@@ -2354,15 +2379,52 @@ function renderMarketChipHtml(f, i, scope, opts = {}) {
     ? f.selectedOpts
     : (Array.isArray(f.mgRanges) ? f.mgRanges : []);
   const isAll = activeSel.length === 0;
-  const selLabels = f.dropdownOptions
-    .filter((o) => activeSel.includes(o.id) || activeSel.includes(o.filterKey))
-    .map((o) => o.label);
+  const selLabels = f.isCornerStepper && f.cornerCfg
+    ? [
+        ['match', 'Match'],
+        ['home', 'Casa'],
+        ['away', 'Trasf.'],
+      ]
+        .filter(([k]) => f.cornerCfg[k]?.on)
+        .map(([k, lbl]) => `${lbl} ${f.cornerCfg[k].dir === 'under' ? 'Un' : 'Ov'} ${Number(f.cornerCfg[k].line).toFixed(1)}`)
+    : f.dropdownOptions
+        .filter((o) => activeSel.includes(o.id) || activeSel.includes(o.filterKey))
+        .map((o) => o.label);
   const displayLabel = isAll
     ? f.label
     : selLabels.length <= 2
     ? `${f.label} (${selLabels.join(', ')})`
     : `${f.label} (${selLabels.length} scelte)`;
-  const ddStyle = opts.alignRight ? ' style="left:auto; right:0; width:265px;"' : (opts.compactPair ? ' style="width:265px;"' : '');
+  const ddStyle = f.isCornerStepper
+    ? ' style="width:295px; max-width:90vw;"'
+    : (opts.alignRight ? ' style="left:auto; right:0; width:265px;"' : (opts.compactPair ? ' style="width:265px;"' : ''));
+  const cornerRowsHtml = f.isCornerStepper && f.cornerCfg
+    ? [
+        ['match', 'Match'],
+        ['home', 'Casa'],
+        ['away', 'Trasf.'],
+      ].map(([side, lbl]) => {
+        const c = f.cornerCfg[side];
+        const on = Boolean(f.on && c?.on);
+        const dir = c?.dir === 'under' ? 'under' : 'over';
+        const lineStr = Number(c?.line ?? 3.5).toFixed(1);
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:5px; padding:6px 7px; border-radius:8px; background:${on ? 'rgba(20,184,166,0.16)' : 'rgba(15,23,42,0.55)'}; border:1px solid ${on ? 'rgba(45,212,191,0.55)' : 'rgba(148,163,184,0.22)'}; margin-bottom:5px;">
+            <button type="button" data-cs-toggle="${side}" data-mg-scope="${scope}" data-mg-idx="${i}" style="border:none; background:transparent; color:${on ? '#5eead4' : '#cbd5e1'}; font-weight:800; font-size:12px; cursor:pointer; padding:2px 4px; text-align:left; min-width:68px;">
+              ${on ? '☑' : '☐'} ${lbl}
+            </button>
+            <button type="button" data-cs-dir="${side}" data-mg-scope="${scope}" data-mg-idx="${i}" style="border:1px solid rgba(56,189,248,0.4); background:rgba(14,165,233,0.14); color:#7dd3fc; border-radius:6px; padding:3px 6px; font-size:11px; font-weight:800; cursor:pointer;">
+              ${dir === 'under' ? 'Under' : 'Over'}
+            </button>
+            <div style="display:flex; align-items:center; gap:4px;">
+              <button type="button" data-cs-step="${side}" data-cs-delta="-1" data-mg-scope="${scope}" data-mg-idx="${i}" style="width:24px; height:24px; border-radius:6px; border:1px solid rgba(148,163,184,0.35); background:rgba(30,41,59,0.9); color:#fff; font-weight:900; cursor:pointer;">−</button>
+              <span style="min-width:32px; text-align:center; font-weight:900; font-size:12.5px; color:#f8fafc;">${lineStr}</span>
+              <button type="button" data-cs-step="${side}" data-cs-delta="1" data-mg-scope="${scope}" data-mg-idx="${i}" style="width:24px; height:24px; border-radius:6px; border:1px solid rgba(148,163,184,0.35); background:rgba(30,41,59,0.9); color:#fff; font-weight:900; cursor:pointer;">+</button>
+            </div>
+          </div>
+        `;
+      }).join('')
+    : '';
   return `
     <div class="mg-chip-wrap ${f.theme} ${isOpen ? 'is-open' : ''}" data-mg-wrap="${esc(ddId)}">
       <div class="filter-chip ${f.theme} ${f.on ? 'on' : ''} mg-chip-btn" data-mg-toggle="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" title="${esc(displayLabel)} — ${f.on ? 'Clicca per disattivare' : 'Clicca per attivare (Tutti)'}"${opts.compactPair ? ' style="padding-left:8px; padding-right:6px; min-width:0;"' : ''}>
@@ -2375,11 +2437,12 @@ function renderMarketChipHtml(f, i, scope, opts = {}) {
       ${isOpen ? `
         <div class="mg-dropdown ${f.theme}"${ddStyle}>
           <div class="mg-dropdown-head">
-            <span>${esc(f.label)} • Multi-Selezione</span>
+            <span>${esc(f.label)} • ${f.isCornerStepper ? 'Scegli Soglie ±' : 'Multi-Selezione'}</span>
           </div>
           <button type="button" class="mg-dropdown-all ${f.on && isAll ? 'active' : ''}" data-mg-pick="${esc(ddId)}" data-mg-scope="${scope}" data-mg-idx="${i}" data-mg-range="all">
             ${f.on && isAll ? '✓ ' : ''}${esc(f.label)} (Tutti)
           </button>
+          ${f.isCornerStepper ? `<div style="margin:6px 0 4px;">${cornerRowsHtml}</div>` : `
           <div class="mg-dropdown-grid">
             ${f.dropdownOptions.map((opt) => {
               const sel = f.on && (activeSel.includes(opt.id) || activeSel.includes(opt.filterKey));
@@ -2389,7 +2452,7 @@ function renderMarketChipHtml(f, i, scope, opts = {}) {
                 </button>
               `;
             }).join('')}
-          </div>
+          </div>`}
           <div style="display:flex; gap:6px; margin-top:4px;">
             <button type="button" class="mg-dropdown-all" style="flex:1; margin:0; text-align:center;" data-mg-done="${esc(ddId)}">
               ✓ Chiudi
@@ -2456,6 +2519,9 @@ function bindMultigolDropdownEvents(container, list, onUpdate) {
       if (val === 'all') {
         list[idx].selectedOpts = [];
         if (list[idx].isMultigol) list[idx].mgRanges = [];
+        if (list[idx].isCornerStepper && list[idx].cornerCfg) {
+          ['match', 'home', 'away'].forEach((k) => { if (list[idx].cornerCfg[k]) list[idx].cornerCfg[k].on = false; });
+        }
         list[idx].on = true;
         openMgDropdown = null;
       } else {
@@ -2467,6 +2533,51 @@ function bindMultigolDropdownEvents(container, list, onUpdate) {
         if (list[idx].isMultigol) list[idx].mgRanges = [...cur];
         list[idx].on = true;
       }
+      onUpdate();
+    });
+  });
+
+  // HC-95: Eventi Stepper Corner (Match / Casa / Trasferta con +/- e Over/Under)
+  container.querySelectorAll('[data-cs-toggle]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = Number(el.dataset.mgIdx);
+      const side = el.dataset.csToggle;
+      const f = list[idx];
+      if (!f?.cornerCfg?.[side]) return;
+      f.cornerCfg[side].on = !f.cornerCfg[side].on;
+      f.on = true;
+      syncCornerFilterSelection(f);
+      onUpdate();
+    });
+  });
+  container.querySelectorAll('[data-cs-dir]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = Number(el.dataset.mgIdx);
+      const side = el.dataset.csDir;
+      const f = list[idx];
+      if (!f?.cornerCfg?.[side]) return;
+      f.cornerCfg[side].dir = f.cornerCfg[side].dir === 'under' ? 'over' : 'under';
+      f.cornerCfg[side].on = true;
+      f.on = true;
+      syncCornerFilterSelection(f);
+      onUpdate();
+    });
+  });
+  container.querySelectorAll('[data-cs-step]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = Number(el.dataset.mgIdx);
+      const side = el.dataset.csStep;
+      const delta = Number(el.dataset.csDelta || 0);
+      const f = list[idx];
+      const c = f?.cornerCfg?.[side];
+      if (!c) return;
+      c.line = Math.max(c.min, Math.min(c.max, Math.round((Number(c.line) + delta) * 10) / 10));
+      c.on = true;
+      f.on = true;
+      syncCornerFilterSelection(f);
       onUpdate();
     });
   });
