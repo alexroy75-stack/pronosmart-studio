@@ -2362,12 +2362,22 @@ function renderCard(item) {
           }
           const injH = Array.isArray(pt.injuriesHome) ? pt.injuriesHome : [];
           const injA = Array.isArray(pt.injuriesAway) ? pt.injuriesAway : [];
+          const deepH = pt.deepBenchHome ?? isDeepBenchClub(item.homeName, eloH);
+          const deepA = pt.deepBenchAway ?? isDeepBenchClub(item.awayName, eloA);
           if (injH.length || injA.length) {
             const tip = [...injH.map((x) => `Casa: ${x.name} (${x.reason})`), ...injA.map((x) => `Trasf: ${x.name} (${x.reason})`)].join(' | ');
-            pills.push(`<span style="color:#fda4af; font-weight:800;" title="${esc(tip)}">🏥 Assenze ${injH.length} vs ${injA.length}</span>`);
+            const benchTag = (injH.length >= 3 && deepH && injH.length < 5) || (injA.length >= 3 && deepA && injA.length < 5)
+              ? ' • 🪑 Rosa lunga' : '';
+            pills.push(`<span style="color:#fda4af; font-weight:800;" title="${esc(tip)}">🏥 Assenze ${injH.length} vs ${injA.length}${benchTag}</span>`);
           }
           if (mH || mA) {
             pills.push(`<span style="color:#e2e8f0; font-weight:700;">${esc([mH, mA].filter(Boolean).join(' • '))}</span>`);
+          }
+          const fNotes = Array.isArray(pt.fusionNotes) && pt.fusionNotes.length
+            ? pt.fusionNotes
+            : getClientFusionNotes(item);
+          if (fNotes.length) {
+            pills.push(`<span style="color:#fde68a; font-weight:800;" title="Motore Decisionale Incrociato HC-102">${esc(fNotes.join(' • '))}</span>`);
           }
           return pills.join(' <span style="opacity:0.35;">|</span> ');
         })()}
@@ -4679,6 +4689,36 @@ function formatAutoScheduleLabel(autoCfg) {
   return '1 Turno / Giorno';
 }
 
+const DEEP_BENCH_CLUB_RE = /\b(inter|internazionale|real madrid|manchester city|man city|arsenal|liverpool|bayern|paris saint|psg|barcelona|chelsea|atletico madrid|juventus|napoli|ac milan|\bmilan\b|borussia dortmund|dortmund|bayer leverkusen|leverkusen|tottenham|newcastle|aston villa|manchester united|porto|benfica|sporting cp|ajax|psv|atalanta|as roma|lazio|rb leipzig|galatasaray|fenerbahce)\b/i;
+
+function isDeepBenchClub(teamName, elo) {
+  return DEEP_BENCH_CLUB_RE.test(String(teamName || '')) || Number(elo || 0) >= 1690;
+}
+
+function getClientFusionNotes(m) {
+  const pt = m?.proTipster || {};
+  const totTeams = Math.max(10, Number(pt.totalTeams || 20));
+  const hRk = Number(m?.homeRank || 0);
+  const aRk = Number(m?.awayRank || 0);
+  const played = Math.max(Number(m?.homePlayed || 0), Number(m?.awayPlayed || 0));
+  const isFinalStretch = totTeams <= 14 ? played >= 20 : played >= 25;
+  const hDesp = hRk > 0 && totTeams >= 12 && hRk >= totTeams - 3;
+  const aDesp = aRk > 0 && totTeams >= 12 && aRk >= totTeams - 3;
+  const hSafe = (hRk >= 7 && hRk <= totTeams - 5) || (hRk === 1 && played >= 33);
+  const aSafe = (aRk >= 7 && aRk <= totTeams - 5) || (aRk === 1 && played >= 33);
+  const notes = [];
+  if (isFinalStretch && aSafe && hDesp) notes.push('🔥 Effetto Salvezza (Casa disperata): rischio X/sorpresa');
+  else if (isFinalStretch && hSafe && aDesp) notes.push('🔥 Effetto Salvezza (Trasf. disperata): rischio X/sorpresa');
+  if (pt.xgHome != null && pt.xgAway != null) {
+    const xgSum = Number(pt.xgHome) + Number(pt.xgAway);
+    const actSum = Number(m?.goalHomeAvg || 0) + Number(m?.goalAwayAvg || 0);
+    if (actSum > 0 && (actSum - xgSum) >= 0.75) {
+      notes.push(`🎯 xG (${xgSum.toFixed(2)}) < Gol reali (${actSum.toFixed(2)}): prudenza Over`);
+    }
+  }
+  return notes;
+}
+
 function isWeakAttackOverTrap(m, o) {
   const rc = String(o?.ruleCode || '').toUpperCase();
   const sid = String(o?.sessionId || '').toLowerCase();
@@ -4688,6 +4728,38 @@ function isWeakAttackOverTrap(m, o) {
   const gcA = Number(m?.goalAwayConcededAvg ?? 0);
   const hRk = Number(m?.homeRank || 0);
   const aRk = Number(m?.awayRank || 0);
+  const pt = m?.proTipster || {};
+
+  // HC-102: Motore Decisionale Incrociato (Effetto Salvezza Fine Campionato + Stanchezza + Assenze con Rosa Lunga + xG)
+  const totTeams = Math.max(10, Number(pt.totalTeams || 20));
+  const played = Math.max(Number(m?.homePlayed || 0), Number(m?.awayPlayed || 0));
+  const isFinalStretch = totTeams <= 14 ? played >= 20 : played >= 25;
+  const hDesp = hRk > 0 && totTeams >= 12 && hRk >= totTeams - 3;
+  const aDesp = aRk > 0 && totTeams >= 12 && aRk >= totTeams - 3;
+  const hSafe = (hRk >= 7 && hRk <= totTeams - 5) || (hRk === 1 && played >= 33);
+  const aSafe = (aRk >= 7 && aRk <= totTeams - 5) || (aRk === 1 && played >= 33);
+  if (isFinalStretch) {
+    // Squadra senza obiettivi contro squadra disperata per la salvezza -> blocca vittoria secca 1 / 2!
+    if (aSafe && hDesp && (rc === '2' || rc.startsWith('COMBO_2_'))) return true;
+    if (hSafe && aDesp && (rc === '1' || rc.startsWith('COMBO_1_'))) return true;
+  }
+  const injH = Array.isArray(pt.injuriesHome) ? pt.injuriesHome.length : 0;
+  const injA = Array.isArray(pt.injuriesAway) ? pt.injuriesAway.length : 0;
+  const deepH = pt.deepBenchHome ?? isDeepBenchClub(m?.homeName, pt.homeElo);
+  const deepA = pt.deepBenchAway ?? isDeepBenchClub(m?.awayName, pt.awayElo);
+  // Squadra medio-piccola decimata (>=4 assenze) -> blocca segno fisso 1 / 2 (ma club con rosa lunga come Inter/Real/City assorbono fino a 4 assenze!)
+  if (injH >= 4 && !deepH && (rc === '1' || rc.startsWith('COMBO_1_'))) return true;
+  if (injA >= 4 && !deepA && (rc === '2' || rc.startsWith('COMBO_2_'))) return true;
+  // Stanchezza forte su squadra senza panchina lunga + margine di probabilità sottile -> blocca segno fisso
+  const homeFatigued = pt.restDaysHome != null && pt.restDaysAway != null && pt.restDaysHome <= 3.5 && pt.restDaysAway >= 5.5;
+  const awayFatigued = pt.restDaysHome != null && pt.restDaysAway != null && pt.restDaysAway <= 3.5 && pt.restDaysHome >= 5.5;
+  if (homeFatigued && !deepH && (rc === '1' || rc.startsWith('COMBO_1_')) && Number(o?.probPct || 0) < 72) return true;
+  if (awayFatigued && !deepA && (rc === '2' || rc.startsWith('COMBO_2_')) && Number(o?.probPct || 0) < 72) return true;
+  // xG vs Gol Reali (Anti-Fortuna): se xG totali < 1.85 e gol reali molto gonfiati, blocca Over 2.5
+  if (pt.xgHome != null && pt.xgAway != null && (rc === 'OVER_2.5' || sid === 'over_25' || sid === 'over_2_5')) {
+    const xgSum = Number(pt.xgHome) + Number(pt.xgAway);
+    if (xgSum < 1.85 && (gH + gA - xgSum) >= 0.75) return true;
+  }
 
   // HC-100: Scudo Scontro Diretto al Vertice (es. 1ª vs 2ª, 1ª vs 3ª, 2ª vs 3ª, 3ª vs 4ª):
   // Partite tattiche e imprevedibili -> blocca segni 1/2/1X/X2 e, se almeno una difesa subisce <= 1.05 gol, blocca anche Over/GG!
