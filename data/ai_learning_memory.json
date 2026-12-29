@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-29T14:40:33.575Z",
+  "generatedAt": "2026-12-29T15:00:28.987Z",
   "architecture": "2-level-adaptive (L1: leagueProfiles + L2: leagueMarketWeights/marketSummary)",
   "leaguesAnalyzed": 58,
   "fetchedNewEuLeagues": 0,
-  "fixturesScanned": 7899,
-  "predictionsBacktested": 18902,
+  "fixturesScanned": 7901,
+  "predictionsBacktested": 18915,
   "marketsTracked": 22,
   "leagueProfiles": {
     "39": {
@@ -450,13 +450,13 @@
     "301": {
       "leagueId": 301,
       "season": 2026,
-      "matches": 78,
-      "avgGoals": 3.15,
-      "over15Pct": 84.6,
-      "over25Pct": 59,
-      "bttsPct": 62.8,
-      "htOver05Pct": 79.5,
-      "dc1xPct": 60.3
+      "matches": 80,
+      "avgGoals": 3.14,
+      "over15Pct": 83.8,
+      "over25Pct": 58.8,
+      "bttsPct": 61.3,
+      "htOver05Pct": 78.8,
+      "dc1xPct": 60
     },
     "303": {
       "leagueId": 303,
@@ -661,9 +661,9 @@
     },
     "MG_CASA_1_3": {
       "won": 1163,
-      "total": 1660,
-      "winRatePct": 70.1,
-      "weightDelta": -0.0081
+      "total": 1662,
+      "winRatePct": 70,
+      "weightDelta": -0.0085
     },
     "DC_1X": {
       "won": 642,
@@ -672,22 +672,22 @@
       "weightDelta": 0.06
     },
     "OVER_1.5": {
-      "won": 1419,
-      "total": 1791,
+      "won": 1420,
+      "total": 1793,
       "winRatePct": 79.2,
-      "weightDelta": 0.0304
+      "weightDelta": 0.0302
     },
     "MG_MATCH_2_5": {
-      "won": 1273,
-      "total": 1791,
+      "won": 1274,
+      "total": 1793,
       "winRatePct": 71.1,
-      "weightDelta": -0.0039
+      "weightDelta": -0.004
     },
     "MG_MATCH_2_6": {
-      "won": 1355,
-      "total": 1791,
-      "winRatePct": 75.7,
-      "weightDelta": 0.0154
+      "won": 1356,
+      "total": 1793,
+      "winRatePct": 75.6,
+      "weightDelta": 0.0152
     },
     "OVER_2.5": {
       "won": 271,
@@ -697,21 +697,21 @@
     },
     "GG": {
       "won": 243,
-      "total": 444,
-      "winRatePct": 54.7,
+      "total": 445,
+      "winRatePct": 54.6,
       "weightDelta": -0.06
     },
     "HT_OVER_0.5": {
-      "won": 874,
-      "total": 1186,
+      "won": 875,
+      "total": 1187,
       "winRatePct": 73.7,
-      "weightDelta": 0.0071
+      "weightDelta": 0.0072
     },
     "MG_MATCH_1_4": {
-      "won": 1285,
-      "total": 1664,
-      "winRatePct": 77.2,
-      "weightDelta": 0.0219
+      "won": 1287,
+      "total": 1666,
+      "winRatePct": 77.3,
+      "weightDelta": 0.0221
     },
     "UNDER_3.5": {
       "won": 692,
@@ -726,10 +726,10 @@
       "weightDelta": -0.0222
     },
     "MG_MATCH_2_4": {
-      "won": 494,
-      "total": 792,
+      "won": 495,
+      "total": 793,
       "winRatePct": 62.4,
-      "weightDelta": -0.0404
+      "weightDelta": -0.0402
     },
     "DC_X2": {
       "won": 432,
@@ -2493,9 +2493,9 @@
     },
     "301|MG_CASA_1_3": {
       "won": 6,
-      "total": 10,
-      "winRatePct": 60,
-      "weightDelta": -0.0126
+      "total": 12,
+      "winRatePct": 50,
+      "weightDelta": -0.0277
     },
     "301|MG_AWAY_1_3": {
       "won": 9,
@@ -2504,28 +2504,28 @@
       "weightDelta": 0.0113
     },
     "301|OVER_1.5": {
-      "won": 11,
-      "total": 13,
-      "winRatePct": 84.6,
-      "weightDelta": 0.0172
+      "won": 12,
+      "total": 15,
+      "winRatePct": 80,
+      "weightDelta": 0.0126
     },
     "301|MG_MATCH_2_5": {
-      "won": 9,
-      "total": 13,
-      "winRatePct": 69.2,
-      "weightDelta": -0.0038
+      "won": 10,
+      "total": 15,
+      "winRatePct": 66.7,
+      "weightDelta": -0.0084
     },
     "301|MG_MATCH_2_6": {
-      "won": 10,
-      "total": 13,
-      "winRatePct": 76.9,
-      "weightDelta": 0.0067
+      "won": 11,
+      "total": 15,
+      "winRatePct": 73.3,
+      "weightDelta": 0.0021
     },
     "301|HT_OVER_0.5": {
-      "won": 9,
-      "total": 10,
-      "winRatePct": 90,
-      "weightDelta": 0.0189
+      "won": 10,
+      "total": 11,
+      "winRatePct": 90.9,
+      "weightDelta": 0.0218
     },
     "200|UNDER_3.5": {
       "won": 8,
