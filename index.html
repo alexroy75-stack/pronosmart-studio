@@ -35,6 +35,7 @@
       <div class="ps-sb-section-lbl">OPERATIVITÀ &amp; ANALISI</div>
       <nav class="ps-sb-nav">
         <button type="button" class="ps-sb-btn active" data-sb-tab="generator" data-sb-nav="nav-generator">🎯 Generatore Multiple</button>
+        <button type="button" class="ps-sb-btn" data-sb-tab="palinsesto" data-sb-nav="nav-palinsesto">📅 Palinsesto &amp; Quote</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="sessions" data-sb-nav="nav-sessions">🔍 Analisi Complete &amp; Top 4</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="rankings" data-sb-nav="nav-rankings">🏆 Classifica Multigol &amp; Over</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="systems" data-sb-nav="nav-systems">🧮 Sistemi Ridotti Integrali</button>
@@ -193,6 +194,11 @@
         <div class="kicker">Analisi Complete</div>
         <div class="title">Sessioni &amp; Top 4</div>
         <div class="desc">Capoliste, Testa-Coda &amp; Mercati</div>
+      </button>
+      <button id="nav-palinsesto" class="lunar-card interactive t-green nav-card" data-tab="palinsesto">
+        <div class="kicker" style="color:#4ade80;">Tutte le Partite • Live Odds</div>
+        <div class="title">📅 Palinsesto &amp; Quote</div>
+        <div class="desc">Tutti i campionati con freccette ▲ verde / ▼ rossa</div>
       </button>
       <button id="nav-systems" class="lunar-card interactive t-indigo nav-card" data-tab="systems">
         <div class="kicker">Sistemi Automatici</div>
@@ -1052,6 +1058,38 @@
             </table>
           </div>
         </div>
+      </section>
+
+      <!-- ==================== TAB: PALINSESTO & QUOTE (HC-104) ==================== -->
+      <section id="tab-palinsesto" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="lunar-card t-green" style="padding:18px 20px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+            <div>
+              <div class="kicker" style="color:#4ade80; font-size:11px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase;">PALINSESTO COMPLETO • STILE LIVESCORE</div>
+              <h2 style="margin:4px 0 4px; font-size:21px; font-weight:900;">📅 Tutte le Partite &amp; Tendenza Quote</h2>
+              <p style="margin:0; font-size:12.5px; color:var(--text-muted);">Scorri tutti i campionati in programma. Le freccette mostrano il movimento reale delle quote: <strong style="color:#4ade80;">▲ Verde = quota in salita</strong> • <strong style="color:#f87171;">▼ Rossa = quota in discesa</strong>. Clicca una squadra per aprire la Scheda Completa.</p>
+            </div>
+            <div id="palStatsBadge" style="padding:7px 12px; border-radius:10px; background:rgba(15,23,42,0.75); border:1px solid rgba(74,222,128,0.35); font-size:12px; font-weight:800; color:#86efac;">Caricamento palinsesto...</div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;" id="palDayFilters">
+              <button type="button" class="btn-outline pal-day-btn active" data-pal-day="all" style="padding:7px 12px; font-size:12px;">Tutte</button>
+              <button type="button" class="btn-outline pal-day-btn" data-pal-day="today" style="padding:7px 12px; font-size:12px;">Oggi</button>
+              <button type="button" class="btn-outline pal-day-btn" data-pal-day="tomorrow" style="padding:7px 12px; font-size:12px;">Domani</button>
+              <button type="button" class="btn-outline pal-day-btn" data-pal-day="later" style="padding:7px 12px; font-size:12px;">Prossimi Giorni</button>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;" id="palAreaFilters">
+              <button type="button" class="btn-outline pal-area-btn active" data-pal-area="all" style="padding:7px 12px; font-size:12px;">🌍 Tutti</button>
+              <button type="button" class="btn-outline pal-area-btn" data-pal-area="europa" style="padding:7px 12px; font-size:12px;">🇪🇺 Europa</button>
+              <button type="button" class="btn-outline pal-area-btn" data-pal-area="world" style="padding:7px 12px; font-size:12px;">🌎 Mondo</button>
+            </div>
+            <button type="button" class="btn-outline" id="palMovedOnlyBtn" style="padding:7px 12px; font-size:12px; border-color:rgba(250,204,21,0.45);">📈 Solo Quote in Movimento (▲/▼)</button>
+            <input type="search" id="palSearchInput" placeholder="🔎 Cerca squadra o campionato (es. Serie A, Rangers)..." style="flex:1; min-width:210px; padding:8px 12px; border-radius:10px; background:rgba(15,23,42,0.85); border:1px solid rgba(148,163,184,0.3); color:#f8fafc; font-size:12.5px;" />
+          </div>
+        </div>
+
+        <div id="palinsestoListContainer" style="display:flex; flex-direction:column; gap:14px;"></div>
       </section>
 
       <!-- ==================== TAB 3: TUTTE LE SESSIONI & TOP 4 ==================== -->

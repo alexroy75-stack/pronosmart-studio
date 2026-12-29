@@ -9472,6 +9472,7 @@ function switchMainTab(tab, activeNavId = null) {
       fibkelly: '📊 Fibonacci & Criterio di Kelly PRO',
       rankings: '🏆 Classifica Multigol & Over',
       sessions: '🔍 Analisi Complete, Sessioni & Top 4',
+      palinsesto: '📅 Palinsesto Completo & Tendenza Quote',
       systems: '🧮 Sistemi Ridotti Integrali',
       trading: '📈 Trading Sportivo Exchange ADM',
       bankroll: '📒 Registro Giocate & Bankroll Personale',
@@ -9482,7 +9483,7 @@ function switchMainTab(tab, activeNavId = null) {
     lblEl.textContent = names[tab] || '';
   }
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
-  ['generator', 'masaniello', 'rankings', 'sessions', 'systems', 'trading', 'fibkelly', 'bankroll', 'histsearch', 'guide', 'history', 'matched-betting'].forEach((t) => {
+  ['generator', 'masaniello', 'rankings', 'sessions', 'palinsesto', 'systems', 'trading', 'fibkelly', 'bankroll', 'histsearch', 'guide', 'history', 'matched-betting'].forEach((t) => {
     document.getElementById(`tab-${t}`)?.classList.toggle('hidden', isHomeView || t !== tab);
     const navEl = document.getElementById(`nav-${t}`);
     if (navEl) {
@@ -9506,6 +9507,9 @@ function switchMainTab(tab, activeNavId = null) {
   });
   if (tab === 'rankings') {
     renderRankingsTab();
+  }
+  if (tab === 'palinsesto') {
+    renderPalinsestoTab();
   }
   if (tab === 'systems') {
     syncSysControlsUi();
@@ -9543,6 +9547,225 @@ function switchMainTab(tab, activeNavId = null) {
   if (tab === 'masaniello') {
     refreshFeedAndAutoSettle(false);
   }
+}
+
+// ==================== HC-104: PALINSESTO COMPLETO & TENDENZA QUOTE (STILE LIVESCORE) ====================
+const palState = {
+  day: 'all',
+  area: 'all',
+  movedOnly: false,
+  query: '',
+  bound: false,
+};
+
+function bindPalinsestoControlsOnce() {
+  if (palState.bound) return;
+  palState.bound = true;
+  document.querySelectorAll('.pal-day-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      palState.day = btn.dataset.palDay || 'all';
+      document.querySelectorAll('.pal-day-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderPalinsestoTab();
+    });
+  });
+  document.querySelectorAll('.pal-area-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      palState.area = btn.dataset.palArea || 'all';
+      document.querySelectorAll('.pal-area-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderPalinsestoTab();
+    });
+  });
+  const movedBtn = document.getElementById('palMovedOnlyBtn');
+  if (movedBtn) {
+    movedBtn.addEventListener('click', () => {
+      palState.movedOnly = !palState.movedOnly;
+      movedBtn.classList.toggle('active', palState.movedOnly);
+      movedBtn.style.background = palState.movedOnly ? 'rgba(250,204,21,0.18)' : '';
+      movedBtn.style.color = palState.movedOnly ? '#fde047' : '';
+      renderPalinsestoTab();
+    });
+  }
+  const searchEl = document.getElementById('palSearchInput');
+  if (searchEl) {
+    searchEl.addEventListener('input', () => {
+      palState.query = String(searchEl.value || '').trim().toLowerCase();
+      renderPalinsestoTab();
+    });
+  }
+}
+
+function getPalOddCell(m, ruleCodes) {
+  const opts = Array.isArray(m?.options) ? m.options : [];
+  let opt = null;
+  for (const rc of ruleCodes) {
+    opt = opts.find((o) => String(o?.ruleCode || '').toUpperCase() === rc && Number(o?.numericOdd || 0) > 1.01);
+    if (opt) break;
+  }
+  if (!opt) return { html: '<span style="opacity:0.3;">—</span>', moved: false };
+  const cur = Number(opt.numericOdd);
+  let open = Number(opt.openingOdd || 0);
+  if (!open && m.fixtureId) {
+    try {
+      const oKey = `${m.fixtureId}:${String(opt.ruleCode || '').toUpperCase()}`;
+      window.__psOddsOpenCache = window.__psOddsOpenCache || JSON.parse(localStorage.getItem('ps_odds_open_v1') || '{}');
+      if (window.__psOddsOpenCache[oKey] > 1.01) {
+        open = Number(window.__psOddsOpenCache[oKey]);
+      } else {
+        window.__psOddsOpenCache[oKey] = cur;
+        localStorage.setItem('ps_odds_open_v1', JSON.stringify(window.__psOddsOpenCache));
+        open = cur;
+      }
+    } catch {}
+  }
+  const diff = open > 1.01 ? (cur - open) : 0;
+  let arrowHtml = '';
+  let moved = false;
+  // Stile LiveScore.in: ▲ VERDE quando sale, ▼ ROSSA quando scende
+  if (diff >= 0.02) {
+    moved = true;
+    arrowHtml = `<span style="color:#4ade80; font-size:10px; margin-left:2px;" title="In salita: ${open.toFixed(2)} → ${cur.toFixed(2)}">▲</span>`;
+  } else if (diff <= -0.02) {
+    moved = true;
+    arrowHtml = `<span style="color:#f87171; font-size:10px; margin-left:2px;" title="In discesa: ${open.toFixed(2)} → ${cur.toFixed(2)}">▼</span>`;
+  }
+  const tip = moved ? `Apertura ${open.toFixed(2)} → Attuale ${cur.toFixed(2)}` : `Quota ${cur.toFixed(2)}`;
+  const bg = diff >= 0.02 ? 'rgba(74,222,128,0.12)' : diff <= -0.02 ? 'rgba(248,113,113,0.12)' : 'rgba(15,23,42,0.55)';
+  const brd = diff >= 0.02 ? 'rgba(74,222,128,0.4)' : diff <= -0.02 ? 'rgba(248,113,113,0.4)' : 'rgba(148,163,184,0.18)';
+  return {
+    moved,
+    html: `<span title="${esc(tip)}" style="display:inline-flex; align-items:center; justify-content:center; min-width:50px; padding:3px 6px; border-radius:6px; background:${bg}; border:1px solid ${brd}; font-weight:800; font-size:12px; color:#f8fafc;">${cur.toFixed(2)}${arrowHtml}</span>`,
+  };
+}
+
+function renderPalinsestoTab() {
+  bindPalinsestoControlsOnce();
+  const box = document.getElementById('palinsestoListContainer');
+  const statsBadge = document.getElementById('palStatsBadge');
+  if (!box) return;
+  const allMatches = Array.isArray(state.data?.matches) ? state.data.matches : [];
+  if (!allMatches.length) {
+    box.innerHTML = `<div class="lunar-card t-sky" style="padding:20px; text-align:center; color:var(--text-muted);">Nessuna partita caricata nel palinsesto attuale.</div>`;
+    if (statsBadge) statsBadge.textContent = '0 partite';
+    return;
+  }
+
+  const nowDate = new Date();
+  const fmtIsoRome = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  const todayIso = fmtIsoRome(nowDate);
+  const tomDate = new Date(nowDate.getTime() + 86400 * 1000);
+  const tomorrowIso = fmtIsoRome(tomDate);
+
+  let movedMatchesCount = 0;
+  const filtered = [];
+  for (const m of allMatches) {
+    const mDate = m.matchDate || (m.timestamp ? fmtIsoRome(new Date(Number(m.timestamp) * 1000)) : todayIso);
+    if (palState.day === 'today' && mDate !== todayIso) continue;
+    if (palState.day === 'tomorrow' && mDate !== tomorrowIso) continue;
+    if (palState.day === 'later' && (mDate === todayIso || mDate === tomorrowIso)) continue;
+    if (palState.area === 'europa' && m.region === 'world') continue;
+    if (palState.area === 'world' && m.region !== 'world') continue;
+    if (palState.query) {
+      const hay = `${m.homeName || ''} ${m.awayName || ''} ${m.leagueName || ''} ${m.country || ''}`.toLowerCase();
+      if (!hay.includes(palState.query)) continue;
+    }
+    const c1 = getPalOddCell(m, ['1']);
+    const c1x = getPalOddCell(m, ['1X']);
+    const cx2 = getPalOddCell(m, ['X2']);
+    const c2 = getPalOddCell(m, ['2']);
+    const co15 = getPalOddCell(m, ['OVER_1.5']);
+    const co25 = getPalOddCell(m, ['OVER_2.5']);
+    const cgg = getPalOddCell(m, ['GG', 'GOAL_GG']);
+    const hasMoved = c1.moved || c1x.moved || cx2.moved || c2.moved || co15.moved || co25.moved || cgg.moved;
+    if (hasMoved) movedMatchesCount++;
+    if (palState.movedOnly && !hasMoved) continue;
+    filtered.push({ m, mDate, cells: { c1, c1x, cx2, c2, co15, co25, cgg }, hasMoved });
+  }
+
+  // Raggruppa per Paese • Campionato
+  const byLeague = new Map();
+  for (const row of filtered) {
+    const lKey = `${row.m.country || 'Altro'} • ${row.m.leagueName || 'Campionato'}`;
+    if (!byLeague.has(lKey)) byLeague.set(lKey, []);
+    byLeague.get(lKey).push(row);
+  }
+
+  if (statsBadge) {
+    statsBadge.textContent = `${filtered.length} partite • ${byLeague.size} campionati${movedMatchesCount ? ` • 📈 ${movedMatchesCount} in movimento` : ''}`;
+  }
+
+  if (!filtered.length) {
+    box.innerHTML = `<div class="lunar-card t-sky" style="padding:22px; text-align:center; color:var(--text-muted);">Nessuna partita trovata con questi filtri. Prova a disattivare "Solo Quote in Movimento" o cambiare giorno.</div>`;
+    return;
+  }
+
+  const leagueBlocks = [];
+  for (const [lTitle, rows] of byLeague.entries()) {
+    rows.sort((a, b) => Number(a.m.timestamp || 0) - Number(b.m.timestamp || 0));
+    const rowsHtml = rows.map(({ m, mDate, cells }) => {
+      const dayShort = mDate === todayIso ? 'OGGI' : mDate === tomorrowIso ? 'DOMANI' : mDate.slice(5).split('-').reverse().join('/');
+      const hRk = m.homeRank ? `<span style="color:#94a3b8; font-size:10.5px;">(${m.homeRank}ª)</span>` : '';
+      const aRk = m.awayRank ? `<span style="color:#94a3b8; font-size:10.5px;">(${m.awayRank}ª)</span>` : '';
+      const bestOpt = (m.options || []).slice().sort((a, b) => Number(b.probPct || 0) - Number(a.probPct || 0))[0];
+      const topPickHtml = bestOpt
+        ? `<span style="font-size:11px; padding:2px 7px; border-radius:6px; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.35); color:#7dd3fc; font-weight:700; white-space:nowrap;">${esc(bestOpt.market || bestOpt.ruleCode)} ${bestOpt.probPct ? `(${bestOpt.probPct}%)` : ''}</span>`
+        : '';
+      const fNotes = Array.isArray(m.proTipster?.fusionNotes) && m.proTipster.fusionNotes.length
+        ? m.proTipster.fusionNotes
+        : getClientFusionNotes(m);
+      const alertHtml = fNotes.length
+        ? `<div style="font-size:10.5px; color:#fde68a; font-weight:700; margin-top:2px;">${esc(fNotes[0])}</div>`
+        : '';
+      return `
+        <div style="display:grid; grid-template-columns:86px minmax(190px,1.5fr) repeat(7, minmax(54px,auto)) minmax(115px,auto); gap:8px; align-items:center; padding:9px 12px; border-top:1px solid rgba(148,163,184,0.12); font-size:12.5px;">
+          <div style="font-size:11px; color:#94a3b8; font-weight:700; line-height:1.25;">
+            <div style="color:#38bdf8;">${esc(dayShort)}</div>
+            <div>${esc(m.timeHHMM || '--:--')}</div>
+          </div>
+          <div style="min-width:0;">
+            <div style="font-weight:800; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              <span class="team-link" data-team-name="${esc(m.homeName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.homeName)}</span> ${hRk}
+              <span style="opacity:0.45; margin:0 4px;">vs</span>
+              <span class="team-link" data-team-name="${esc(m.awayName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.awayName)}</span> ${aRk}
+            </div>
+            ${alertHtml}
+          </div>
+          <div style="text-align:center;">${cells.c1.html}</div>
+          <div style="text-align:center;">${cells.c1x.html}</div>
+          <div style="text-align:center;">${cells.cx2.html}</div>
+          <div style="text-align:center;">${cells.c2.html}</div>
+          <div style="text-align:center;">${cells.co15.html}</div>
+          <div style="text-align:center;">${cells.co25.html}</div>
+          <div style="text-align:center;">${cells.cgg.html}</div>
+          <div style="text-align:right;">${topPickHtml}</div>
+        </div>
+      `;
+    }).join('');
+
+    leagueBlocks.push(`
+      <div class="lunar-card t-sky" style="padding:0; overflow-x:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:rgba(14,165,233,0.12); border-bottom:1px solid rgba(56,189,248,0.22);">
+          <strong style="font-size:13.5px; color:#e0f2fe;">🏆 ${esc(lTitle)}</strong>
+          <span style="font-size:11px; color:#7dd3fc; font-weight:800;">${rows.length} ${rows.length === 1 ? 'partita' : 'partite'}</span>
+        </div>
+        <div style="min-width:780px;">
+          <div style="display:grid; grid-template-columns:86px minmax(190px,1.5fr) repeat(7, minmax(54px,auto)) minmax(115px,auto); gap:8px; padding:6px 12px; font-size:10.5px; font-weight:800; color:#94a3b8; text-transform:uppercase; background:rgba(15,23,42,0.5);">
+            <div>Data / Ora</div>
+            <div>Partita</div>
+            <div style="text-align:center;">1</div>
+            <div style="text-align:center;">1X</div>
+            <div style="text-align:center;">X2</div>
+            <div style="text-align:center;">2</div>
+            <div style="text-align:center;">Ov 1.5</div>
+            <div style="text-align:center;">Ov 2.5</div>
+            <div style="text-align:center;">GG</div>
+            <div style="text-align:right;">Top Segnale</div>
+          </div>
+          ${rowsHtml}
+        </div>
+      </div>
+    `);
+  }
+  box.innerHTML = leagueBlocks.join('');
 }
 
 function setMoneyMode(mm) {
