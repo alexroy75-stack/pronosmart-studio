@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-29T16:40:29.107Z",
+  "generatedAt": "2026-12-29T17:00:41.454Z",
   "architecture": "2-level-adaptive (L1: leagueProfiles + L2: leagueMarketWeights/marketSummary)",
   "leaguesAnalyzed": 58,
   "fetchedNewEuLeagues": 0,
-  "fixturesScanned": 7901,
-  "predictionsBacktested": 18915,
+  "fixturesScanned": 7903,
+  "predictionsBacktested": 18916,
   "marketsTracked": 22,
   "leagueProfiles": {
     "39": {
@@ -351,13 +351,13 @@
     "233": {
       "leagueId": 233,
       "season": 2026,
-      "matches": 126,
-      "avgGoals": 2.24,
-      "over15Pct": 69,
-      "over25Pct": 35.7,
-      "bttsPct": 46,
-      "htOver05Pct": 58.7,
-      "dc1xPct": 68.3
+      "matches": 128,
+      "avgGoals": 2.23,
+      "over15Pct": 69.5,
+      "over25Pct": 35.2,
+      "bttsPct": 46.9,
+      "htOver05Pct": 58.6,
+      "dc1xPct": 68.8
     },
     "244": {
       "leagueId": 244,
@@ -714,10 +714,10 @@
       "weightDelta": 0.0221
     },
     "UNDER_3.5": {
-      "won": 692,
-      "total": 932,
-      "winRatePct": 74.2,
-      "weightDelta": 0.0094
+      "won": 693,
+      "total": 933,
+      "winRatePct": 74.3,
+      "weightDelta": 0.0096
     },
     "MG_AWAY_1_3": {
       "won": 583,
@@ -2108,10 +2108,10 @@
       "weightDelta": -0.0088
     },
     "233|UNDER_3.5": {
-      "won": 23,
-      "total": 29,
-      "winRatePct": 79.3,
-      "weightDelta": 0.0223
+      "won": 24,
+      "total": 30,
+      "winRatePct": 80,
+      "weightDelta": 0.0252
     },
     "233|OVER_1.5": {
       "won": 10,
