@@ -14921,39 +14921,95 @@ function executeDirectStudioIntent(userText) {
   // 0. Esci / torna indietro / chiudi piano / torna al generatore (SEMPRE al 1° colpo!)
   if (/\b(esci|uscire|torna indietro|indietro|chiudi piano|chiudi questo|torna alla home|torna alla dashboard|torna su)\b/i.test(t) && !/\b(cancella|creami|fammi)\b/i.test(t)) {
     executeStudioCoachActions('[[STUDIO_EXIT]]');
-    saveLearnedStudioCommand(userText, '[[STUDIO_EXIT]]');
     return true;
   }
 
-  // 0a. Cancella / pulisci la multipla o le partite create nel Generatore (anche come parola singola "cancella" / "cancellale"!)
-  if (/\b(cancella|cancellal[aeo]|elimina|eliminal[aeo]|pulisci|azzera|togli|svuota|rimuovi)\b/i.test(t) && (studioCoachState.activeTab === 'generator' || /\b(schedin|multipl|bollett|partit|quest[aei]|generator|tutto|risultat|selezion)\b/i.test(t))) {
+  // 0a. Navigazione PRIORITARIA a reparti specifici (Super Ricerche, Classifiche Multigol/Over, Top 50/100 Stagionali, Coppe, Sessioni, Storico, Sistemi, Bankroll, Trading, Masaniello, Matched Betting)
+  const wantsNavFirst = /\b(portami|aprimi|apri|vai|mostrami|fammi vedere|entra|portaci|sezion[ei]|reparto)\b/i.test(t);
+  if (wantsNavFirst) {
+    if (/super\s*ricerch|classific[ae]|top\s*50|top\s*100|stagional|coppe|classifica\s*multigol/i.test(t)) {
+      executeStudioCoachActions('[[STUDIO_TAB:rankings]]');
+      return true;
+    }
+    if (/sessioni|top\s*4|analisi\s*complet/i.test(t)) {
+      executeStudioCoachActions('[[STUDIO_TAB:sessions]]');
+      return true;
+    }
+    if (/storico|storia\s*del\s*club|giornale|ricerca\s*storic/i.test(t)) {
+      executeStudioCoachActions('[[STUDIO_TAB:history]]');
+      return true;
+    }
+    if (/matched\s*betting/i.test(t)) {
+      executeStudioCoachActions('[[STUDIO_TAB:matched-betting]]');
+      return true;
+    }
+    if (/sistemi\s*ridotti|sistemi\s*integrali|\bsistemi\b/i.test(t)) {
+      executeStudioCoachActions('[[STUDIO_TAB:systems]]');
+      return true;
+    }
+    if (/foglio|excel|conti|registro|bankroll/i.test(t)) {
+      executeStudioCoachActions('[[STUDIO_TAB:bankroll]]');
+      return true;
+    }
+    if (/kelly/i.test(t)) {
+      executeStudioCoachActions('[[STUDIO_TAB:kelly]]');
+      return true;
+    }
+    if (/fibonacci/i.test(t)) {
+      executeStudioCoachActions('[[STUDIO_TAB:fibonacci]]');
+      return true;
+    }
+    if (/piani.*masaniello|masaniello.*piani|miei piani/i.test(t)) {
+      executeStudioCoachActions('[[STUDIO_TAB:masa_plans]]');
+      return true;
+    }
+    if (/masaniello automatico/i.test(t)) {
+      executeStudioCoachActions('[[STUDIO_TAB:auto_masa]]');
+      return true;
+    }
+    if (/masaniello|d'alembert|dalembert/i.test(t)) {
+      executeStudioCoachActions('[[STUDIO_TAB:masaniello]]');
+      return true;
+    }
+    if (/banca\s*x|lay the draw/i.test(t)) {
+      executeStudioCoachActions('[[STUDIO_TAB:trading_ltd]]');
+      return true;
+    }
+    if (/trading|exchange/i.test(t)) {
+      executeStudioCoachActions('[[STUDIO_TAB:trading_o15]]');
+      return true;
+    }
+  }
+
+  // 0b. Cancella / pulisci la multipla o le partite create nel Generatore (solo se NON chiede di generare una nuova multipla!)
+  if (/\b(cancella|cancellal[aeo]|elimina|eliminal[aeo]|pulisci|azzera|togli|svuota|rimuovi)\b/i.test(t)
+    && !/\b(genera|crea|fammi|metti|over|under|multigol|tripla|doppia)\b/i.test(t)
+    && (studioCoachState.activeTab === 'generator' || /\b(schedin|multipl|bollett|partit|quest[aei]|generator|tutto|risultat|selezion)\b/i.test(t))) {
     executeStudioCoachActions('[[CLEAR_SLIP]]');
-    saveLearnedStudioCommand(userText, '[[CLEAR_SLIP]]');
     return true;
   }
 
-  // 0b. Creane altre / nuova variante / rigenera altre partite
+  // 0c. Creane altre / nuova variante / rigenera altre partite
   if (/\b(creane altr|fammene altr|trovamene altr|altre partit|nuova variant|un'altra multipl|un'altra schedin|cambiale|cambia partit|rigenera)\b/i.test(t) && !/\b(multigol|over|under|goal|doppia chance|capolist|value)\b/i.test(t)) {
     executeStudioCoachActions('[[GEN_VARIANT]]');
-    saveLearnedStudioCommand(userText, '[[GEN_VARIANT]]');
     return true;
   }
 
-  // 1. Crea multipla / schedina / trova N partite o incontri con mercato specifico (anche "trova i migliori over 1.5" senza dire "multipla"!)
-  const hasSlipWord = /\b(multipla|schedina|bolletta|doppia|tripla|supercombo|partit[ae]|incontr[oi]|gar[ae]|match|selezion[ei]|pronostic[io]|miglior[ei])\b/i.test(t);
-  const hasExplicitMarket = /\b(over\s*[123][.,]5|under\s*[234][.,]5|multigol|multi\s*gol|doppia chance|1x|x2)\b/i.test(t);
-  const hasActionOrMarket = /\b(creami|fammi|generami|genera|prepara|trovami|trova|cercami|cerca|dammi|over|under|multigol|multi\s*gol|value|capolist|1x|x2|goal|gg|da\s*[234]|x[234])\b/i.test(t);
-  if ((hasSlipWord || hasExplicitMarket) && hasActionOrMarket && !/\b(cos'[èe]|spiegami|come funziona|non si|perch[éè]|cancella|elimina|pulisci|portami|apri|vai)\b/i.test(t)) {
+  // 1. Crea multipla / schedina / trova N partite, squadre o incontri con mercato specifico (SEMPRE 100% deterministico!)
+  const hasSlipWord = /\b(multipla|schedina|bolletta|doppia|tripla|supercombo|partit[ae]|squadr[ae]|incontr[oi]|gar[ae]|match|selezion[ei]|pronostic[io]|miglior[ei])\b/i.test(t);
+  const hasExplicitMarket = /\b(over\s*(?:[123][.,]5|(?:uno|due|tre)\s*(?:e\s*mezzo|virgola\s*(?:5|cinque)))|under\s*(?:[234][.,]5|(?:due|tre|quattro)\s*(?:e\s*mezzo|virgola\s*(?:5|cinque)))|multigol|multi\s*gol|doppia chance|1x|x2)\b/i.test(t);
+  const hasActionOrMarket = /\b(creami|fammi|generami|genera|prepara|trovami|trova|cercami|cerca|dammi|mettimi|metti|over|under|multigol|multi\s*gol|value|capolist|1x|x2|goal|gg|da\s*[234]|a\s*[234]|x[234])\b/i.test(t);
+  if ((hasSlipWord || hasExplicitMarket) && hasActionOrMarket && !/\b(cos'[èe]|spiegami|come funziona|perch[éè]|portami|aprimi|apri|vai)\b/i.test(t)) {
     const count = /\b(doppia|2\s*(?:partit|incontr|gar|squadr)|due\s*(?:partit|incontr|gar|squadr)|da\s*2|a\s*2|a\s*due|x2\b)/i.test(t) ? 2 : (/\b(4|quattro|x4)\b/i.test(t) ? 4 : 3);
     const area = /\beuropa\b/i.test(t) ? 'europa' : 'world';
     const markets = [];
     const mgRanges = extractMgRangesFromText(t);
-    if (/over\s*2[.,]5/i.test(t)) markets.push('over_25_only');
-    else if (/over\s*1[.,]5/i.test(t)) markets.push('over_15_only');
-    else if (/over\s*3[.,]5/i.test(t)) markets.push('over_35');
+    if (/over\s*(?:2[.,]5|due\s*(?:e\s*mezzo|virgola\s*(?:5|cinque)))/i.test(t)) markets.push('over_25_only');
+    else if (/over\s*(?:1[.,]5|uno\s*(?:e\s*mezzo|virgola\s*(?:5|cinque)))/i.test(t)) markets.push('over_15_only');
+    else if (/over\s*(?:3[.,]5|tre\s*(?:e\s*mezzo|virgola\s*(?:5|cinque)))/i.test(t)) markets.push('over_35');
     else if (/\bover\b/i.test(t)) markets.push('over');
-    if (/under\s*2[.,]5/i.test(t)) markets.push('under_25_only');
-    else if (/under\s*3[.,]5/i.test(t)) markets.push('under_35_only');
+    if (/under\s*(?:2[.,]5|due\s*(?:e\s*mezzo|virgola\s*(?:5|cinque)))/i.test(t)) markets.push('under_25_only');
+    else if (/under\s*(?:3[.,]5|tre\s*(?:e\s*mezzo|virgola\s*(?:5|cinque)))/i.test(t)) markets.push('under_35_only');
     else if (/\bunder\b/i.test(t)) markets.push('under');
     const wantMgCasa = /multi\s*gol\s*casa|\bcasa\b/i.test(t) && (/multi\s*gol|mg/i.test(t) || mgRanges.length);
     const wantMgTrasf = /multi\s*gol\s*trasfert|\btrasfert/i.test(t) && (/multi\s*gol|mg/i.test(t) || mgRanges.length);
@@ -15064,7 +15120,7 @@ function executeDirectStudioIntent(userText) {
     executeStudioCoachActions('[[STUDIO_TAB:systems]]');
     return true;
   }
-  if (/classifica/i.test(t)) {
+  if (/classific[ae]|super\s*ricerch|top\s*50|top\s*100|stagional|coppe/i.test(t)) {
     executeStudioCoachActions('[[STUDIO_TAB:rankings]]');
     return true;
   }

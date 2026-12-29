@@ -317,23 +317,34 @@ class LivingCoachInstance {
 
     const wrap = document.createElement('div');
     wrap.className = 'ps-live-portrait-wrap state-idle';
+    wrap.style.cssText = 'position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%, rgba(14,165,233,0.22), rgba(7,11,20,0.96) 72%);border-radius:16px;overflow:hidden;';
 
-    const img = document.createElement('img');
-    img.className = 'ps-live-portrait-img';
-    img.alt = 'Assistente PronoSmart';
-    img.decoding = 'async';
+    if (!document.getElementById('psVoiceOrbStyles')) {
+      const st = document.createElement('style');
+      st.id = 'psVoiceOrbStyles';
+      st.textContent = `
+        @keyframes psOrbPulse { 0%,100% { transform: scale(1); box-shadow: 0 0 24px rgba(56,189,248,0.55), 0 0 54px rgba(74,222,128,0.25); } 50% { transform: scale(1.09); box-shadow: 0 0 38px rgba(74,222,128,0.85), 0 0 72px rgba(56,189,248,0.45); } }
+        @keyframes psOrbSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .ps-voice-orb-core { width: 82px; height: 82px; border-radius: 50%; background: radial-gradient(circle at 32% 30%, #e0f2fe 0%, #38bdf8 36%, #10b981 74%, #0f172a 100%); box-shadow: 0 0 26px rgba(56,189,248,0.55), inset 0 0 18px rgba(255,255,255,0.45); position: relative; transition: transform 0.16s ease, box-shadow 0.2s ease; }
+        .ps-live-portrait-wrap.state-idle .ps-voice-orb-core { animation: psOrbPulse 3.2s ease-in-out infinite; }
+        .ps-live-portrait-wrap.state-thinking .ps-voice-orb-core { background: radial-gradient(circle at 32% 30%, #f5d0fe 0%, #a855f7 40%, #38bdf8 80%, #0f172a 100%); animation: psOrbSpin 1.2s linear infinite; }
+        .ps-live-portrait-wrap.state-talking .ps-voice-orb-core { background: radial-gradient(circle at 32% 30%, #dcfce7 0%, #4ade80 38%, #06b6d4 78%, #0f172a 100%); animation: psOrbPulse 0.65s ease-in-out infinite; }
+        .ps-voice-orb-halo { position: absolute; width: 118px; height: 118px; border-radius: 50%; border: 1.5px solid rgba(56,189,248,0.38); pointer-events: none; }
+        .ps-live-portrait-wrap.state-talking .ps-voice-orb-halo { border-color: rgba(74,222,128,0.75); transform: scale(1.12); transition: transform 0.2s ease; }
+        .ps-voice-orb-tag { margin-top: 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.4px; color: #bae6fd; background: rgba(15,23,42,0.75); border: 1px solid rgba(56,189,248,0.35); padding: 3px 10px; border-radius: 999px; }
+      `;
+      document.head.appendChild(st);
+    }
 
-    // HC-89: Lettore Video Vivo Singolo (zero flicker!) con loop intelligente su range Ascolto vs Parlato!
-    const vid = document.createElement('video');
-    vid.className = 'ps-live-portrait-vid hidden';
-    vid.muted = true;
-    vid.defaultMuted = true;
-    vid.playsInline = true;
-    vid.setAttribute('playsinline', '');
-    vid.setAttribute('webkit-playsinline', '');
-    vid.autoplay = true;
-    vid.preload = 'auto';
-    vid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;z-index:2;';
+    const halo = document.createElement('div');
+    halo.className = 'ps-voice-orb-halo';
+
+    const core = document.createElement('div');
+    core.className = 'ps-voice-orb-core';
+
+    const orbTag = document.createElement('div');
+    orbTag.className = 'ps-voice-orb-tag';
+    orbTag.textContent = '🎙️ Assistente Vocale HD';
 
     const ring = document.createElement('div');
     ring.className = 'ps-live-voice-ring';
@@ -344,36 +355,22 @@ class LivingCoachInstance {
     wave.style.zIndex = '4';
     wave.innerHTML = '<span></span><span></span><span></span><span></span><span></span>';
 
-    wrap.appendChild(img);
-    wrap.appendChild(vid);
+    wrap.appendChild(halo);
+    wrap.appendChild(core);
+    wrap.appendChild(orbTag);
     wrap.appendChild(ring);
     wrap.appendChild(wave);
     this.containerEl.appendChild(wrap);
 
     this.wrapEl = wrap;
-    this.imgEl = img;
-    this.vidEl = vid;
+    this.imgEl = null;
+    this.vidEl = null;
+    this.orbTagEl = orbTag;
     this.videoCfg = null;
     this.vidLoopId = null;
     this.currentState = 'idle';
     this.ringEl = ring;
     this.waveBars = Array.from(wave.querySelectorAll('span'));
-
-    vid.addEventListener('loadeddata', () => {
-      if (!this.videoCfg) return;
-      vid.classList.remove('hidden');
-      try {
-        if (this.currentState === 'talking') {
-          vid.currentTime = this.videoCfg.talkStart;
-          vid.play().catch(() => {});
-          this._startVideoRangeLoop();
-        } else {
-          // HC-89c: In ascolto/attesa resta composto e fermo sul fotogramma naturale (ZERO effetto testa che annuisce in loop!)
-          vid.pause();
-          vid.currentTime = this.videoCfg.idleFrame ?? 1.2;
-        }
-      } catch {}
-    });
 
     this.setPersona(this.persona);
     return true;
@@ -410,36 +407,11 @@ class LivingCoachInstance {
   setPersona(personaId) {
     const found = COACH_ROSTER.find((c) => c.id === String(personaId || '').toLowerCase()) || COACH_ROSTER[0];
     this.persona = found.id;
-    this.videoCfg = found.video || null;
-    if (this.imgEl) {
-      if (this.videoCfg) {
-        // HC-89d: Mai far lampeggiare il vecchio ritratto .jpg quando il Coach ha il Video 4K live!
-        this.imgEl.style.display = 'none';
-      } else {
-        this.imgEl.style.display = 'block';
-        this.imgEl.src = `${this.assetBase}${found.img}?v=20261228_6c1`;
-        this.imgEl.alt = `Assistente ${found.name}`;
-      }
+    this.videoCfg = null;
+    if (this.orbTagEl) {
+      this.orbTagEl.textContent = `🎙️ ${found.name} • Voce HD`;
     }
-    if (this.vidEl) {
-      if (this.videoCfg) {
-        const nextSrc = `${this.assetBase}${this.videoCfg.file}?v=20261228_vid20`;
-        if (!this.vidEl.src || !this.vidEl.src.includes(this.videoCfg.file)) {
-          this.vidEl.classList.add('hidden');
-          this.vidEl.src = nextSrc;
-          this.vidEl.load();
-        } else {
-          this.vidEl.classList.remove('hidden');
-          this.vidEl.play().catch(() => {});
-          this._startVideoRangeLoop();
-        }
-      } else {
-        if (this.vidLoopId) { cancelAnimationFrame(this.vidLoopId); this.vidLoopId = null; }
-        this.vidEl.pause();
-        this.vidEl.classList.add('hidden');
-        this.vidEl.removeAttribute('src');
-      }
-    }
+    return found;
   }
 
   setState(state) {
