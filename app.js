@@ -10066,7 +10066,7 @@ async function fetchPalLiveScoresOnce() {
       const prev = palState.prevScoreMap[fid];
       if (prev && (cur.gh > prev.gh || cur.ga > prev.ga)) {
         const side = (cur.gh > prev.gh && cur.ga > prev.ga) ? 'both' : (cur.gh > prev.gh ? 'home' : 'away');
-        palState.goalAnimMap[fid] = { phase: 'spin', side, untilMs: now + 1300 };
+        palState.goalAnimMap[fid] = { phase: 'spin', side, untilMs: now + 4550 };
         anyGoalSpin = true;
         setTimeout(() => {
           const curAnim = palState.goalAnimMap[fid];
@@ -10081,7 +10081,7 @@ async function fetchPalLiveScoresOnce() {
               }
             }, 22200);
           }
-        }, 1250);
+        }, 4500);
       }
       palState.prevScoreMap[fid] = { gh: Number(cur.gh || 0), ga: Number(cur.ga || 0) };
     }
@@ -11178,7 +11178,7 @@ function renderPalinsestoTab() {
             </div>`;
       const buildSlotDigit = (val, isSpinning, isScorer) => {
         if (isSpinning) {
-          const strip = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, val];
+          const strip = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, val];
           return `<span class="ps-slot-window"><span class="ps-slot-reel">${strip.map((n) => `<span>${n}</span>`).join('')}</span></span>`;
         }
         return `<span class="ps-slot-window"><span class="${isScorer ? 'ps-score-scored' : ''}">${val}</span></span>`;

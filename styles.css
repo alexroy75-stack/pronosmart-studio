@@ -5416,9 +5416,9 @@ body.mb-full-open {
 }
 @keyframes psSlotReelRoll {
   0% { transform: translateY(0); }
-  82% { transform: translateY(-220px); }
-  92% { transform: translateY(-244px); }
-  100% { transform: translateY(-242px); }
+  82% { transform: translateY(-650px); }
+  94% { transform: translateY(-685px); }
+  100% { transform: translateY(-682px); }
 }
 @keyframes psGoalZoomPulse {
   0%, 100% { transform: scale(1); color: #00ff7f; text-shadow: 0 0 10px rgba(0, 255, 127, 0.75); }
@@ -5478,7 +5478,7 @@ body.mb-full-open {
   align-items: center;
   color: #fde047;
   text-shadow: 0 0 10px rgba(250, 204, 21, 0.8);
-  animation: psSlotReelRoll 1.25s cubic-bezier(0.16, 0.86, 0.28, 1) forwards;
+  animation: psSlotReelRoll 4.4s cubic-bezier(0.12, 0.84, 0.22, 1) forwards;
 }
 .ps-slot-reel span {
   height: 22px;
