@@ -15765,16 +15765,31 @@ function calcKellyMetrics(bank, probPct, odd, fraction) {
 
 function renderFibKellyTab() {
   const panFib = document.getElementById('fkPanelFibonacci');
+  const panDyn = document.getElementById('fkPanelDynamicProg');
   const panKel = document.getElementById('fkPanelKelly');
+  const isDyn = ['roserpina', 'labouchere', 'paroli', 'oscar'].includes(fkState.mode);
   if (panFib) panFib.classList.toggle('hidden', fkState.mode !== 'fibonacci');
+  if (panDyn) panDyn.classList.toggle('hidden', !isDyn);
   if (panKel) panKel.classList.toggle('hidden', fkState.mode !== 'kelly');
 
   document.querySelectorAll('#fibKellyModeTabs [data-fkmode]').forEach((b) => {
     b.classList.toggle('active', b.dataset.fkmode === fkState.mode);
   });
 
-  if (fkState.mode === 'fibonacci') renderFibonacciPanel();
-  else renderKellyPanel();
+  if (fkState.mode === 'fibonacci') {
+    renderFibonacciPanel();
+    const mount = document.getElementById('fkFibAutoPilotMount');
+    if (mount) {
+      const f = fkState.fib;
+      const curStake = Number((f.unit * (FIB_SEQ[Math.min(f.stepIdx, f.maxStep)] || 1)).toFixed(2));
+      mount.innerHTML = buildProgAutoPilotHtml('fibonacci', 'Fibonacci', f.odd, curStake);
+      bindProgAutoPilotEvents(mount, 'fibonacci', 'Fibonacci', f.odd, curStake);
+    }
+  } else if (isDyn) {
+    renderDynamicProgPanel(fkState.mode);
+  } else {
+    renderKellyPanel();
+  }
 }
 
 function renderFibonacciPanel() {
@@ -16055,6 +16070,489 @@ function initFibKellyTabEvents() {
     const cur = Math.max(20, Math.round(bankrollState.initialBudget + allNet - allOpen));
     fkState.kelly.bank = cur;
     renderKellyPanel();
+  });
+  loadProgSuiteState();
+}
+
+// =========================================================================
+// HC-124: SUITE PROGRESSIONI PRO (ROSERPINA, LABOUCHÈRE, PAROLI 1-3-2-6,
+//         OSCAR'S GRIND) + MOTORE PILOTA AUTOMATICO ON/OFF & PUSH UNIFICATO
+// =========================================================================
+const PROG_SUITE_KEY = 'ps_progs_suite_v1';
+const PROG_MARKET_PILLS = [
+  { id: 'MG', label: 'Multigol (1-3 / 1-4 / 2-5)', match: (rc) => rc.includes('MG_') || rc.includes('MULTIGOL') },
+  { id: 'OV', label: 'Over 1.5 / 2.5', match: (rc) => rc === 'OVER_1.5' || rc === 'OVER_2.5' },
+  { id: 'UN', label: 'Under 3.5 / 2.5', match: (rc) => rc === 'UNDER_3.5' || rc === 'UNDER_2.5' },
+  { id: 'DC', label: 'Doppia Chance 1X / X2', match: (rc) => rc === '1X' || rc === 'X2' || rc === 'DC_1X' || rc === 'DC_X2' },
+  { id: 'HT', label: '1° Tempo (Over 0.5 HT)', match: (rc) => rc.includes('HT') },
+  { id: 'GG', label: 'GG / NG', match: (rc) => rc === 'GG' || rc === 'NG' || rc === 'BTTS_YES' || rc === 'BTTS_NO' },
+  { id: 'COMBO', label: 'Combo (DC + Over/MG)', match: (rc) => rc.includes('COMBO') || rc.includes('+') },
+];
+const PAROLI_SEQ = [1, 3, 2, 6];
+
+const defaultAutoCfg = () => ({
+  enabled: false,
+  area: 'europa',
+  freq: '1_day',
+  markets: ['MG', 'OV', 'DC'],
+  pushEnabled: false,
+  pendingTicket: null,
+});
+
+let progSuite = {
+  roserpina: { bank: 500, targetProfit: 100, targetWins: 5, winsLeft: 5, cumLoss: 0, odd: 1.75, netProfit: 0, cyclesWon: 0, history: [] },
+  labouchere: { bank: 500, unit: 5, odd: 2.00, initSeqStr: '1-2-3-4', seq: [1, 2, 3, 4], netProfit: 0, cyclesWon: 0, history: [] },
+  paroli: { bank: 500, unit: 10, odd: 2.00, stepIdx: 0, netProfit: 0, cyclesWon: 0, history: [] },
+  oscar: { bank: 500, unit: 10, odd: 2.00, betUnits: 1, cycleNet: 0, netProfit: 0, cyclesWon: 0, history: [] },
+  auto: {
+    fibonacci: defaultAutoCfg(),
+    roserpina: defaultAutoCfg(),
+    labouchere: defaultAutoCfg(),
+    paroli: defaultAutoCfg(),
+    oscar: defaultAutoCfg(),
+  },
+};
+
+function loadProgSuiteState() {
+  try {
+    const raw = localStorage.getItem(PROG_SUITE_KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    if (!p || typeof p !== 'object') return;
+    for (const k of ['roserpina', 'labouchere', 'paroli', 'oscar']) {
+      if (p[k]) progSuite[k] = { ...progSuite[k], ...p[k], history: Array.isArray(p[k].history) ? p[k].history : [] };
+    }
+    if (p.auto && typeof p.auto === 'object') {
+      for (const k of ['fibonacci', 'roserpina', 'labouchere', 'paroli', 'oscar']) {
+        if (p.auto[k]) progSuite.auto[k] = { ...defaultAutoCfg(), ...p.auto[k] };
+      }
+    }
+  } catch {}
+}
+
+function saveProgSuiteState() {
+  try { localStorage.setItem(PROG_SUITE_KEY, JSON.stringify(progSuite)); } catch {}
+}
+
+function sendProgPush(title, body) {
+  try {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      new Notification(title, { body });
+    }
+  } catch {}
+}
+
+function calcDynamicProgStake(mode) {
+  const s = progSuite[mode];
+  if (!s) return 10;
+  if (mode === 'roserpina') {
+    const curBank = Math.max(10, s.bank + s.netProfit);
+    const wLeft = Math.max(1, Number(s.winsLeft || 1));
+    const oddEdge = Math.max(0.15, Number(s.odd || 1.75) - 1);
+    const remTarget = Math.max(5, Number(s.targetProfit || 100) + Number(s.cumLoss || 0));
+    return Number(Math.max(1, Math.min(curBank, remTarget / (wLeft * oddEdge))).toFixed(2));
+  }
+  if (mode === 'labouchere') {
+    const seq = Array.isArray(s.seq) && s.seq.length ? s.seq : [1, 2, 3, 4];
+    const units = seq.length === 1 ? seq[0] : (seq[0] + seq[seq.length - 1]);
+    return Number(Math.max(1, units * Number(s.unit || 5)).toFixed(2));
+  }
+  if (mode === 'paroli') {
+    const mult = PAROLI_SEQ[Math.min(3, Math.max(0, Number(s.stepIdx || 0)))] || 1;
+    return Number(Math.max(1, mult * Number(s.unit || 10)).toFixed(2));
+  }
+  if (mode === 'oscar') {
+    const u = Math.max(1, Number(s.unit || 10));
+    const oddEdge = Math.max(0.2, Number(s.odd || 2.0) - 1);
+    const neededToClose = Math.max(1, Math.ceil((u - Number(s.cycleNet || 0)) / (u * oddEdge)));
+    const effUnits = Math.min(Math.max(1, Number(s.betUnits || 1)), neededToClose);
+    return Number((effUnits * u).toFixed(2));
+  }
+  return 10;
+}
+
+function applyProgOutcome(mode, won, customLabel = '') {
+  const ts = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  const auto = progSuite.auto[mode];
+  const ticketOdd = Number(auto?.pendingTicket?.odd || 0);
+  if (mode === 'fibonacci') {
+    const f = fkState.fib;
+    const mult = FIB_SEQ[Math.min(f.stepIdx, f.maxStep)] || 1;
+    const stake = Number((f.unit * mult).toFixed(2));
+    const odd = ticketOdd > 1.05 ? ticketOdd : f.odd;
+    const delta = won ? Number((stake * (odd - 1)).toFixed(2)) : -stake;
+    f.netProfit = Number((f.netProfit + delta).toFixed(2));
+    f.history.unshift({ ts, won, stake, odd, delta, note: customLabel || `Passo ${f.stepIdx + 1} (x${mult})` });
+    f.history = f.history.slice(0, 20);
+    f.stepIdx = won ? Math.max(0, f.stepIdx - 2) : (f.stepIdx >= f.maxStep ? 0 : f.stepIdx + 1);
+    if (auto) auto.pendingTicket = null;
+    saveFibState();
+    saveProgSuiteState();
+    if (auto?.pushEnabled) sendProgPush(won ? '✅ Fibonacci VINTA!' : '❌ Fibonacci PERSA', `${won ? '+' : ''}${delta.toFixed(2)} € • Nuova puntata: ${(f.unit * (FIB_SEQ[Math.min(f.stepIdx, f.maxStep)] || 1)).toFixed(2)} €`);
+    renderFibKellyTab();
+    return;
+  }
+  const s = progSuite[mode];
+  if (!s) return;
+  const stake = calcDynamicProgStake(mode);
+  const odd = ticketOdd > 1.05 ? ticketOdd : Number(s.odd || 2.0);
+  const delta = won ? Number((stake * (odd - 1)).toFixed(2)) : -stake;
+  s.netProfit = Number((s.netProfit + delta).toFixed(2));
+  let note = customLabel || '';
+
+  if (mode === 'roserpina') {
+    if (won) {
+      s.winsLeft = Math.max(0, Number(s.winsLeft || 1) - 1);
+      if (s.winsLeft <= 0) {
+        s.cyclesWon = (s.cyclesWon || 0) + 1;
+        s.winsLeft = s.targetWins;
+        s.cumLoss = 0;
+        note = (note ? `${note} • ` : '') + '🏆 Ciclo Roserpina CHIUSO in profitto!';
+      }
+    } else {
+      s.cumLoss = Number((Number(s.cumLoss || 0) + stake).toFixed(2));
+    }
+  } else if (mode === 'labouchere') {
+    const curSeq = Array.isArray(s.seq) && s.seq.length ? [...s.seq] : [1, 2, 3, 4];
+    const usedUnits = curSeq.length === 1 ? curSeq[0] : (curSeq[0] + curSeq[curSeq.length - 1]);
+    if (won) {
+      s.seq = curSeq.length <= 2 ? [] : curSeq.slice(1, -1);
+      if (!s.seq.length) {
+        s.cyclesWon = (s.cyclesWon || 0) + 1;
+        s.seq = String(s.initSeqStr || '1-2-3-4').split(/[^0-9]+/).map(Number).filter((n) => n > 0);
+        if (!s.seq.length) s.seq = [1, 2, 3, 4];
+        note = (note ? `${note} • ` : '') + '🏆 Sequenza cancellata! Ciclo CHIUSO!';
+      }
+    } else {
+      s.seq = [...curSeq, usedUnits];
+    }
+  } else if (mode === 'paroli') {
+    if (won) {
+      s.stepIdx = Number(s.stepIdx || 0) + 1;
+      if (s.stepIdx >= 4) {
+        s.cyclesWon = (s.cyclesWon || 0) + 1;
+        s.stepIdx = 0;
+        note = (note ? `${note} • ` : '') + '🏆 Serie 1-3-2-6 COMPLETATA!';
+      }
+    } else {
+      s.stepIdx = 0;
+    }
+  } else if (mode === 'oscar') {
+    s.cycleNet = Number((Number(s.cycleNet || 0) + delta).toFixed(2));
+    if (won) {
+      if (s.cycleNet >= Number(s.unit || 10) - 0.01) {
+        s.cyclesWon = (s.cyclesWon || 0) + 1;
+        s.cycleNet = 0;
+        s.betUnits = 1;
+        note = (note ? `${note} • ` : '') + '🏆 Ciclo +1 Unità CHIUSO!';
+      } else {
+        s.betUnits = Number(s.betUnits || 1) + 1;
+      }
+    }
+  }
+
+  s.history.unshift({ ts, won, stake, odd, delta, note });
+  s.history = s.history.slice(0, 20);
+  if (auto) auto.pendingTicket = null;
+  saveProgSuiteState();
+  if (auto?.pushEnabled) {
+    sendProgPush(won ? `✅ ${mode.toUpperCase()} VINTA!` : `❌ ${mode.toUpperCase()} PERSA`, `${won ? '+' : ''}${delta.toFixed(2)} € • Prossima puntata: ${calcDynamicProgStake(mode).toFixed(2)} €`);
+  }
+  renderFibKellyTab();
+}
+
+function pickAutoTicketForProg(mode, targetOdd, stake) {
+  const auto = progSuite.auto[mode];
+  if (!auto) return null;
+  const matches = Array.isArray(state.data?.matches) ? state.data.matches : [];
+  const activeMatchers = PROG_MARKET_PILLS.filter((p) => (auto.markets || []).includes(p.id));
+  const cands = [];
+  for (const m of matches) {
+    if (!m || !Array.isArray(m.options)) continue;
+    if (typeof isMatchUpcomingForBetting === 'function' && !isMatchUpcomingForBetting(m)) continue;
+    if (auto.area === 'europa' && String(m.region || 'europa').toLowerCase() === 'world') continue;
+    for (const o of m.options) {
+      const rc = String(o.ruleCode || '').toUpperCase();
+      const odd = Number(o.numericOdd || 0);
+      const prob = Number(o.probPct || 0);
+      if (odd < 1.18 || odd > 4.2 || prob < 55) continue;
+      if (activeMatchers.length && !activeMatchers.some((pm) => pm.match(rc))) continue;
+      const diff = Math.abs(odd - targetOdd);
+      cands.push({ m, o, odd, prob, score: prob * 1.4 - diff * 35 + (o.isValueBet ? 12 : 0) });
+    }
+  }
+  cands.sort((a, b) => b.score - a.score);
+  if (!cands.length) return null;
+
+  // Se la quota target è >= 1.85 e la migliore singola è più bassa, abbina 2 gare diverse per avvicinare la quota target!
+  const top1 = cands[0];
+  let legs = [{ fixtureId: top1.m.fixtureId, match: `${top1.m.homeName} vs ${top1.m.awayName}`, league: top1.m.leagueName || '', timeHHMM: top1.m.timeHHMM || '', pick: top1.o.label || top1.o.ruleCode, ruleCode: top1.o.ruleCode, odd: top1.odd, prob: top1.prob }];
+  let totalOdd = top1.odd;
+  if (targetOdd >= 1.80 && top1.odd < targetOdd * 0.85) {
+    const top2 = cands.find((c) => c.m.fixtureId !== top1.m.fixtureId && (top1.odd * c.odd) <= targetOdd * 1.35);
+    if (top2) {
+      legs.push({ fixtureId: top2.m.fixtureId, match: `${top2.m.homeName} vs ${top2.m.awayName}`, league: top2.m.leagueName || '', timeHHMM: top2.m.timeHHMM || '', pick: top2.o.label || top2.o.ruleCode, ruleCode: top2.o.ruleCode, odd: top2.odd, prob: top2.prob });
+      totalOdd = Number((top1.odd * top2.odd).toFixed(2));
+    }
+  }
+  const ticket = {
+    legs,
+    odd: Number(totalOdd.toFixed(2)),
+    stake: Number(stake.toFixed(2)),
+    potWin: Number((stake * totalOdd).toFixed(2)),
+    createdAt: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
+  };
+  auto.pendingTicket = ticket;
+  saveProgSuiteState();
+  if (auto.pushEnabled) {
+    sendProgPush(`⚡ Schedina ${mode.toUpperCase()} Pronta!`, `${legs.map((l) => `${l.match} (${l.pick})`).join(' + ')} • @${ticket.odd} • Puntata ${ticket.stake.toFixed(2)} €`);
+  }
+  return ticket;
+}
+
+function buildProgAutoPilotHtml(mode, label, targetOdd, stake) {
+  const auto = progSuite.auto[mode] || defaultAutoCfg();
+  const notifOn = auto.pushEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted';
+  const freqMap = { '1_day': '1 giocata / giorno', '2_day': '2 giocate / giorno', 'weekend_only': 'Solo Weekend', '2_weekend': '2× Weekend' };
+  const pillsHtml = PROG_MARKET_PILLS.map((p) => {
+    const on = (auto.markets || []).includes(p.id);
+    return `<button type="button" class="js-prog-mkt" data-mkt="${p.id}" style="padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:800; cursor:pointer; border:1px solid ${on ? '#00ff66' : 'rgba(148,163,184,0.3)'}; background:${on ? 'rgba(0,230,92,0.18)' : 'rgba(15,23,42,0.75)'}; color:${on ? '#00ff7f' : '#94a3b8'};">${on ? '✓ ' : ''}${p.label}</button>`;
+  }).join('');
+
+  let ticketHtml = '';
+  if (auto.enabled) {
+    const t = auto.pendingTicket;
+    if (t && Array.isArray(t.legs) && t.legs.length) {
+      ticketHtml = `
+        <div style="margin-top:10px; padding:12px 14px; border-radius:12px; background:rgba(6,24,18,0.85); border:1.5px solid #00ff66; box-shadow:0 0 18px rgba(0,230,92,0.18);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <span style="font-size:12px; font-weight:900; color:#00ff7f;">📲 SCHEDINA AUTOMATICA ${escapeHtml(label.toUpperCase())} PRONTA (${escapeHtml(t.createdAt)})</span>
+            <span style="font-size:13px; font-weight:900; color:#fde047;">Quota @${Number(t.odd).toFixed(2)} • Puntata: ${Number(t.stake).toFixed(2)} € → ${Number(t.potWin).toFixed(2)} €</span>
+          </div>
+          ${t.legs.map((l) => `<div style="font-size:12.5px; color:#f1f5f9; padding:4px 0; border-top:1px solid rgba(255,255,255,0.07);">⚽ <strong>${escapeHtml(l.match)}</strong> <span style="color:#94a3b8; font-size:11.5px;">(${escapeHtml(l.league)} • ⏰ ${escapeHtml(l.timeHHMM)})</span> → <strong style="color:#38bdf8;">${escapeHtml(l.pick)} @${Number(l.odd).toFixed(2)}</strong> (${l.prob}%)</div>`).join('')}
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+            <button type="button" class="glow-btn t-green js-prog-auto-win" style="font-size:12px; padding:6px 12px;">✓ Vinta</button>
+            <button type="button" class="glow-btn t-rose js-prog-auto-loss" style="font-size:12px; padding:6px 12px;">✕ Persa</button>
+            <button type="button" class="btn-outline js-prog-auto-gen" style="font-size:12px; padding:6px 12px; border-color:#38bdf8; color:#7dd3fc;">🔄 Cambia Partita</button>
+            <button type="button" class="btn-outline js-prog-auto-reg" style="font-size:12px; padding:6px 12px; border-color:#00ff66; color:#00ff7f;">📒 Salva nel Registro</button>
+          </div>
+        </div>`;
+    } else {
+      ticketHtml = `
+        <div style="margin-top:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:10px 12px; border-radius:10px; background:rgba(14,165,233,0.10); border:1px solid rgba(56,189,248,0.35);">
+          <span style="font-size:12.5px; color:#e0f2fe;">Pilota Automatico pronto sui tuoi mercati (${escapeHtml(freqMap[auto.freq] || auto.freq)} • Puntata: <strong>${stake.toFixed(2)} €</strong>).</span>
+          <button type="button" class="glow-btn t-green js-prog-auto-gen" style="font-size:12px; padding:7px 14px;">⚡ Genera Schedina del Giorno</button>
+        </div>`;
+    }
+  }
+
+  return `
+    <div style="padding:13px 15px; border-radius:13px; background:${auto.enabled ? 'linear-gradient(135deg, rgba(6,28,36,0.92), rgba(10,18,34,0.95))' : 'rgba(15,23,42,0.58)'}; border:1.5px solid ${auto.enabled ? '#00e5ff' : 'rgba(148,163,184,0.28)'}; box-shadow:${auto.enabled ? '0 0 20px rgba(0,229,255,0.18)' : 'none'};">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <strong style="font-size:13.5px; color:${auto.enabled ? '#00e5ff' : '#cbd5e1'};">⚡ PILOTA AUTOMATICO ${escapeHtml(label.toUpperCase())} ${auto.enabled ? '• ATTIVO' : '• SPENTO (MODALITÀ MANUALE)'}</strong>
+          <div style="font-size:11.5px; color:#94a3b8; margin-top:2px;">${auto.enabled ? 'Sceglie da solo le partite sui tuoi mercati, invia Push sul telefonino e aggiorna la progressione.' : 'Attivalo se vuoi che il software scelga le partite per te; lascialo spento se preferisci gestire la progressione a mano.'}</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${auto.enabled ? `<button type="button" class="btn-outline js-prog-push" style="padding:6px 11px; font-size:11.5px; font-weight:800; border-color:${notifOn ? '#00ff66' : '#facc15'}; color:${notifOn ? '#00ff7f' : '#fde047'};">${notifOn ? '🔔 Push ATTIVI' : '🔔 Attiva Push'}</button>` : ''}
+          <button type="button" class="glow-btn ${auto.enabled ? 't-rose' : 't-sky'} js-prog-toggle-auto" style="padding:6px 13px; font-size:12px; font-weight:900;">${auto.enabled ? '🖐️ Passa a Manuale' : '⚡ Attiva Pilota Automatico'}</button>
+        </div>
+      </div>
+      ${auto.enabled ? `
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.08);">
+          <select class="js-prog-area" style="padding:5px 10px; border-radius:8px; background:#090d16; color:#f8fafc; border:1px solid rgba(56,189,248,0.4); font-size:12px; font-weight:700;">
+            <option value="europa" ${auto.area === 'europa' ? 'selected' : ''}>🇪🇺 Solo Europa</option>
+            <option value="world" ${auto.area === 'world' ? 'selected' : ''}>🌍 Mondo (Tutti)</option>
+          </select>
+          <select class="js-prog-freq" style="padding:5px 10px; border-radius:8px; background:#090d16; color:#f8fafc; border:1px solid rgba(56,189,248,0.4); font-size:12px; font-weight:700;">
+            <option value="1_day" ${auto.freq === '1_day' ? 'selected' : ''}>📅 1 al giorno</option>
+            <option value="2_day" ${auto.freq === '2_day' ? 'selected' : ''}>⚡ 2 al giorno</option>
+            <option value="weekend_only" ${auto.freq === 'weekend_only' ? 'selected' : ''}>📆 Solo Weekend</option>
+            <option value="2_weekend" ${auto.freq === '2_weekend' ? 'selected' : ''}>🔥 2× Weekend</option>
+          </select>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">${pillsHtml}</div>
+        </div>
+        ${ticketHtml}
+      ` : ''}
+    </div>
+  `;
+}
+
+function bindProgAutoPilotEvents(root, mode, label, targetOdd, stake) {
+  const auto = progSuite.auto[mode];
+  if (!root || !auto) return;
+  root.querySelector('.js-prog-toggle-auto')?.addEventListener('click', () => {
+    auto.enabled = !auto.enabled;
+    saveProgSuiteState();
+    renderFibKellyTab();
+  });
+  root.querySelector('.js-prog-area')?.addEventListener('change', (e) => {
+    auto.area = e.target.value;
+    saveProgSuiteState();
+  });
+  root.querySelector('.js-prog-freq')?.addEventListener('change', (e) => {
+    auto.freq = e.target.value;
+    saveProgSuiteState();
+    renderFibKellyTab();
+  });
+  root.querySelectorAll('.js-prog-mkt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.mkt;
+      const set = new Set(auto.markets || []);
+      if (set.has(id)) { if (set.size > 1) set.delete(id); } else set.add(id);
+      auto.markets = [...set];
+      saveProgSuiteState();
+      renderFibKellyTab();
+    });
+  });
+  root.querySelector('.js-prog-push')?.addEventListener('click', async () => {
+    if (typeof Notification === 'undefined') { alert('Browser senza notifiche native.'); return; }
+    if (auto.pushEnabled && Notification.permission === 'granted') {
+      auto.pushEnabled = false;
+      saveProgSuiteState();
+      renderFibKellyTab();
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    auto.pushEnabled = perm === 'granted';
+    saveProgSuiteState();
+    if (auto.pushEnabled) sendProgPush(`🔔 Push ${label} Attivi!`, 'Riceverai avvisi automatici per ogni nuova schedina e refertazione Vinta/Persa.');
+    renderFibKellyTab();
+  });
+  root.querySelector('.js-prog-auto-gen')?.addEventListener('click', () => {
+    const t = pickAutoTicketForProg(mode, targetOdd, stake);
+    if (!t) alert('Nessuna gara futura compatibile con i mercati selezionati in questo momento. Prova ad allargare i mercati o scegliere "Mondo".');
+    renderFibKellyTab();
+  });
+  root.querySelector('.js-prog-auto-win')?.addEventListener('click', () => applyProgOutcome(mode, true, 'Auto-Schedina'));
+  root.querySelector('.js-prog-auto-loss')?.addEventListener('click', () => applyProgOutcome(mode, false, 'Auto-Schedina'));
+  root.querySelector('.js-prog-auto-reg')?.addEventListener('click', () => {
+    const t = auto.pendingTicket;
+    if (!t) return;
+    addBankrollEntry({
+      type: t.legs.length > 1 ? 'Multipla' : 'Manuale',
+      title: `${label} Auto • ${t.legs.map((l) => l.match).join(' + ')}`,
+      totalOdd: t.odd,
+      stake: t.stake,
+      legs: t.legs,
+    });
+    const b = root.querySelector('.js-prog-auto-reg');
+    if (b) { b.textContent = '✓ Salvata!'; setTimeout(() => { b.textContent = '📒 Salva nel Registro'; }, 1600); }
+  });
+}
+
+function renderDynamicProgPanel(mode) {
+  const host = document.getElementById('fkPanelDynamicProg');
+  const s = progSuite[mode];
+  if (!host || !s) return;
+
+  const metaMap = {
+    roserpina: { title: '👑 Roserpina — Il Fratello Flessibile del Masaniello', color: '#fde047', theme: 't-amber', desc: 'Imposti cassa, utile desiderato e vittorie da centrare senza bloccare il numero massimo di tentativi: se perdi la serie si allunga in modo controllato per recuperare senza bruciare il piano.' },
+    labouchere: { title: '🎯 Labouchère — Progressione a Cancellazione', color: '#38bdf8', theme: 't-sky', desc: 'Punti la somma del primo + ultimo numero della sequenza: se vinci li cancelli entrambi, se perdi aggiungi la puntata in fondo. Quando cancelli tutti i numeri hai centrato l\'obiettivo!' },
+    paroli: { title: '🚀 Paroli 1-3-2-6 — Progressione Positiva a Rischio Minimo', color: '#00ff7f', theme: 't-green', desc: 'Aumenta la puntata solo quando vinci (1 → 3 → 2 → 6 unità). Se perdi torni subito a 1 unità: rischi solo 1 unità iniziale per cavalcare le strisce positive!' },
+    oscar: { title: '🛡️ Oscar\'s Grind — Progressione Lenta & Costante (+1 Unità)', color: '#5eead4', theme: 't-teal', desc: 'Obiettivo +1 unità netta per ciclo: se perdi la puntata resta ferma (mai raddoppi), se vinci sali di +1 unità solo finché chiudi il ciclo in utile.' },
+  };
+  const meta = metaMap[mode];
+  const curStake = calcDynamicProgStake(mode);
+  const curBank = Number((s.bank + s.netProfit).toFixed(2));
+  const potWin = Number((curStake * Number(s.odd || 2.0)).toFixed(2));
+
+  let inputsHtml = '';
+  let stripHtml = '';
+  if (mode === 'roserpina') {
+    inputsHtml = `
+      <div><label style="display:block; font-size:11px; color:#fde047; font-weight:700; margin-bottom:4px;">CASSA (€)</label><input data-pf="bank" type="number" min="20" step="10" value="${s.bank}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(250,204,21,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>
+      <div><label style="display:block; font-size:11px; color:#fde047; font-weight:700; margin-bottom:4px;">UTILE TARGET (€)</label><input data-pf="targetProfit" type="number" min="5" step="5" value="${s.targetProfit}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(250,204,21,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>
+      <div><label style="display:block; font-size:11px; color:#fde047; font-weight:700; margin-bottom:4px;">VITTORIE DA CENTRARE</label><input data-pf="targetWins" type="number" min="1" max="30" step="1" value="${s.targetWins}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(250,204,21,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>
+      <div><label style="display:block; font-size:11px; color:#fde047; font-weight:700; margin-bottom:4px;">QUOTA MEDIA</label><input data-pf="odd" type="number" min="1.20" max="15" step="0.05" value="${s.odd}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(250,204,21,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>`;
+    stripHtml = `<div style="display:flex; flex-wrap:wrap; gap:10px; font-size:12.5px; color:#e2e8f0;"><span>🎯 Vittorie mancanti al ciclo: <strong style="color:#fde047;">${s.winsLeft} / ${s.targetWins}</strong></span><span>•</span><span>📉 Da recuperare nel ciclo: <strong style="color:#fb7185;">${Number(s.cumLoss || 0).toFixed(2)} €</strong></span><span>•</span><span>🏆 Cicli chiusi: <strong style="color:#00ff7f;">${s.cyclesWon || 0}</strong></span></div>`;
+  } else if (mode === 'labouchere') {
+    inputsHtml = `
+      <div><label style="display:block; font-size:11px; color:#7dd3fc; font-weight:700; margin-bottom:4px;">CASSA (€)</label><input data-pf="bank" type="number" min="20" step="10" value="${s.bank}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>
+      <div><label style="display:block; font-size:11px; color:#7dd3fc; font-weight:700; margin-bottom:4px;">VALORE 1 UNITÀ (€)</label><input data-pf="unit" type="number" min="1" step="1" value="${s.unit}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>
+      <div><label style="display:block; font-size:11px; color:#7dd3fc; font-weight:700; margin-bottom:4px;">QUOTA TARGET</label><input data-pf="odd" type="number" min="1.30" max="15" step="0.05" value="${s.odd}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>
+      <div><label style="display:block; font-size:11px; color:#7dd3fc; font-weight:700; margin-bottom:4px;">SEQUENZA INIZIALE</label><input data-pf="initSeqStr" type="text" value="${escapeHtml(s.initSeqStr || '1-2-3-4')}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>`;
+    stripHtml = `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;"><span style="font-size:11.5px; font-weight:800; color:#7dd3fc;">SEQUENZA ATTUALE:</span>${(s.seq || []).map((n, i, arr) => {
+      const edge = i === 0 || i === arr.length - 1;
+      return `<span style="padding:4px 10px; border-radius:8px; font-weight:900; font-size:13px; background:${edge ? 'rgba(56,189,248,0.28)' : 'rgba(15,23,42,0.8)'}; border:1px solid ${edge ? '#38bdf8' : 'rgba(148,163,184,0.25)'}; color:${edge ? '#fff' : '#94a3b8'};">${n}</span>`;
+    }).join('')}<span style="margin-left:8px; font-size:12px; color:#00ff7f; font-weight:800;">🏆 Cicli: ${s.cyclesWon || 0}</span></div>`;
+  } else if (mode === 'paroli') {
+    inputsHtml = `
+      <div><label style="display:block; font-size:11px; color:#00ff7f; font-weight:700; margin-bottom:4px;">CASSA (€)</label><input data-pf="bank" type="number" min="20" step="10" value="${s.bank}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(0,255,102,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>
+      <div><label style="display:block; font-size:11px; color:#00ff7f; font-weight:700; margin-bottom:4px;">UNITÀ BASE (€)</label><input data-pf="unit" type="number" min="1" step="1" value="${s.unit}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(0,255,102,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>
+      <div><label style="display:block; font-size:11px; color:#00ff7f; font-weight:700; margin-bottom:4px;">QUOTA TARGET (~2.00)</label><input data-pf="odd" type="number" min="1.30" max="15" step="0.05" value="${s.odd}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(0,255,102,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>`;
+    stripHtml = `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;"><span style="font-size:11.5px; font-weight:800; color:#00ff7f;">GRADINI 1-3-2-6:</span>${PAROLI_SEQ.map((mult, i) => {
+      const cur = i === s.stepIdx;
+      return `<span style="padding:5px 12px; border-radius:8px; font-weight:900; font-size:13px; background:${cur ? 'rgba(0,255,102,0.24)' : 'rgba(15,23,42,0.8)'}; border:1.5px solid ${cur ? '#00ff66' : 'rgba(148,163,184,0.25)'}; color:${cur ? '#fff' : '#94a3b8'};">Step ${i + 1}: ×${mult} (${(mult * s.unit).toFixed(0)}€)</span>`;
+    }).join('')}<span style="margin-left:8px; font-size:12px; color:#fde047; font-weight:800;">🏆 Serie 4/4: ${s.cyclesWon || 0}</span></div>`;
+  } else {
+    inputsHtml = `
+      <div><label style="display:block; font-size:11px; color:#5eead4; font-weight:700; margin-bottom:4px;">CASSA (€)</label><input data-pf="bank" type="number" min="20" step="10" value="${s.bank}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(45,212,191,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>
+      <div><label style="display:block; font-size:11px; color:#5eead4; font-weight:700; margin-bottom:4px;">UNITÀ OBIETTIVO (€)</label><input data-pf="unit" type="number" min="1" step="1" value="${s.unit}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(45,212,191,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>
+      <div><label style="display:block; font-size:11px; color:#5eead4; font-weight:700; margin-bottom:4px;">QUOTA TARGET (~2.00)</label><input data-pf="odd" type="number" min="1.30" max="15" step="0.05" value="${s.odd}" style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(45,212,191,0.35); background:#090d16; color:#fff; font-weight:800;" /></div>`;
+    stripHtml = `<div style="display:flex; flex-wrap:wrap; gap:12px; font-size:12.5px; color:#e2e8f0;"><span>🎯 Bilancio ciclo attuale: <strong style="color:${s.cycleNet >= 0 ? '#00ff7f' : '#fb7185'};">${s.cycleNet >= 0 ? '+' : ''}${Number(s.cycleNet || 0).toFixed(2)} €</strong> (target: +${Number(s.unit).toFixed(2)} €)</span><span>•</span><span>📊 Unità correnti: <strong style="color:#5eead4;">×${s.betUnits}</strong></span><span>•</span><span>🏆 Cicli +1U chiusi: <strong style="color:#fde047;">${s.cyclesWon || 0}</strong></span></div>`;
+  }
+
+  const histHtml = (s.history || []).slice(0, 8).map((h) => `
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:7px 10px; border-radius:8px; background:rgba(9,13,22,0.68); border-left:3px solid ${h.won ? '#00ff66' : '#ff1a2e'}; font-size:12px;">
+      <span style="color:#cbd5e1;"><strong>${h.won ? '✓ VINTA' : '✕ PERSA'}</strong> • ${escapeHtml(h.ts)} • Puntata ${Number(h.stake).toFixed(2)} € @${Number(h.odd).toFixed(2)} ${h.note ? `• <em style="color:#fde047;">${escapeHtml(h.note)}</em>` : ''}</span>
+      <strong style="color:${h.delta >= 0 ? '#00ff7f' : '#ff4d6d'};">${h.delta >= 0 ? '+' : ''}${Number(h.delta).toFixed(2)} €</strong>
+    </div>`).join('');
+
+  host.innerHTML = `
+    <div class="lunar-card ${meta.theme} panel" style="display:flex; flex-direction:column; gap:14px;">
+      <div>
+        <h3 style="margin:0; color:${meta.color}; font-size:17px;">${meta.title}</h3>
+        <p class="subline" style="margin:4px 0 0;">${meta.desc}</p>
+      </div>
+      <div id="dynProgAutoMount">${buildProgAutoPilotHtml(mode, meta.title.split('—')[0].trim(), Number(s.odd || 2.0), curStake)}</div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:10px; padding:12px; border-radius:12px; background:rgba(15,23,42,0.58); border:1px solid rgba(148,163,184,0.22);">${inputsHtml}</div>
+      ${stripHtml}
+      <div style="padding:14px 16px; border-radius:12px; background:rgba(9,13,22,0.78); border:1.5px solid ${meta.color}; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <div style="font-size:11px; color:#94a3b8; font-weight:800;">PUNTATA MATEMATICA ATTUALE • CASSA: ${curBank.toFixed(2)} € (${s.netProfit >= 0 ? '+' : ''}${s.netProfit.toFixed(2)} €)</div>
+          <div style="font-size:24px; font-weight:900; color:${meta.color}; margin-top:2px;">${curStake.toFixed(2)} € <span style="font-size:13px; color:#00ff7f; font-weight:800;">→ Ritorno @${Number(s.odd).toFixed(2)}: ${potWin.toFixed(2)} €</span></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="glow-btn t-green js-dp-win" style="font-size:12.5px; padding:8px 15px;">✓ Segna Vinta</button>
+          <button type="button" class="glow-btn t-rose js-dp-loss" style="font-size:12.5px; padding:8px 15px;">✕ Segna Persa</button>
+          <button type="button" class="btn-outline js-dp-reset" style="font-size:12px; padding:8px 12px;">↺ Reset Ciclo</button>
+        </div>
+      </div>
+      ${histHtml ? `<div style="display:flex; flex-direction:column; gap:6px;">${histHtml}</div>` : ''}
+    </div>
+  `;
+
+  bindProgAutoPilotEvents(document.getElementById('dynProgAutoMount'), mode, meta.title.split('—')[0].trim(), Number(s.odd || 2.0), curStake);
+  host.querySelectorAll('[data-pf]').forEach((inp) => {
+    inp.addEventListener('change', () => {
+      const f = inp.dataset.pf;
+      if (f === 'initSeqStr') {
+        s.initSeqStr = inp.value;
+        const parsed = inp.value.split(/[^0-9]+/).map(Number).filter((n) => n > 0);
+        if (parsed.length) s.seq = parsed;
+      } else {
+        const v = Number(inp.value);
+        if (Number.isFinite(v) && v > 0) {
+          s[f] = v;
+          if (f === 'targetWins') s.winsLeft = v;
+        }
+      }
+      saveProgSuiteState();
+      renderDynamicProgPanel(mode);
+    });
+  });
+  host.querySelector('.js-dp-win')?.addEventListener('click', () => applyProgOutcome(mode, true, 'Manuale'));
+  host.querySelector('.js-dp-loss')?.addEventListener('click', () => applyProgOutcome(mode, false, 'Manuale'));
+  host.querySelector('.js-dp-reset')?.addEventListener('click', () => {
+    if (mode === 'roserpina') { s.winsLeft = s.targetWins; s.cumLoss = 0; }
+    else if (mode === 'labouchere') {
+      const parsed = String(s.initSeqStr || '1-2-3-4').split(/[^0-9]+/).map(Number).filter((n) => n > 0);
+      s.seq = parsed.length ? parsed : [1, 2, 3, 4];
+    } else if (mode === 'paroli') { s.stepIdx = 0; }
+    else if (mode === 'oscar') { s.betUnits = 1; s.cycleNet = 0; }
+    saveProgSuiteState();
+    renderDynamicProgPanel(mode);
   });
 }
 

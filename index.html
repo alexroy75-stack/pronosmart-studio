@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261230_hc123" />
+  <link rel="stylesheet" href="./styles.css?v=20261230_hc124" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -43,7 +43,7 @@
         <button type="button" class="ps-sb-btn" data-sb-tab="trading" data-sb-nav="nav-trading">📈 Trading Sportivo Exchange</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="masaniello" data-sb-nav="nav-masaniello">📈 Masaniello &amp; D’Alembert</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="masaniello" data-sb-nav="nav-auto-masa" data-sb-mm="auto">⚡ Masaniello Automatico</button>
-        <button type="button" class="ps-sb-btn" data-sb-tab="fibkelly" data-sb-nav="nav-fibkelly">📐 Fibonacci &amp; Kelly PRO</button>
+        <button type="button" class="ps-sb-btn" data-sb-tab="fibkelly" data-sb-nav="nav-fibkelly">📐 Progressioni PRO (6 Sistemi)</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="bankroll" data-sb-nav="nav-bankroll">
           <span>📒 Registro Giocate &amp; Bankroll</span>
           <span id="bankrollOpenBadge" class="hidden ps-sb-badge">0</span>
@@ -186,9 +186,9 @@
       </button>
 
       <button id="nav-fibkelly" class="lunar-card interactive t-indigo nav-card" data-tab="fibkelly">
-        <div class="kicker">Progressioni &amp; Value Stake</div>
-        <div class="title">📐 Fibonacci &amp; Kelly PRO</div>
-        <div class="desc">Sequenza graduale 1-1-2-3-5 &amp; Puntata Kelly su Value Bet</div>
+        <div class="kicker">6 Progressioni • Auto o Manuale</div>
+        <div class="title">📐 Progressioni PRO</div>
+        <div class="desc">Roserpina, Fibonacci, Labouchère, Paroli, Oscar &amp; Kelly</div>
       </button>
 
       <button id="nav-auto-masa" class="lunar-card interactive t-sky nav-card" data-tab="masaniello" data-open-mm="auto">
@@ -1455,8 +1455,8 @@
         <div class="lunar-card t-indigo panel">
           <div class="panel-head" style="align-items:flex-start;">
             <div>
-              <h2 style="margin:0; color:#a5b4fc;">📐 Fibonacci &amp; Criterio di Kelly PRO</h2>
-              <p class="subline" style="margin:4px 0 0;">Due sistemi matematici di gestione cassa usati dai professionisti: la <strong>progressione graduale di Fibonacci</strong> (avanza +1 su persa, arretra -2 su vinta) e il <strong>Criterio di Kelly</strong> collegato direttamente alle nostre <strong>Value Bet AI</strong>.</p>
+              <h2 style="margin:0; color:#a5b4fc;">📐 Suite Completa Progressioni PRO — Auto o Manuale</h2>
+              <p class="subline" style="margin:4px 0 0;">Tutte le migliori progressioni matematiche in un unico centro di controllo: <strong>Fibonacci</strong>, <strong>Roserpina</strong>, <strong>Labouchère</strong>, <strong>Paroli 1-3-2-6</strong>, <strong>Oscar's Grind</strong> e <strong>Kelly PRO</strong>. Su ognuna puoi attivare il <strong>⚡ Pilota Automatico</strong> (sceglie le partite sui tuoi mercati, invia Push e referta) oppure usarla in <strong>Manuale</strong>!</p>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="glow-btn t-sky js-go-dashboard" style="font-size:12px; padding:7px 12px;">🏠 Dashboard</button>
@@ -1464,13 +1464,18 @@
           </div>
 
           <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;" id="fibKellyModeTabs">
-            <button type="button" class="seg-btn active" data-fkmode="fibonacci">🌀 Progressione Fibonacci</button>
-            <button type="button" class="seg-btn" data-fkmode="kelly">⚖️ Criterio di Kelly (Value Bet AI)</button>
+            <button type="button" class="seg-btn active" data-fkmode="fibonacci">🌀 Fibonacci</button>
+            <button type="button" class="seg-btn" data-fkmode="roserpina">👑 Roserpina</button>
+            <button type="button" class="seg-btn" data-fkmode="labouchere">🎯 Labouchère</button>
+            <button type="button" class="seg-btn" data-fkmode="paroli">🚀 Paroli 1-3-2-6</button>
+            <button type="button" class="seg-btn" data-fkmode="oscar">🛡️ Oscar's Grind</button>
+            <button type="button" class="seg-btn" data-fkmode="kelly">⚖️ Kelly (Value Bet AI)</button>
           </div>
         </div>
 
         <!-- PANNELLO A: PROGRESSIONE FIBONACCI -->
         <div id="fkPanelFibonacci" class="lunar-card t-violet panel" style="display:flex; flex-direction:column; gap:14px;">
+          <div id="fkFibAutoPilotMount"></div>
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:10px; padding:12px; border-radius:12px; background:rgba(15,23,42,0.58); border:1px solid rgba(167,139,250,0.32);">
             <div>
               <label for="fibBankInput" style="display:block; font-size:11px; color:#c4b5fd; font-weight:700; margin-bottom:4px;">CASSA DEDICATA (€)</label>
@@ -1498,6 +1503,9 @@
           <div id="fibActionCard"></div>
           <div id="fibHistoryLog" style="display:flex; flex-direction:column; gap:6px;"></div>
         </div>
+
+        <!-- PANNELLO DINAMICO HC-124: ROSERPINA, LABOUCHÈRE, PAROLI 1-3-2-6, OSCAR'S GRIND (AUTO + MANUALE) -->
+        <div id="fkPanelDynamicProg" class="hidden" style="display:flex; flex-direction:column; gap:14px;"></div>
 
         <!-- PANNELLO B: CRITERIO DI KELLY PRO -->
         <div id="fkPanelKelly" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
@@ -1803,21 +1811,21 @@
                 <h3 style="color:#c4b5fd;">📐 3. Masaniello Pro &amp; D'Alembert</h3>
                 <button type="button" class="guide-zoom-btn" aria-label="Zoom card">🔍 Zoom</button>
               </div>
-              <p>Imposti cassa iniziale, eventi totali <strong>N</strong> e vittorie attese <strong>K</strong> (es. 14 su 25): il Masaniello ricalcola matematicamente ogni puntata per chiudere in profitto anche sbagliando più giocate. Con <strong>D'Alembert</strong> gestisci recuperi graduali e controllati.</p>
+              <p>Gestione cassa professionale su <strong>Masaniello</strong> (eventi <strong>N</strong> e vittorie attese <strong>K</strong> con calcolo combinatorio) e <strong>D'Alembert</strong> per recuperi graduali. Entrambi funzionano sia in <strong>Manuale</strong> sia in <strong>Pilota Automatico</strong> salvati nel tuo account.</p>
             </div>
             <div class="sub-box guide-card" style="--gc:#00e5ff;">
               <div class="guide-card-head">
-                <h3 style="color:#00e5ff;">⚡ 4. La Vera Forza: Progressioni Automatiche &amp; Push</h3>
-                <button type="button" class="guide-zoom-btn" aria-label="Zoom card">🔍 Zoom</button>
+                <h3 style="color:#00e5ff;">⚡ 4. La Vera Forza: Tutte le Progressioni Automatiche &amp; Push</h3>
+              <button type="button" class="guide-zoom-btn" aria-label="Zoom card">🔍 Zoom</button>
               </div>
-              <p>Le nostre progressioni lavorano in <strong>Pilota Automatico</strong>: scegli i <strong>tuoi mercati</strong> e la frequenza (<strong>1/giorno, 2/giorno, solo weekend o 2× weekend</strong>). Il sistema sceglie le partite migliori, ti manda la <strong>notifica push sul telefono</strong> (giochi online o in agenzia senza aprire l'app), <strong>referta in automatico</strong> e ti avvisa di <strong>Vincita ✓ / Perdita ✕</strong>!</p>
+              <p><strong>Tutte le nostre progressioni</strong> (Masaniello, D'Alembert, Roserpina, Fibonacci, Labouchère, Paroli, Oscar's Grind) hanno il <strong>Pilota Automatico ON/OFF</strong>: scegli i <strong>tuoi mercati</strong> e la frequenza (<strong>1/giorno, 2/giorno, solo weekend o 2× weekend</strong>), ricevi la <strong>notifica push sul telefono</strong> (giochi online o in agenzia), si <strong>referta in automatico</strong> e ti avvisa di <strong>Vincita ✓ / Perdita ✕</strong>. Se preferisci, lo spegni e giochi in manuale!</p>
             </div>
             <div class="sub-box guide-card" style="--gc:#818cf8;">
               <div class="guide-card-head">
-                <h3 style="color:#a5b4fc;">📊 5. Fibonacci &amp; Criterio di Kelly PRO</h3>
+                <h3 style="color:#a5b4fc;">📊 5. Suite 6 Progressioni PRO &amp; Kelly</h3>
                 <button type="button" class="guide-zoom-btn" aria-label="Zoom card">🔍 Zoom</button>
               </div>
-              <p><strong>Fibonacci</strong> segue la sequenza graduale 1-1-2-3-5-8-13 (+1 passo se perdi, -2 se vinci, con Stop Loss). Il <strong>Criterio di Kelly PRO</strong> (consigliato Mezzo Kelly) si collega alle Value Bet del giorno e calcola la % matematica esatta di cassa da puntare.</p>
+              <p>Oltre a Masaniello e D'Alembert hai subito pronte <strong>Roserpina</strong> (flessibile senza tetto fisso), <strong>Fibonacci</strong> (1-1-2-3-5-8), <strong>Labouchère</strong> (a cancellazione), <strong>Paroli 1-3-2-6</strong> (rischio minimo), <strong>Oscar's Grind</strong> (+1 unità) e <strong>Criterio di Kelly PRO</strong> sulle Value Bet AI.</p>
             </div>
             <div class="sub-box guide-card" style="--gc:#fde047;">
               <div class="guide-card-head">
@@ -2539,7 +2547,7 @@
     </div>
   </div>
 
-  <script type="module" src="./coach-3d-engine.js?v=20261230_hc123"></script>
-  <script type="module" src="./app.js?v=20261230_hc123"></script>
+  <script type="module" src="./coach-3d-engine.js?v=20261230_hc124"></script>
+  <script type="module" src="./app.js?v=20261230_hc124"></script>
 </body>
 </html>
