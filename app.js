@@ -9389,7 +9389,7 @@ async function refreshFeedAndAutoSettle(force = false) {
       }
       const subEl = document.getElementById('dataSubtitle');
       if (subEl && itDate) {
-        subEl.textContent = `Dati del ${itDate} • ${state.data.matches?.length || 0} partite qualificate • Quote agg. h ${updTime || '--:--'} (auto ogni 20 min)`;
+        subEl.innerHTML = `<span style="display:block; color:#e2e8f0; font-weight:700; font-size:12.5px;">Dati del ${escapeHtml(itDate)} • ${state.data.matches?.length || 0} partite qualificate</span><span style="display:block; color:#7dd3fc; font-weight:700; font-size:12px; margin-top:2px;">Quote agg. h ${escapeHtml(updTime || '--:--')} (auto ogni 20 min)</span>`;
       }
     } catch {}
     renderDayFilters();
@@ -11991,8 +11991,8 @@ async function bootstrap() {
         }).format(genDate);
       }
     }
-    document.getElementById('dataSubtitle').textContent =
-      `Dati del ${itDate} • ${state.data.matches?.length || 0} partite qualificate • Quote agg. h ${updTime} (auto ogni 20 min)`;
+    document.getElementById('dataSubtitle').innerHTML =
+      `<span style="display:block; color:#e2e8f0; font-weight:700; font-size:12.5px;">Dati del ${escapeHtml(itDate)} • ${state.data.matches?.length || 0} partite qualificate</span><span style="display:block; color:#7dd3fc; font-weight:700; font-size:12px; margin-top:2px;">Quote agg. h ${escapeHtml(updTime)} (auto ogni 20 min)</span>`;
     renderDayFilters();
     populateLeagueFilterOptions();
   } catch {
