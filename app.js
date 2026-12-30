@@ -663,7 +663,7 @@ async function handleTrialSubmit(e) {
       localStorage.setItem('ps_local_guards', JSON.stringify(localGuards));
     }
     fb.style.color = '#4ade80';
-    fb.textContent = 'Pass Prova 14 Giorni attivato in anteprima locale!';
+    fb.textContent = 'Pass Prova 7 Giorni attivato in anteprima locale!';
     setTimeout(() => {
       document.getElementById('authModal').classList.add('hidden');
       renderAccessStatus();
@@ -7958,7 +7958,7 @@ async function subscribePushDevice() {
   if (!state.profile?.id) {
     if (fb) {
       fb.style.color = '#fbbf24';
-      fb.textContent = 'Accedi prima con il tuo account (Pass 14 Giorni / Profilo → Già iscritto? Accedi).';
+      fb.textContent = 'Accedi prima con il tuo account (Pass 7 Giorni / Profilo → Già iscritto? Accedi).';
     }
     return;
   }
@@ -8016,7 +8016,7 @@ async function subscribePushDevice() {
       body: JSON.stringify({ subscription: sub.toJSON() }),
     });
     if (saveRes.status === 401) {
-      throw new Error('Sessione scaduta: premi Pass 14 Giorni / Profilo → Già iscritto? Accedi per rinnovarla.');
+      throw new Error('Sessione scaduta: premi Pass 7 Giorni / Profilo → Già iscritto? Accedi per rinnovarla.');
     }
     if (!saveRes.ok) throw new Error('Salvataggio push non riuscito');
     if (fb) { fb.style.color = '#4ade80'; fb.textContent = '✓ Dispositivo registrato! Premi ora «Invia Notifica di Prova».'; }
@@ -9598,12 +9598,19 @@ async function fetchPalRadarLiveOnce() {
       const data = await resp.json();
       palState.radarSignals = Array.isArray(data?.signals) ? data.signals : [];
       palState.radarLiveTotal = Number(data?.liveTotal || 0);
-      // Suono ping se arriva una nuova Doppia Espulsione o Pressione >= 82
+      // Suono ping + Notifica nativa Browser/Smartphone se arriva una nuova Allerta Critica
       let alertPing = false;
       for (const s of palState.radarSignals) {
-        if ((s.totalRed >= 2 || s.pressure >= 82) && !palState.seenRadarCriticalIds.has(s.fid)) {
+        if ((s.signalLevel === 'critical' || s.totalRed >= 2 || s.pressure >= 82) && !palState.seenRadarCriticalIds.has(s.fid)) {
           palState.seenRadarCriticalIds.add(s.fid);
           alertPing = true;
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && localStorage.getItem('ps_radar_notif_v1') === '1') {
+            try {
+              new Notification(`${s.signalType}`, {
+                body: `${s.elapsed}' • ${s.homeName} ${s.gh}-${s.ga} ${s.awayName} | ${s.actionHint || `Pressione ${s.pressure}/100`}`,
+              });
+            } catch {}
+          }
         }
       }
       if (alertPing) psUiSfx.play('goal');
@@ -9631,47 +9638,82 @@ function renderPalRadarPanel() {
     panel.innerHTML = `<div class="lunar-card t-amber" style="padding:18px; text-align:center; color:#fde047; font-weight:800;">📡 Scansione tiri in porta, corner ed espulsioni live in corso...</div>`;
     return;
   }
+  const notifOn = typeof Notification !== 'undefined' && Notification.permission === 'granted' && localStorage.getItem('ps_radar_notif_v1') === '1';
+  const notifBtnHtml = `<button type="button" class="btn-outline" id="palRadarNotifBtn" style="padding:6px 12px; font-size:12px; font-weight:900; border-color:${notifOn ? '#00ff66' : '#facc15'}; color:${notifOn ? '#00ff7f' : '#fde047'}; background:${notifOn ? 'rgba(0,230,92,0.16)' : 'rgba(250,204,21,0.12)'};">${notifOn ? '🔔 Notifiche Alert ATTIVE' : '🔔 Attiva Notifiche Alert'}</button>`;
+  const introBoxHtml = `
+    <div style="padding:11px 14px; border-radius:10px; background:rgba(14,165,233,0.10); border:1px solid rgba(56,189,248,0.32); font-size:12.5px; color:#e0f2fe; line-height:1.45; margin-bottom:12px;">
+      <strong style="color:#00ff7f;">Tutte le statistiche professionali, zero tempo perso:</strong> le altre piattaforme ti lasciano solo davanti a centinaia di filtri da impostare a mano. <strong>PronoSmart Studio fa tutto al posto tuo:</strong> ogni segnale qui sotto ha già superato il doppio controllo automatico tra le nostre <strong>statistiche pre-partita</strong> (incluso 1° Tempo, Over e quote reali) e la <strong>pressione reale in campo</strong> (tiri in porta, tiri in area, corner, possesso, falli ed espulsioni).
+    </div>
+  `;
+  const bindRadarPanelButtons = () => {
+    document.getElementById('palRadarRefreshNow')?.addEventListener('click', () => fetchPalRadarLiveOnce());
+    document.getElementById('palRadarNotifBtn')?.addEventListener('click', async () => {
+      if (typeof Notification === 'undefined') {
+        alert('Il tuo browser non supporta le notifiche native. Il Radar continuerà comunque a suonare con il ping live!');
+        return;
+      }
+      if (localStorage.getItem('ps_radar_notif_v1') === '1' && Notification.permission === 'granted') {
+        localStorage.setItem('ps_radar_notif_v1', '0');
+        renderPalRadarPanel();
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        localStorage.setItem('ps_radar_notif_v1', '1');
+        try { new Notification('🚨 PronoSmart Radar Live Attivo!', { body: 'Riceverai subito un avviso su Doppia Espulsione, Super-Favorita a Secco e Assedio Gol.' }); } catch {}
+      } else {
+        alert('Permesso notifiche negato dal browser: puoi riattivarlo dall’icona del lucchetto nella barra indirizzi.');
+      }
+      renderPalRadarPanel();
+    });
+  };
   if (!palState.radarSignals.length) {
     panel.innerHTML = `
-      <div class="lunar-card t-amber" style="padding:18px 20px; border-color:rgba(255,42,75,0.45);">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-          <div>
-            <strong style="color:#f8fafc; font-size:15px;">🚨 Radar Live Gol &amp; Espulsioni (Aggiornamento ogni 60s)</strong>
-            <div style="font-size:12.5px; color:#94a3b8; margin-top:4px;">Al momento ci sono <strong>${palState.radarLiveTotal}</strong> gare live nei campionati monitorati, ma nessuna è ancora in pressione alta o con espulsioni. Il Radar resta in ascolto automatico!</div>
+      <div class="lunar-card t-amber" style="padding:16px 18px; border-color:rgba(255,42,75,0.5);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+          <strong style="color:#f8fafc; font-size:16px;">🚨 RADAR SEGNALI LIVE • PRE-MATCH + CAMPO (OGNI 60s)</strong>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${notifBtnHtml}
+            <button type="button" class="btn-outline" id="palRadarRefreshNow" style="padding:6px 12px; font-size:12px; border-color:#38bdf8; color:#7dd3fc;">↻ Scansiona Ora</button>
           </div>
-          <button type="button" class="btn-outline" id="palRadarRefreshNow" style="padding:6px 12px; font-size:12px; border-color:#38bdf8; color:#7dd3fc;">↻ Scansiona Ora</button>
         </div>
+        ${introBoxHtml}
+        <div style="font-size:12.5px; color:#94a3b8;">Al momento ci sono <strong>${palState.radarLiveTotal}</strong> gare live nei campionati monitorati, ma nessuna soddisfa ancora i criteri di allerta (Doppia Espulsione, Super-Favorita a Secco 1.05–1.35, Gol 1° Tempo o Assedio in Area). Il Radar resta in ascolto automatico!</div>
       </div>
     `;
-    document.getElementById('palRadarRefreshNow')?.addEventListener('click', () => fetchPalRadarLiveOnce());
+    bindRadarPanelButtons();
     return;
   }
 
   const cardsHtml = palState.radarSignals.map((s) => {
     const isCrit = s.signalLevel === 'critical';
+    const isCold = s.signalLevel === 'cold';
     const isHigh = s.signalLevel === 'high';
-    const brdCol = isCrit ? '#ff1a2e' : isHigh ? '#00ff66' : '#facc15';
-    const barCol = isCrit ? '#ff1a2e' : s.pressure >= 72 ? '#00ff66' : '#ff9f1a';
+    const brdCol = isCrit ? '#ff1a2e' : isCold ? '#38bdf8' : isHigh ? '#00ff66' : '#facc15';
+    const barCol = isCrit ? '#ff1a2e' : isCold ? '#38bdf8' : s.pressure >= 72 ? '#00ff66' : '#ff9f1a';
     const redBadges = s.totalRed > 0
       ? `<span style="padding:2px 8px; border-radius:6px; background:rgba(235,0,24,0.35); border:1.5px solid #ff1a2e; color:#ffffff; font-size:11px; font-weight:900;">${'🟥'.repeat(Math.min(4, s.totalRed))} ${s.totalRed >= 2 ? 'DOPPIA ESPULSIONE' : '1 ESPULSIONE'} (${s.redH}-${s.redA})</span>`
       : '';
     return `
-      <div style="padding:13px 16px; border-radius:12px; background:rgba(10,18,36,0.88); border:1.5px solid ${brdCol}; box-shadow:0 0 16px ${brdCol}33; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+      <div style="padding:13px 16px; border-radius:12px; background:rgba(10,18,36,0.9); border:1.5px solid ${brdCol}; box-shadow:0 0 16px ${brdCol}33; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
         <div style="flex:1; min-width:260px;">
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:5px;">
-            <span style="padding:2px 8px; border-radius:6px; background:${brdCol}26; border:1px solid ${brdCol}; color:${isCrit ? '#ffffff' : brdCol}; font-size:10.5px; font-weight:900;">${esc(s.signalType)}</span>
+            <span style="padding:2px 9px; border-radius:6px; background:${brdCol}2b; border:1px solid ${brdCol}; color:${isCrit ? '#ffffff' : brdCol}; font-size:11px; font-weight:900;">${esc(s.signalType)}</span>
             ${redBadges}
+            ${s.preSummary ? `<span style="font-size:10.5px; padding:2px 7px; border-radius:5px; background:rgba(56,189,248,0.14); color:#7dd3fc; font-weight:700;">${esc(s.preSummary)}</span>` : ''}
             <span style="font-size:11px; color:#94a3b8; font-weight:700;">${esc(s.country)} • ${esc(s.leagueName)}</span>
           </div>
           <div style="font-size:15.5px; font-weight:900; color:#f8fafc;">
             <span style="color:#ff2a4b; margin-right:8px;"><span class="ps-live-dot"></span>${s.elapsed}'</span>
             ${esc(s.homeName)} <span style="color:#00ff7f; margin:0 6px;">${s.gh} - ${s.ga}</span> ${esc(s.awayName)}
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:6px; font-size:12px; color:#cbd5e1; font-weight:700;">
-            <span>🎯 Tiri in porta: <strong style="color:#00ff7f;">${s.sotH} - ${s.sotA}</strong></span>
-            <span>⚽ Tiri totali: <strong style="color:#38bdf8;">${s.totH} - ${s.totA}</strong></span>
-            <span>🚩 Corner: <strong style="color:#fde047;">${s.corH} - ${s.corA}</strong></span>
-            <span>📊 Possesso: <strong>${s.possH}% - ${s.possA}%</strong></span>
+          <div style="display:flex; flex-wrap:wrap; gap:11px; margin-top:6px; font-size:12px; color:#cbd5e1; font-weight:700;">
+            <span>🎯 In porta: <strong style="color:#00ff7f;">${s.sotH}-${s.sotA}</strong></span>
+            <span>📦 In area: <strong style="color:#38bdf8;">${s.boxH ?? 0}-${s.boxA ?? 0}</strong></span>
+            <span>🚩 Corner: <strong style="color:#fde047;">${s.corH}-${s.corA}</strong></span>
+            <span>📊 Possesso: <strong>${s.possH}%-${s.possA}%</strong></span>
+            ${s.totXg > 0 ? `<span>📈 xG: <strong style="color:#c4b5fd;">${s.totXg}</strong></span>` : ''}
+            ${s.actionHint ? `<span style="color:${brdCol}; font-weight:900;">➜ ${esc(s.actionHint)}</span>` : ''}
           </div>
         </div>
         <div style="min-width:155px; text-align:right;">
@@ -9687,17 +9729,18 @@ function renderPalRadarPanel() {
 
   panel.innerHTML = `
     <div class="lunar-card t-amber" style="padding:16px 18px; border-color:rgba(255,42,75,0.55);">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-        <div>
-          <strong style="font-size:16px; color:#f8fafc;">🚨 RADAR SEGNALI LIVE • PRESSIONE GOL &amp; ESPULSIONI</strong>
-          <div style="font-size:11.5px; color:#94a3b8;">Monitoraggio automatico tiri in porta, corner e cartellini rossi (priorità massima su Doppia Espulsione!) • Agg. ogni 60s</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+        <strong style="font-size:16px; color:#f8fafc;">🚨 RADAR SEGNALI LIVE • PRE-MATCH + CAMPO (OGNI 60s)</strong>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${notifBtnHtml}
+          <button type="button" class="btn-outline" id="palRadarRefreshNow" style="padding:6px 12px; font-size:12px; border-color:#38bdf8; color:#7dd3fc;">↻ Aggiorna Radar</button>
         </div>
-        <button type="button" class="btn-outline" id="palRadarRefreshNow" style="padding:6px 12px; font-size:12px; border-color:#38bdf8; color:#7dd3fc;">↻ Aggiorna Radar</button>
       </div>
+      ${introBoxHtml}
       <div style="display:flex; flex-direction:column; gap:10px;">${cardsHtml}</div>
     </div>
   `;
-  document.getElementById('palRadarRefreshNow')?.addEventListener('click', () => fetchPalRadarLiveOnce());
+  bindRadarPanelButtons();
 }
 
 async function fetchPalStandings(leagueId, season) {
@@ -10289,7 +10332,26 @@ const psUiSfx = {
     } catch {}
   },
 };
-setTimeout(() => psUiSfx.init(), 300);
+setTimeout(() => {
+  psUiSfx.init();
+  document.getElementById('heroRadarLiveBtn')?.addEventListener('click', () => {
+    setTab('palinsesto');
+    palState.radarOpen = true;
+    fetchPalRadarLiveOnce();
+    if (!palState.radarTimer) {
+      palState.radarTimer = setInterval(() => {
+        const tabPal = document.getElementById('tab-palinsesto');
+        if (!tabPal || tabPal.classList.contains('hidden') || !palState.radarOpen) {
+          clearInterval(palState.radarTimer);
+          palState.radarTimer = null;
+          return;
+        }
+        fetchPalRadarLiveOnce();
+      }, 60000);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}, 300);
 
 function getUefaZoneStyle(desc, rk, totalTeams) {
   const d = String(desc || '').toLowerCase();
@@ -11798,7 +11860,7 @@ async function bootstrap() {
       firstName: 'Anteprima',
       lastName: 'Locale',
       email: 'demo@pronosmart.local',
-      expiresAt: new Date(Date.now() + 14 * 86400000).toISOString(),
+      expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(),
     };
     localStorage.setItem('ps_profile', JSON.stringify(state.profile));
     document.getElementById('authModal').classList.add('hidden');

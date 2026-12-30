@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261230_hc120c" />
+  <link rel="stylesheet" href="./styles.css?v=20261230_hc122" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -134,6 +134,14 @@
               <h2>Radar Statistico PronoSmart Studio</h2>
               <p>Solo campionati professionistici con storico reale della stagione in corso. Clicca su qualsiasi scudetto per aprire la <strong>Scheda Squadra</strong> completa.</p>
             </div>
+            <button type="button" id="heroRadarLiveBtn" class="ps-hero-radar-card" title="Apri subito il Radar Segnali Live & Attiva Notifiche Alert">
+              <span class="ps-radar-beacon" aria-hidden="true">🚨</span>
+              <span style="display:flex; flex-direction:column; gap:3px; min-width:0;">
+                <span style="font-size:10px; font-weight:900; letter-spacing:0.6px; color:#ff5c72; text-transform:uppercase;">● ALERT LIVE ATTIVO 24/7</span>
+                <strong style="font-size:14.5px; font-weight:900; color:#ffffff; line-height:1.15;">Radar Segnali Live</strong>
+                <span style="font-size:11px; color:#cbd5e1; line-height:1.25;">2 Rossi • Favorita a Secco • Gol 1°T &amp; Assedio</span>
+              </span>
+            </button>
             <div class="ps-hero-art" aria-hidden="true">
               <svg viewBox="0 0 260 110" width="260" height="110" fill="none">
                 <defs>
@@ -258,10 +266,10 @@
     <div id="gateBanner" class="lunar-card t-green panel hidden">
       <div class="panel-head">
         <div>
-          <h3>Sblocca la Prova Gratuita di 14 Giorni (senza carta)</h3>
+          <h3>Sblocca la Prova Gratuita di 7 Giorni (senza carta)</h3>
           <p class="subline">Inserisci Nome, Cognome ed Email per provare Generatore Multiple, SuperCombo, Top 4 Testa-Coda e salvare i tuoi piani Masaniello Pro.</p>
         </div>
-        <button id="gateOpenModalBtn" class="glow-btn t-green">Attiva 14 Giorni Gratis</button>
+        <button id="gateOpenModalBtn" class="glow-btn t-green">Attiva 7 Giorni Gratis</button>
       </div>
     </div>
 
@@ -1910,7 +1918,7 @@
       </div>
 
       <div class="seg-group" id="authModeSwitch" style="margin-top:12px;">
-        <button type="button" class="seg-btn active" data-am="trial">Prova 14 Giorni Gratis</button>
+        <button type="button" class="seg-btn active" data-am="trial">Prova 7 Giorni Gratis</button>
         <button type="button" class="seg-btn" data-am="login">Già iscritto? Accedi</button>
       </div>
 
@@ -1949,7 +1957,7 @@
         <div id="authFeedback" style="font-size:12px; color:#fbbf24; min-height:16px;"></div>
 
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
-          <button type="submit" class="glow-btn t-green">Inizia 14 Giorni Gratis</button>
+          <button type="submit" class="glow-btn t-green">Inizia 7 Giorni Gratis</button>
           <button type="button" id="demoAccessBtn" class="glow-btn t-slate hidden">Anteprima Locale Immediata</button>
         </div>
       </form>
@@ -2472,7 +2480,7 @@
     </div>
   </div>
 
-  <script type="module" src="./coach-3d-engine.js?v=20261230_hc121"></script>
-  <script type="module" src="./app.js?v=20261230_hc121"></script>
+  <script type="module" src="./coach-3d-engine.js?v=20261230_hc122"></script>
+  <script type="module" src="./app.js?v=20261230_hc122"></script>
 </body>
 </html>

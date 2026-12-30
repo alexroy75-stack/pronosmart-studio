@@ -8,7 +8,7 @@ export const PRONOSMART_CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_Qb_LqzmzvjHizxWp6okgJA_eTAaM_Q-',
   WORKER_URL: 'https://rtrvbecwxmhztbqqmywc.supabase.co/functions/v1/pronosmart-auto-worker',
   VAPID_PUBLIC_KEY: 'BGExpHwHPqyXx_o0MbfXAQdq1DgS3CHCHcaMlDYYFb59BBPO6ikdjqpIkmuqiOosraO2GuxrluBPBU7odigkKOM',
-  TRIAL_DAYS: 14,
+  TRIAL_DAYS: 7,
   PASS_PLANS: [
     { id: 'pass_beta', name: 'Accesso Beta & Prova Su Invito', priceLabel: 'Attivo in Test', monthlyEq: 'Nessun costo in questa fase', note: 'Zero vincoli o rinnovi automatici' },
     { id: 'pass_future', name: 'Piani PRO & Match Betting', priceLabel: 'Prossimamente', monthlyEq: 'Listino al lancio ufficiale', note: 'Suite completa in espansione' },
