@@ -9680,7 +9680,9 @@ const RADAR_SIM_SCENARIOS = {
     totXg: 2.45,
     pressure: 96,
     preSummary: 'Pre 1:2.05 • 2:3.40 • Medie 2.1-1.9',
-    actionHint: 'Alte probabilità: Over +0.5 Gol Finale',
+    actionHint: 'Alte probabilità: Over 2.5 Gol',
+    liveOdd: 1.72,
+    liveOddReal: true,
   },
   fav_zero: {
     key: 'fav_zero',
@@ -9710,7 +9712,9 @@ const RADAR_SIM_SCENARIOS = {
     totXg: 2.68,
     pressure: 93,
     preSummary: 'Pre 1:1.18 • 2:13.50 • Medie 2.5-0.8',
-    actionHint: 'Alte probabilità: Over +0.5 Gol / Gol Favorita',
+    actionHint: 'Alte probabilità: Over 0.5 Gol / Gol Favorita',
+    liveOdd: 1.65,
+    liveOddReal: true,
   },
   ht_react: {
     key: 'ht_react',
@@ -9741,6 +9745,8 @@ const RADAR_SIM_SCENARIOS = {
     pressure: 81,
     preSummary: 'Pre 1:1.62 • 2:4.80 • Over 0.5 1°T: 79%',
     actionHint: 'Alte probabilità: Over 0.5 1° Tempo',
+    liveOdd: 1.88,
+    liveOddReal: true,
   },
   siege: {
     key: 'siege',
@@ -9770,7 +9776,9 @@ const RADAR_SIM_SCENARIOS = {
     totXg: 2.34,
     pressure: 88,
     preSummary: 'Pre 1:1.30 • 5 Gialli ospiti • 16 Falli',
-    actionHint: 'Alte probabilità: Over +0.5 Gol Finale',
+    actionHint: 'Alte probabilità: Over 2.5 Gol Finale',
+    liveOdd: 1.85,
+    liveOddReal: true,
   },
   dead_00: {
     key: 'dead_00',
@@ -9800,7 +9808,9 @@ const RADAR_SIM_SCENARIOS = {
     totXg: 0.24,
     pressure: 18,
     preSummary: 'Pre 1:2.45 • 2:3.10 • Ritmo bassissimo',
-    actionHint: 'Partita bloccata: Evita Over / Valuta Under o Cash Out',
+    actionHint: 'Partita bloccata: Under 0.5 / Evita Over',
+    liveOdd: 1.54,
+    liveOddReal: true,
   },
 };
 
@@ -9841,10 +9851,25 @@ function renderRadarSignalCardHtml(s, isSim = false) {
     ? `<span style="padding:2px 8px; border-radius:6px; background:rgba(235,0,24,0.35); border:1.5px solid #ff1a2e; color:#ffffff; font-size:11px; font-weight:900;">${'🟥'.repeat(Math.min(4, s.totalRed))} ${s.totalRed >= 2 ? 'DOPPIA ESPULSIONE' : '1 ESPULSIONE'} (${s.redH}-${s.redA})</span>`
     : '';
   const elapsedVal = isSim ? Math.min(90, (s.baseElapsed || 70) + radarSimState.tickOffset) : s.elapsed;
-  const rawAction = String(s.actionHint || 'Alte probabilità: Over +0.5 Gol').replace(/^Monitora\s+/i, 'Alte probabilità: ');
+  const rawAction = String(s.actionHint || `Alte probabilità: Over ${(Number(s.gh || 0) + Number(s.ga || 0) + 0.5).toFixed(1)} Gol`).replace(/^Monitora\s+/i, 'Alte probabilità: ');
+  const oddNum = Number(s.liveOdd || 0);
+  palState.radarPrevOdds = palState.radarPrevOdds || {};
+  let oddTrendHtml = '';
+  if (!isSim && oddNum > 1.01 && s.fid) {
+    const prevO = Number(palState.radarPrevOdds[s.fid] || 0);
+    if (prevO > 1.01 && Math.abs(oddNum - prevO) >= 0.02) {
+      oddTrendHtml = oddNum > prevO
+        ? ' <span style="color:#00ff7f; font-size:12px;">▲</span>'
+        : ' <span style="color:#ff2a4b; font-size:12px;">▼</span>';
+    }
+    palState.radarPrevOdds[s.fid] = oddNum;
+  }
+  const oddPillHtml = oddNum > 1.01
+    ? `<span style="display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:8px; background:rgba(6,13,30,0.92); border:1.5px solid #fde047; color:#fde047; font-size:14px; font-weight:900; margin-left:10px; box-shadow:0 0 12px rgba(250,204,21,0.35);">${s.liveOddReal ? 'QUOTA LIVE' : 'STIMA LIVE'} @${oddNum.toFixed(2)}${oddTrendHtml}</span>`
+    : '';
   const actionBannerHtml = `
-    <div style="display:flex; justify-content:center; margin:10px 0 4px;">
-      <span class="ps-radar-action-banner" style="--ac-col:${brdCol};">🔥 ${esc(rawAction)}</span>
+    <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px; margin:10px 0 4px;">
+      <span class="ps-radar-action-banner" style="--ac-col:${brdCol};">🔥 ${esc(rawAction)}${oddPillHtml}</span>
     </div>
   `;
   return `
