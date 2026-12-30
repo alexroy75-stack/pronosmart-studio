@@ -6186,7 +6186,8 @@ function computeMasaLiveStats(m, stepOdd) {
   }
   const targetProfit = expectedFinalBank - initBank;
   const targetYieldPct = (targetProfit / initBank) * 100;
-  const statusTxt = wonCycle ? 'Completato ✓' : (lostCycle ? 'Chiuso' : 'In corso');
+  const statusTxt = wonCycle ? '✓ VINTO' : (lostCycle ? '✕ PERSO' : 'In corso');
+  const statusKind = wonCycle ? 'won' : (lostCycle ? 'lost' : 'active');
 
   return {
     initBank,
@@ -6202,6 +6203,7 @@ function computeMasaLiveStats(m, stepOdd) {
     targetProfit,
     targetYieldPct,
     statusTxt,
+    statusKind,
     createdFormatted: formatDateTimeIT(m.createdAt),
   };
 }
@@ -7766,7 +7768,7 @@ function renderSavedPlans() {
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
               ${p.autoConfig ? '<span class="tag-pill" style="border-color:#38bdf8; color:#38bdf8; background:rgba(56,189,248,0.16); font-weight:900;">⚡ AUTOMATICO</span>' : '<span class="tag-pill" style="border-color:#c084fc; color:#e9d5ff; background:rgba(168,85,247,0.16); font-weight:900;">MANUALE</span>'}
-              <span class="tag-pill">${esc(st.statusTxt)}</span>
+              <span class="tag-pill" style="${st.statusKind === 'won' ? 'border-color:#00ff66; color:#00ff7f; background:rgba(0,230,92,0.22); box-shadow:0 0 12px rgba(0,255,127,0.45); font-weight:900;' : st.statusKind === 'lost' ? 'border-color:#ff1a2e; color:#ffffff; background:rgba(235,0,24,0.38); box-shadow:0 0 12px rgba(255,26,46,0.52); font-weight:900;' : ''}">${esc(st.statusTxt)}</span>
             </div>
           </div>
           ${pendingSummaryHtml}
