@@ -10249,17 +10249,43 @@ function renderPalFormDots(formArr, teamName = '') {
     const match = dot.dataset.tipMatch || '';
     const date = dot.dataset.tipDate || '';
     const extra = dot.dataset.tipExtra || '';
-    const sCol = res === 'W' ? '#00ff7f' : res === 'D' ? '#ff9f1a' : '#ff2a4b';
-    el.className = `ps-dot-tooltip ${res === 'W' ? 'tip-w' : res === 'D' ? 'tip-d' : 'tip-l'}`;
-    el.innerHTML = `
-      <div style="font-weight:900; font-size:13px; color:#f8fafc;">
-        <span style="color:${sCol}; font-size:14.5px; margin-right:6px;">${esc(score)}</span>(${esc(match)})
-      </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; font-size:11px; color:#94a3b8; font-weight:700;">
-        <span>${esc(date)}</span>
-        <span style="color:#7dd3fc;">${esc(extra)}</span>
-      </div>
-    `;
+    if (res === 'NEXT') {
+      el.className = 'ps-dot-tooltip';
+      el.style.borderColor = '#38bdf8';
+      el.style.boxShadow = '0 10px 28px rgba(0,0,0,0.82), 0 0 20px rgba(56,189,248,0.55)';
+      el.innerHTML = `
+        <div style="font-size:10px; font-weight:900; letter-spacing:0.6px; color:#38bdf8; text-transform:uppercase; margin-bottom:3px;">🕒 PROSSIMA PARTITA IN PROGRAMMA</div>
+        <div style="font-weight:900; font-size:13.5px; color:#ffffff;">${esc(match)}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; font-size:11px; color:#cbd5e1; font-weight:700;">
+          <span>📅 ${esc(date)}</span>
+          <span style="color:#00ff7f;">💡 Clicca per fissare scontro</span>
+        </div>
+      `;
+    } else {
+      const sCol = res === 'W' ? '#00ff7f' : res === 'D' ? '#ff9f1a' : '#ff2a4b';
+      el.className = `ps-dot-tooltip ${res === 'W' ? 'tip-w' : res === 'D' ? 'tip-d' : 'tip-l'}`;
+      el.innerHTML = `
+        <div style="font-weight:900; font-size:13px; color:#f8fafc;">
+          <span style="color:${sCol}; font-size:14.5px; margin-right:6px;">${esc(score)}</span>(${esc(match)})
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; font-size:11px; color:#94a3b8; font-weight:700;">
+          <span>${esc(date)}</span>
+          <span style="color:#7dd3fc;">${esc(extra)}</span>
+        </div>
+      `;
+    }
+    // HC-126: Evidenziazione immediata delle 2 squadre dello scontro in classifica al passaggio su (?)
+    if (dot.classList.contains('ps-dot-next')) {
+      const tbl = dot.closest('.pal-standings-table');
+      if (tbl && !tbl.dataset.pinnedTeamId) {
+        const tid = dot.dataset.nextTeamId;
+        const oid = dot.dataset.nextOppId;
+        tbl.querySelectorAll('tbody tr').forEach((tr) => {
+          tr.classList.toggle('pal-row-matchup-primary', tr.dataset.teamId === tid);
+          tr.classList.toggle('pal-row-matchup-opp', tr.dataset.teamId === oid);
+        });
+      }
+    }
     el.style.visibility = 'hidden';
     el.style.left = '0px';
     el.style.top = '0px';
@@ -10279,7 +10305,38 @@ function renderPalFormDots(formArr, teamName = '') {
   document.addEventListener('pointerout', (e) => {
     const dot = e.target?.closest?.('.ps-form-dot[data-tip-match], .ps-zone-badge[data-zone-label]');
     if (dot && tipEl) tipEl.classList.add('hidden');
+    if (dot && dot.classList.contains('ps-dot-next')) {
+      const tbl = dot.closest('.pal-standings-table');
+      if (tbl && !tbl.dataset.pinnedTeamId) {
+        tbl.querySelectorAll('tbody tr').forEach((tr) => {
+          tr.classList.remove('pal-row-matchup-primary', 'pal-row-matchup-opp');
+        });
+      }
+    }
   }, { passive: true });
+  // HC-126: Clic sul pallino (?) fissa/spegne le 2 barre dello scontro in classifica
+  document.addEventListener('click', (e) => {
+    const nextDot = e.target?.closest?.('.ps-dot-next');
+    if (!nextDot) return;
+    e.stopPropagation();
+    const tbl = nextDot.closest('.pal-standings-table');
+    if (!tbl) return;
+    const tid = nextDot.dataset.nextTeamId || '';
+    const oid = nextDot.dataset.nextOppId || '';
+    const wasPinned = tbl.dataset.pinnedTeamId === tid;
+    tbl.querySelectorAll('.ps-dot-next.is-pinned').forEach((d) => d.classList.remove('is-pinned'));
+    tbl.querySelectorAll('tbody tr').forEach((tr) => tr.classList.remove('pal-row-matchup-primary', 'pal-row-matchup-opp'));
+    if (wasPinned) {
+      delete tbl.dataset.pinnedTeamId;
+    } else {
+      tbl.dataset.pinnedTeamId = tid;
+      nextDot.classList.add('is-pinned');
+      tbl.querySelectorAll('tbody tr').forEach((tr) => {
+        if (tr.dataset.teamId === tid) tr.classList.add('pal-row-matchup-primary');
+        if (tr.dataset.teamId === oid) tr.classList.add('pal-row-matchup-opp');
+      });
+    }
+  });
   document.addEventListener('scroll', () => {
     if (tipEl) tipEl.classList.add('hidden');
   }, { passive: true, capture: true });
@@ -10491,12 +10548,12 @@ function buildPalLeagueStandingsHtml(rows, allMatches, lKey) {
           <tr>
             <th style="width:52px; text-align:center;">#</th>
             <th>Squadra (${esc(sampleM.leagueName)})</th>
-            <th style="width:54px; text-align:center;">G</th>
-            ${isFullApi ? '<th style="width:46px; text-align:center;">V</th><th style="width:46px; text-align:center;">P</th><th style="width:46px; text-align:center;">S</th>' : ''}
-            <th style="width:112px; text-align:center;">${isFullApi ? 'Gol F / S' : 'Media Gol'}</th>
-            ${isFullApi ? '<th style="width:58px; text-align:center;">DR</th>' : ''}
-            <th style="width:72px; text-align:center;">Punti</th>
-            <th style="width:210px; text-align:right;">Forma (Ultime 6)</th>
+            <th style="width:46px; text-align:center;">G</th>
+            ${isFullApi ? '<th style="width:38px; text-align:center;">V</th><th style="width:38px; text-align:center;">P</th><th style="width:38px; text-align:center;">S</th>' : ''}
+            <th style="width:94px; text-align:center;">${isFullApi ? 'Gol F / S' : 'Media Gol'}</th>
+            ${isFullApi ? '<th style="width:50px; text-align:center;">DR</th>' : ''}
+            <th style="width:62px; text-align:center;">Punti</th>
+            <th style="width:248px; text-align:right;">Prossima &amp; Forma (6)</th>
           </tr>
         </thead>
         <tbody>
@@ -10506,9 +10563,14 @@ function buildPalLeagueStandingsHtml(rows, allMatches, lKey) {
               ? `${t.gf} / ${t.ga}`
               : ((t.gf != null && t.ga != null) ? `${Number(t.gf).toFixed(2)} / ${Number(t.ga).toFixed(2)}` : '—');
             const gdStr = t.gd != null ? (t.gd > 0 ? `+${t.gd}` : String(t.gd)) : '—';
-            const formHtml = renderPalFormDots(t.form, t.teamName) || '<span style="opacity:0.4; font-size:11px;">—</span>';
+            const nm = t.nextMatch || null;
+            const nextDotHtml = nm
+              ? `<span class="ps-form-dot ps-dot-next" data-tip-res="NEXT" data-tip-match="${esc(nm.homeName)} - ${esc(nm.awayName)}" data-tip-date="${esc(nm.date)}${nm.time ? ` • ${esc(nm.time)}` : ''}" data-next-team-id="${esc(t.teamId || '')}" data-next-opp-id="${esc(nm.oppId || '')}" style="margin-right:6px;">?</span>`
+              : '';
+            const formDots = renderPalFormDots(t.form, t.teamName);
+            const formHtml = (nextDotHtml || formDots) ? `<span style="display:inline-flex; align-items:center; justify-content:flex-end;">${nextDotHtml}${formDots}</span>` : '<span style="opacity:0.4; font-size:11px;">—</span>';
             return `
-              <tr>
+              <tr data-team-id="${esc(t.teamId || '')}">
                 <td style="text-align:center;"><span class="ps-zone-badge" data-zone-label="${esc(zone.label || `${t.rank}ª in Classifica`)}" data-zone-col="${esc(zone.col)}" data-zone-rank="${esc(t.rank)}" data-zone-team="${esc(t.teamName)}" style="display:inline-flex; align-items:center; justify-content:center; width:30px; height:27px; border-radius:7px; background:${zone.col}2b; border:1.5px solid ${zone.col}; color:${zone.col}; font-weight:900; font-size:13px; cursor:pointer; transition:transform 0.14s, box-shadow 0.14s;">${t.rank}.</span></td>
                 <td><span class="team-link" data-team-name="${esc(t.teamName)}" style="cursor:pointer; font-weight:800; font-size:15px; color:#f8fafc;">${esc(t.teamName)}</span></td>
                 <td style="text-align:center; font-weight:800; font-size:14px; color:#e2e8f0;">${t.played}</td>
@@ -11066,10 +11128,13 @@ function renderLeaguesExplorerTab() {
       renderLeaguesExplorerTab();
     });
     chipsEl.addEventListener('click', (e) => {
-      const btn = e.target?.closest?.('.lg-exp-chip');
+      const btn = e.target?.closest?.('.lg-exp-card');
       if (!btn) return;
       lgExpState.selectedId = Number(btn.dataset.lgId || 135);
       renderLeaguesExplorerTab();
+      setTimeout(() => {
+        document.getElementById('lgExplorerStage')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
     });
   }
 
@@ -11077,7 +11142,14 @@ function renderLeaguesExplorerTab() {
   const visible = WORLD_LEAGUES_CATALOG.filter((l) => !q || `${l.country} ${l.name}`.toLowerCase().includes(q));
   chipsEl.innerHTML = visible.map((l) => {
     const act = l.id === lgExpState.selectedId;
-    return `<button type="button" class="btn-outline lg-exp-chip ${act ? 'active' : ''}" data-lg-id="${l.id}" style="padding:6px 11px; font-size:12px; font-weight:${act ? '900' : '700'}; ${act ? 'background:rgba(45,212,191,0.22); border-color:#2dd4bf; color:#99f6e4;' : ''}">${l.flag} ${esc(l.country)} • ${esc(l.name)}</button>`;
+    return `
+      <button type="button" class="lg-exp-card ${act ? 'active' : ''}" data-lg-id="${l.id}">
+        <span class="lg-exp-flag">${l.flag}</span>
+        <span class="lg-exp-meta">
+          <span class="lg-exp-country">${esc(l.country)}</span>
+          <span class="lg-exp-name">${esc(l.name)}</span>
+        </span>
+      </button>`;
   }).join('') || `<span style="color:#94a3b8; font-size:12px;">Nessun campionato trovato per "${esc(q)}".</span>`;
 
   const sel = WORLD_LEAGUES_CATALOG.find((l) => l.id === lgExpState.selectedId) || WORLD_LEAGUES_CATALOG[0];
