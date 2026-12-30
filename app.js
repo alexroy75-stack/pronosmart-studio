@@ -9870,13 +9870,32 @@ function getPalOddCell(m, ruleCodes, colLabel) {
     arrowHtml = `<span style="color:#f87171; font-size:9.5px; margin-left:2px;">▼</span>`;
   }
   const isSelected = palState.slip.some((x) => Number(x.fixtureId) === Number(m.fixtureId) && String(x.ruleCode) === rcKey);
-  const tip = moved ? `Clicca per mettere in schedina • Apertura ${open.toFixed(2)} → Attuale ${cur.toFixed(2)}` : `Clicca per mettere ${colLabel} @ ${cur.toFixed(2)} in schedina`;
-  const bg = isSelected ? 'rgba(34,197,94,0.34)' : diff >= 0.02 ? 'rgba(74,222,128,0.12)' : diff <= -0.02 ? 'rgba(248,113,113,0.12)' : 'rgba(15,23,42,0.55)';
-  const brd = isSelected ? '#4ade80' : diff >= 0.02 ? 'rgba(74,222,128,0.4)' : diff <= -0.02 ? 'rgba(248,113,113,0.4)' : 'rgba(148,163,184,0.22)';
+  const probPct = Number(opt.probPct || 0);
+  const probCol = probPct >= 65 ? '#4ade80' : probPct >= 50 ? '#facc15' : '#94a3b8';
+  const probHtml = probPct > 0
+    ? `<span style="font-size:9.5px; font-weight:800; color:${isSelected ? '#bbf7d0' : probCol}; line-height:1; margin-top:2px;">${probPct}%</span>`
+    : '';
+  const tip = moved
+    ? `Clicca per mettere in schedina • Prob. ${probPct}% • Apertura ${open.toFixed(2)} → Attuale ${cur.toFixed(2)}`
+    : `Clicca per mettere ${colLabel} @ ${cur.toFixed(2)}${probPct ? ` (${probPct}%)` : ''} in schedina`;
+  const bg = isSelected
+    ? 'rgba(34,197,94,0.34)'
+    : probPct >= 65
+      ? 'rgba(34,197,94,0.14)'
+      : probPct >= 50
+        ? 'rgba(250,204,21,0.10)'
+        : 'rgba(15,23,42,0.55)';
+  const brd = isSelected
+    ? '#4ade80'
+    : probPct >= 65
+      ? 'rgba(74,222,128,0.45)'
+      : probPct >= 50
+        ? 'rgba(250,204,21,0.38)'
+        : 'rgba(148,163,184,0.22)';
   const mlbl = `${m.homeName} vs ${m.awayName}`;
   return {
     moved,
-    html: `<button type="button" class="pal-odd-btn" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(mlbl)}" data-mkt="${esc(colLabel)}" data-rc="${esc(rcKey)}" data-odd="${cur.toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="${esc(tip)}" style="display:inline-flex; align-items:center; justify-content:center; min-width:48px; padding:4px 5px; border-radius:6px; background:${bg}; border:1px solid ${brd}; font-weight:800; font-size:11.5px; color:${isSelected ? '#bbf7d0' : '#f8fafc'}; cursor:pointer; transition:transform 0.1s;">${cur.toFixed(2)}${arrowHtml}</button>`,
+    html: `<button type="button" class="pal-odd-btn" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(mlbl)}" data-mkt="${esc(colLabel)}" data-rc="${esc(rcKey)}" data-odd="${cur.toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="${esc(tip)}" style="display:inline-flex; flex-direction:column; align-items:center; justify-content:center; min-width:50px; padding:4px 5px; border-radius:7px; background:${bg}; border:1px solid ${brd}; font-weight:800; font-size:11.5px; color:${isSelected ? '#bbf7d0' : '#f8fafc'}; cursor:pointer; transition:transform 0.1s; line-height:1.15;"><span>${cur.toFixed(2)}${arrowHtml}</span>${probHtml}</button>`,
   };
 }
 
