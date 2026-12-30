@@ -9510,7 +9510,9 @@ function switchMainTab(tab, activeNavId = null) {
   }
   if (tab === 'palinsesto') {
     renderPalinsestoTab();
+    startPalLivePolling();
   } else {
+    stopPalLivePolling();
     document.getElementById('palSlipBar')?.classList.add('hidden');
   }
   if (tab === 'systems') {
@@ -9557,6 +9559,7 @@ const palState = {
   leagueFilter: 'all', // 'all' | 'country|league'
   ouLine: '2.5', // '1.5' | '2.5' | '3.5'
   area: 'all',
+  liveOnly: false,
   valueOnly: false,
   movedOnly: false,
   query: '',
@@ -9565,7 +9568,70 @@ const palState = {
   slip: [], // [{ fixtureId, matchLabel, marketLabel, ruleCode, odd, timeHHMM, league }]
   drawerOpen: false,
   bound: false,
+  liveMap: {}, // fixtureId -> { gh, ga, elapsed, status }
+  prevScoreMap: {}, // fixtureId -> { gh, ga }
+  goalAnimMap: {}, // fixtureId -> { phase: 'spin' | 'reveal', side: 'home' | 'away' | 'both', untilMs }
+  liveTimer: null,
 };
+
+async function fetchPalLiveScoresOnce() {
+  try {
+    const baseUrl = (typeof SUPABASE_URL === 'string' && SUPABASE_URL) ? SUPABASE_URL : 'https://rtrvbecwxmhztbqqmywc.supabase.co';
+    const resp = await fetch(`${baseUrl}/functions/v1/ps-live-scores`, { cache: 'no-store' });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const incoming = data?.matches && typeof data.matches === 'object' ? data.matches : {};
+    const now = Date.now();
+    let anyGoalSpin = false;
+
+    for (const [fid, cur] of Object.entries(incoming)) {
+      const prev = palState.prevScoreMap[fid];
+      if (prev && (cur.gh > prev.gh || cur.ga > prev.ga)) {
+        const side = (cur.gh > prev.gh && cur.ga > prev.ga) ? 'both' : (cur.gh > prev.gh ? 'home' : 'away');
+        palState.goalAnimMap[fid] = { phase: 'spin', side, untilMs: now + 1300 };
+        anyGoalSpin = true;
+        setTimeout(() => {
+          const curAnim = palState.goalAnimMap[fid];
+          if (curAnim && curAnim.phase === 'spin') {
+            palState.goalAnimMap[fid] = { phase: 'reveal', side: curAnim.side, untilMs: Date.now() + 22000 };
+            psUiSfx.play('goal');
+            renderPalinsestoTab();
+            setTimeout(() => {
+              if (palState.goalAnimMap[fid]?.untilMs <= Date.now() + 200) {
+                delete palState.goalAnimMap[fid];
+                renderPalinsestoTab();
+              }
+            }, 22200);
+          }
+        }, 1250);
+      }
+      palState.prevScoreMap[fid] = { gh: Number(cur.gh || 0), ga: Number(cur.ga || 0) };
+    }
+    palState.liveMap = incoming;
+    renderPalinsestoTab();
+    if (anyGoalSpin) psUiSfx.play('click');
+  } catch {}
+}
+
+function startPalLivePolling() {
+  stopPalLivePolling();
+  fetchPalLiveScoresOnce();
+  palState.liveTimer = setInterval(() => {
+    const tabPal = document.getElementById('tab-palinsesto');
+    if (!tabPal || tabPal.classList.contains('hidden')) {
+      stopPalLivePolling();
+      return;
+    }
+    fetchPalLiveScoresOnce();
+  }, 20000);
+}
+
+function stopPalLivePolling() {
+  if (palState.liveTimer) {
+    clearInterval(palState.liveTimer);
+    palState.liveTimer = null;
+  }
+}
 
 const PAL_TOP_LEAGUE_PRIORITY = [
   { re: /italy.*serie a/i, p: 1 },
@@ -9696,6 +9762,16 @@ function bindPalinsestoControlsOnce() {
       renderPalinsestoTab();
     });
   });
+
+  const liveBtn = document.getElementById('palLiveOnlyBtn');
+  if (liveBtn) {
+    liveBtn.addEventListener('click', () => {
+      palState.liveOnly = !palState.liveOnly;
+      liveBtn.classList.toggle('active', palState.liveOnly);
+      liveBtn.style.background = palState.liveOnly ? 'rgba(239,68,68,0.24)' : '';
+      renderPalinsestoTab();
+    });
+  }
 
   const valBtn = document.getElementById('palValueOnlyBtn');
   if (valBtn) {
@@ -9849,6 +9925,21 @@ const psUiSfx = {
       if (!this.ctx) this.ctx = new AC();
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       const now = this.ctx.currentTime;
+      if (kind === 'goal') {
+        [660, 880].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.11);
+          gain.gain.setValueAtTime(0.08, now + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 0.24);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.11);
+          osc.stop(now + i * 0.11 + 0.26);
+        });
+        return;
+      }
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = kind === 'click' ? 'triangle' : 'sine';
@@ -10127,14 +10218,18 @@ function renderPalinsestoTab() {
 
   let movedMatchesCount = 0;
   let valueMatchesCount = 0;
+  let liveMatchesCount = 0;
   const filtered = [];
   for (const m of allMatches) {
     const mDate = m.matchDate || (m.timestamp ? fmtIsoRome(new Date(Number(m.timestamp) * 1000)) : todayIso);
     const lKeyNorm = `${String(m.country || '').toLowerCase()}|${String(m.leagueName || '').toLowerCase()}`;
+    const liveInfo = palState.liveMap[String(m.fixtureId)] || null;
+    if (liveInfo) liveMatchesCount++;
+    if (palState.liveOnly && !liveInfo) continue;
     if (palState.leagueFilter !== 'all') {
       if (!lKeyNorm.includes(palState.leagueFilter)) continue;
     }
-    if (palState.day !== 'all' && mDate !== palState.day) continue;
+    if (palState.day !== 'all' && !palState.liveOnly && mDate !== palState.day) continue;
     if (palState.area === 'europa' && m.region === 'world') continue;
     if (palState.area === 'world' && m.region !== 'world') continue;
     if (palState.query) {
@@ -10165,8 +10260,12 @@ function renderPalinsestoTab() {
   }
   const orderedLeagues = Array.from(byLeague.values()).sort((a, b) => a.prio - b.prio || a.title.localeCompare(b.title));
 
+  const liveBtnEl = document.getElementById('palLiveOnlyBtn');
+  if (liveBtnEl) {
+    liveBtnEl.textContent = liveMatchesCount > 0 ? `🔴 Solo Live (${liveMatchesCount})` : '🔴 Solo Live';
+  }
   if (statsBadge) {
-    statsBadge.textContent = `${filtered.length} partite • ${orderedLeagues.length} campionati${valueMatchesCount ? ` • 💎 ${valueMatchesCount} Value` : ''}${movedMatchesCount ? ` • 📈 ${movedMatchesCount} in movimento` : ''}`;
+    statsBadge.textContent = `${filtered.length} partite • ${orderedLeagues.length} campionati${liveMatchesCount ? ` • 🔴 ${liveMatchesCount} Live` : ''}${valueMatchesCount ? ` • 💎 ${valueMatchesCount} Value` : ''}${movedMatchesCount ? ` • 📈 ${movedMatchesCount} in movimento` : ''}`;
   }
 
   if (!filtered.length) {
@@ -10198,8 +10297,34 @@ function renderPalinsestoTab() {
       const alertHtml = fNotes.length
         ? `<span style="font-size:10.5px; color:#fde68a; font-weight:700;">${esc(fNotes[0])}</span>`
         : '';
-      const metaRow = (valBadge || alertHtml)
-        ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:4px;">${valBadge}${alertHtml}</div>`
+      const liveInfo = palState.liveMap[String(m.fixtureId)] || null;
+      const gAnim = palState.goalAnimMap[String(m.fixtureId)] || null;
+      const isSpin = gAnim && gAnim.phase === 'spin' && gAnim.untilMs > Date.now();
+      const isReveal = gAnim && gAnim.phase === 'reveal' && gAnim.untilMs > Date.now();
+      const timeBoxHtml = liveInfo
+        ? `<div style="text-align:center; padding:5px 4px; border-radius:8px; background:rgba(127,29,29,0.42); border:1px solid rgba(239,68,68,0.65);">
+            <div style="font-size:10px; font-weight:900; color:#fca5a5;"><span class="ps-live-dot"></span>LIVE</div>
+            <div style="font-size:13.5px; font-weight:900; color:#fecaca; margin-top:2px;">${liveInfo.status === 'HT' ? 'INT' : (liveInfo.elapsed != null ? `${liveInfo.elapsed}'` : liveInfo.status)}</div>
+          </div>`
+        : `<div style="text-align:center; padding:5px 4px; border-radius:8px; background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.22);">
+            <div style="font-size:10px; font-weight:800; color:#38bdf8;">${esc(dayShort)}</div>
+            <div style="font-size:13.5px; font-weight:900; color:#f8fafc; margin-top:2px;">${esc(m.timeHHMM || '--:--')}</div>
+          </div>`;
+      const hScoreCls = isSpin ? 'ps-slot-spin' : (isReveal && (gAnim.side === 'home' || gAnim.side === 'both') ? 'ps-score-scored' : '');
+      const aScoreCls = isSpin ? 'ps-slot-spin' : (isReveal && (gAnim.side === 'away' || gAnim.side === 'both') ? 'ps-score-scored' : '');
+      const hScoreHtml = liveInfo
+        ? `<span class="${hScoreCls}" style="margin-left:auto; min-width:22px; text-align:right; font-size:15.5px; font-weight:900; color:#f87171;">${liveInfo.gh}</span>`
+        : '';
+      const aScoreHtml = liveInfo
+        ? `<span class="${aScoreCls}" style="margin-left:auto; min-width:22px; text-align:right; font-size:15.5px; font-weight:900; color:#f87171;">${liveInfo.ga}</span>`
+        : '';
+      const goalPillHtml = isSpin
+        ? `<span class="ps-goal-pill"><span class="ps-goal-ball">⚽</span> GOL IN ARRIVO...</span>`
+        : isReveal
+          ? `<span class="ps-goal-pill"><span class="ps-goal-ball">⚽</span> GOOOL!</span>`
+          : '';
+      const metaRow = (goalPillHtml || valBadge || alertHtml)
+        ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:4px;">${goalPillHtml}${valBadge}${alertHtml}</div>`
         : '';
       const bestOpt = (m.options || []).slice().sort((a, b) => (b.isValueBet ? 1 : 0) - (a.isValueBet ? 1 : 0) || Number(b.probPct || 0) - Number(a.probPct || 0))[0];
       const adviceHtml = bestOpt && Number(bestOpt.numericOdd || 0) > 1.01
@@ -10207,18 +10332,15 @@ function renderPalinsestoTab() {
         : '<span style="font-size:11px; color:#64748b;">—</span>';
       return `
         <div class="pal-grid-row pal-match-row">
-          <div style="text-align:center; padding:5px 4px; border-radius:8px; background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.22);">
-            <div style="font-size:10px; font-weight:800; color:#38bdf8;">${esc(dayShort)}</div>
-            <div style="font-size:13.5px; font-weight:900; color:#f8fafc; margin-top:2px;">${esc(m.timeHHMM || '--:--')}</div>
-          </div>
+          ${timeBoxHtml}
           <div style="min-width:0;">
             <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; font-size:14.5px; font-weight:800; color:#f8fafc; line-height:1.3;">
               <span class="team-link" data-team-name="${esc(m.homeName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.homeName)}</span>
-              ${hRk}${fHome}
+              ${hRk}${fHome}${hScoreHtml}
             </div>
             <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; font-size:14.5px; font-weight:800; color:#e2e8f0; line-height:1.3; margin-top:4px;">
               <span class="team-link" data-team-name="${esc(m.awayName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.awayName)}</span>
-              ${aRk}${fAway}
+              ${aRk}${fAway}${aScoreHtml}
             </div>
             ${metaRow}
           </div>
