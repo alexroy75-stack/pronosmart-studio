@@ -9949,16 +9949,81 @@ function bindPalinsestoControlsOnce() {
   });
 }
 
-// HC-109: 6 Cerchietti Neon PronoSmart (V verde, P arancione, S rosso)
-function renderPalFormDots(formArr) {
+// HC-109 + HC-116: 6 Cerchietti Neon PronoSmart con Popover Elegante (Casa - Trasferta, Risultato, Data, PT & Over/GG)
+function renderPalFormDots(formArr, teamName = '') {
   if (!Array.isArray(formArr) || !formArr.length) return '';
   return `<span style="display:inline-flex; gap:5px; margin-left:6px; vertical-align:middle;">${formArr.slice(0, 6).map((f) => {
     const cls = f.res === 'W' ? 'ps-dot-w' : f.res === 'D' ? 'ps-dot-d' : 'ps-dot-l';
     const lbl = f.res === 'W' ? 'V' : f.res === 'D' ? 'P' : 'S';
-    const tip = `${f.date ? `${f.date} • ` : ''}${f.isHome ? 'Casa' : 'Trasf.'} vs ${f.opp || 'Avv.'}: ${f.score}`;
-    return `<span class="ps-form-dot ${cls}" title="${esc(tip)}">${lbl}</span>`;
+    const hName = f.homeName || (f.isHome ? (teamName || 'Casa') : (f.opp || 'Casa'));
+    const aName = f.awayName || (f.isHome ? (f.opp || 'Trasf.') : (teamName || 'Trasf.'));
+    let gh = f.gh;
+    let ga = f.ga;
+    if (gh == null || ga == null) {
+      const parts = String(f.score || '0-0').split('-').map((n) => Number(n));
+      if (f.isHome) { gh = parts[0] || 0; ga = parts[1] || 0; }
+      else { gh = parts[1] || 0; ga = parts[0] || 0; }
+    }
+    const scoreText = `${gh}-${ga}`;
+    const matchText = `${hName} - ${aName}`;
+    const tot = Number(gh) + Number(ga);
+    const extraParts = [];
+    if (f.ht) extraParts.push(`PT ${f.ht}`);
+    extraParts.push(tot >= 3 ? 'Over 2.5' : 'Under 2.5');
+    extraParts.push((gh > 0 && ga > 0) ? 'Goal GG' : 'No Goal');
+    return `<span class="ps-form-dot ${cls}" data-tip-res="${esc(f.res)}" data-tip-score="${esc(scoreText)}" data-tip-match="${esc(matchText)}" data-tip-date="${esc(f.date || '')}" data-tip-extra="${esc(extraParts.join(' • '))}">${lbl}</span>`;
   }).join('')}</span>`;
 }
+
+// Popover flottante istantaneo sui 6 cerchietti neon (HC-116)
+(function initPsDotTooltip() {
+  if (window.__psDotTipInit) return;
+  window.__psDotTipInit = true;
+  let tipEl = null;
+  const ensureTip = () => {
+    if (!tipEl) {
+      tipEl = document.createElement('div');
+      tipEl.id = 'psDotTooltip';
+      tipEl.className = 'ps-dot-tooltip hidden';
+      document.body.appendChild(tipEl);
+    }
+    return tipEl;
+  };
+  document.addEventListener('pointerover', (e) => {
+    const dot = e.target?.closest?.('.ps-form-dot[data-tip-match]');
+    if (!dot) return;
+    const el = ensureTip();
+    const res = dot.dataset.tipRes || 'W';
+    const score = dot.dataset.tipScore || '';
+    const match = dot.dataset.tipMatch || '';
+    const date = dot.dataset.tipDate || '';
+    const extra = dot.dataset.tipExtra || '';
+    const sCol = res === 'W' ? '#00ff7f' : res === 'D' ? '#ff9f1a' : '#ff2a4b';
+    el.className = `ps-dot-tooltip ${res === 'W' ? 'tip-w' : res === 'D' ? 'tip-d' : 'tip-l'}`;
+    el.innerHTML = `
+      <div style="font-weight:900; font-size:13px; color:#f8fafc;">
+        <span style="color:${sCol}; font-size:14.5px; margin-right:6px;">${esc(score)}</span>(${esc(match)})
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; font-size:11px; color:#94a3b8; font-weight:700;">
+        <span>${esc(date)}</span>
+        <span style="color:#7dd3fc;">${esc(extra)}</span>
+      </div>
+    `;
+    const r = dot.getBoundingClientRect();
+    const tw = el.offsetWidth || 240;
+    const left = Math.max(10, Math.min(window.innerWidth - tw - 10, r.left + r.width / 2 - tw / 2));
+    const top = (r.bottom + 10 + 70 > window.innerHeight) ? (r.top - 72) : (r.bottom + 10);
+    el.style.left = `${Math.round(left)}px`;
+    el.style.top = `${Math.round(top)}px`;
+  }, { passive: true });
+  document.addEventListener('pointerout', (e) => {
+    const dot = e.target?.closest?.('.ps-form-dot[data-tip-match]');
+    if (dot && tipEl) tipEl.classList.add('hidden');
+  }, { passive: true });
+  document.addEventListener('scroll', () => {
+    if (tipEl) tipEl.classList.add('hidden');
+  }, { passive: true, capture: true });
+})();
 
 // HC-109: Micro-Ticchettii Tattili Discreti (Web Audio API, 0 file esterni, con toggle 🔊/🔇)
 const psUiSfx = {
@@ -10110,7 +10175,7 @@ function buildPalLeagueStandingsHtml(rows, allMatches, lKey) {
               ? `${t.gf} / ${t.ga}`
               : ((t.gf != null && t.ga != null) ? `${Number(t.gf).toFixed(2)} / ${Number(t.ga).toFixed(2)}` : '—');
             const gdStr = t.gd != null ? (t.gd > 0 ? `+${t.gd}` : String(t.gd)) : '—';
-            const formHtml = renderPalFormDots(t.form) || '<span style="opacity:0.4; font-size:11px;">—</span>';
+            const formHtml = renderPalFormDots(t.form, t.teamName) || '<span style="opacity:0.4; font-size:11px;">—</span>';
             return `
               <tr>
                 <td style="text-align:center;"><span title="${esc(zone.label || `${t.rank}ª posizione`)}" style="display:inline-flex; align-items:center; justify-content:center; width:30px; height:27px; border-radius:7px; background:${zone.col}2b; border:1.5px solid ${zone.col}; color:${zone.col}; font-weight:900; font-size:13px;">${t.rank}.</span></td>
@@ -10461,8 +10526,8 @@ function renderPalinsestoTab() {
       const hRk = m.homeRank ? `<span style="color:#94a3b8; font-size:11.5px; font-weight:700;">(${m.homeRank}ª)</span>` : '';
       const aRk = m.awayRank ? `<span style="color:#94a3b8; font-size:11.5px; font-weight:700;">(${m.awayRank}ª)</span>` : '';
       const stCached = m.leagueId ? palState.standingsCache[`${m.leagueId}:${m.season || ''}`] : null;
-      const fHome = renderPalFormDots(m.proTipster?.formHome?.length ? m.proTipster.formHome : stCached?.formByTeam?.[Number(m.homeId)]);
-      const fAway = renderPalFormDots(m.proTipster?.formAway?.length ? m.proTipster.formAway : stCached?.formByTeam?.[Number(m.awayId)]);
+      const fHome = renderPalFormDots(m.proTipster?.formHome?.length ? m.proTipster.formHome : stCached?.formByTeam?.[Number(m.homeId)], m.homeName);
+      const fAway = renderPalFormDots(m.proTipster?.formAway?.length ? m.proTipster.formAway : stCached?.formByTeam?.[Number(m.awayId)], m.awayName);
       const valBadge = m.hasValueBet
         ? `<span style="padding:1px 7px; border-radius:5px; background:rgba(34,197,94,0.22); border:1px solid #4ade80; color:#86efac; font-size:10px; font-weight:900;">💎 VALUE</span>`
         : '';
