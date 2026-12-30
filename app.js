@@ -9990,9 +9990,50 @@ function renderPalFormDots(formArr, teamName = '') {
     return tipEl;
   };
   document.addEventListener('pointerover', (e) => {
+    const zoneBadge = e.target?.closest?.('.ps-zone-badge[data-zone-label]');
+    if (zoneBadge) {
+      const el = ensureTip();
+      const zLabel = zoneBadge.dataset.zoneLabel || '';
+      const zCol = zoneBadge.dataset.zoneCol || '#38bdf8';
+      const zRank = zoneBadge.dataset.zoneRank || '';
+      const zTeam = zoneBadge.dataset.zoneTeam || '';
+      const zIcon = zLabel.toLowerCase().includes('champions') ? '🏆'
+        : zLabel.toLowerCase().includes('europa') ? '🟠'
+        : zLabel.toLowerCase().includes('conference') || zLabel.toLowerCase().includes('promozione') ? '🟢'
+        : zLabel.toLowerCase().includes('playout') ? '⚠️'
+        : zLabel.toLowerCase().includes('retrocessione') ? '🔻' : '📊';
+      el.className = 'ps-dot-tooltip';
+      el.style.borderColor = zCol;
+      el.style.boxShadow = `0 10px 28px rgba(0,0,0,0.78), 0 0 18px ${zCol}66`;
+      el.innerHTML = `
+        <div style="font-weight:900; font-size:13.5px; color:${zCol}; display:flex; align-items:center; gap:6px;">
+          <span>${zIcon}</span><span>${esc(zLabel)}</span>
+        </div>
+        <div style="margin-top:3px; font-size:11.5px; color:#cbd5e1; font-weight:700;">
+          ${esc(zRank)}ª posizione • <strong style="color:#f8fafc;">${esc(zTeam)}</strong>
+        </div>
+      `;
+      el.style.visibility = 'hidden';
+      el.style.left = '0px';
+      el.style.top = '0px';
+      const rect = el.getBoundingClientRect();
+      const tw = Math.max(rect.width, 200);
+      const th = Math.max(rect.height, 56);
+      const r = zoneBadge.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const left = Math.max(12, Math.min(window.innerWidth - tw - 18, cx - tw / 2));
+      const top = (r.bottom + 12 + th > window.innerHeight) ? Math.max(10, r.top - th - 12) : (r.bottom + 10);
+      el.style.setProperty('--arrow-x', `${Math.round(Math.max(16, Math.min(tw - 16, cx - left)))}px`);
+      el.style.left = `${Math.round(left)}px`;
+      el.style.top = `${Math.round(top)}px`;
+      el.style.visibility = 'visible';
+      return;
+    }
     const dot = e.target?.closest?.('.ps-form-dot[data-tip-match]');
     if (!dot) return;
     const el = ensureTip();
+    el.style.borderColor = '';
+    el.style.boxShadow = '';
     const res = dot.dataset.tipRes || 'W';
     const score = dot.dataset.tipScore || '';
     const match = dot.dataset.tipMatch || '';
@@ -10026,7 +10067,7 @@ function renderPalFormDots(formArr, teamName = '') {
     el.style.visibility = 'visible';
   }, { passive: true });
   document.addEventListener('pointerout', (e) => {
-    const dot = e.target?.closest?.('.ps-form-dot[data-tip-match]');
+    const dot = e.target?.closest?.('.ps-form-dot[data-tip-match], .ps-zone-badge[data-zone-label]');
     if (dot && tipEl) tipEl.classList.add('hidden');
   }, { passive: true });
   document.addEventListener('scroll', () => {
@@ -10187,7 +10228,7 @@ function buildPalLeagueStandingsHtml(rows, allMatches, lKey) {
             const formHtml = renderPalFormDots(t.form, t.teamName) || '<span style="opacity:0.4; font-size:11px;">—</span>';
             return `
               <tr>
-                <td style="text-align:center;"><span title="${esc(zone.label || `${t.rank}ª posizione`)}" style="display:inline-flex; align-items:center; justify-content:center; width:30px; height:27px; border-radius:7px; background:${zone.col}2b; border:1.5px solid ${zone.col}; color:${zone.col}; font-weight:900; font-size:13px;">${t.rank}.</span></td>
+                <td style="text-align:center;"><span class="ps-zone-badge" data-zone-label="${esc(zone.label || `${t.rank}ª in Classifica`)}" data-zone-col="${esc(zone.col)}" data-zone-rank="${esc(t.rank)}" data-zone-team="${esc(t.teamName)}" style="display:inline-flex; align-items:center; justify-content:center; width:30px; height:27px; border-radius:7px; background:${zone.col}2b; border:1.5px solid ${zone.col}; color:${zone.col}; font-weight:900; font-size:13px; cursor:pointer; transition:transform 0.14s, box-shadow 0.14s;">${t.rank}.</span></td>
                 <td><span class="team-link" data-team-name="${esc(t.teamName)}" style="cursor:pointer; font-weight:800; font-size:15px; color:#f8fafc;">${esc(t.teamName)}</span></td>
                 <td style="text-align:center; font-weight:800; font-size:14px; color:#e2e8f0;">${t.played}</td>
                 ${isFullApi ? `<td style="text-align:center; color:#00ff7f; font-weight:900; font-size:14.5px; text-shadow:0 0 8px rgba(0,255,127,0.45);">${t.win}</td><td style="text-align:center; color:#ffa726; font-weight:900; font-size:14.5px;">${t.draw}</td><td style="text-align:center; color:#ff2a4b; font-weight:900; font-size:14.5px; text-shadow:0 0 8px rgba(255,42,75,0.45);">${t.lose}</td>` : ''}
