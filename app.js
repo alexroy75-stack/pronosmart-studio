@@ -9927,9 +9927,9 @@ function renderPalRadarPanel() {
 
   const fiveSituations = [
     { key: 'double_red', col: '#ff1a2e', title: '🚨 1. DOPPIA ESPULSIONE', desc: 'Priorità massima (95+): 2+ cartellini rossi in gara, spazi aperti per gol immediato.' },
-    { key: 'fav_zero', col: '#fde047', title: '👑 2. SUPER-FAVORITA A ZERO GOL', desc: 'Quota pre-match 1.05–1.35 (o Top-2) ancora a 0 gol tra il 60\' e l\'86\'.' },
+    { key: 'fav_zero', col: '#fde047', title: '👑 2. SUPER-FAVORITA A ZERO GOL', desc: 'Quota pre-match 1.05–1.35 (o Top-2) ancora a 0 gol tra il 60\' e il 90\'.' },
     { key: 'ht_react', col: '#00ff7f', title: '⚡ 3. GOL 1° TEMPO & REAZIONE', desc: 'Pre-match 1°T + tiri in porta (20\'–38\') o favorita sotto che assedia.' },
-    { key: 'siege', col: '#ff9f1a', title: '🔥 4. ASSEDIO IN AREA & CROLLO', desc: 'Tiri in area, corner, gialli e falli difensivi nella finestra finale 62\'–86\'.' },
+    { key: 'siege', col: '#ff9f1a', title: '🔥 4. ASSEDIO IN AREA & CROLLO', desc: 'Tiri in area, corner, gialli e falli difensivi nella finestra finale 62\'–90\'.' },
     { key: 'dead_00', col: '#38bdf8', title: '🧊 5. ANTI-TRAPPOLA 0-0', desc: 'Gare bloccate al 60\'+ (xG < 0.45): evita Over o valuta Cash Out.' },
   ];
 
