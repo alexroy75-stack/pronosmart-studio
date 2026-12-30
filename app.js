@@ -9788,11 +9788,11 @@ function bindPalinsestoControlsOnce() {
 
 function renderPalFormDots(formArr) {
   if (!Array.isArray(formArr) || !formArr.length) return '';
-  return `<span style="display:inline-flex; gap:2px; margin-left:4px; vertical-align:middle;">${formArr.slice(0, 5).map((f) => {
-    const bg = f.res === 'W' ? '#22c55e' : f.res === 'D' ? '#eab308' : '#ef4444';
+  return `<span style="display:inline-flex; gap:3px; margin-left:5px; vertical-align:middle;">${formArr.slice(0, 5).map((f) => {
+    const cls = f.res === 'W' ? 'ps-dot-w' : f.res === 'D' ? 'ps-dot-d' : 'ps-dot-l';
     const lbl = f.res === 'W' ? 'V' : f.res === 'D' ? 'P' : 'S';
     const tip = `${f.date ? `${f.date} • ` : ''}${f.isHome ? 'Casa' : 'Trasf.'} vs ${f.opp || 'Avv.'}: ${f.score}`;
-    return `<span title="${esc(tip)}" style="display:inline-flex; align-items:center; justify-content:center; width:13px; height:13px; border-radius:3px; background:${bg}; color:#052e16; font-size:8.5px; font-weight:900;">${lbl}</span>`;
+    return `<span class="ps-form-dot ${cls}" title="${esc(tip)}">${lbl}</span>`;
   }).join('')}</span>`;
 }
 
