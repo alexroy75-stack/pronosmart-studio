@@ -9579,7 +9579,126 @@ const palState = {
   externalDateCache: {}, // 'YYYY-MM-DD' -> array of matches from ps-live-scores?date=
   loadingExternalDate: null,
   standingsCache: {}, // leagueId -> { loading, table, formByTeam }
+  radarOpen: false,
+  radarLoading: false,
+  radarSignals: [],
+  radarLiveTotal: 0,
+  radarTimer: null,
+  seenRadarCriticalIds: new Set(),
 };
+
+async function fetchPalRadarLiveOnce() {
+  if (!palState.radarOpen) return;
+  palState.radarLoading = !palState.radarSignals.length;
+  renderPalRadarPanel();
+  try {
+    const baseUrl = (typeof SUPABASE_URL === 'string' && SUPABASE_URL) ? SUPABASE_URL : 'https://rtrvbecwxmhztbqqmywc.supabase.co';
+    const resp = await fetch(`${baseUrl}/functions/v1/ps-live-scores?radar=1`, { cache: 'no-store' });
+    if (resp.ok) {
+      const data = await resp.json();
+      palState.radarSignals = Array.isArray(data?.signals) ? data.signals : [];
+      palState.radarLiveTotal = Number(data?.liveTotal || 0);
+      // Suono ping se arriva una nuova Doppia Espulsione o Pressione >= 82
+      let alertPing = false;
+      for (const s of palState.radarSignals) {
+        if ((s.totalRed >= 2 || s.pressure >= 82) && !palState.seenRadarCriticalIds.has(s.fid)) {
+          palState.seenRadarCriticalIds.add(s.fid);
+          alertPing = true;
+        }
+      }
+      if (alertPing) psUiSfx.play('goal');
+    }
+  } catch {}
+  palState.radarLoading = false;
+  renderPalRadarPanel();
+}
+
+function renderPalRadarPanel() {
+  const panel = document.getElementById('palRadarLivePanel');
+  const btn = document.getElementById('palRadarLiveBtn');
+  if (!panel) return;
+  if (btn) {
+    btn.textContent = palState.radarOpen
+      ? `✕ Chiudi Radar Live${palState.radarSignals.length ? ` (${palState.radarSignals.length})` : ''}`
+      : `🚨 Radar Live Gol${palState.radarSignals.length ? ` (${palState.radarSignals.length})` : ''}`;
+  }
+  if (!palState.radarOpen) {
+    panel.classList.add('hidden');
+    return;
+  }
+  panel.classList.remove('hidden');
+  if (palState.radarLoading) {
+    panel.innerHTML = `<div class="lunar-card t-amber" style="padding:18px; text-align:center; color:#fde047; font-weight:800;">📡 Scansione tiri in porta, corner ed espulsioni live in corso...</div>`;
+    return;
+  }
+  if (!palState.radarSignals.length) {
+    panel.innerHTML = `
+      <div class="lunar-card t-amber" style="padding:18px 20px; border-color:rgba(255,42,75,0.45);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <strong style="color:#f8fafc; font-size:15px;">🚨 Radar Live Gol &amp; Espulsioni (Aggiornamento ogni 60s)</strong>
+            <div style="font-size:12.5px; color:#94a3b8; margin-top:4px;">Al momento ci sono <strong>${palState.radarLiveTotal}</strong> gare live nei campionati monitorati, ma nessuna è ancora in pressione alta o con espulsioni. Il Radar resta in ascolto automatico!</div>
+          </div>
+          <button type="button" class="btn-outline" id="palRadarRefreshNow" style="padding:6px 12px; font-size:12px; border-color:#38bdf8; color:#7dd3fc;">↻ Scansiona Ora</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('palRadarRefreshNow')?.addEventListener('click', () => fetchPalRadarLiveOnce());
+    return;
+  }
+
+  const cardsHtml = palState.radarSignals.map((s) => {
+    const isCrit = s.signalLevel === 'critical';
+    const isHigh = s.signalLevel === 'high';
+    const brdCol = isCrit ? '#ff1a2e' : isHigh ? '#00ff66' : '#facc15';
+    const barCol = isCrit ? '#ff1a2e' : s.pressure >= 72 ? '#00ff66' : '#ff9f1a';
+    const redBadges = s.totalRed > 0
+      ? `<span style="padding:2px 8px; border-radius:6px; background:rgba(235,0,24,0.35); border:1.5px solid #ff1a2e; color:#ffffff; font-size:11px; font-weight:900;">${'🟥'.repeat(Math.min(4, s.totalRed))} ${s.totalRed >= 2 ? 'DOPPIA ESPULSIONE' : '1 ESPULSIONE'} (${s.redH}-${s.redA})</span>`
+      : '';
+    return `
+      <div style="padding:13px 16px; border-radius:12px; background:rgba(10,18,36,0.88); border:1.5px solid ${brdCol}; box-shadow:0 0 16px ${brdCol}33; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+        <div style="flex:1; min-width:260px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:5px;">
+            <span style="padding:2px 8px; border-radius:6px; background:${brdCol}26; border:1px solid ${brdCol}; color:${isCrit ? '#ffffff' : brdCol}; font-size:10.5px; font-weight:900;">${esc(s.signalType)}</span>
+            ${redBadges}
+            <span style="font-size:11px; color:#94a3b8; font-weight:700;">${esc(s.country)} • ${esc(s.leagueName)}</span>
+          </div>
+          <div style="font-size:15.5px; font-weight:900; color:#f8fafc;">
+            <span style="color:#ff2a4b; margin-right:8px;"><span class="ps-live-dot"></span>${s.elapsed}'</span>
+            ${esc(s.homeName)} <span style="color:#00ff7f; margin:0 6px;">${s.gh} - ${s.ga}</span> ${esc(s.awayName)}
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:6px; font-size:12px; color:#cbd5e1; font-weight:700;">
+            <span>🎯 Tiri in porta: <strong style="color:#00ff7f;">${s.sotH} - ${s.sotA}</strong></span>
+            <span>⚽ Tiri totali: <strong style="color:#38bdf8;">${s.totH} - ${s.totA}</strong></span>
+            <span>🚩 Corner: <strong style="color:#fde047;">${s.corH} - ${s.corA}</strong></span>
+            <span>📊 Possesso: <strong>${s.possH}% - ${s.possA}%</strong></span>
+          </div>
+        </div>
+        <div style="min-width:155px; text-align:right;">
+          <div style="font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase;">INDICE PRESSIONE</div>
+          <div style="font-size:22px; font-weight:900; color:${barCol}; line-height:1.1; margin:2px 0;">${s.pressure}<span style="font-size:12px; opacity:0.75;">/100</span></div>
+          <div style="height:7px; width:150px; border-radius:99px; background:rgba(148,163,184,0.2); overflow:hidden; margin-left:auto;">
+            <div style="height:100%; width:${s.pressure}%; background:${barCol}; box-shadow:0 0 10px ${barCol};"></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  panel.innerHTML = `
+    <div class="lunar-card t-amber" style="padding:16px 18px; border-color:rgba(255,42,75,0.55);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <div>
+          <strong style="font-size:16px; color:#f8fafc;">🚨 RADAR SEGNALI LIVE • PRESSIONE GOL &amp; ESPULSIONI</strong>
+          <div style="font-size:11.5px; color:#94a3b8;">Monitoraggio automatico tiri in porta, corner e cartellini rossi (priorità massima su Doppia Espulsione!) • Agg. ogni 60s</div>
+        </div>
+        <button type="button" class="btn-outline" id="palRadarRefreshNow" style="padding:6px 12px; font-size:12px; border-color:#38bdf8; color:#7dd3fc;">↻ Aggiorna Radar</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">${cardsHtml}</div>
+    </div>
+  `;
+  document.getElementById('palRadarRefreshNow')?.addEventListener('click', () => fetchPalRadarLiveOnce());
+}
 
 async function fetchPalStandings(leagueId, season) {
   const key = `${leagueId}:${season || ''}`;
@@ -9846,6 +9965,27 @@ function bindPalinsestoControlsOnce() {
       liveBtn.classList.toggle('active', palState.liveOnly);
       liveBtn.style.background = palState.liveOnly ? 'rgba(239,68,68,0.24)' : '';
       renderPalinsestoTab();
+    });
+  }
+
+  const radarBtn = document.getElementById('palRadarLiveBtn');
+  if (radarBtn) {
+    radarBtn.addEventListener('click', () => {
+      palState.radarOpen = !palState.radarOpen;
+      if (palState.radarTimer) { clearInterval(palState.radarTimer); palState.radarTimer = null; }
+      if (palState.radarOpen) {
+        fetchPalRadarLiveOnce();
+        palState.radarTimer = setInterval(() => {
+          const tabPal = document.getElementById('tab-palinsesto');
+          if (!tabPal || tabPal.classList.contains('hidden') || !palState.radarOpen) {
+            if (palState.radarTimer) { clearInterval(palState.radarTimer); palState.radarTimer = null; }
+            return;
+          }
+          fetchPalRadarLiveOnce();
+        }, 60000);
+      } else {
+        renderPalRadarPanel();
+      }
     });
   }
 
