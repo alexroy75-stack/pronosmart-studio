@@ -9555,7 +9555,7 @@ function switchMainTab(tab, activeNavId = null) {
 
 // ==================== HC-105: PALINSESTO PRO STILE LIVESCORE / DIRETTA.IT ====================
 const palState = {
-  day: 'all', // 'all' | 'YYYY-MM-DD'
+  day: null, // inizializzato automaticamente su OGGI (YYYY-MM-DD) al primo render
   leagueFilter: 'all', // 'all' | 'country|league'
   ouLine: '2.5', // '1.5' | '2.5' | '3.5'
   area: 'all',
@@ -10204,22 +10204,26 @@ function renderPalinsestoTab() {
   const tomorrowIso = fmtIsoRome(new Date(nowDate.getTime() + 86400 * 1000));
   const yesterdayIso = fmtIsoRome(new Date(nowDate.getTime() - 86400 * 1000));
 
-  // Popola tendina Calendario ±7 giorni (7 giorni indietro + Oggi + 7 giorni avanti)
+  // Default su OGGI (zero partite di ieri mischiate in mezzo!)
+  if (!palState.day) palState.day = todayIso;
+
+  // Popola tendina Calendario ±7 giorni: 7 giorni passati SOPRA -> OGGI AL CENTRO -> 7 giorni futuri SOTTO
   const histSel = document.getElementById('palHistoryDateSelect');
   if (histSel && histSel.options.length <= 1) {
     const dayNamesFull = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
-    let optsHtml = `<option value="all">🗓️ Tutti i giorni analizzati (Palinsesto)</option>`;
+    let optsHtml = '';
     for (let offset = -7; offset <= 7; offset++) {
       const dt = new Date(nowDate.getTime() + offset * 86400 * 1000);
       const iso = fmtIsoRome(dt);
       const dName = dayNamesFull[new Date(`${iso}T12:00:00Z`).getUTCDay()];
       const ddmm = `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
       const tag = iso === todayIso ? ' • OGGI' : iso === tomorrowIso ? ' • DOMANI' : iso === yesterdayIso ? ' • IERI' : (offset < 0 ? ' (Archivio)' : ' (Programma)');
-      optsHtml += `<option value="${iso}">${dName} ${ddmm}${tag}</option>`;
+      optsHtml += `<option value="${iso}"${iso === todayIso ? ' selected' : ''}>${iso === todayIso ? '📅 ' : ''}${dName} ${ddmm}${tag}</option>`;
     }
+    optsHtml += `<option value="all">🌐 Tutti i giorni in palinsesto</option>`;
     histSel.innerHTML = optsHtml;
   }
-  if (histSel) histSel.value = palState.day || 'all';
+  if (histSel) histSel.value = palState.day || todayIso;
 
   if (palState.loadingExternalDate) {
     box.innerHTML = `<div class="lunar-card t-sky" style="padding:26px; text-align:center; color:#7dd3fc; font-weight:800;">⏳ Caricamento palinsesto del ${esc(palState.loadingExternalDate.split('-').reverse().join('/'))}...</div>`;
@@ -10444,7 +10448,7 @@ function renderPalinsestoTab() {
         if (rc.startsWith('MG_MATCH_')) return `MG ${rc.replace('MG_MATCH_', '').replace('_', '-')}`;
         if (rc.startsWith('MG_HOME_')) return `MG Casa ${rc.replace('MG_HOME_', '').replace('_', '-')}`;
         if (rc.startsWith('MG_AWAY_')) return `MG Trasf. ${rc.replace('MG_AWAY_', '').replace('_', '-')}`;
-        const rawLbl = String(opt?.label || '').split('•')[0].trim();
+        const rawLbl = String(opt?.label || '').split('•')[0].trim().replace(/Multigol/gi, 'MG').replace(/Over /gi, 'Ov ').replace(/Under /gi, 'Un ');
         return rawLbl || opt?.market || rc;
       };
       const exactBestLbl = bestOpt ? fmtPalExactMarket(bestOpt) : '';
