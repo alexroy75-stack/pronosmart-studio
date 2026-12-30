@@ -7694,18 +7694,27 @@ function renderSavedPlans() {
           <div class="lunar-card interactive t-teal match-card" style="padding:15px; gap:10px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
               <div>
-                <div style="font-weight:800; font-size:15px; color:#fff;">${esc(p.name)}</div>
-                <div class="subline" style="font-size:11.5px; color:#94a3b8; margin-top:2px;">
-                  Creato il: <strong>${esc(formatDateTimeIT(p.createdAt))}</strong> • ${esc(formatSavedDateInfo(p.createdAt))}
+                <div style="font-weight:900; font-size:16px; color:#fff;">${esc(p.name)}</div>
+                <div style="font-size:13.5px; color:#cbd5e1; margin-top:5px; font-weight:600;">
+                  Creato il: <strong style="color:#5eead4;">${esc(formatDateTimeIT(p.createdAt))}</strong>
                 </div>
               </div>
-              <span class="tag-pill" style="color:#2dd4bf;">D'Alembert • Liv. ${p.level}</span>
+              <div style="display:flex; gap:6px; align-items:center;">
+                ${p.autoConfig ? '<span class="tag-pill" style="border-color:#38bdf8; color:#38bdf8; background:rgba(56,189,248,0.16); font-weight:900;">⚡ AUTOMATICO</span>' : '<span class="tag-pill" style="border-color:#94a3b8; color:#e2e8f0; background:rgba(148,163,184,0.14); font-weight:900;">MANUALE</span>'}
+                <span class="tag-pill" style="color:#2dd4bf;">D'Alembert • Liv. ${p.level}</span>
+              </div>
             </div>
             <div style="margin-top:auto; display:flex; flex-direction:column; gap:10px;">
               <div class="two-boxes">
-                <div class="sub-box">
-                  <div class="lbl">Cassa Attuale / Iniziale</div>
-                  <div class="val">${curB.toFixed(2)} € <span style="font-size:11px; color:#94a3b8;">/ ${initB.toFixed(0)} €</span></div>
+                <div class="sub-box" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+                  <div>
+                    <div class="lbl" style="color:#94a3b8;">Cassa Attuale</div>
+                    <div class="val" style="font-size:16px; color:#ffffff;">${curB.toFixed(2)} €</div>
+                  </div>
+                  <div style="text-align:right; padding-left:12px; border-left:1px solid rgba(148,163,184,0.22);">
+                    <div class="lbl" style="color:#94a3b8;">Cassa Iniziale</div>
+                    <div class="val" style="font-size:15px; color:#5eead4;">${initB.toFixed(0)} €</div>
+                  </div>
                 </div>
                 <div class="sub-box">
                   <div class="lbl">P/L &amp; Rendimento</div>
@@ -7750,16 +7759,13 @@ function renderSavedPlans() {
         <div class="lunar-card interactive ${p.autoConfig ? 't-sky' : 't-violet'} match-card" style="padding:15px; gap:10px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
             <div>
-              <div style="font-weight:800; font-size:15px; color:#fff;">${esc(p.name)}</div>
-              <div style="font-size:11.5px; font-weight:700; color:${p.autoConfig ? '#38bdf8' : '#c084fc'}; margin-top:2px;">
-                ${esc(planTypeLabel)}
-              </div>
-              <div class="subline" style="font-size:11px; color:#94a3b8; margin-top:2px;">
-                Creato il: <strong>${esc(st.createdFormatted)}</strong> • ${esc(formatSavedDateInfo(p.createdAt))}
+              <div style="font-weight:900; font-size:16px; color:#fff;">${esc(p.name)}</div>
+              <div style="font-size:13.5px; color:#cbd5e1; margin-top:5px; font-weight:600;">
+                Creato il: <strong style="color:#7dd3fc;">${esc(st.createdFormatted)}</strong>
               </div>
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
-              ${p.autoConfig ? '<span class="tag-pill" style="border-color:#38bdf8; color:#38bdf8; background:rgba(56,189,248,0.14);">⚡ AUTO</span>' : '<span class="tag-pill" style="border-color:#c084fc; color:#e9d5ff; background:rgba(168,85,247,0.14);">PRO</span>'}
+              ${p.autoConfig ? '<span class="tag-pill" style="border-color:#38bdf8; color:#38bdf8; background:rgba(56,189,248,0.16); font-weight:900;">⚡ AUTOMATICO</span>' : '<span class="tag-pill" style="border-color:#c084fc; color:#e9d5ff; background:rgba(168,85,247,0.16); font-weight:900;">MANUALE</span>'}
               <span class="tag-pill">${esc(st.statusTxt)}</span>
             </div>
           </div>
@@ -7767,9 +7773,15 @@ function renderSavedPlans() {
 
           <div style="margin-top:auto; display:flex; flex-direction:column; gap:10px;">
             <div class="two-boxes">
-              <div class="sub-box">
-                <div class="lbl">Cassa Attuale / Iniziale</div>
-                <div class="val">${st.curBank.toFixed(2)} € <span style="font-size:11px; color:#94a3b8;">/ ${st.initBank.toFixed(0)} €</span></div>
+              <div class="sub-box" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+                <div>
+                  <div class="lbl" style="color:#94a3b8;">Cassa Attuale</div>
+                  <div class="val" style="font-size:16px; color:#ffffff;">${st.curBank.toFixed(2)} €</div>
+                </div>
+                <div style="text-align:right; padding-left:12px; border-left:1px solid rgba(148,163,184,0.22);">
+                  <div class="lbl" style="color:#94a3b8;">Cassa Iniziale</div>
+                  <div class="val" style="font-size:15px; color:#7dd3fc;">${st.initBank.toFixed(0)} €</div>
+                </div>
               </div>
               <div class="sub-box">
                 <div class="lbl">P/L &amp; Rendimento Attuale</div>
