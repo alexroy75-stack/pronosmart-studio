@@ -1087,8 +1087,13 @@
           <!-- Barra Calendario 5 Giorni (Weekend Lungo) -->
           <div id="palDateStrip" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:10px;"></div>
 
-          <!-- Filtri Area + Value Bet + Quote in Movimento + Ricerca -->
+          <!-- Filtri Mercato + Area + Value Bet + Quote in Movimento + Ricerca -->
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;" id="palMktModeFilters">
+              <button type="button" class="btn-outline pal-mkt-btn active" data-pal-mkt="best" style="padding:6px 11px; font-size:12px; font-weight:800;">⚡ Migliori Quote</button>
+              <button type="button" class="btn-outline pal-mkt-btn" data-pal-mkt="1x2" style="padding:6px 11px; font-size:12px;">🎯 1 X 2 / DC</button>
+              <button type="button" class="btn-outline pal-mkt-btn" data-pal-mkt="goals" style="padding:6px 11px; font-size:12px;">📊 Over &amp; GG</button>
+            </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;" id="palAreaFilters">
               <button type="button" class="btn-outline pal-area-btn active" data-pal-area="all" style="padding:6px 11px; font-size:12px;">🌍 Tutti</button>
               <button type="button" class="btn-outline pal-area-btn" data-pal-area="europa" style="padding:6px 11px; font-size:12px;">🇪🇺 Europa</button>

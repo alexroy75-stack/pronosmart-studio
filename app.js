@@ -9555,6 +9555,7 @@ function switchMainTab(tab, activeNavId = null) {
 const palState = {
   day: 'all', // 'all' | 'YYYY-MM-DD'
   leagueFilter: 'all', // 'all' | 'country|league'
+  mktMode: 'best', // 'best' | '1x2' | 'goals'
   area: 'all',
   valueOnly: false,
   movedOnly: false,
@@ -9679,6 +9680,14 @@ function bindPalinsestoControlsOnce() {
       renderPalinsestoTab();
     });
   }
+
+  document.querySelectorAll('.pal-mkt-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      palState.mktMode = btn.dataset.palMkt || 'best';
+      document.querySelectorAll('.pal-mkt-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderPalinsestoTab();
+    });
+  });
 
   document.querySelectorAll('.pal-area-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -9835,16 +9844,17 @@ function buildPalLeagueStandingsHtml(rows, allMatches) {
   `;
 }
 
-function getPalOddCell(m, ruleCodes, colLabel) {
-  const opts = Array.isArray(m?.options) ? m.options : [];
-  let opt = null;
-  for (const rc of ruleCodes) {
-    opt = opts.find((o) => String(o?.ruleCode || '').toUpperCase() === rc && Number(o?.numericOdd || 0) > 1.01);
-    if (opt) break;
-  }
-  if (!opt) return { html: '<span style="opacity:0.25;">—</span>', moved: false };
+function buildPalBigOddBox(m, opt, fallbackLabel) {
+  if (!opt || !(Number(opt.numericOdd || 0) > 1.01)) return { html: '', moved: false };
   const cur = Number(opt.numericOdd);
-  const rcKey = String(opt.ruleCode || ruleCodes[0]).toUpperCase();
+  const rcKey = String(opt.ruleCode || fallbackLabel || '').toUpperCase();
+  const shortLbl = fallbackLabel || String(opt.market || opt.ruleCode || '')
+    .replace(/Multigol Partita/i, 'MG')
+    .replace(/Multigol Casa/i, 'MG C')
+    .replace(/Multigol Trasferta/i, 'MG T')
+    .replace(/Doppia Chance/i, 'DC')
+    .replace(/Under \/ Over/i, 'U/O')
+    .slice(0, 12);
   let open = Number(opt.openingOdd || 0);
   if (!open && m.fixtureId) {
     try {
@@ -9864,38 +9874,98 @@ function getPalOddCell(m, ruleCodes, colLabel) {
   let moved = false;
   if (diff >= 0.02) {
     moved = true;
-    arrowHtml = `<span style="color:#4ade80; font-size:9.5px; margin-left:2px;">▲</span>`;
+    arrowHtml = `<span style="color:#4ade80; font-size:12px; margin-left:3px;">▲</span>`;
   } else if (diff <= -0.02) {
     moved = true;
-    arrowHtml = `<span style="color:#f87171; font-size:9.5px; margin-left:2px;">▼</span>`;
+    arrowHtml = `<span style="color:#f87171; font-size:12px; margin-left:3px;">▼</span>`;
   }
   const isSelected = palState.slip.some((x) => Number(x.fixtureId) === Number(m.fixtureId) && String(x.ruleCode) === rcKey);
   const probPct = Number(opt.probPct || 0);
   const probCol = probPct >= 65 ? '#4ade80' : probPct >= 50 ? '#facc15' : '#94a3b8';
   const probHtml = probPct > 0
-    ? `<span style="font-size:9.5px; font-weight:800; color:${isSelected ? '#bbf7d0' : probCol}; line-height:1; margin-top:2px;">${probPct}%</span>`
+    ? `<span style="font-size:11px; font-weight:800; color:${isSelected ? '#bbf7d0' : probCol}; line-height:1;">Prob. ${probPct}%</span>`
     : '';
   const tip = moved
     ? `Clicca per mettere in schedina • Prob. ${probPct}% • Apertura ${open.toFixed(2)} → Attuale ${cur.toFixed(2)}`
-    : `Clicca per mettere ${colLabel} @ ${cur.toFixed(2)}${probPct ? ` (${probPct}%)` : ''} in schedina`;
+    : `Clicca per mettere ${shortLbl} @ ${cur.toFixed(2)}${probPct ? ` (${probPct}%)` : ''} in schedina`;
   const bg = isSelected
     ? 'rgba(34,197,94,0.34)'
     : probPct >= 65
       ? 'rgba(34,197,94,0.14)'
       : probPct >= 50
-        ? 'rgba(250,204,21,0.10)'
-        : 'rgba(15,23,42,0.55)';
+        ? 'rgba(250,204,21,0.11)'
+        : 'rgba(15,23,42,0.68)';
   const brd = isSelected
     ? '#4ade80'
     : probPct >= 65
-      ? 'rgba(74,222,128,0.45)'
+      ? 'rgba(74,222,128,0.52)'
       : probPct >= 50
-        ? 'rgba(250,204,21,0.38)'
-        : 'rgba(148,163,184,0.22)';
+        ? 'rgba(250,204,21,0.42)'
+        : 'rgba(148,163,184,0.26)';
   const mlbl = `${m.homeName} vs ${m.awayName}`;
   return {
     moved,
-    html: `<button type="button" class="pal-odd-btn" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(mlbl)}" data-mkt="${esc(colLabel)}" data-rc="${esc(rcKey)}" data-odd="${cur.toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="${esc(tip)}" style="display:inline-flex; flex-direction:column; align-items:center; justify-content:center; min-width:50px; padding:4px 5px; border-radius:7px; background:${bg}; border:1px solid ${brd}; font-weight:800; font-size:11.5px; color:${isSelected ? '#bbf7d0' : '#f8fafc'}; cursor:pointer; transition:transform 0.1s; line-height:1.15;"><span>${cur.toFixed(2)}${arrowHtml}</span>${probHtml}</button>`,
+    html: `<button type="button" class="pal-odd-btn" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(mlbl)}" data-mkt="${esc(opt.market || shortLbl)}" data-rc="${esc(rcKey)}" data-odd="${cur.toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="${esc(tip)}" style="display:inline-flex; flex-direction:column; align-items:center; justify-content:center; min-width:84px; padding:7px 10px; gap:3px; border-radius:10px; background:${bg}; border:1.5px solid ${brd}; cursor:pointer; transition:transform 0.12s, box-shadow 0.12s;">
+      <span style="font-size:10px; font-weight:800; color:#cbd5e1; text-transform:uppercase; letter-spacing:0.3px; white-space:nowrap;">${esc(shortLbl)}</span>
+      <span style="font-size:15.5px; font-weight:900; color:${isSelected ? '#bbf7d0' : '#f8fafc'}; line-height:1.1;">${cur.toFixed(2)}${arrowHtml}</span>
+      ${probHtml}
+    </button>`,
+  };
+}
+
+function getPalMatchBoxes(m, mode) {
+  const opts = (Array.isArray(m?.options) ? m.options : []).filter((o) => Number(o?.numericOdd || 0) > 1.01);
+  const findByRc = (rcs) => {
+    for (const rc of rcs) {
+      const f = opts.find((o) => String(o?.ruleCode || '').toUpperCase() === rc);
+      if (f) return f;
+    }
+    return null;
+  };
+  let chosen = [];
+  if (mode === '1x2') {
+    const defs = [
+      { rcs: ['1'], lbl: '1' },
+      { rcs: ['X'], lbl: 'X' },
+      { rcs: ['2'], lbl: '2' },
+      { rcs: ['1X'], lbl: '1X' },
+      { rcs: ['X2'], lbl: 'X2' },
+    ];
+    for (const d of defs) {
+      const f = findByRc(d.rcs);
+      if (f) chosen.push({ opt: f, lbl: d.lbl });
+    }
+  } else if (mode === 'goals') {
+    const defs = [
+      { rcs: ['OVER_1.5'], lbl: 'Over 1.5' },
+      { rcs: ['OVER_2.5'], lbl: 'Over 2.5' },
+      { rcs: ['UNDER_3.5'], lbl: 'Under 3.5' },
+      { rcs: ['GG', 'GOAL_GG'], lbl: 'Goal GG' },
+      { rcs: ['MG_MATCH_1_4'], lbl: 'MG 1-4' },
+      { rcs: ['MG_MATCH_2_5'], lbl: 'MG 2-5' },
+    ];
+    for (const d of defs) {
+      const f = findByRc(d.rcs);
+      if (f) chosen.push({ opt: f, lbl: d.lbl });
+    }
+  }
+  // Modalità 'best' (o fallback se il filtro 1x2/goals non ha opzioni su quella gara): mostra le 4 migliori quote reali disponibili (zero trattini vuoti!)
+  if (mode === 'best' || !chosen.length) {
+    const seen = new Set();
+    const sorted = opts.slice().sort((a, b) => (b.isValueBet ? 1 : 0) - (a.isValueBet ? 1 : 0) || Number(b.probPct || 0) - Number(a.probPct || 0));
+    const rcLabelMap = { '1': '1', 'X': 'X', '2': '2', '1X': '1X', 'X2': 'X2', 'OVER_1.5': 'Over 1.5', 'OVER_2.5': 'Over 2.5', 'UNDER_3.5': 'Under 3.5', 'GG': 'Goal GG', 'GOAL_GG': 'Goal GG', 'MG_MATCH_1_4': 'MG 1-4', 'MG_MATCH_1_5': 'MG 1-5', 'MG_MATCH_2_5': 'MG 2-5', 'MG_MATCH_2_6': 'MG 2-6' };
+    for (const o of sorted) {
+      const rc = String(o.ruleCode || '').toUpperCase();
+      if (seen.has(rc)) continue;
+      seen.add(rc);
+      chosen.push({ opt: o, lbl: rcLabelMap[rc] || o.market || rc });
+      if (chosen.length >= 4) break;
+    }
+  }
+  const boxes = chosen.slice(0, 4).map((x) => buildPalBigOddBox(m, x.opt, x.lbl));
+  return {
+    html: boxes.map((b) => b.html).join(''),
+    moved: boxes.some((b) => b.moved),
   };
 }
 
@@ -9989,18 +10059,10 @@ function renderPalinsestoTab() {
     if (m.hasValueBet) valueMatchesCount++;
     if (palState.valueOnly && !m.hasValueBet) continue;
 
-    const c1 = getPalOddCell(m, ['1'], '1');
-    const cx = getPalOddCell(m, ['X'], 'X');
-    const c2 = getPalOddCell(m, ['2'], '2');
-    const c1x = getPalOddCell(m, ['1X'], '1X');
-    const cx2 = getPalOddCell(m, ['X2'], 'X2');
-    const co15 = getPalOddCell(m, ['OVER_1.5'], 'Over 1.5');
-    const co25 = getPalOddCell(m, ['OVER_2.5'], 'Over 2.5');
-    const cgg = getPalOddCell(m, ['GG', 'GOAL_GG'], 'Goal GG');
-    const hasMoved = c1.moved || cx.moved || c2.moved || c1x.moved || cx2.moved || co15.moved || co25.moved || cgg.moved;
-    if (hasMoved) movedMatchesCount++;
-    if (palState.movedOnly && !hasMoved) continue;
-    filtered.push({ m, mDate, cells: { c1, cx, c2, c1x, cx2, co15, co25, cgg }, hasMoved });
+    const boxes = getPalMatchBoxes(m, palState.mktMode);
+    if (boxes.moved) movedMatchesCount++;
+    if (palState.movedOnly && !boxes.moved) continue;
+    filtered.push({ m, mDate, boxesHtml: boxes.html, hasMoved: boxes.moved });
   }
 
   // Raggruppa per Paese • Campionato ordinando i Top Campionati Europei in cima
@@ -10034,81 +10096,62 @@ function renderPalinsestoTab() {
     const isCollapsed = palState.collapsedLeagues.has(lTitle);
     const showStandings = palState.openStandingsLeagues.has(lTitle);
     const standingsHtml = showStandings ? buildPalLeagueStandingsHtml(rows, allMatches) : '';
-    const rowsHtml = isCollapsed ? '' : rows.map(({ m, mDate, cells }) => {
+    const rowsHtml = isCollapsed ? '' : rows.map(({ m, mDate, boxesHtml }) => {
       const dtObj = new Date(`${mDate}T12:00:00Z`);
       const dayShort = mDate === todayIso ? 'OGGI' : mDate === tomorrowIso ? 'DOMANI' : `${dayNamesShort[dtObj.getUTCDay()]} ${mDate.slice(8, 10)}/${mDate.slice(5, 7)}`;
-      const hRk = m.homeRank ? `<span style="color:#94a3b8; font-size:10.5px;">(${m.homeRank}ª)</span>` : '';
-      const aRk = m.awayRank ? `<span style="color:#94a3b8; font-size:10.5px;">(${m.awayRank}ª)</span>` : '';
+      const hRk = m.homeRank ? `<span style="color:#94a3b8; font-size:12px; font-weight:700;">(${m.homeRank}ª)</span>` : '';
+      const aRk = m.awayRank ? `<span style="color:#94a3b8; font-size:12px; font-weight:700;">(${m.awayRank}ª)</span>` : '';
       const fHome = renderPalFormDots(m.proTipster?.formHome);
       const fAway = renderPalFormDots(m.proTipster?.formAway);
       const valBadge = m.hasValueBet
-        ? `<span style="padding:1px 6px; border-radius:5px; background:rgba(34,197,94,0.22); border:1px solid #4ade80; color:#86efac; font-size:9.5px; font-weight:900; margin-left:6px;">💎 VALUE</span>`
-        : '';
-      const bestOpt = (m.options || []).slice().sort((a, b) => (b.isValueBet ? 1 : 0) - (a.isValueBet ? 1 : 0) || Number(b.probPct || 0) - Number(a.probPct || 0))[0];
-      const topPickHtml = bestOpt && Number(bestOpt.numericOdd || 0) > 1.01
-        ? `<button type="button" class="pal-odd-btn" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(`${m.homeName} vs ${m.awayName}`)}" data-mkt="${esc(bestOpt.market || bestOpt.ruleCode)}" data-rc="${esc(String(bestOpt.ruleCode || '').toUpperCase())}" data-odd="${Number(bestOpt.numericOdd).toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="Clicca per aggiungere questo pronostico in schedina" style="font-size:10.5px; padding:3px 7px; border-radius:6px; background:${bestOpt.isValueBet ? 'rgba(34,197,94,0.2)' : 'rgba(56,189,248,0.14)'}; border:1px solid ${bestOpt.isValueBet ? '#4ade80' : 'rgba(56,189,248,0.4)'}; color:${bestOpt.isValueBet ? '#86efac' : '#7dd3fc'}; font-weight:800; white-space:nowrap; cursor:pointer;">+ ${esc(bestOpt.market || bestOpt.ruleCode)} @${Number(bestOpt.numericOdd).toFixed(2)}</button>`
+        ? `<span style="padding:2px 8px; border-radius:6px; background:rgba(34,197,94,0.22); border:1px solid #4ade80; color:#86efac; font-size:10.5px; font-weight:900;">💎 VALUE BET</span>`
         : '';
       const fNotes = Array.isArray(m.proTipster?.fusionNotes) && m.proTipster.fusionNotes.length
         ? m.proTipster.fusionNotes
         : getClientFusionNotes(m);
       const alertHtml = fNotes.length
-        ? `<div style="font-size:10px; color:#fde68a; font-weight:700; margin-top:2px;">${esc(fNotes[0])}</div>`
+        ? `<span style="font-size:11px; color:#fde68a; font-weight:700;">${esc(fNotes[0])}</span>`
+        : '';
+      const metaRow = (valBadge || alertHtml)
+        ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:5px;">${valBadge}${alertHtml}</div>`
         : '';
       return `
-        <div style="display:grid; grid-template-columns:82px minmax(205px,1.6fr) repeat(8, minmax(49px,auto)) minmax(125px,auto); gap:6px; align-items:center; padding:8px 12px; border-top:1px solid rgba(148,163,184,0.12); font-size:12px;">
-          <div style="font-size:10.5px; color:#94a3b8; font-weight:700; line-height:1.25;">
-            <div style="color:#38bdf8;">${esc(dayShort)}</div>
-            <div>${esc(m.timeHHMM || '--:--')}</div>
-          </div>
-          <div style="min-width:0;">
-            <div style="font-weight:800; color:#f8fafc; line-height:1.35;">
-              <span class="team-link" data-team-name="${esc(m.homeName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.homeName)}</span> ${hRk}${fHome}
-              <span style="opacity:0.4; margin:0 4px;">vs</span>
-              <span class="team-link" data-team-name="${esc(m.awayName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.awayName)}</span> ${aRk}${fAway}${valBadge}
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; padding:14px 16px; border-top:1px solid rgba(148,163,184,0.14); background:rgba(10,18,36,0.35);">
+          <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:260px;">
+            <div style="min-width:68px; text-align:center; padding:6px 8px; border-radius:9px; background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.22);">
+              <div style="font-size:10.5px; font-weight:800; color:#38bdf8; letter-spacing:0.3px;">${esc(dayShort)}</div>
+              <div style="font-size:14.5px; font-weight:900; color:#f8fafc; margin-top:2px;">${esc(m.timeHHMM || '--:--')}</div>
             </div>
-            ${alertHtml}
+            <div style="min-width:0; flex:1;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:15px; font-weight:800; color:#f8fafc; line-height:1.35;">
+                <span class="team-link" data-team-name="${esc(m.homeName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.homeName)}</span>
+                ${hRk}${fHome}
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:15px; font-weight:800; color:#e2e8f0; line-height:1.35; margin-top:4px;">
+                <span class="team-link" data-team-name="${esc(m.awayName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.awayName)}</span>
+                ${aRk}${fAway}
+              </div>
+              ${metaRow}
+            </div>
           </div>
-          <div style="text-align:center;">${cells.c1.html}</div>
-          <div style="text-align:center;">${cells.cx.html}</div>
-          <div style="text-align:center;">${cells.c2.html}</div>
-          <div style="text-align:center;">${cells.c1x.html}</div>
-          <div style="text-align:center;">${cells.cx2.html}</div>
-          <div style="text-align:center;">${cells.co15.html}</div>
-          <div style="text-align:center;">${cells.co25.html}</div>
-          <div style="text-align:center;">${cells.cgg.html}</div>
-          <div style="text-align:right;">${topPickHtml}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end;">
+            ${boxesHtml || '<span style="font-size:12px; color:#64748b;">Quote in aggiornamento</span>'}
+          </div>
         </div>
       `;
     }).join('');
 
     return `
-      <div class="lunar-card t-sky" style="padding:0; overflow-x:auto;">
-        <div class="pal-league-head" data-lkey="${esc(lTitle)}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 14px; background:rgba(14,165,233,0.12); border-bottom:1px solid rgba(56,189,248,0.22); cursor:pointer;">
-          <strong style="font-size:13.5px; color:#e0f2fe;">${isCollapsed ? '▸' : '▾'} 🏆 ${esc(lTitle)}</strong>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <button type="button" class="pal-standings-btn" data-lkey="${esc(lTitle)}" style="padding:3px 9px; border-radius:7px; background:${showStandings ? 'rgba(56,189,248,0.28)' : 'rgba(15,23,42,0.75)'}; border:1px solid rgba(56,189,248,0.45); color:#7dd3fc; font-size:11px; font-weight:800; cursor:pointer;">📊 Classifica</button>
-            <span style="font-size:11px; color:#7dd3fc; font-weight:800;">${rows.length} ${rows.length === 1 ? 'partita' : 'partite'}</span>
+      <div class="lunar-card t-sky" style="padding:0; overflow:hidden;">
+        <div class="pal-league-head" data-lkey="${esc(lTitle)}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:11px 16px; background:rgba(14,165,233,0.14); border-bottom:1px solid rgba(56,189,248,0.25); cursor:pointer;">
+          <strong style="font-size:15px; color:#e0f2fe;">${isCollapsed ? '▸' : '▾'} 🏆 ${esc(lTitle)}</strong>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button type="button" class="pal-standings-btn" data-lkey="${esc(lTitle)}" style="padding:4px 10px; border-radius:8px; background:${showStandings ? 'rgba(56,189,248,0.28)' : 'rgba(15,23,42,0.75)'}; border:1px solid rgba(56,189,248,0.45); color:#7dd3fc; font-size:11.5px; font-weight:800; cursor:pointer;">📊 Classifica</button>
+            <span style="font-size:12px; color:#7dd3fc; font-weight:800;">${rows.length} ${rows.length === 1 ? 'partita' : 'partite'}</span>
           </div>
         </div>
         ${standingsHtml}
-        ${isCollapsed ? '' : `
-          <div style="min-width:850px;">
-            <div style="display:grid; grid-template-columns:82px minmax(205px,1.6fr) repeat(8, minmax(49px,auto)) minmax(125px,auto); gap:6px; padding:6px 12px; font-size:10px; font-weight:800; color:#94a3b8; text-transform:uppercase; background:rgba(15,23,42,0.5);">
-              <div>Data / Ora</div>
-              <div>Partita (ultime 5)</div>
-              <div style="text-align:center;">1</div>
-              <div style="text-align:center;">X</div>
-              <div style="text-align:center;">2</div>
-              <div style="text-align:center;">1X</div>
-              <div style="text-align:center;">X2</div>
-              <div style="text-align:center;">Ov 1.5</div>
-              <div style="text-align:center;">Ov 2.5</div>
-              <div style="text-align:center;">GG</div>
-              <div style="text-align:right;">+ In Schedina</div>
-            </div>
-            ${rowsHtml}
-          </div>
-        `}
+        ${isCollapsed ? '' : `<div>${rowsHtml}</div>`}
       </div>
     `;
   });
