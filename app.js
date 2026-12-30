@@ -9678,7 +9678,7 @@ const RADAR_SIM_SCENARIOS = {
     totXg: 2.45,
     pressure: 96,
     preSummary: 'Pre 1:2.05 • 2:3.40 • Medie 2.1-1.9',
-    actionHint: 'Over +0.5 Gol Finale / Prossimo Gol',
+    actionHint: 'Alte probabilità: Over +0.5 Gol Finale',
   },
   fav_zero: {
     key: 'fav_zero',
@@ -9706,7 +9706,7 @@ const RADAR_SIM_SCENARIOS = {
     totXg: 2.68,
     pressure: 93,
     preSummary: 'Pre 1:1.18 • 2:13.50 • Medie 2.5-0.8',
-    actionHint: 'Over +0.5 Gol / Gol Favorita',
+    actionHint: 'Alte probabilità: Over +0.5 Gol / Gol Favorita',
   },
   ht_react: {
     key: 'ht_react',
@@ -9734,7 +9734,7 @@ const RADAR_SIM_SCENARIOS = {
     totXg: 1.42,
     pressure: 81,
     preSummary: 'Pre 1:1.62 • 2:4.80 • Over 0.5 1°T: 79%',
-    actionHint: 'Over 0.5 1° Tempo',
+    actionHint: 'Alte probabilità: Over 0.5 1° Tempo',
   },
   siege: {
     key: 'siege',
@@ -9762,7 +9762,7 @@ const RADAR_SIM_SCENARIOS = {
     totXg: 2.34,
     pressure: 88,
     preSummary: 'Pre 1:1.30 • 5 Gialli ospiti • 16 Falli',
-    actionHint: 'Over +0.5 Gol Finale / Rischio Rigore',
+    actionHint: 'Alte probabilità: Over +0.5 Gol Finale',
   },
   dead_00: {
     key: 'dead_00',
@@ -9790,7 +9790,7 @@ const RADAR_SIM_SCENARIOS = {
     totXg: 0.24,
     pressure: 18,
     preSummary: 'Pre 1:2.45 • 2:3.10 • Ritmo bassissimo',
-    actionHint: 'Evita Over / Valuta Under o Cash Out',
+    actionHint: 'Partita bloccata: Evita Over / Valuta Under o Cash Out',
   },
 };
 
@@ -9831,35 +9831,43 @@ function renderRadarSignalCardHtml(s, isSim = false) {
     ? `<span style="padding:2px 8px; border-radius:6px; background:rgba(235,0,24,0.35); border:1.5px solid #ff1a2e; color:#ffffff; font-size:11px; font-weight:900;">${'🟥'.repeat(Math.min(4, s.totalRed))} ${s.totalRed >= 2 ? 'DOPPIA ESPULSIONE' : '1 ESPULSIONE'} (${s.redH}-${s.redA})</span>`
     : '';
   const elapsedVal = isSim ? Math.min(90, (s.baseElapsed || 70) + radarSimState.tickOffset) : s.elapsed;
+  const rawAction = String(s.actionHint || 'Alte probabilità: Over +0.5 Gol').replace(/^Monitora\s+/i, 'Alte probabilità: ');
+  const actionBannerHtml = `
+    <div style="display:flex; justify-content:center; margin:10px 0 4px;">
+      <span class="ps-radar-action-banner" style="--ac-col:${brdCol};">🔥 ${esc(rawAction)}</span>
+    </div>
+  `;
   return `
-    <div style="padding:14px 16px; border-radius:12px; background:rgba(10,18,36,0.94); border:1.5px solid ${brdCol}; box-shadow:0 0 20px ${brdCol}44; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
-      <div style="flex:1; min-width:260px;">
-        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px;">
-          ${isSim ? '<span style="padding:2px 8px; border-radius:6px; background:rgba(250,204,21,0.22); border:1px solid #fde047; color:#fde047; font-size:10.5px; font-weight:900;">🎬 SIMULAZIONE DEMO</span>' : ''}
-          <span style="padding:2px 9px; border-radius:6px; background:${brdCol}2b; border:1px solid ${brdCol}; color:${isCrit ? '#ffffff' : brdCol}; font-size:11px; font-weight:900;">${esc(s.signalType)}</span>
-          ${redBadges}
-          ${s.preSummary ? `<span style="font-size:10.5px; padding:2px 7px; border-radius:5px; background:rgba(56,189,248,0.14); color:#7dd3fc; font-weight:700;">${esc(s.preSummary)}</span>` : ''}
-          <span style="font-size:11px; color:#94a3b8; font-weight:700;">${esc(s.country)} • ${esc(s.leagueName)}</span>
+    <div style="padding:15px 18px; border-radius:14px; background:rgba(10,18,36,0.95); border:1.5px solid ${brdCol}; box-shadow:0 0 22px ${brdCol}44; display:flex; flex-direction:column; gap:8px;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+        <div style="flex:1; min-width:260px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px;">
+            ${isSim ? '<span style="padding:2px 8px; border-radius:6px; background:rgba(250,204,21,0.22); border:1px solid #fde047; color:#fde047; font-size:10.5px; font-weight:900;">🎬 SIMULAZIONE DEMO</span>' : ''}
+            <span style="padding:2px 9px; border-radius:6px; background:${brdCol}2b; border:1px solid ${brdCol}; color:${isCrit ? '#ffffff' : brdCol}; font-size:11px; font-weight:900;">${esc(s.signalType)}</span>
+            ${redBadges}
+            ${s.preSummary ? `<span style="font-size:10.5px; padding:2px 7px; border-radius:5px; background:rgba(56,189,248,0.14); color:#7dd3fc; font-weight:700;">${esc(s.preSummary)}</span>` : ''}
+            <span style="font-size:11px; color:#94a3b8; font-weight:700;">${esc(s.country)} • ${esc(s.leagueName)}</span>
+          </div>
+          <div style="font-size:18px; font-weight:900; color:#f8fafc;">
+            <span style="color:#ff1a2e; margin-right:8px;"><span class="ps-live-dot"></span><span ${isSim ? 'id="radarSimLiveMin"' : ''}>${elapsedVal}'</span></span>
+            ${esc(s.homeName)} <span style="color:#00ff7f; margin:0 7px;">${s.gh} - ${s.ga}</span> ${esc(s.awayName)}
+          </div>
         </div>
-        <div style="font-size:16.5px; font-weight:900; color:#f8fafc;">
-          <span style="color:#ff1a2e; margin-right:8px;"><span class="ps-live-dot"></span><span ${isSim ? 'id="radarSimLiveMin"' : ''}>${elapsedVal}'</span></span>
-          ${esc(s.homeName)} <span style="color:#00ff7f; margin:0 6px;">${s.gh} - ${s.ga}</span> ${esc(s.awayName)}
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:11px; margin-top:6px; font-size:12.5px; color:#cbd5e1; font-weight:700;">
-          <span>🎯 In porta: <strong style="color:#00ff7f;">${s.sotH}-${s.sotA}</strong></span>
-          <span>📦 In area: <strong style="color:#38bdf8;">${s.boxH ?? 0}-${s.boxA ?? 0}</strong></span>
-          <span>🚩 Corner: <strong style="color:#fde047;">${s.corH}-${s.corA}</strong></span>
-          <span>📊 Possesso: <strong>${s.possH}%-${s.possA}%</strong></span>
-          ${s.totXg > 0 ? `<span>📈 xG: <strong style="color:#c4b5fd;">${s.totXg}</strong></span>` : ''}
-          ${s.actionHint ? `<span style="color:${brdCol}; font-weight:900;">➜ ${esc(s.actionHint)}</span>` : ''}
+        <div style="min-width:160px; text-align:right;">
+          <div style="font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase;">INDICE PRESSIONE</div>
+          <div style="font-size:24px; font-weight:900; color:${barCol}; line-height:1.1; margin:2px 0;">${s.pressure}<span style="font-size:12px; opacity:0.75;">/100</span></div>
+          <div style="height:8px; width:155px; border-radius:99px; background:rgba(148,163,184,0.2); overflow:hidden; margin-left:auto;">
+            <div style="height:100%; width:${s.pressure}%; background:${barCol}; box-shadow:0 0 12px ${barCol};"></div>
+          </div>
         </div>
       </div>
-      <div style="min-width:160px; text-align:right;">
-        <div style="font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase;">INDICE PRESSIONE</div>
-        <div style="font-size:24px; font-weight:900; color:${barCol}; line-height:1.1; margin:2px 0;">${s.pressure}<span style="font-size:12px; opacity:0.75;">/100</span></div>
-        <div style="height:8px; width:155px; border-radius:99px; background:rgba(148,163,184,0.2); overflow:hidden; margin-left:auto;">
-          <div style="height:100%; width:${s.pressure}%; background:${barCol}; box-shadow:0 0 12px ${barCol};"></div>
-        </div>
+      ${actionBannerHtml}
+      <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:14px; padding-top:8px; border-top:1px solid rgba(148,163,184,0.16); font-size:12.5px; color:#cbd5e1; font-weight:700;">
+        <span>🎯 Tiri in porta: <strong style="color:#00ff7f;">${s.sotH} - ${s.sotA}</strong></span>
+        <span>📦 Tiri in area: <strong style="color:#38bdf8;">${s.boxH ?? 0} - ${s.boxA ?? 0}</strong></span>
+        <span>🚩 Corner: <strong style="color:#fde047;">${s.corH} - ${s.corA}</strong></span>
+        <span>📊 Possesso: <strong>${s.possH}% - ${s.possA}%</strong></span>
+        ${s.totXg > 0 ? `<span>📈 Gol attesi (xG): <strong style="color:#c4b5fd;">${s.totXg}</strong></span>` : ''}
       </div>
     </div>
   `;

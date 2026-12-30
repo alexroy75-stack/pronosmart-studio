@@ -5520,6 +5520,27 @@ body.mb-full-open {
   box-shadow: 0 0 16px rgba(0, 255, 127, 0.55);
   white-space: nowrap;
 }
+@keyframes psRadarActionBlink {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 14px var(--ac-col, #00ff7f); }
+  50% { transform: scale(1.045); box-shadow: 0 0 26px var(--ac-col, #00ff7f), 0 0 38px var(--ac-col, #00ff7f); }
+}
+.ps-radar-action-banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 12px;
+  font-size: 14.5px;
+  font-weight: 900;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: color-mix(in srgb, var(--ac-col, #00ff7f) 24%, rgba(6, 13, 30, 0.94));
+  border: 2px solid var(--ac-col, #00ff7f);
+  animation: psRadarActionBlink 1.25s ease-in-out infinite;
+  text-align: center;
+}
 
 /* HC-116: Custom Neon Floating Tooltip sui 6 Cerchietti Forma (compatto, istantaneo, zero rettangolo nativo) */
 .ps-dot-tooltip {
