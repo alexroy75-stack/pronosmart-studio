@@ -1830,15 +1830,24 @@
 
     </main>
 
-    <!-- FOOTER LEGALE & GIOCO RESPONSABILE (18+ / ADM / 800 558 822) -->
-    <footer class="lunar-card t-slate ps-legal-footer" aria-label="Avvertenze Legali e Gioco Responsabile">
+    <!-- FOOTER LEGALE & GIOCO RESPONSABILE (HC-106: 18+ / ADM / AGCOM Delibera 132/19/CONS p. 5.6 / giocaresponsabile.it) -->
+    <footer class="lunar-card t-slate ps-legal-footer" aria-label="Avvertenze Legali, Informativa AGCOM e Gioco Responsabile">
+      <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid rgba(148,163,184,0.18); font-size:12px; font-weight:700;">
+        <button type="button" style="background:none; border:none; color:#e2e8f0; cursor:pointer; padding:0; font-weight:700;" onclick="document.getElementById('privacyDocModal')?.classList.remove('hidden')">Privacy Policy</button>
+        <button type="button" style="background:none; border:none; color:#e2e8f0; cursor:pointer; padding:0; font-weight:700;" onclick="document.getElementById('privacyDocModal')?.classList.remove('hidden')">Cookie Policy</button>
+        <button type="button" style="background:none; border:none; color:#e2e8f0; cursor:pointer; padding:0; font-weight:700;" onclick="document.getElementById('privacyDocModal')?.classList.remove('hidden')">Disclaimer &amp; Termini</button>
+        <a href="https://www.giocaresponsabile.it" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:none;">www.giocaresponsabile.it</a>
+      </div>
       <div class="ps-legal-top">
         <span class="ps-badge-18">18+</span>
-        <span><strong>Il gioco è vietato ai minori di 18 anni e può causare dipendenza patologica.</strong> Gioca con moderazione esclusivamente su operatori autorizzati <strong>ADM</strong> (<em>adm.gov.it</em>).</span>
+        <span><strong>PronoSmart Studio raccomanda di giocare responsabilmente:</strong> il gioco d'azzardo è vietato ai minori di 18 anni e può portare con sé un rischio di dipendenza patologica con conseguenze per l'equilibrio psicologico ed economico dell'individuo. Per informazioni, test e supporto gratuito consulta <a href="https://www.giocaresponsabile.it" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;">www.giocaresponsabile.it</a> o chiama il <strong style="color:#38bdf8;">Numero Verde Nazionale ISS/ADM 800 558 822</strong>.</span>
       </div>
-      <div class="ps-legal-bottom">
-        <span>PronoSmart Studio non è un bookmaker e non raccoglie scommesse: i dati e le progressioni hanno scopo esclusivamente statistico e non garantiscono vincite. I gestori declinano ogni responsabilità per perdite o decisioni dell'utente. Supporto gratuito dipendenze (ISS/ADM): <strong style="color:#38bdf8;">Numero Verde Nazionale 800 558 822</strong>.</span>
-        <button type="button" class="mini-filter-btn" onclick="document.getElementById('privacyDocModal')?.classList.remove('hidden')">📄 Informativa &amp; Termini</button>
+      <div class="ps-legal-bottom" style="flex-direction:column; align-items:flex-start; gap:6px; margin-top:8px;">
+        <span><strong>Informativa AGCOM:</strong> PronoSmart Studio è una piattaforma di analisi statistica sportiva e comparazione informativa di quote relative a eventi offerti da operatori in possesso di regolare concessione rilasciata dall'<strong>ADM</strong> in Italia. Il servizio, come indicato dall'<strong>AGCOM al punto 5.6 delle proprie Linee Guida (allegate alla delibera 132/19/CONS)</strong>, ha finalità esclusivamente informative e statistiche, è effettuato nel rispetto dei principi di continenza, non ingannevolezza e trasparenza, e <strong>non costituisce pertanto una forma di pubblicità</strong> né invito al gioco. PronoSmart Studio non è un bookmaker, non raccoglie scommesse e non garantisce vincite.</span>
+        <div style="width:100%; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:4px; opacity:0.85; font-size:11.5px;">
+          <span>© 2026 <strong>PronoSmart Studio</strong> — Tutti i diritti riservati.</span>
+          <button type="button" class="mini-filter-btn" onclick="document.getElementById('privacyDocModal')?.classList.remove('hidden')">📄 Informativa Completa &amp; Termini</button>
+        </div>
       </div>
     </footer>
       </div><!-- end .app-wrap -->
