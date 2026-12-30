@@ -5871,3 +5871,109 @@ body.mb-full-open {
   border-top: 1.5px solid #38bdf8 !important;
   border-bottom: 1.5px solid #38bdf8 !important;
 }
+
+/* HC-131: Testata Palinsesto uniforme a 2 righe ordinate + bandiere reali HD + capsula Linea U/O */
+.pal-ctrl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.pal-ctrl-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  background: rgba(10, 18, 36, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.pal-ctrl-pill:hover {
+  transform: translateY(-2px);
+  border-color: #38bdf8;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.32);
+  color: #ffffff;
+}
+.pal-ctrl-pill.active {
+  background: linear-gradient(135deg, rgba(0, 230, 92, 0.22), rgba(6, 78, 59, 0.42));
+  border-color: #00ff7f;
+  color: #00ff7f;
+  box-shadow: 0 0 14px rgba(0, 255, 127, 0.35);
+}
+.pal-pill-red { border-color: rgba(255, 42, 75, 0.55); color: #fda4af; }
+.pal-pill-red:hover, .pal-pill-red.active { border-color: #ff1a2e; color: #ffffff; background: rgba(235, 0, 24, 0.28); box-shadow: 0 0 14px rgba(255, 26, 46, 0.45); }
+.pal-pill-radar { border-color: #ff1a2e; color: #ffffff; background: linear-gradient(135deg, rgba(225, 0, 24, 0.34), rgba(125, 0, 16, 0.46)); box-shadow: 0 0 12px rgba(255, 26, 46, 0.42); }
+.pal-pill-radar:hover { border-color: #ff2a4b; box-shadow: 0 0 20px rgba(255, 26, 46, 0.7); }
+.pal-pill-green { border-color: rgba(0, 255, 127, 0.55); color: #00ff7f; }
+.pal-pill-green:hover, .pal-pill-green.active { border-color: #00ff7f; color: #ffffff; background: rgba(0, 230, 92, 0.26); box-shadow: 0 0 14px rgba(0, 255, 127, 0.48); }
+.pal-pill-amber { border-color: rgba(250, 204, 21, 0.5); color: #fde047; }
+.pal-pill-amber:hover, .pal-pill-amber.active { border-color: #facc15; color: #ffffff; background: rgba(250, 204, 21, 0.22); box-shadow: 0 0 14px rgba(250, 204, 21, 0.42); }
+.pal-flag-ico {
+  width: 19px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: cover;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.55);
+  flex-shrink: 0;
+}
+.pal-ctrl-select {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgba(10, 18, 36, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pal-ctrl-search {
+  flex: 1;
+  min-width: 190px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  background: rgba(10, 18, 36, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  color: #f8fafc;
+  font-size: 12.5px;
+}
+.pal-ou-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 36px;
+  padding: 3px 5px;
+  border-radius: 10px;
+  background: rgba(8, 15, 32, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+}
+.pal-ou-capsule .pal-ou-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.pal-ou-capsule .pal-ou-btn:hover {
+  color: #ffffff;
+  background: rgba(56, 189, 248, 0.18);
+}
+.pal-ou-capsule .pal-ou-btn.active {
+  background: rgba(56, 189, 248, 0.28);
+  color: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+}
