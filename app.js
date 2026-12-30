@@ -9473,6 +9473,7 @@ function switchMainTab(tab, activeNavId = null) {
       rankings: '🏆 Classifica Multigol & Over',
       sessions: '🔍 Analisi Complete, Sessioni & Top 4',
       palinsesto: '📅 Palinsesto Completo & Tendenza Quote',
+      leagues: '🌍 Campionati & Classifiche Mondiali',
       systems: '🧮 Sistemi Ridotti Integrali',
       trading: '📈 Trading Sportivo Exchange ADM',
       bankroll: '📒 Registro Giocate & Bankroll Personale',
@@ -9483,7 +9484,7 @@ function switchMainTab(tab, activeNavId = null) {
     lblEl.textContent = names[tab] || '';
   }
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
-  ['generator', 'masaniello', 'rankings', 'sessions', 'palinsesto', 'systems', 'trading', 'fibkelly', 'bankroll', 'histsearch', 'guide', 'history', 'matched-betting'].forEach((t) => {
+  ['generator', 'masaniello', 'rankings', 'sessions', 'palinsesto', 'leagues', 'systems', 'trading', 'fibkelly', 'bankroll', 'histsearch', 'guide', 'history', 'matched-betting'].forEach((t) => {
     document.getElementById(`tab-${t}`)?.classList.toggle('hidden', isHomeView || t !== tab);
     const navEl = document.getElementById(`nav-${t}`);
     if (navEl) {
@@ -9507,6 +9508,9 @@ function switchMainTab(tab, activeNavId = null) {
   });
   if (tab === 'rankings') {
     renderRankingsTab();
+  }
+  if (tab === 'leagues') {
+    renderLeaguesExplorerTab();
   }
   if (tab === 'palinsesto') {
     renderPalinsestoTab();
@@ -10469,7 +10473,7 @@ function renderPalinsestoTab() {
       lgMap.get(k).count++;
     }
     const sortedLgs = Array.from(lgMap.values()).sort((a, b) => a.prio - b.prio || a.label.localeCompare(b.label));
-    lgSel.innerHTML = `<option value="all">🌐 Scegli qualsiasi campionato (${sortedLgs.length})...</option>` +
+    lgSel.innerHTML = `<option value="all">🌐 Campionati del giorno (${sortedLgs.length})</option>` +
       sortedLgs.map((l) => `<option value="${esc(l.key)}">${esc(l.label)} (${l.count})</option>`).join('');
     if (sortedLgs.some((l) => l.key === prevVal)) lgSel.value = prevVal;
   }
@@ -10710,6 +10714,136 @@ function renderPalinsestoTab() {
   });
   box.innerHTML = leagueBlocks.join('');
   renderPalSlipBar();
+}
+
+// ==================== HC-120: ESPLORA CAMPIONATI & CLASSIFICHE MONDIALI (24/7) ====================
+const WORLD_LEAGUES_CATALOG = [
+  // Top Europa
+  { id: 135, flag: '🇮🇹', country: 'Italia', name: 'Serie A', group: 'top' },
+  { id: 136, flag: '🇮🇹', country: 'Italia', name: 'Serie B', group: 'top' },
+  { id: 39, flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', country: 'Inghilterra', name: 'Premier League', group: 'top' },
+  { id: 40, flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', country: 'Inghilterra', name: 'Championship', group: 'top' },
+  { id: 140, flag: '🇪🇸', country: 'Spagna', name: 'La Liga', group: 'top' },
+  { id: 141, flag: '🇪🇸', country: 'Spagna', name: 'La Liga 2', group: 'top' },
+  { id: 78, flag: '🇩🇪', country: 'Germania', name: 'Bundesliga', group: 'top' },
+  { id: 79, flag: '🇩🇪', country: 'Germania', name: '2. Bundesliga', group: 'top' },
+  { id: 61, flag: '🇫🇷', country: 'Francia', name: 'Ligue 1', group: 'top' },
+  { id: 62, flag: '🇫🇷', country: 'Francia', name: 'Ligue 2', group: 'top' },
+  // Resto d'Europa
+  { id: 94, flag: '🇵🇹', country: 'Portogallo', name: 'Primeira Liga', group: 'eu' },
+  { id: 88, flag: '🇳🇱', country: 'Olanda', name: 'Eredivisie', group: 'eu' },
+  { id: 179, flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', country: 'Scozia', name: 'Premiership', group: 'eu' },
+  { id: 144, flag: '🇧🇪', country: 'Belgio', name: 'Pro League', group: 'eu' },
+  { id: 203, flag: '🇹🇷', country: 'Turchia', name: 'Süper Lig', group: 'eu' },
+  { id: 197, flag: '🇬🇷', country: 'Grecia', name: 'Super League', group: 'eu' },
+  { id: 207, flag: '🇨🇭', country: 'Svizzera', name: 'Super League', group: 'eu' },
+  { id: 218, flag: '🇦🇹', country: 'Austria', name: 'Bundesliga', group: 'eu' },
+  { id: 119, flag: '🇩🇰', country: 'Danimarca', name: 'Superliga', group: 'eu' },
+  { id: 113, flag: '🇸🇪', country: 'Svezia', name: 'Allsvenskan', group: 'eu' },
+  { id: 103, flag: '🇳🇴', country: 'Norvegia', name: 'Eliteserien', group: 'eu' },
+  { id: 106, flag: '🇵🇱', country: 'Polonia', name: 'Ekstraklasa', group: 'eu' },
+  { id: 345, flag: '🇨🇿', country: 'Rep. Ceca', name: 'First League', group: 'eu' },
+  { id: 210, flag: '🇭🇷', country: 'Croazia', name: 'HNL', group: 'eu' },
+  { id: 283, flag: '🇷🇴', country: 'Romania', name: 'Liga I', group: 'eu' },
+  { id: 286, flag: '🇷🇸', country: 'Serbia', name: 'Super Liga', group: 'eu' },
+  { id: 271, flag: '🇭🇺', country: 'Ungheria', name: 'NB I', group: 'eu' },
+  { id: 172, flag: '🇧🇬', country: 'Bulgaria', name: 'First League', group: 'eu' },
+  { id: 408, flag: '🇬🇧', country: 'Irlanda Nord', name: 'Premiership', group: 'eu' },
+  { id: 357, flag: '🇮🇪', country: 'Irlanda', name: 'Premier Division', group: 'eu' },
+  { id: 383, flag: '🇮🇱', country: 'Israele', name: 'Ligat Ha\'al', group: 'eu' },
+  { id: 318, flag: '🇨🇾', country: 'Cipro', name: '1. Division', group: 'eu' },
+  // Resto del Mondo
+  { id: 71, flag: '🇧🇷', country: 'Brasile', name: 'Serie A', group: 'world' },
+  { id: 128, flag: '🇦🇷', country: 'Argentina', name: 'Liga Profesional', group: 'world' },
+  { id: 253, flag: '🇺🇸', country: 'USA', name: 'MLS', group: 'world' },
+  { id: 262, flag: '🇲🇽', country: 'Messico', name: 'Liga MX', group: 'world' },
+  { id: 239, flag: '🇨🇴', country: 'Colombia', name: 'Primera A', group: 'world' },
+  { id: 265, flag: '🇨🇱', country: 'Cile', name: 'Primera División', group: 'world' },
+  { id: 98, flag: '🇯🇵', country: 'Giappone', name: 'J1 League', group: 'world' },
+  { id: 292, flag: '🇰🇷', country: 'Corea Sud', name: 'K League 1', group: 'world' },
+  { id: 188, flag: '🇦🇺', country: 'Australia', name: 'A-League', group: 'world' },
+  { id: 307, flag: '🇸🇦', country: 'Arabia Saudita', name: 'Pro League', group: 'world' },
+  { id: 233, flag: '🇪🇬', country: 'Egitto', name: 'Premier League', group: 'world' },
+  { id: 200, flag: '🇲🇦', country: 'Marocco', name: 'Botola Pro', group: 'world' },
+  { id: 288, flag: '🇿🇦', country: 'Sudafrica', name: 'PSL', group: 'world' },
+];
+
+const lgExpState = {
+  selectedId: 135, // Default: Serie A
+  query: '',
+  bound: false,
+};
+
+function renderLeaguesExplorerTab() {
+  const chipsEl = document.getElementById('lgExplorerChips');
+  const stageEl = document.getElementById('lgExplorerStage');
+  const searchEl = document.getElementById('lgExplorerSearch');
+  if (!chipsEl || !stageEl) return;
+
+  if (!lgExpState.bound) {
+    lgExpState.bound = true;
+    searchEl?.addEventListener('input', () => {
+      lgExpState.query = String(searchEl.value || '').trim().toLowerCase();
+      renderLeaguesExplorerTab();
+    });
+    chipsEl.addEventListener('click', (e) => {
+      const btn = e.target?.closest?.('.lg-exp-chip');
+      if (!btn) return;
+      lgExpState.selectedId = Number(btn.dataset.lgId || 135);
+      renderLeaguesExplorerTab();
+    });
+  }
+
+  const q = lgExpState.query;
+  const visible = WORLD_LEAGUES_CATALOG.filter((l) => !q || `${l.country} ${l.name}`.toLowerCase().includes(q));
+  chipsEl.innerHTML = visible.map((l) => {
+    const act = l.id === lgExpState.selectedId;
+    return `<button type="button" class="btn-outline lg-exp-chip ${act ? 'active' : ''}" data-lg-id="${l.id}" style="padding:6px 11px; font-size:12px; font-weight:${act ? '900' : '700'}; ${act ? 'background:rgba(45,212,191,0.22); border-color:#2dd4bf; color:#99f6e4;' : ''}">${l.flag} ${esc(l.country)} • ${esc(l.name)}</button>`;
+  }).join('') || `<span style="color:#94a3b8; font-size:12px;">Nessun campionato trovato per "${esc(q)}".</span>`;
+
+  const sel = WORLD_LEAGUES_CATALOG.find((l) => l.id === lgExpState.selectedId) || WORLD_LEAGUES_CATALOG[0];
+  const season = new Date().getUTCMonth() < 6 ? new Date().getUTCFullYear() - 1 : new Date().getUTCFullYear();
+  const cKey = `${sel.id}:${season}`;
+  const cached = palState.standingsCache[cKey];
+
+  if (!cached) {
+    palState.standingsCache[cKey] = { loading: true, table: null, formByTeam: {} };
+    stageEl.innerHTML = `<div class="lunar-card t-teal" style="padding:26px; text-align:center; color:#5eead4; font-weight:800;">⏳ Caricamento classifica completa di ${sel.flag} ${esc(sel.country)} • ${esc(sel.name)} (+ ultime 6 gare)...</div>`;
+    const baseUrl = (typeof SUPABASE_URL === 'string' && SUPABASE_URL) ? SUPABASE_URL : 'https://rtrvbecwxmhztbqqmywc.supabase.co';
+    fetch(`${baseUrl}/functions/v1/ps-live-scores?standings=${sel.id}&season=${season}`, { cache: 'no-store' })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        const tbl = Array.isArray(data?.table) ? data.table : [];
+        const formByTeam = {};
+        for (const r of tbl) {
+          if (r.teamId && Array.isArray(r.form) && r.form.length) formByTeam[Number(r.teamId)] = r.form;
+        }
+        palState.standingsCache[cKey] = { loading: false, table: tbl, formByTeam };
+        renderLeaguesExplorerTab();
+      })
+      .catch(() => {
+        palState.standingsCache[cKey] = { loading: false, table: [], formByTeam: {} };
+        renderLeaguesExplorerTab();
+      });
+    return;
+  }
+
+  if (cached.loading) {
+    stageEl.innerHTML = `<div class="lunar-card t-teal" style="padding:26px; text-align:center; color:#5eead4; font-weight:800;">⏳ Caricamento classifica completa di ${sel.flag} ${esc(sel.country)} • ${esc(sel.name)}...</div>`;
+    return;
+  }
+
+  const fakeRows = [{ m: { leagueId: sel.id, season, leagueName: `${sel.country} • ${sel.name}`, country: sel.country } }];
+  const tblHtml = buildPalLeagueStandingsHtml(fakeRows, [], '').replace(/<button[^>]*pal-standings-btn[^>]*>[\s\S]*?<\/button>/i, '');
+  stageEl.innerHTML = `
+    <div class="lunar-card t-sky" style="padding:0; overflow:hidden;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:rgba(14,165,233,0.16); border-bottom:1px solid rgba(56,189,248,0.28);">
+        <strong style="font-size:16px; color:#e0f2fe;">${sel.flag} ${esc(sel.country)} • ${esc(sel.name)} — Stagione ${season}/${String(season + 1).slice(-2)}</strong>
+        <span style="font-size:12px; color:#7dd3fc; font-weight:800;">${cached.table?.length || 0} squadre</span>
+      </div>
+      ${tblHtml}
+    </div>
+  `;
 }
 
 function setMoneyMode(mm) {

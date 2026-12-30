@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261230_hc119b" />
+  <link rel="stylesheet" href="./styles.css?v=20261230_hc120" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -36,6 +36,7 @@
       <nav class="ps-sb-nav">
         <button type="button" class="ps-sb-btn active" data-sb-tab="generator" data-sb-nav="nav-generator">🎯 Generatore Multiple</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="palinsesto" data-sb-nav="nav-palinsesto">📅 Palinsesto &amp; Quote</button>
+        <button type="button" class="ps-sb-btn" data-sb-tab="leagues" data-sb-nav="nav-leagues">🌍 Campionati &amp; Classifiche</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="sessions" data-sb-nav="nav-sessions">🔍 Analisi Complete &amp; Top 4</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="rankings" data-sb-nav="nav-rankings">🏆 Classifica Multigol &amp; Over</button>
         <button type="button" class="ps-sb-btn" data-sb-tab="systems" data-sb-nav="nav-systems">🧮 Sistemi Ridotti Integrali</button>
@@ -236,6 +237,11 @@
         <div class="kicker" style="color:#38bdf8;">Accademia &amp; Manuale</div>
         <div class="title">ℹ️ Guida &amp; Come Funziona</div>
         <div class="desc">Spiegazione di tutti i reparti PronoSmart</div>
+      </button>
+      <button id="nav-leagues" class="lunar-card interactive t-teal nav-card" data-tab="leagues">
+        <div class="kicker" style="color:#2dd4bf;">Tutti i Campionati • 24/7</div>
+        <div class="title">🌍 Campionati &amp; Classifiche</div>
+        <div class="desc">Esplora classifiche UEFA e forma 6 gare anche fuori palinsesto</div>
       </button>
     </nav>
 
@@ -1087,8 +1093,8 @@
             <button type="button" class="btn-outline pal-lg-btn" data-pal-lg="spain|la liga" style="padding:6px 11px; font-size:12px;">🇪🇸 La Liga</button>
             <button type="button" class="btn-outline pal-lg-btn" data-pal-lg="germany|bundesliga" style="padding:6px 11px; font-size:12px;">🇩🇪 Bundesliga</button>
             <button type="button" class="btn-outline pal-lg-btn" data-pal-lg="france|ligue 1" style="padding:6px 11px; font-size:12px;">🇫🇷 Ligue 1</button>
-            <select id="palLeagueSelect" style="padding:6px 10px; border-radius:9px; background:rgba(15,23,42,0.9); border:1px solid rgba(56,189,248,0.4); color:#e2e8f0; font-size:12px; font-weight:700; max-width:240px;">
-              <option value="all">🌐 Scegli qualsiasi campionato...</option>
+            <select id="palLeagueSelect" style="padding:6px 12px; border-radius:9px; background:rgba(15,23,42,0.9); border:1px solid rgba(56,189,248,0.4); color:#e2e8f0; font-size:12px; font-weight:700; min-width:250px; max-width:320px;">
+              <option value="all">🌐 Campionati del giorno...</option>
             </select>
           </div>
 
@@ -1132,6 +1138,22 @@
           </div>
           <div id="palSlipDrawer" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(148,163,184,0.2); max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
         </div>
+      </section>
+
+      <!-- ==================== TAB: ESPLORA CAMPIONATI & CLASSIFICHE MONDIALI (HC-120) ==================== -->
+      <section id="tab-leagues" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="lunar-card t-teal" style="padding:18px 20px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+            <div>
+              <div class="kicker" style="color:#2dd4bf; font-size:11px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase;">ESPLORA TUTTO IL MONDO • 24/7 ANCHE FUORI PALINSESTO</div>
+              <h2 style="margin:4px 0 4px; font-size:21px; font-weight:900;">🌍 Campionati &amp; Classifiche Mondiali</h2>
+              <p style="margin:0; font-size:12.5px; color:var(--text-muted);">Consulta la classifica completa, le zone ufficiali UEFA/Retrocessione e i <strong>6 cerchietti neon di forma</strong> di qualsiasi campionato al mondo, anche nei giorni in cui non gioca!</p>
+            </div>
+            <input type="search" id="lgExplorerSearch" placeholder="🔎 Cerca campionato o nazione (es. Serie A, Brasile, Svezia)..." style="min-width:270px; flex:0 1 320px; padding:8px 13px; border-radius:10px; background:rgba(15,23,42,0.88); border:1px solid rgba(45,212,191,0.45); color:#f8fafc; font-size:12.5px;" />
+          </div>
+          <div id="lgExplorerChips" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;"></div>
+        </div>
+        <div id="lgExplorerStage"></div>
       </section>
 
       <!-- ==================== TAB 3: TUTTE LE SESSIONI & TOP 4 ==================== -->
@@ -2448,7 +2470,7 @@
     </div>
   </div>
 
-  <script type="module" src="./coach-3d-engine.js?v=20261230_hc119b"></script>
-  <script type="module" src="./app.js?v=20261230_hc119b"></script>
+  <script type="module" src="./coach-3d-engine.js?v=20261230_hc120"></script>
+  <script type="module" src="./app.js?v=20261230_hc120"></script>
 </body>
 </html>
