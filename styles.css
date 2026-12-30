@@ -791,17 +791,18 @@ body {
 }
 
 .log-pill.win {
-  border-color: rgba(0, 255, 127, 0.82);
+  border-color: rgba(0, 255, 127, 0.85);
   color: #00FF7F;
-  background: rgba(9, 13, 21, 0.88);
-  text-shadow: 0 0 8px rgba(0, 255, 127, 0.8), 0 0 18px rgba(0, 255, 127, 0.4);
+  background: rgba(9, 13, 21, 0.92);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
   box-shadow: 0 0 12px rgba(0, 255, 127, 0.55);
 }
 .log-pill.loss {
-  border-color: rgba(255, 7, 58, 0.8);
-  color: #FF073A;
-  text-shadow: 0 0 8px rgba(255, 7, 58, 0.85), 0 0 18px rgba(255, 7, 58, 0.45);
-  box-shadow: 0 0 12px rgba(255, 7, 58, 0.45);
+  border-color: #FF1A2E;
+  color: #FF4D5E;
+  background: rgba(20, 6, 12, 0.92);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 0 12px rgba(255, 26, 46, 0.5);
 }
 
 /* Modal Overlay */
@@ -1464,24 +1465,27 @@ body {
 .masa-kv .v { font-weight: 800; color: #f8fafc; text-align: right; }
 .pl-pill {
   display: inline-block;
-  padding: 2px 9px;
-  border-radius: 8px;
-  font-weight: 800;
-  font-size: 12.5px;
+  padding: 4px 12px;
+  border-radius: 9px;
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
 }
 .pl-pill.pos {
   color: #00FF7F;
-  background: rgba(0, 255, 127, 0.12);
-  border: 1px solid #00FF7F;
-  text-shadow: 0 0 8px rgba(0, 255, 127, 0.8), 0 0 18px rgba(0, 255, 127, 0.4);
-  box-shadow: 0 0 12px rgba(0, 255, 127, 0.55);
+  background: rgba(6, 22, 16, 0.92);
+  border: 1.5px solid #00FF7F;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88);
+  box-shadow: 0 0 12px rgba(0, 255, 127, 0.5);
 }
 .pl-pill.neg {
-  color: #FF073A;
-  background: rgba(255, 7, 58, 0.14);
-  border: 1px solid rgba(255, 7, 58, 0.85);
-  text-shadow: 0 0 8px rgba(255, 7, 58, 0.85), 0 0 18px rgba(255, 7, 58, 0.45);
-  box-shadow: 0 0 12px rgba(255, 7, 58, 0.6);
+  color: #FF4D5E;
+  background: rgba(22, 6, 12, 0.94);
+  border: 1.5px solid #FF1A2E;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92);
+  box-shadow: 0 0 13px rgba(255, 26, 46, 0.55);
 }
 .masa-rem-row {
   display: grid;
@@ -1701,9 +1705,9 @@ tr.masa-lost-row td {
 tr.masa-lost-row td[data-lbl="PASSO"],
 tr.masa-lost-row td[data-lbl="PUNTATA"],
 tr.masa-lost-row td[data-lbl="SVILUPPO"] {
-  color: #FF073A !important;
+  color: #FF4D5E !important;
   font-weight: 900;
-  text-shadow: 0 0 8px rgba(255, 7, 58, 0.85), 0 0 18px rgba(255, 7, 58, 0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
 tr.masa-lost-row td[data-lbl="QUOTA"],
 tr.masa-lost-row td[data-lbl="CASSA"] {
@@ -1728,18 +1732,18 @@ tr.masa-lost-row .step-choices-btn {
   text-shadow: none;
 }
 .masa-outcome-badge.win {
-  background: linear-gradient(rgba(0, 255, 127, 0.12), rgba(0, 255, 127, 0.12)), rgba(7, 13, 18, 0.92);
+  background: linear-gradient(rgba(0, 255, 127, 0.12), rgba(0, 255, 127, 0.12)), rgba(7, 13, 18, 0.94);
   color: #00FF7F;
   border: 1px solid #00FF7F;
-  text-shadow: 0 0 8px rgba(0, 255, 127, 0.8), 0 0 18px rgba(0, 255, 127, 0.4);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88);
   box-shadow: 0 0 12px rgba(0, 255, 127, 0.55);
 }
 .masa-outcome-badge.loss {
-  background: rgba(14, 2, 7, 0.94);
-  color: #FF073A;
-  border: 1px solid #FF073A;
-  text-shadow: 0 0 8px rgba(255, 7, 58, 0.85), 0 0 18px rgba(255, 7, 58, 0.45);
-  box-shadow: 0 0 12px rgba(255, 7, 58, 0.6);
+  background: rgba(18, 4, 9, 0.95);
+  color: #FF4D5E;
+  border: 1px solid #FF1A2E;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92);
+  box-shadow: 0 0 12px rgba(255, 26, 46, 0.58);
 }
 .masa-outcome-badge.co {
   background: rgba(69, 26, 3, 0.94);
@@ -1872,18 +1876,18 @@ tr.masa-future-row:hover {
   font-weight: 800;
 }
 .leg-status-pill.win {
-  background: rgba(0, 255, 127, 0.12);
+  background: rgba(6, 22, 16, 0.92);
   color: #00FF7F;
   border: 1px solid #00FF7F;
-  text-shadow: 0 0 8px rgba(0, 255, 127, 0.8), 0 0 18px rgba(0, 255, 127, 0.4);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88);
   box-shadow: 0 0 12px rgba(0, 255, 127, 0.55);
 }
 .leg-status-pill.loss {
-  background: rgba(255, 7, 58, 0.16);
-  color: #FF073A;
-  border: 1px solid rgba(255, 7, 58, 0.8);
-  text-shadow: 0 0 8px rgba(255, 7, 58, 0.8), 0 0 16px rgba(255, 7, 58, 0.4);
-  box-shadow: 0 0 10px rgba(255, 7, 58, 0.45);
+  background: rgba(22, 6, 12, 0.94);
+  color: #FF4D5E;
+  border: 1px solid #FF1A2E;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92);
+  box-shadow: 0 0 10px rgba(255, 26, 46, 0.5);
 }
 .leg-status-pill.void { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); }
 .leg-status-pill.pending { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
@@ -1897,14 +1901,14 @@ tr.masa-future-row:hover {
   white-space: nowrap;
 }
 .leg-status-pill.lg.win {
-  background: rgba(0, 255, 127, 0.18);
-  text-shadow: 0 0 6px rgba(0, 255, 127, 0.45);
+  background: rgba(6, 24, 16, 0.94);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88);
   box-shadow: 0 0 16px rgba(0, 255, 127, 0.55);
 }
 .leg-status-pill.lg.loss {
-  background: rgba(255, 7, 58, 0.22);
-  text-shadow: 0 0 6px rgba(255, 7, 58, 0.45);
-  box-shadow: 0 0 14px rgba(255, 7, 58, 0.5);
+  background: rgba(24, 6, 12, 0.95);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92);
+  box-shadow: 0 0 14px rgba(255, 26, 46, 0.55);
 }
 .leg-right-status {
   display: flex;
