@@ -10258,7 +10258,7 @@ function renderPalFormDots(formArr, teamName = '') {
         <div style="font-weight:900; font-size:13.5px; color:#ffffff;">${esc(match)}</div>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; font-size:11px; color:#cbd5e1; font-weight:700;">
           <span>📅 ${esc(date)}</span>
-          <span style="color:#00ff7f;">💡 Clicca per fissare scontro</span>
+          <span style="color:#00ff7f;">👆 Clicca sul ? per bloccare</span>
         </div>
       `;
     } else {
@@ -10314,27 +10314,53 @@ function renderPalFormDots(formArr, teamName = '') {
       }
     }
   }, { passive: true });
-  // HC-126: Clic sul pallino (?) fissa/spegne le 2 barre dello scontro in classifica
+  // HC-126d: Clic diretto sul pallino (?) blocca/sblocca le 2 barre in classifica + barra rapida "Vai all'avversaria"
   document.addEventListener('click', (e) => {
     const nextDot = e.target?.closest?.('.ps-dot-next');
     if (!nextDot) return;
     e.stopPropagation();
     const tbl = nextDot.closest('.pal-standings-table');
     if (!tbl) return;
+    const wrap = tbl.parentElement;
     const tid = nextDot.dataset.nextTeamId || '';
     const oid = nextDot.dataset.nextOppId || '';
+    const matchTxt = nextDot.dataset.tipMatch || '';
     const wasPinned = tbl.dataset.pinnedTeamId === tid;
     tbl.querySelectorAll('.ps-dot-next.is-pinned').forEach((d) => d.classList.remove('is-pinned'));
     tbl.querySelectorAll('tbody tr').forEach((tr) => tr.classList.remove('pal-row-matchup-primary', 'pal-row-matchup-opp'));
+    wrap?.querySelector('.ps-matchup-pin-bar')?.remove();
     if (wasPinned) {
       delete tbl.dataset.pinnedTeamId;
     } else {
       tbl.dataset.pinnedTeamId = tid;
       nextDot.classList.add('is-pinned');
+      let oppRow = null;
       tbl.querySelectorAll('tbody tr').forEach((tr) => {
         if (tr.dataset.teamId === tid) tr.classList.add('pal-row-matchup-primary');
-        if (tr.dataset.teamId === oid) tr.classList.add('pal-row-matchup-opp');
+        if (tr.dataset.teamId === oid) { tr.classList.add('pal-row-matchup-opp'); oppRow = tr; }
       });
+      if (wrap) {
+        const bar = document.createElement('div');
+        bar.className = 'ps-matchup-pin-bar';
+        bar.style.cssText = 'position:sticky; top:0; z-index:20; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:8px 14px; background:linear-gradient(90deg, rgba(6,44,32,0.97), rgba(8,28,52,0.97)); border-bottom:1.5px solid #00ff7f; font-size:12.5px; color:#f8fafc; box-shadow:0 6px 20px rgba(0,0,0,0.5);';
+        bar.innerHTML = `
+          <span>⚡ <strong>Scontro bloccato:</strong> <span style="color:#00ff7f; font-weight:800;">${esc(matchTxt)}</span> <span style="color:#94a3b8; font-size:11.5px;">(ora puoi scorrere liberamente la classifica!)</span></span>
+          <span style="display:flex; gap:8px;">
+            ${oppRow ? '<button type="button" class="btn-outline js-pin-jump-opp" style="padding:3px 10px; font-size:11.5px; font-weight:800; border-color:#38bdf8; color:#7dd3fc;">↓ Vai all\'avversaria</button>' : ''}
+            <button type="button" class="btn-outline js-pin-clear" style="padding:3px 10px; font-size:11.5px; font-weight:800; border-color:#ff1a2e; color:#ffffff; background:rgba(235,0,24,0.28);">✕ Sblocca</button>
+          </span>
+        `;
+        wrap.insertBefore(bar, tbl);
+        bar.querySelector('.js-pin-jump-opp')?.addEventListener('click', () => {
+          oppRow?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        bar.querySelector('.js-pin-clear')?.addEventListener('click', () => {
+          delete tbl.dataset.pinnedTeamId;
+          tbl.querySelectorAll('.ps-dot-next.is-pinned').forEach((d) => d.classList.remove('is-pinned'));
+          tbl.querySelectorAll('tbody tr').forEach((tr) => tr.classList.remove('pal-row-matchup-primary', 'pal-row-matchup-opp'));
+          bar.remove();
+        });
+      }
     }
   });
   document.addEventListener('scroll', () => {
