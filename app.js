@@ -9572,7 +9572,34 @@ const palState = {
   prevScoreMap: {}, // fixtureId -> { gh, ga }
   goalAnimMap: {}, // fixtureId -> { phase: 'spin' | 'reveal', side: 'home' | 'away' | 'both', untilMs }
   liveTimer: null,
+  externalDateCache: {}, // 'YYYY-MM-DD' -> array of matches from ps-live-scores?date=
+  loadingExternalDate: null,
 };
+
+async function loadExternalPalinsestoDate(dateIso) {
+  if (!dateIso || dateIso === 'all') return;
+  if (palState.externalDateCache[dateIso]) {
+    renderPalinsestoTab();
+    return;
+  }
+  palState.loadingExternalDate = dateIso;
+  renderPalinsestoTab();
+  try {
+    const baseUrl = (typeof SUPABASE_URL === 'string' && SUPABASE_URL) ? SUPABASE_URL : 'https://rtrvbecwxmhztbqqmywc.supabase.co';
+    const resp = await fetch(`${baseUrl}/functions/v1/ps-live-scores?date=${encodeURIComponent(dateIso)}`, { cache: 'no-store' });
+    if (resp.ok) {
+      const data = await resp.json();
+      palState.externalDateCache[dateIso] = Array.isArray(data?.matches) ? data.matches : [];
+    } else {
+      palState.externalDateCache[dateIso] = [];
+    }
+  } catch {
+    palState.externalDateCache[dateIso] = [];
+  } finally {
+    palState.loadingExternalDate = null;
+    renderPalinsestoTab();
+  }
+}
 
 async function fetchPalLiveScoresOnce() {
   try {
@@ -9744,6 +9771,24 @@ function bindPalinsestoControlsOnce() {
       if (palState.leagueFilter !== 'all') palState.day = 'all';
       document.querySelectorAll('.pal-lg-btn').forEach((b) => b.classList.toggle('active', b.dataset.palLg === palState.leagueFilter));
       renderPalinsestoTab();
+    });
+  }
+
+  const histSel = document.getElementById('palHistoryDateSelect');
+  if (histSel) {
+    histSel.addEventListener('change', () => {
+      const val = histSel.value || 'all';
+      palState.day = val;
+      palState.liveOnly = false;
+      const lb = document.getElementById('palLiveOnlyBtn');
+      if (lb) { lb.classList.remove('active'); lb.style.background = ''; }
+      const localMatches = Array.isArray(state.data?.matches) ? state.data.matches : [];
+      const hasLocal = val === 'all' || localMatches.some((m) => (m.matchDate || '') === val);
+      if (!hasLocal) {
+        loadExternalPalinsestoDate(val);
+      } else {
+        renderPalinsestoTab();
+      }
     });
   }
 
@@ -10152,18 +10197,60 @@ function renderPalinsestoTab() {
   const dateStrip = document.getElementById('palDateStrip');
   const lgSel = document.getElementById('palLeagueSelect');
   if (!box) return;
-  const allMatches = Array.isArray(state.data?.matches) ? state.data.matches : [];
+  const baseMatches = Array.isArray(state.data?.matches) ? state.data.matches : [];
+  const nowDate = new Date();
+  const fmtIsoRome = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  const todayIso = fmtIsoRome(nowDate);
+  const tomorrowIso = fmtIsoRome(new Date(nowDate.getTime() + 86400 * 1000));
+  const yesterdayIso = fmtIsoRome(new Date(nowDate.getTime() - 86400 * 1000));
+
+  // Popola tendina Calendario ±7 giorni (7 giorni indietro + Oggi + 7 giorni avanti)
+  const histSel = document.getElementById('palHistoryDateSelect');
+  if (histSel && histSel.options.length <= 1) {
+    const dayNamesFull = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+    let optsHtml = `<option value="all">🗓️ Tutti i giorni analizzati (Palinsesto)</option>`;
+    for (let offset = -7; offset <= 7; offset++) {
+      const dt = new Date(nowDate.getTime() + offset * 86400 * 1000);
+      const iso = fmtIsoRome(dt);
+      const dName = dayNamesFull[new Date(`${iso}T12:00:00Z`).getUTCDay()];
+      const ddmm = `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+      const tag = iso === todayIso ? ' • OGGI' : iso === tomorrowIso ? ' • DOMANI' : iso === yesterdayIso ? ' • IERI' : (offset < 0 ? ' (Archivio)' : ' (Programma)');
+      optsHtml += `<option value="${iso}">${dName} ${ddmm}${tag}</option>`;
+    }
+    histSel.innerHTML = optsHtml;
+  }
+  if (histSel) histSel.value = palState.day || 'all';
+
+  if (palState.loadingExternalDate) {
+    box.innerHTML = `<div class="lunar-card t-sky" style="padding:26px; text-align:center; color:#7dd3fc; font-weight:800;">⏳ Caricamento palinsesto del ${esc(palState.loadingExternalDate.split('-').reverse().join('/'))}...</div>`;
+    return;
+  }
+
+  const localHasDay = palState.day === 'all' || baseMatches.some((m) => (m.matchDate || (m.timestamp ? fmtIsoRome(new Date(Number(m.timestamp) * 1000)) : todayIso)) === palState.day);
+  const allMatches = (!localHasDay && palState.day !== 'all' && Array.isArray(palState.externalDateCache[palState.day]))
+    ? palState.externalDateCache[palState.day]
+    : baseMatches;
+
   if (!allMatches.length) {
-    box.innerHTML = `<div class="lunar-card t-sky" style="padding:20px; text-align:center; color:var(--text-muted);">Nessuna partita caricata nel palinsesto attuale.</div>`;
+    box.innerHTML = `<div class="lunar-card t-sky" style="padding:20px; text-align:center; color:var(--text-muted);">Nessuna partita disponibile per questa data.</div>`;
     if (statsBadge) statsBadge.textContent = '0 partite';
     renderPalSlipBar();
     return;
   }
 
-  const nowDate = new Date();
-  const fmtIsoRome = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-  const todayIso = fmtIsoRome(nowDate);
-  const tomorrowIso = fmtIsoRome(new Date(nowDate.getTime() + 86400 * 1000));
+  // Aggiorna i conteggi sulle card Top 6 campionati così l'utente vede subito quali campionati giocano
+  document.querySelectorAll('.pal-lg-btn').forEach((btn) => {
+    const k = btn.dataset.palLg || 'all';
+    if (!btn.dataset.baseLbl) btn.dataset.baseLbl = btn.textContent.trim();
+    if (k === 'all') {
+      btn.textContent = `${btn.dataset.baseLbl} (${allMatches.length})`;
+      btn.style.opacity = '1';
+    } else {
+      const cnt = allMatches.filter((m) => `${String(m.country || '').toLowerCase()}|${String(m.leagueName || '').toLowerCase()}`.includes(k)).length;
+      btn.textContent = cnt > 0 ? `${btn.dataset.baseLbl} (${cnt})` : btn.dataset.baseLbl;
+      btn.style.opacity = cnt > 0 ? '1' : '0.48';
+    }
+  });
 
   // Popola tendina Tutti i Campionati (ordinata per priorità Top Europa)
   if (lgSel) {
@@ -10298,6 +10385,7 @@ function renderPalinsestoTab() {
         ? `<span style="font-size:10.5px; color:#fde68a; font-weight:700;">${esc(fNotes[0])}</span>`
         : '';
       const liveInfo = palState.liveMap[String(m.fixtureId)] || null;
+      const isFinishedExt = m.isExternalDateFeed && ['FT', 'AET', 'PEN'].includes(String(m.statusShort || '').toUpperCase());
       const gAnim = palState.goalAnimMap[String(m.fixtureId)] || null;
       const isSpin = gAnim && gAnim.phase === 'spin' && gAnim.untilMs > Date.now();
       const isReveal = gAnim && gAnim.phase === 'reveal' && gAnim.untilMs > Date.now();
@@ -10306,18 +10394,27 @@ function renderPalinsestoTab() {
             <div style="font-size:10px; font-weight:900; color:#fca5a5;"><span class="ps-live-dot"></span>LIVE</div>
             <div style="font-size:13.5px; font-weight:900; color:#fecaca; margin-top:2px;">${liveInfo.status === 'HT' ? 'INT' : (liveInfo.elapsed != null ? `${liveInfo.elapsed}'` : liveInfo.status)}</div>
           </div>`
-        : `<div style="text-align:center; padding:5px 4px; border-radius:8px; background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.22);">
-            <div style="font-size:10px; font-weight:800; color:#38bdf8;">${esc(dayShort)}</div>
-            <div style="font-size:13.5px; font-weight:900; color:#f8fafc; margin-top:2px;">${esc(m.timeHHMM || '--:--')}</div>
-          </div>`;
+        : isFinishedExt
+          ? `<div style="text-align:center; padding:5px 4px; border-radius:8px; background:rgba(15,23,42,0.85); border:1px solid rgba(74,222,128,0.35);">
+              <div style="font-size:10px; font-weight:900; color:#4ade80;">FINALE</div>
+              <div style="font-size:12px; font-weight:800; color:#cbd5e1; margin-top:2px;">${m.htHome != null && m.htAway != null ? `PT ${m.htHome}-${m.htAway}` : esc(m.timeHHMM || '')}</div>
+            </div>`
+          : `<div style="text-align:center; padding:5px 4px; border-radius:8px; background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.22);">
+              <div style="font-size:10px; font-weight:800; color:#38bdf8;">${esc(dayShort)}</div>
+              <div style="font-size:13.5px; font-weight:900; color:#f8fafc; margin-top:2px;">${esc(m.timeHHMM || '--:--')}</div>
+            </div>`;
       const hScoreCls = isSpin ? 'ps-slot-spin' : (isReveal && (gAnim.side === 'home' || gAnim.side === 'both') ? 'ps-score-scored' : '');
       const aScoreCls = isSpin ? 'ps-slot-spin' : (isReveal && (gAnim.side === 'away' || gAnim.side === 'both') ? 'ps-score-scored' : '');
       const hScoreHtml = liveInfo
         ? `<span class="${hScoreCls}" style="margin-left:auto; min-width:22px; text-align:right; font-size:15.5px; font-weight:900; color:#f87171;">${liveInfo.gh}</span>`
-        : '';
+        : (isFinishedExt && m.goalsHome != null)
+          ? `<span style="margin-left:auto; min-width:22px; text-align:right; font-size:15.5px; font-weight:900; color:#4ade80;">${m.goalsHome}</span>`
+          : '';
       const aScoreHtml = liveInfo
         ? `<span class="${aScoreCls}" style="margin-left:auto; min-width:22px; text-align:right; font-size:15.5px; font-weight:900; color:#f87171;">${liveInfo.ga}</span>`
-        : '';
+        : (isFinishedExt && m.goalsAway != null)
+          ? `<span style="margin-left:auto; min-width:22px; text-align:right; font-size:15.5px; font-weight:900; color:#4ade80;">${m.goalsAway}</span>`
+          : '';
       const goalPillHtml = isSpin
         ? `<span class="ps-goal-pill"><span class="ps-goal-ball">⚽</span> GOL IN ARRIVO...</span>`
         : isReveal

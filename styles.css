@@ -5249,6 +5249,7 @@ body.mb-full-open {
   border-bottom: 1px solid rgba(56, 189, 248, 0.18);
 }
 .pal-match-row {
+  min-height: 88px;
   padding: 13px 14px;
   border-top: 1px solid rgba(148, 163, 184, 0.14);
   border-left: 3px solid transparent;

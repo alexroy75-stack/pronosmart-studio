@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261228_vid1" />
+  <link rel="stylesheet" href="./styles.css?v=20261230_hc111" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -1066,11 +1066,16 @@
         <div class="lunar-card t-green" style="padding:18px 20px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
             <div>
-              <div class="kicker" style="color:#4ade80; font-size:11px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase;">PALINSESTO PRO • STILE LIVESCORE / DIRETTA.IT</div>
-              <h2 style="margin:4px 0 4px; font-size:21px; font-weight:900;">📅 Palinsesto Completo, Quote &amp; Schedina Rapida</h2>
-              <p style="margin:0; font-size:12.5px; color:var(--text-muted);">Top campionati europei in cima + weekend lungo (5 giorni). <strong style="color:#4ade80;">▲ Verde = sale</strong> • <strong style="color:#f87171;">▼ Rossa = scende</strong>. <strong>Clicca qualsiasi quota</strong> per metterla subito in schedina!</p>
+              <div class="kicker" style="color:#4ade80; font-size:11px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase;">PALINSESTO PRO • LIVE 20s &amp; ARCHIVIO ±7 GIORNI</div>
+              <h2 style="margin:4px 0 4px; font-size:21px; font-weight:900;">📅 Palinsesto Completo del Giorno</h2>
+              <p style="margin:0; font-size:12.5px; color:var(--text-muted);">Top campionati europei in cima + calendario 7 giorni prima e 7 giorni dopo. <strong style="color:#4ade80;">▲ Verde = sale</strong> • <strong style="color:#f87171;">▼ Rossa = scende</strong>. <strong>Clicca qualsiasi quota</strong> per metterla subito in schedina!</p>
             </div>
-            <div id="palStatsBadge" style="padding:7px 12px; border-radius:10px; background:rgba(15,23,42,0.75); border:1px solid rgba(74,222,128,0.35); font-size:12px; font-weight:800; color:#86efac;">Caricamento palinsesto...</div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:7px;">
+              <div id="palStatsBadge" style="padding:7px 12px; border-radius:10px; background:rgba(15,23,42,0.75); border:1px solid rgba(74,222,128,0.35); font-size:12px; font-weight:800; color:#86efac;">Caricamento palinsesto...</div>
+              <select id="palHistoryDateSelect" style="padding:7px 12px; border-radius:10px; background:rgba(15,23,42,0.92); border:1px solid rgba(56,189,248,0.48); color:#e0f2fe; font-size:12px; font-weight:800; cursor:pointer; min-width:240px;">
+                <option value="all">🗓️ Archivio &amp; Prossimi Giorni (±7gg)</option>
+              </select>
+            </div>
           </div>
 
           <!-- Barra Rapida Top Campionati + Menu Salta al Campionato -->
@@ -1087,16 +1092,15 @@
             </select>
           </div>
 
-          <!-- Barra Calendario 5 Giorni (Weekend Lungo) -->
+          <!-- Barra Calendario Giorni Rapidi -->
           <div id="palDateStrip" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:10px;"></div>
 
-          <!-- Filtri Linea Over/Under + Area + Value Bet + Quote in Movimento + Ricerca -->
-          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-            <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;" id="palOuLineFilters">
-              <span style="font-size:11.5px; font-weight:800; color:#94a3b8; margin-right:2px;">Linea U/O:</span>
-              <button type="button" class="btn-outline pal-ou-btn" data-pal-ou="1.5" style="padding:6px 10px; font-size:12px;">1.5</button>
-              <button type="button" class="btn-outline pal-ou-btn active" data-pal-ou="2.5" style="padding:6px 10px; font-size:12px; font-weight:800;">2.5</button>
-              <button type="button" class="btn-outline pal-ou-btn" data-pal-ou="3.5" style="padding:6px 10px; font-size:12px;">3.5</button>
+          <!-- Filtri U/O (allineati a sinistra con le card sopra) + Area + Live + Value + Movimento + Ricerca -->
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;" id="palOuLineFilters">
+              <button type="button" class="btn-outline pal-ou-btn" data-pal-ou="1.5" style="padding:6px 11px; font-size:12px; font-weight:800;">U/O 1.5</button>
+              <button type="button" class="btn-outline pal-ou-btn active" data-pal-ou="2.5" style="padding:6px 11px; font-size:12px; font-weight:800;">U/O 2.5</button>
+              <button type="button" class="btn-outline pal-ou-btn" data-pal-ou="3.5" style="padding:6px 11px; font-size:12px; font-weight:800;">U/O 3.5</button>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;" id="palAreaFilters">
               <button type="button" class="btn-outline pal-area-btn active" data-pal-area="all" style="padding:6px 11px; font-size:12px;">🌍 Tutti</button>
@@ -2444,7 +2448,7 @@
     </div>
   </div>
 
-  <script type="module" src="./coach-3d-engine.js?v=20261229_hc101"></script>
-  <script type="module" src="./app.js?v=20261229_hc101"></script>
+  <script type="module" src="./coach-3d-engine.js?v=20261230_hc111"></script>
+  <script type="module" src="./app.js?v=20261230_hc111"></script>
 </body>
 </html>
