@@ -10250,7 +10250,7 @@ function buildPalLeagueStandingsHtml(rows, allMatches, lKey) {
         <span><span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:#eab308; margin-right:5px;"></span>Playout</span>
         <span><span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:#ef4444; margin-right:5px;"></span>Retrocessione</span>
         <span style="margin-left:auto; opacity:0.8;">Passa il mouse sui 6 cerchietti neon per vedere giorno, avversario e risultato</span>
-        <button type="button" class="pal-standings-btn" data-lkey="${esc(lKey || '')}" style="padding:4px 10px; border-radius:7px; background:rgba(239,68,68,0.18); border:1px solid rgba(248,113,113,0.55); color:#fca5a5; font-size:11.5px; font-weight:800; cursor:pointer;">✕ Chiudi Classifica</button>
+        <button type="button" class="pal-standings-btn" data-lkey="${esc(lKey || '')}" style="padding:5px 12px; border-radius:8px; background:linear-gradient(135deg, rgba(230,0,24,0.38), rgba(145,0,16,0.52)); border:1.5px solid #ff1a2e; color:#ffffff; font-size:11.5px; font-weight:900; box-shadow:0 0 12px rgba(255,26,46,0.55); cursor:pointer;">✕ Chiudi Classifica</button>
       </div>
     </div>
   `;
@@ -10687,7 +10687,7 @@ function renderPalinsestoTab() {
         <div class="pal-league-head" data-lkey="${esc(lTitle)}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:11px 16px; background:rgba(14,165,233,0.14); border-bottom:1px solid rgba(56,189,248,0.25); cursor:pointer;">
           <strong style="font-size:15px; color:#e0f2fe;">${isCollapsed ? '▸' : '▾'} 🏆 ${esc(lTitle)}</strong>
           <div style="display:flex; align-items:center; gap:10px;">
-            <button type="button" class="pal-standings-btn" data-lkey="${esc(lTitle)}" data-lid="${esc(rows[0]?.m?.leagueId || '')}" data-season="${esc(rows[0]?.m?.season || '')}" style="padding:4px 10px; border-radius:8px; background:${showStandings ? 'rgba(239,68,68,0.20)' : 'rgba(15,23,42,0.75)'}; border:1px solid ${showStandings ? 'rgba(248,113,113,0.6)' : 'rgba(56,189,248,0.45)'}; color:${showStandings ? '#fca5a5' : '#7dd3fc'}; font-size:11.5px; font-weight:800; cursor:pointer;">${showStandings ? '✕ Chiudi Classifica' : '📊 Classifica'}</button>
+            <button type="button" class="pal-standings-btn" data-lkey="${esc(lTitle)}" data-lid="${esc(rows[0]?.m?.leagueId || '')}" data-season="${esc(rows[0]?.m?.season || '')}" style="padding:5px 12px; border-radius:8px; background:${showStandings ? 'linear-gradient(135deg, rgba(230,0,24,0.38), rgba(145,0,16,0.52))' : 'rgba(15,23,42,0.75)'}; border:1.5px solid ${showStandings ? '#ff1a2e' : 'rgba(56,189,248,0.55)'}; color:${showStandings ? '#ffffff' : '#7dd3fc'}; box-shadow:${showStandings ? '0 0 12px rgba(255,26,46,0.55)' : 'none'}; font-size:11.5px; font-weight:900; cursor:pointer;">${showStandings ? '✕ Chiudi Classifica' : '📊 Classifica'}</button>
             <span style="font-size:12px; color:#7dd3fc; font-weight:800;">${rows.length} ${rows.length === 1 ? 'partita' : 'partite'}</span>
           </div>
         </div>
