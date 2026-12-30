@@ -1972,6 +1972,56 @@ function buildClickableSlipMatchHtml(leg, compact = false, opts = {}) {
   return `<span class="slip-teams-pair${compact ? ' compact' : ''}">${mkBtn(homeName, hr)}<span class="vs-sep">vs</span>${mkBtn(awayName, ar)}${kickoffHtml}</span>`;
 }
 
+const TEAM_ARCHIVE_KEY = 'ps_team_sheet_archive_v1';
+function archiveFeedTeamSnapshots(matches) {
+  if (!Array.isArray(matches) || !matches.length) return;
+  try {
+    const raw = localStorage.getItem(TEAM_ARCHIVE_KEY);
+    const db = raw ? JSON.parse(raw) : {};
+    const nowIso = new Date().toISOString();
+    for (const m of matches) {
+      if (!m?.homeName || !m?.awayName) continue;
+      const snap = {
+        homeName: m.homeName,
+        awayName: m.awayName,
+        leagueName: m.leagueName || '',
+        country: m.country || '',
+        matchDate: m.matchDate || '',
+        timeHHMM: m.timeHHMM || '',
+        homeRank: m.homeRank,
+        awayRank: m.awayRank,
+        homePoints: m.homePoints,
+        awayPoints: m.awayPoints,
+        goalHomeAvg: m.goalHomeAvg,
+        goalHomeConcededAvg: m.goalHomeConcededAvg,
+        goalAwayAvg: m.goalAwayAvg,
+        goalAwayConcededAvg: m.goalAwayConcededAvg,
+        options: Array.isArray(m.options) ? m.options.slice(0, 6).map((o) => ({ label: o.label, probPct: o.probPct })) : [],
+        savedAt: nowIso,
+      };
+      db[String(m.homeName).trim().toLowerCase()] = snap;
+      db[String(m.awayName).trim().toLowerCase()] = snap;
+    }
+    const keys = Object.keys(db);
+    if (keys.length > 360) {
+      keys.sort((a, b) => String(db[a]?.savedAt || '').localeCompare(String(db[b]?.savedAt || '')));
+      for (const k of keys.slice(0, keys.length - 360)) delete db[k];
+    }
+    localStorage.setItem(TEAM_ARCHIVE_KEY, JSON.stringify(db));
+  } catch {}
+}
+
+function getArchivedTeamSnap(teamName) {
+  try {
+    const raw = localStorage.getItem(TEAM_ARCHIVE_KEY);
+    if (!raw) return null;
+    const db = JSON.parse(raw);
+    return db[String(teamName || '').trim().toLowerCase()] || null;
+  } catch {
+    return null;
+  }
+}
+
 function openTeamSheetModal(teamName) {
   const modal = document.getElementById('teamSheetModal');
   const headerEl = document.getElementById('teamSheetHeader');
@@ -1985,7 +2035,7 @@ function openTeamSheetModal(teamName) {
   const rankRows = (state.data?.teamSeasonRankings || []).filter(
     (r) => String(r.teamName || '').trim().toLowerCase() === target
   );
-  const primaryMatch = matches[0] || null;
+  const primaryMatch = matches[0] || getArchivedTeamSnap(teamName) || null;
   const primaryRank = rankRows[0] || null;
   const isHome = primaryMatch && String(primaryMatch.homeName || '').trim().toLowerCase() === target;
 
@@ -2167,7 +2217,46 @@ function openTeamSheetModal(teamName) {
       `);
     }
   } else {
-    blocks.push(`<div class="sub-box"><div class="val" style="font-size:12.5px;">Nessun dettaglio gara disponibile nel feed corrente.</div></div>`);
+    blocks.push(`<div id="teamSheetLiveFallback" class="sub-box" style="text-align:center; padding:16px; color:#7dd3fc; font-weight:800;">⏳ Recupero statistiche reali di <strong>${esc(teamName)}</strong> (ultime 10 partite)...</div>`);
+    const baseUrl = (typeof SUPABASE_URL === 'string' && SUPABASE_URL) ? SUPABASE_URL : 'https://rtrvbecwxmhztbqqmywc.supabase.co';
+    fetch(`${baseUrl}/functions/v1/ps-live-scores?team_stats=${encodeURIComponent(teamName)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const box = document.getElementById('teamSheetLiveFallback');
+        if (!box) return;
+        if (!d || !d.found) {
+          box.innerHTML = `<div style="color:#94a3b8; font-size:12.5px;">Storico API temporaneamente non trovato per "${esc(teamName)}".</div>`;
+          return;
+        }
+        const mRows = (d.lastMatches || []).map((x) => {
+          const col = x.res === 'W' ? '#00ff7f' : x.res === 'D' ? '#ffa726' : '#ff2a4b';
+          const lbl = x.res === 'W' ? 'V' : x.res === 'D' ? 'P' : 'S';
+          return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; border-radius:7px; background:rgba(9,13,22,0.7); border-left:3px solid ${col}; font-size:12px;">
+            <span style="color:#94a3b8; font-size:11px;">${esc(x.date)}</span>
+            <span style="flex:1; color:#f1f5f9; font-weight:700;">${esc(x.homeName)} - ${esc(x.awayName)}</span>
+            <strong style="color:${col}; font-size:13px;">${esc(x.score)} (${lbl})</strong>
+          </div>`;
+        }).join('');
+        box.style.textAlign = 'left';
+        box.innerHTML = `
+          <div style="font-size:11px; font-weight:900; color:#00ff7f; text-transform:uppercase; margin-bottom:8px;">📊 STORICO REALE ULTIME ${d.played} PARTITE • ${esc(d.country || '')}</div>
+          <div class="two-boxes" style="margin-bottom:10px;">
+            <div class="sub-box"><div class="lbl">BILANCIO (V / P / S)</div><div class="val" style="font-size:14px;"><span style="color:#00ff7f;">${d.win}V</span> • <span style="color:#ffa726;">${d.draw}P</span> • <span style="color:#ff2a4b;">${d.lose}S</span></div></div>
+            <div class="sub-box"><div class="lbl">MEDIA GOL FATTI / SUBITI</div><div class="val" style="font-size:14px; color:#38bdf8;">${d.gfAvg.toFixed(2)} F • ${d.gaAvg.toFixed(2)} S</div></div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:10px; text-align:center;">
+            <div class="sub-box" style="padding:7px;"><div class="lbl" style="font-size:10px;">OVER 1.5</div><div class="val" style="font-size:14px; color:#00ff7f;">${d.ov15Pct}%</div></div>
+            <div class="sub-box" style="padding:7px;"><div class="lbl" style="font-size:10px;">OVER 2.5</div><div class="val" style="font-size:14px; color:#38bdf8;">${d.ov25Pct}%</div></div>
+            <div class="sub-box" style="padding:7px;"><div class="lbl" style="font-size:10px;">UNDER 3.5</div><div class="val" style="font-size:14px; color:#fde047;">${d.un35Pct}%</div></div>
+            <div class="sub-box" style="padding:7px;"><div class="lbl" style="font-size:10px;">GOAL GG</div><div class="val" style="font-size:14px; color:#c4b5fd;">${d.ggPct}%</div></div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:5px;">${mRows}</div>
+        `;
+      })
+      .catch(() => {
+        const box = document.getElementById('teamSheetLiveFallback');
+        if (box) box.innerHTML = `<div style="color:#94a3b8; font-size:12.5px;">Errore di rete durante il recupero storico.</div>`;
+      });
   }
 
   bodyEl.innerHTML = blocks.join('');
@@ -12393,6 +12482,7 @@ async function bootstrap() {
     }
     document.getElementById('dataSubtitle').innerHTML =
       `<span style="display:block; color:#e2e8f0; font-weight:700; font-size:12.5px;">Dati del ${escapeHtml(itDate)} • ${state.data.matches?.length || 0} partite qualificate</span><span style="display:block; color:#7dd3fc; font-weight:700; font-size:12px; margin-top:2px;">Quote agg. h ${escapeHtml(updTime)} (auto ogni 20 min)</span>`;
+    archiveFeedTeamSnapshots(state.data?.matches || []);
     renderDayFilters();
     populateLeagueFilterOptions();
   } catch {
