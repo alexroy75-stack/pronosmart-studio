@@ -10050,7 +10050,7 @@ function getUefaZoneStyle(desc, rk, totalTeams) {
   return { col: '#64748b', label: '' };
 }
 
-function buildPalLeagueStandingsHtml(rows, allMatches) {
+function buildPalLeagueStandingsHtml(rows, allMatches, lKey) {
   const sampleM = rows[0]?.m;
   if (!sampleM) return '';
   const lid = Number(sampleM.leagueId || 0);
@@ -10133,6 +10133,7 @@ function buildPalLeagueStandingsHtml(rows, allMatches) {
         <span><span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:#eab308; margin-right:5px;"></span>Playout</span>
         <span><span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:#ef4444; margin-right:5px;"></span>Retrocessione</span>
         <span style="margin-left:auto; opacity:0.8;">Passa il mouse sui 6 cerchietti neon per vedere giorno, avversario e risultato</span>
+        <button type="button" class="pal-standings-btn" data-lkey="${esc(lKey || '')}" style="padding:4px 10px; border-radius:7px; background:rgba(239,68,68,0.18); border:1px solid rgba(248,113,113,0.55); color:#fca5a5; font-size:11.5px; font-weight:800; cursor:pointer;">✕ Chiudi Classifica</button>
       </div>
     </div>
   `;
@@ -10242,10 +10243,11 @@ function buildPalAlignedCell(m, rcKey, colLabel, modelProbs, isTopInGroup = fals
   const tip = moved
     ? `Clicca per mettere ${colLabel} in schedina • Prob. ${probPct}% • Apertura ${open.toFixed(2)} → Attuale ${cur.toFixed(2)}`
     : `Clicca per mettere ${colLabel} @ ${cur.toFixed(2)} (Prob. ${probPct}%${isEst ? ', quota stimata' : ''}) in schedina`;
+  const hoverCls = (isSelected || isGreen) ? 'pal-odd-green' : isGold ? 'pal-odd-gold' : 'pal-odd-slate';
   const mlbl = `${m.homeName} vs ${m.awayName}`;
   return {
     moved,
-    html: `<button type="button" class="pal-odd-btn" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(mlbl)}" data-mkt="${esc(colLabel)}" data-rc="${esc(rcKey)}" data-odd="${cur.toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="${esc(tip)}" style="display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-width:58px; padding:6px 4px; gap:2px; border-radius:9px; background:${bg}; border:1.5px solid ${brd}; cursor:pointer; transition:transform 0.12s;">
+    html: `<button type="button" class="pal-odd-btn ${hoverCls}" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(mlbl)}" data-mkt="${esc(colLabel)}" data-rc="${esc(rcKey)}" data-odd="${cur.toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="${esc(tip)}" style="display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-width:58px; padding:6px 4px; gap:2px; border-radius:9px; background:${bg}; border:1.5px solid ${brd}; cursor:pointer; transition:transform 0.12s;">
       <span style="font-size:14px; font-weight:900; color:${isSelected ? '#bbf7d0' : '#f8fafc'}; line-height:1.1; white-space:nowrap;">${cur.toFixed(2)}${arrowHtml}</span>
       <span style="font-size:10.5px; font-weight:800; color:${probCol}; line-height:1;">${probPct}%</span>
     </button>`,
@@ -10451,7 +10453,7 @@ function renderPalinsestoTab() {
     rows.sort((a, b) => Number(a.m.timestamp || 0) - Number(b.m.timestamp || 0));
     const isCollapsed = palState.collapsedLeagues.has(lTitle);
     const showStandings = palState.openStandingsLeagues.has(lTitle);
-    const standingsHtml = showStandings ? buildPalLeagueStandingsHtml(rows, allMatches) : '';
+    const standingsHtml = showStandings ? buildPalLeagueStandingsHtml(rows, allMatches, lTitle) : '';
     const ouLbl = palState.ouLine || '2.5';
     const rowsHtml = isCollapsed ? '' : rows.map(({ m, mDate, cells }) => {
       const dtObj = new Date(`${mDate}T12:00:00Z`);
@@ -10535,7 +10537,7 @@ function renderPalinsestoTab() {
       };
       const exactBestLbl = bestOpt ? fmtPalExactMarket(bestOpt) : '';
       const adviceHtml = bestOpt && Number(bestOpt.numericOdd || 0) > 1.01
-        ? `<button type="button" class="pal-odd-btn" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(`${m.homeName} vs ${m.awayName}`)}" data-mkt="${esc(exactBestLbl)}" data-rc="${esc(String(bestOpt.ruleCode || '').toUpperCase())}" data-odd="${Number(bestOpt.numericOdd).toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="Indice PRO statistico — clicca per aggiungerlo in schedina" style="width:100%; padding:7px 8px; border-radius:9px; background:${bestOpt.isValueBet ? 'rgba(34,197,94,0.22)' : 'rgba(56,189,248,0.16)'}; border:1.5px solid ${bestOpt.isValueBet ? '#4ade80' : 'rgba(56,189,248,0.48)'}; color:${bestOpt.isValueBet ? '#86efac' : '#7dd3fc'}; font-size:11.5px; font-weight:800; cursor:pointer; line-height:1.25; text-align:center;"><div>+ ${esc(exactBestLbl)}</div><div style="font-size:12.5px; color:#f8fafc; font-weight:900;">@${Number(bestOpt.numericOdd).toFixed(2)} ${bestOpt.probPct ? `(${bestOpt.probPct}%)` : ''}</div></button>`
+        ? `<button type="button" class="pal-odd-btn ${bestOpt.isValueBet ? 'pal-odd-green' : 'pal-odd-sky'}" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(`${m.homeName} vs ${m.awayName}`)}" data-mkt="${esc(exactBestLbl)}" data-rc="${esc(String(bestOpt.ruleCode || '').toUpperCase())}" data-odd="${Number(bestOpt.numericOdd).toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="Indice PRO statistico — clicca per aggiungerlo in schedina" style="width:100%; padding:7px 8px; border-radius:9px; background:${bestOpt.isValueBet ? 'rgba(34,197,94,0.22)' : 'rgba(56,189,248,0.16)'}; border:1.5px solid ${bestOpt.isValueBet ? '#4ade80' : 'rgba(56,189,248,0.48)'}; color:${bestOpt.isValueBet ? '#86efac' : '#7dd3fc'}; font-size:11.5px; font-weight:800; cursor:pointer; line-height:1.25; text-align:center;"><div>+ ${esc(exactBestLbl)}</div><div style="font-size:12.5px; color:#f8fafc; font-weight:900;">@${Number(bestOpt.numericOdd).toFixed(2)} ${bestOpt.probPct ? `(${bestOpt.probPct}%)` : ''}</div></button>`
         : '<span style="font-size:11px; color:#64748b;">—</span>';
       return `
         <div class="pal-grid-row pal-match-row">
@@ -10568,7 +10570,7 @@ function renderPalinsestoTab() {
         <div class="pal-league-head" data-lkey="${esc(lTitle)}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:11px 16px; background:rgba(14,165,233,0.14); border-bottom:1px solid rgba(56,189,248,0.25); cursor:pointer;">
           <strong style="font-size:15px; color:#e0f2fe;">${isCollapsed ? '▸' : '▾'} 🏆 ${esc(lTitle)}</strong>
           <div style="display:flex; align-items:center; gap:10px;">
-            <button type="button" class="pal-standings-btn" data-lkey="${esc(lTitle)}" data-lid="${esc(rows[0]?.m?.leagueId || '')}" data-season="${esc(rows[0]?.m?.season || '')}" style="padding:4px 10px; border-radius:8px; background:${showStandings ? 'rgba(56,189,248,0.28)' : 'rgba(15,23,42,0.75)'}; border:1px solid rgba(56,189,248,0.45); color:#7dd3fc; font-size:11.5px; font-weight:800; cursor:pointer;">📊 Classifica</button>
+            <button type="button" class="pal-standings-btn" data-lkey="${esc(lTitle)}" data-lid="${esc(rows[0]?.m?.leagueId || '')}" data-season="${esc(rows[0]?.m?.season || '')}" style="padding:4px 10px; border-radius:8px; background:${showStandings ? 'rgba(239,68,68,0.20)' : 'rgba(15,23,42,0.75)'}; border:1px solid ${showStandings ? 'rgba(248,113,113,0.6)' : 'rgba(56,189,248,0.45)'}; color:${showStandings ? '#fca5a5' : '#7dd3fc'}; font-size:11.5px; font-weight:800; cursor:pointer;">${showStandings ? '✕ Chiudi Classifica' : '📊 Classifica'}</button>
             <span style="font-size:12px; color:#7dd3fc; font-weight:800;">${rows.length} ${rows.length === 1 ? 'partita' : 'partite'}</span>
           </div>
         </div>
