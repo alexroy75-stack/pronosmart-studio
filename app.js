@@ -10002,7 +10002,7 @@ function renderPalFormDots(formArr, teamName = '') {
         : zLabel.toLowerCase().includes('conference') || zLabel.toLowerCase().includes('promozione') ? '🟢'
         : zLabel.toLowerCase().includes('playout') ? '⚠️'
         : zLabel.toLowerCase().includes('retrocessione') ? '🔻' : '📊';
-      el.className = 'ps-dot-tooltip';
+      el.className = 'ps-dot-tooltip tip-right';
       el.style.borderColor = zCol;
       el.style.boxShadow = `0 10px 28px rgba(0,0,0,0.78), 0 0 18px ${zCol}66`;
       el.innerHTML = `
@@ -10018,12 +10018,10 @@ function renderPalFormDots(formArr, teamName = '') {
       el.style.top = '0px';
       const rect = el.getBoundingClientRect();
       const tw = Math.max(rect.width, 200);
-      const th = Math.max(rect.height, 56);
+      const th = Math.max(rect.height, 54);
       const r = zoneBadge.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const left = Math.max(12, Math.min(window.innerWidth - tw - 18, cx - tw / 2));
-      const top = (r.bottom + 12 + th > window.innerHeight) ? Math.max(10, r.top - th - 12) : (r.bottom + 10);
-      el.style.setProperty('--arrow-x', `${Math.round(Math.max(16, Math.min(tw - 16, cx - left)))}px`);
+      const left = Math.min(window.innerWidth - tw - 16, r.right + 12);
+      const top = Math.max(10, Math.min(window.innerHeight - th - 10, r.top + r.height / 2 - th / 2));
       el.style.left = `${Math.round(left)}px`;
       el.style.top = `${Math.round(top)}px`;
       el.style.visibility = 'visible';

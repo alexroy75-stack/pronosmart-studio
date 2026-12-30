@@ -5425,3 +5425,8 @@ body.mb-full-open {
   border-left: 1.5px solid inherit;
   border-top: 1.5px solid inherit;
 }
+.ps-dot-tooltip.tip-right::before {
+  top: 50%;
+  left: -6px;
+  transform: translateY(-50%) rotate(-45deg);
+}
