@@ -9669,6 +9669,8 @@ const RADAR_SIM_SCENARIOS = {
     totalRed: 2,
     sotH: 6,
     sotA: 5,
+    totH: 13,
+    totA: 11,
     boxH: 9,
     boxA: 8,
     corH: 6,
@@ -9697,6 +9699,8 @@ const RADAR_SIM_SCENARIOS = {
     totalRed: 0,
     sotH: 9,
     sotA: 1,
+    totH: 21,
+    totA: 3,
     boxH: 14,
     boxA: 1,
     corH: 11,
@@ -9725,6 +9729,8 @@ const RADAR_SIM_SCENARIOS = {
     totalRed: 0,
     sotH: 4,
     sotA: 2,
+    totH: 9,
+    totA: 5,
     boxH: 7,
     boxA: 4,
     corH: 5,
@@ -9753,6 +9759,8 @@ const RADAR_SIM_SCENARIOS = {
     totalRed: 0,
     sotH: 8,
     sotA: 2,
+    totH: 19,
+    totA: 4,
     boxH: 12,
     boxA: 2,
     corH: 9,
@@ -9781,6 +9789,8 @@ const RADAR_SIM_SCENARIOS = {
     totalRed: 0,
     sotH: 1,
     sotA: 0,
+    totH: 4,
+    totA: 3,
     boxH: 2,
     boxA: 1,
     corH: 2,
@@ -9863,8 +9873,8 @@ function renderRadarSignalCardHtml(s, isSim = false) {
       </div>
       ${actionBannerHtml}
       <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:14px; padding-top:8px; border-top:1px solid rgba(148,163,184,0.16); font-size:12.5px; color:#cbd5e1; font-weight:700;">
+        <span>👟 Tiri totali: <strong style="color:#38bdf8;">${s.totH ?? ((s.sotH || 0) + (s.boxH || 0))} - ${s.totA ?? ((s.sotA || 0) + (s.boxA || 0))}</strong></span>
         <span>🎯 Tiri in porta: <strong style="color:#00ff7f;">${s.sotH} - ${s.sotA}</strong></span>
-        <span>📦 Tiri in area: <strong style="color:#38bdf8;">${s.boxH ?? 0} - ${s.boxA ?? 0}</strong></span>
         <span>🚩 Corner: <strong style="color:#fde047;">${s.corH} - ${s.corA}</strong></span>
         <span>📊 Possesso: <strong>${s.possH}% - ${s.possA}%</strong></span>
         ${s.totXg > 0 ? `<span>📈 Gol attesi (xG): <strong style="color:#c4b5fd;">${s.totXg}</strong></span>` : ''}
