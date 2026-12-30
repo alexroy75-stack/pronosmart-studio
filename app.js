@@ -6754,13 +6754,17 @@ function renderActiveMasa() {
           : `${donePayoutVal.toFixed(2)} €`;
         const stepDateLbl = formatStepDateLabel(done.playedAt, done.ticketLegs);
         const stepDateHtml = stepDateLbl ? ` <span class="step-date-badge">${esc(stepDateLbl)}</span>` : '';
+        const isExhaustedLastRow = Boolean(stats.lostCycle && s === m.logs.length);
+        const exhaustedTagHtml = isExhaustedLastRow
+          ? ' <span class="masa-outcome-badge loss" style="margin-left:8px; padding:3px 10px; font-size:11.5px; vertical-align:middle;">✕ ESAURITA</span>'
+          : '';
         rowsHtml += `<tr class="${rowClass}">
           <td data-lbl="PASSO" style="padding:7px 10px; font-weight:800; white-space:nowrap;">#${s}${stepDateHtml}</td>
           <td data-lbl="QUOTA" style="padding:7px 10px; font-weight:700;">${done.odd}</td>
           <td data-lbl="PUNTATA" style="padding:7px 10px; font-weight:800;">${done.stake} €</td>
           <td data-lbl="SVILUPPO" style="padding:7px 10px; font-weight:800;">${donePayoutHtml}</td>
           <td data-lbl="ESITO" style="padding:7px 10px;">${badge}</td>
-          <td data-lbl="SCELTE" style="padding:7px 10px;">${choicesBtn}</td>
+          <td data-lbl="SCELTE" style="padding:7px 10px; white-space:nowrap;">${choicesBtn}${exhaustedTagHtml}</td>
           <td data-lbl="CASSA" style="padding:7px 10px; text-align:right; font-weight:800;">${Number(done.bankAfter ?? m.bank).toFixed(2)} €</td>
         </tr>`;
       } else if (s === m.step && !stats.wonCycle && !stats.lostCycle) {
