@@ -11235,7 +11235,13 @@ function renderLeaguesExplorerTab() {
     </div>
   `;
   document.getElementById('lgExplorerBackTopBtn')?.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const sec = document.getElementById('tab-leagues');
+    if (sec) {
+      const top = Math.max(0, Math.round(sec.getBoundingClientRect().top + window.scrollY - 12));
+      window.scrollTo({ top, behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   });
   if (lgExpState.pendingScroll) {
     lgExpState.pendingScroll = false;
