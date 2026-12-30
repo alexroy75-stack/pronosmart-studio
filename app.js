@@ -10009,12 +10009,21 @@ function renderPalFormDots(formArr, teamName = '') {
         <span style="color:#7dd3fc;">${esc(extra)}</span>
       </div>
     `;
+    el.style.visibility = 'hidden';
+    el.style.left = '0px';
+    el.style.top = '0px';
+    const rect = el.getBoundingClientRect();
+    const tw = Math.max(rect.width, 220);
+    const th = Math.max(rect.height, 64);
     const r = dot.getBoundingClientRect();
-    const tw = el.offsetWidth || 240;
-    const left = Math.max(10, Math.min(window.innerWidth - tw - 10, r.left + r.width / 2 - tw / 2));
-    const top = (r.bottom + 10 + 70 > window.innerHeight) ? (r.top - 72) : (r.bottom + 10);
+    const dotCenterX = r.left + r.width / 2;
+    const left = Math.max(12, Math.min(window.innerWidth - tw - 18, dotCenterX - tw / 2));
+    const top = (r.bottom + 12 + th > window.innerHeight) ? Math.max(10, r.top - th - 12) : (r.bottom + 10);
+    const arrowX = Math.max(16, Math.min(tw - 16, dotCenterX - left));
+    el.style.setProperty('--arrow-x', `${Math.round(arrowX)}px`);
     el.style.left = `${Math.round(left)}px`;
     el.style.top = `${Math.round(top)}px`;
+    el.style.visibility = 'visible';
   }, { passive: true });
   document.addEventListener('pointerout', (e) => {
     const dot = e.target?.closest?.('.ps-form-dot[data-tip-match]');
@@ -10525,9 +10534,9 @@ function renderPalinsestoTab() {
       const dayShort = mDate === todayIso ? 'OGGI' : mDate === tomorrowIso ? 'DOMANI' : `${dayNamesShort[dtObj.getUTCDay()]} ${mDate.slice(8, 10)}/${mDate.slice(5, 7)}`;
       const hRk = m.homeRank ? `<span style="color:#94a3b8; font-size:11.5px; font-weight:700;">(${m.homeRank}ª)</span>` : '';
       const aRk = m.awayRank ? `<span style="color:#94a3b8; font-size:11.5px; font-weight:700;">(${m.awayRank}ª)</span>` : '';
-      const stCached = m.leagueId ? palState.standingsCache[`${m.leagueId}:${m.season || ''}`] : null;
-      const fHome = renderPalFormDots(m.proTipster?.formHome?.length ? m.proTipster.formHome : stCached?.formByTeam?.[Number(m.homeId)], m.homeName);
-      const fAway = renderPalFormDots(m.proTipster?.formAway?.length ? m.proTipster.formAway : stCached?.formByTeam?.[Number(m.awayId)], m.awayName);
+      // I 6 cerchietti neon restano solo dentro la Classifica (e Scheda Squadra), lasciando pulite le righe del Palinsesto
+      const fHome = '';
+      const fAway = '';
       const valBadge = m.hasValueBet
         ? `<span style="padding:1px 7px; border-radius:5px; background:rgba(34,197,94,0.22); border:1px solid #4ade80; color:#86efac; font-size:10px; font-weight:900;">💎 VALUE</span>`
         : '';
