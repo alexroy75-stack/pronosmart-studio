@@ -10327,8 +10327,32 @@ function renderPalinsestoTab() {
         ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:4px;">${goalPillHtml}${valBadge}${alertHtml}</div>`
         : '';
       const bestOpt = (m.options || []).slice().sort((a, b) => (b.isValueBet ? 1 : 0) - (a.isValueBet ? 1 : 0) || Number(b.probPct || 0) - Number(a.probPct || 0))[0];
+      const fmtPalExactMarket = (opt) => {
+        const rc = String(opt?.ruleCode || '').toUpperCase();
+        const exactMap = {
+          '1': '1 Fisso', 'X': 'X', '2': '2 Fisso', '1X': '1X', 'X2': 'X2', '12': '12',
+          'OVER_1.5': 'Over 1.5', 'OVER_2.5': 'Over 2.5', 'OVER_3.5': 'Over 3.5',
+          'UNDER_2.5': 'Under 2.5', 'UNDER_3.5': 'Under 3.5', 'UNDER_4.5': 'Under 4.5',
+          'GG': 'Goal GG', 'GOAL_GG': 'Goal GG', 'NG': 'No Goal',
+          'MG_MATCH_1_3': 'MG 1-3', 'MG_MATCH_1_4': 'MG 1-4', 'MG_MATCH_1_5': 'MG 1-5',
+          'MG_MATCH_2_4': 'MG 2-4', 'MG_MATCH_2_5': 'MG 2-5', 'MG_MATCH_2_6': 'MG 2-6',
+          'MG_HOME_1_3': 'MG Casa 1-3', 'MG_HOME_1_4': 'MG Casa 1-4', 'MG_HOME_2_5': 'MG Casa 2-5', 'MG_HOME_2_6': 'MG Casa 2-6',
+          'MG_AWAY_1_3': 'MG Trasf. 1-3', 'MG_AWAY_1_4': 'MG Trasf. 1-4', 'MG_AWAY_2_5': 'MG Trasf. 2-5', 'MG_AWAY_2_6': 'MG Trasf. 2-6',
+          'COMBO_1X_OVER_1.5': '1X + Ov 1.5', 'COMBO_X2_OVER_1.5': 'X2 + Ov 1.5',
+          'COMBO_1X_UNDER_3.5': '1X + Un 3.5', 'COMBO_X2_UNDER_3.5': 'X2 + Un 3.5',
+          'COMBO_1_MG_1_5': '1 + MG 1-5', 'COMBO_2_MG_1_5': '2 + MG 1-5',
+          '1X_OVER_1.5': '1X + Ov 1.5', 'X2_OVER_1.5': 'X2 + Ov 1.5',
+        };
+        if (exactMap[rc]) return exactMap[rc];
+        if (rc.startsWith('MG_MATCH_')) return `MG ${rc.replace('MG_MATCH_', '').replace('_', '-')}`;
+        if (rc.startsWith('MG_HOME_')) return `MG Casa ${rc.replace('MG_HOME_', '').replace('_', '-')}`;
+        if (rc.startsWith('MG_AWAY_')) return `MG Trasf. ${rc.replace('MG_AWAY_', '').replace('_', '-')}`;
+        const rawLbl = String(opt?.label || '').split('•')[0].trim();
+        return rawLbl || opt?.market || rc;
+      };
+      const exactBestLbl = bestOpt ? fmtPalExactMarket(bestOpt) : '';
       const adviceHtml = bestOpt && Number(bestOpt.numericOdd || 0) > 1.01
-        ? `<button type="button" class="pal-odd-btn" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(`${m.homeName} vs ${m.awayName}`)}" data-mkt="${esc(bestOpt.market || bestOpt.ruleCode)}" data-rc="${esc(String(bestOpt.ruleCode || '').toUpperCase())}" data-odd="${Number(bestOpt.numericOdd).toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="Consiglio PronoSmart — clicca per aggiungerlo in schedina" style="width:100%; padding:7px 8px; border-radius:9px; background:${bestOpt.isValueBet ? 'rgba(34,197,94,0.22)' : 'rgba(56,189,248,0.16)'}; border:1.5px solid ${bestOpt.isValueBet ? '#4ade80' : 'rgba(56,189,248,0.48)'}; color:${bestOpt.isValueBet ? '#86efac' : '#7dd3fc'}; font-size:11.5px; font-weight:800; cursor:pointer; line-height:1.25; text-align:center;"><div>+ ${esc(bestOpt.market || bestOpt.ruleCode)}</div><div style="font-size:12.5px; color:#f8fafc; font-weight:900;">@${Number(bestOpt.numericOdd).toFixed(2)} ${bestOpt.probPct ? `(${bestOpt.probPct}%)` : ''}</div></button>`
+        ? `<button type="button" class="pal-odd-btn" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(`${m.homeName} vs ${m.awayName}`)}" data-mkt="${esc(exactBestLbl)}" data-rc="${esc(String(bestOpt.ruleCode || '').toUpperCase())}" data-odd="${Number(bestOpt.numericOdd).toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="Indice PRO statistico — clicca per aggiungerlo in schedina" style="width:100%; padding:7px 8px; border-radius:9px; background:${bestOpt.isValueBet ? 'rgba(34,197,94,0.22)' : 'rgba(56,189,248,0.16)'}; border:1.5px solid ${bestOpt.isValueBet ? '#4ade80' : 'rgba(56,189,248,0.48)'}; color:${bestOpt.isValueBet ? '#86efac' : '#7dd3fc'}; font-size:11.5px; font-weight:800; cursor:pointer; line-height:1.25; text-align:center;"><div>+ ${esc(exactBestLbl)}</div><div style="font-size:12.5px; color:#f8fafc; font-weight:900;">@${Number(bestOpt.numericOdd).toFixed(2)} ${bestOpt.probPct ? `(${bestOpt.probPct}%)` : ''}</div></button>`
         : '<span style="font-size:11px; color:#64748b;">—</span>';
       return `
         <div class="pal-grid-row pal-match-row">
@@ -10378,7 +10402,7 @@ function renderPalinsestoTab() {
               <div style="text-align:center;">X2</div>
               <div style="text-align:center; color:#7dd3fc;">OV ${esc(ouLbl)}</div>
               <div style="text-align:center; color:#7dd3fc;">UN ${esc(ouLbl)}</div>
-              <div style="text-align:center; color:#4ade80;">Consiglio</div>
+              <div style="text-align:center; color:#4ade80;">Indice PRO</div>
             </div>
             ${rowsHtml}
           </div>
