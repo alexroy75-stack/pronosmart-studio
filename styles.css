@@ -141,7 +141,7 @@ body {
 .ps-sb-nav {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4.5px;
 }
 
 /* REGOLA GRAFICA FISSA ORIGINALE AREA VIP: TUTTE LE CARD/TASTI SIDEBAR SI ILLUMINANO ALLO STESSO IDENTICO MODO AL NEON FLUORESCENTE #4ade80 */
@@ -151,8 +151,8 @@ body {
   gap: 8px;
   width: 100%;
   text-align: left;
-  padding: 10px 12px;
-  border-radius: 11px;
+  padding: 8px 11px;
+  border-radius: 10px;
   border: 1px solid rgba(148, 163, 184, 0.24);
   background: radial-gradient(120% 80% at 50% 0%, rgba(148, 163, 184, 0.08) 0%, rgba(15, 21, 32, 0.92) 60%, rgba(8, 11, 18, 0.96) 100%);
   color: #e2e8f0;
