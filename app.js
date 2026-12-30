@@ -11060,54 +11060,57 @@ function renderPalinsestoTab() {
 // ==================== HC-120: ESPLORA CAMPIONATI & CLASSIFICHE MONDIALI (24/7) ====================
 const WORLD_LEAGUES_CATALOG = [
   // Top Europa
-  { id: 135, flag: '🇮🇹', country: 'Italia', name: 'Serie A', group: 'top' },
-  { id: 136, flag: '🇮🇹', country: 'Italia', name: 'Serie B', group: 'top' },
-  { id: 39, flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', country: 'Inghilterra', name: 'Premier League', group: 'top' },
-  { id: 40, flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', country: 'Inghilterra', name: 'Championship', group: 'top' },
-  { id: 140, flag: '🇪🇸', country: 'Spagna', name: 'La Liga', group: 'top' },
-  { id: 141, flag: '🇪🇸', country: 'Spagna', name: 'La Liga 2', group: 'top' },
-  { id: 78, flag: '🇩🇪', country: 'Germania', name: 'Bundesliga', group: 'top' },
-  { id: 79, flag: '🇩🇪', country: 'Germania', name: '2. Bundesliga', group: 'top' },
-  { id: 61, flag: '🇫🇷', country: 'Francia', name: 'Ligue 1', group: 'top' },
-  { id: 62, flag: '🇫🇷', country: 'Francia', name: 'Ligue 2', group: 'top' },
+  { id: 135, iso: 'it', flag: '🇮🇹', country: 'Italia', name: 'Serie A', group: 'top' },
+  { id: 136, iso: 'it', flag: '🇮🇹', country: 'Italia', name: 'Serie B', group: 'top' },
+  { id: 39, iso: 'gb-eng', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', country: 'Inghilterra', name: 'Premier League', group: 'top' },
+  { id: 40, iso: 'gb-eng', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', country: 'Inghilterra', name: 'Championship', group: 'top' },
+  { id: 140, iso: 'es', flag: '🇪🇸', country: 'Spagna', name: 'La Liga', group: 'top' },
+  { id: 141, iso: 'es', flag: '🇪🇸', country: 'Spagna', name: 'La Liga 2', group: 'top' },
+  { id: 78, iso: 'de', flag: '🇩🇪', country: 'Germania', name: 'Bundesliga', group: 'top' },
+  { id: 79, iso: 'de', flag: '🇩🇪', country: 'Germania', name: '2. Bundesliga', group: 'top' },
+  { id: 61, iso: 'fr', flag: '🇫🇷', country: 'Francia', name: 'Ligue 1', group: 'top' },
+  { id: 62, iso: 'fr', flag: '🇫🇷', country: 'Francia', name: 'Ligue 2', group: 'top' },
   // Resto d'Europa
-  { id: 94, flag: '🇵🇹', country: 'Portogallo', name: 'Primeira Liga', group: 'eu' },
-  { id: 88, flag: '🇳🇱', country: 'Olanda', name: 'Eredivisie', group: 'eu' },
-  { id: 179, flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', country: 'Scozia', name: 'Premiership', group: 'eu' },
-  { id: 144, flag: '🇧🇪', country: 'Belgio', name: 'Pro League', group: 'eu' },
-  { id: 203, flag: '🇹🇷', country: 'Turchia', name: 'Süper Lig', group: 'eu' },
-  { id: 197, flag: '🇬🇷', country: 'Grecia', name: 'Super League', group: 'eu' },
-  { id: 207, flag: '🇨🇭', country: 'Svizzera', name: 'Super League', group: 'eu' },
-  { id: 218, flag: '🇦🇹', country: 'Austria', name: 'Bundesliga', group: 'eu' },
-  { id: 119, flag: '🇩🇰', country: 'Danimarca', name: 'Superliga', group: 'eu' },
-  { id: 113, flag: '🇸🇪', country: 'Svezia', name: 'Allsvenskan', group: 'eu' },
-  { id: 103, flag: '🇳🇴', country: 'Norvegia', name: 'Eliteserien', group: 'eu' },
-  { id: 106, flag: '🇵🇱', country: 'Polonia', name: 'Ekstraklasa', group: 'eu' },
-  { id: 345, flag: '🇨🇿', country: 'Rep. Ceca', name: 'First League', group: 'eu' },
-  { id: 210, flag: '🇭🇷', country: 'Croazia', name: 'HNL', group: 'eu' },
-  { id: 283, flag: '🇷🇴', country: 'Romania', name: 'Liga I', group: 'eu' },
-  { id: 286, flag: '🇷🇸', country: 'Serbia', name: 'Super Liga', group: 'eu' },
-  { id: 271, flag: '🇭🇺', country: 'Ungheria', name: 'NB I', group: 'eu' },
-  { id: 172, flag: '🇧🇬', country: 'Bulgaria', name: 'First League', group: 'eu' },
-  { id: 408, flag: '🇬🇧', country: 'Irlanda Nord', name: 'Premiership', group: 'eu' },
-  { id: 357, flag: '🇮🇪', country: 'Irlanda', name: 'Premier Division', group: 'eu' },
-  { id: 383, flag: '🇮🇱', country: 'Israele', name: 'Ligat Ha\'al', group: 'eu' },
-  { id: 318, flag: '🇨🇾', country: 'Cipro', name: '1. Division', group: 'eu' },
+  { id: 94, iso: 'pt', flag: '🇵🇹', country: 'Portogallo', name: 'Primeira Liga', group: 'eu' },
+  { id: 88, iso: 'nl', flag: '🇳🇱', country: 'Olanda', name: 'Eredivisie', group: 'eu' },
+  { id: 179, iso: 'gb-sct', flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', country: 'Scozia', name: 'Premiership', group: 'eu' },
+  { id: 144, iso: 'be', flag: '🇧🇪', country: 'Belgio', name: 'Pro League', group: 'eu' },
+  { id: 203, iso: 'tr', flag: '🇹🇷', country: 'Turchia', name: 'Süper Lig', group: 'eu' },
+  { id: 197, iso: 'gr', flag: '🇬🇷', country: 'Grecia', name: 'Super League', group: 'eu' },
+  { id: 207, iso: 'ch', flag: '🇨🇭', country: 'Svizzera', name: 'Super League', group: 'eu' },
+  { id: 218, iso: 'at', flag: '🇦🇹', country: 'Austria', name: 'Bundesliga', group: 'eu' },
+  { id: 119, iso: 'dk', flag: '🇩🇰', country: 'Danimarca', name: 'Superliga', group: 'eu' },
+  { id: 113, iso: 'se', flag: '🇸🇪', country: 'Svezia', name: 'Allsvenskan', group: 'eu' },
+  { id: 103, iso: 'no', flag: '🇳🇴', country: 'Norvegia', name: 'Eliteserien', group: 'eu' },
+  { id: 106, iso: 'pl', flag: '🇵🇱', country: 'Polonia', name: 'Ekstraklasa', group: 'eu' },
+  { id: 345, iso: 'cz', flag: '🇨🇿', country: 'Rep. Ceca', name: 'First League', group: 'eu' },
+  { id: 210, iso: 'hr', flag: '🇭🇷', country: 'Croazia', name: 'HNL', group: 'eu' },
+  { id: 283, iso: 'ro', flag: '🇷🇴', country: 'Romania', name: 'Liga I', group: 'eu' },
+  { id: 286, iso: 'rs', flag: '🇷🇸', country: 'Serbia', name: 'Super Liga', group: 'eu' },
+  { id: 271, iso: 'hu', flag: '🇭🇺', country: 'Ungheria', name: 'NB I', group: 'eu' },
+  { id: 172, iso: 'bg', flag: '🇧🇬', country: 'Bulgaria', name: 'First League', group: 'eu' },
+  { id: 408, iso: 'gb-nir', flag: '🇬🇧', country: 'Irlanda Nord', name: 'Premiership', group: 'eu' },
+  { id: 357, iso: 'ie', flag: '🇮🇪', country: 'Irlanda', name: 'Premier Division', group: 'eu' },
+  { id: 383, iso: 'il', flag: '🇮🇱', country: 'Israele', name: 'Ligat Ha\'al', group: 'eu' },
+  { id: 318, iso: 'cy', flag: '🇨🇾', country: 'Cipro', name: '1. Division', group: 'eu' },
   // Resto del Mondo
-  { id: 71, flag: '🇧🇷', country: 'Brasile', name: 'Serie A', group: 'world' },
-  { id: 128, flag: '🇦🇷', country: 'Argentina', name: 'Liga Profesional', group: 'world' },
-  { id: 253, flag: '🇺🇸', country: 'USA', name: 'MLS', group: 'world' },
-  { id: 262, flag: '🇲🇽', country: 'Messico', name: 'Liga MX', group: 'world' },
-  { id: 239, flag: '🇨🇴', country: 'Colombia', name: 'Primera A', group: 'world' },
-  { id: 265, flag: '🇨🇱', country: 'Cile', name: 'Primera División', group: 'world' },
-  { id: 98, flag: '🇯🇵', country: 'Giappone', name: 'J1 League', group: 'world' },
-  { id: 292, flag: '🇰🇷', country: 'Corea Sud', name: 'K League 1', group: 'world' },
-  { id: 188, flag: '🇦🇺', country: 'Australia', name: 'A-League', group: 'world' },
-  { id: 307, flag: '🇸🇦', country: 'Arabia Saudita', name: 'Pro League', group: 'world' },
-  { id: 233, flag: '🇪🇬', country: 'Egitto', name: 'Premier League', group: 'world' },
-  { id: 200, flag: '🇲🇦', country: 'Marocco', name: 'Botola Pro', group: 'world' },
-  { id: 288, flag: '🇿🇦', country: 'Sudafrica', name: 'PSL', group: 'world' },
+  { id: 71, iso: 'br', flag: '🇧🇷', country: 'Brasile', name: 'Serie A', group: 'world' },
+  { id: 128, iso: 'ar', flag: '🇦🇷', country: 'Argentina', name: 'Liga Profesional', group: 'world' },
+  { id: 253, iso: 'us', flag: '🇺🇸', country: 'USA', name: 'MLS', group: 'world' },
+  { id: 262, iso: 'mx', flag: '🇲🇽', country: 'Messico', name: 'Liga MX', group: 'world' },
+  { id: 239, iso: 'co', flag: '🇨🇴', country: 'Colombia', name: 'Primera A', group: 'world' },
+  { id: 265, iso: 'cl', flag: '🇨🇱', country: 'Cile', name: 'Primera División', group: 'world' },
+  { id: 98, iso: 'jp', flag: '🇯🇵', country: 'Giappone', name: 'J1 League', group: 'world' },
+  { id: 292, iso: 'kr', flag: '🇰🇷', country: 'Corea Sud', name: 'K League 1', group: 'world' },
+  { id: 188, iso: 'au', flag: '🇦🇺', country: 'Australia', name: 'A-League', group: 'world' },
+  { id: 307, iso: 'sa', flag: '🇸🇦', country: 'Arabia Saudita', name: 'Pro League', group: 'world' },
+  { id: 233, iso: 'eg', flag: '🇪🇬', country: 'Egitto', name: 'Premier League', group: 'world' },
+  { id: 200, iso: 'ma', flag: '🇲🇦', country: 'Marocco', name: 'Botola Pro', group: 'world' },
+  { id: 288, iso: 'za', flag: '🇿🇦', country: 'Sudafrica', name: 'PSL', group: 'world' },
 ];
+const renderFlagImg = (l, size = 28) => l?.iso
+  ? `<img src="https://flagcdn.com/w40/${l.iso}.png" alt="${esc(l.country)}" loading="lazy" style="width:${size}px; height:${Math.round(size * 0.72)}px; border-radius:4px; object-fit:cover; box-shadow:0 0 8px rgba(0,0,0,0.6); flex-shrink:0; vertical-align:middle;" />`
+  : `<span>${l?.flag || '🌐'}</span>`;
 
 const lgExpState = {
   selectedId: 135, // Default: Serie A
@@ -11151,7 +11154,7 @@ function renderLeaguesExplorerTab() {
     const act = l.id === lgExpState.selectedId;
     return `
       <button type="button" class="lg-exp-card ${act ? 'active' : ''}" data-lg-id="${l.id}">
-        <span class="lg-exp-flag">${l.flag}</span>
+        <span class="lg-exp-flag">${renderFlagImg(l, 28)}</span>
         <span class="lg-exp-meta">
           <span class="lg-exp-country">${esc(l.country)}</span>
           <span class="lg-exp-name">${esc(l.name)}</span>
@@ -11196,7 +11199,7 @@ function renderLeaguesExplorerTab() {
   stageEl.innerHTML = `
     <div class="lunar-card t-sky" style="padding:0; overflow:hidden;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 16px; background:rgba(14,165,233,0.16); border-bottom:1px solid rgba(56,189,248,0.28);">
-        <strong style="font-size:16px; color:#e0f2fe;">${sel.flag} ${esc(sel.country)} • ${esc(sel.name)} — Stagione ${season}/${String(season + 1).slice(-2)}</strong>
+        <strong style="font-size:16px; color:#e0f2fe; display:inline-flex; align-items:center; gap:9px;">${renderFlagImg(sel, 26)} <span>${esc(sel.country)} • ${esc(sel.name)} — Stagione ${season}/${String(season + 1).slice(-2)}</span></strong>
         <div style="display:flex; align-items:center; gap:10px;">
           <span style="font-size:12px; color:#7dd3fc; font-weight:800;">${cached.table?.length || 0} squadre</span>
           <button type="button" id="lgExplorerBackTopBtn" class="btn-outline" style="padding:4px 10px; font-size:11.5px; font-weight:800; border-color:#38bdf8; color:#e0f2fe;">↑ Cambia Campionato</button>
