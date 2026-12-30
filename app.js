@@ -9574,7 +9574,34 @@ const palState = {
   liveTimer: null,
   externalDateCache: {}, // 'YYYY-MM-DD' -> array of matches from ps-live-scores?date=
   loadingExternalDate: null,
+  standingsCache: {}, // leagueId -> { loading, table, formByTeam }
 };
+
+async function fetchPalStandings(leagueId, season) {
+  const key = `${leagueId}:${season || ''}`;
+  if (!leagueId || palState.standingsCache[key]?.table || palState.standingsCache[key]?.loading) return;
+  palState.standingsCache[key] = { loading: true, table: null, formByTeam: {} };
+  renderPalinsestoTab();
+  try {
+    const baseUrl = (typeof SUPABASE_URL === 'string' && SUPABASE_URL) ? SUPABASE_URL : 'https://rtrvbecwxmhztbqqmywc.supabase.co';
+    const q = `standings=${encodeURIComponent(leagueId)}${season ? `&season=${encodeURIComponent(season)}` : ''}`;
+    const resp = await fetch(`${baseUrl}/functions/v1/ps-live-scores?${q}`, { cache: 'no-store' });
+    if (resp.ok) {
+      const data = await resp.json();
+      const tbl = Array.isArray(data?.table) ? data.table : [];
+      const formByTeam = {};
+      for (const r of tbl) {
+        if (r.teamId && Array.isArray(r.form) && r.form.length) formByTeam[Number(r.teamId)] = r.form;
+      }
+      palState.standingsCache[key] = { loading: false, table: tbl, formByTeam };
+    } else {
+      palState.standingsCache[key] = { loading: false, table: [], formByTeam: {} };
+    }
+  } catch {
+    palState.standingsCache[key] = { loading: false, table: [], formByTeam: {} };
+  }
+  renderPalinsestoTab();
+}
 
 async function loadExternalPalinsestoDate(dateIso) {
   if (!dateIso || dateIso === 'all') return;
@@ -9901,8 +9928,14 @@ function bindPalinsestoControlsOnce() {
     if (stBtn) {
       e.stopPropagation();
       const lk = stBtn.dataset.lkey || '';
-      if (palState.openStandingsLeagues.has(lk)) palState.openStandingsLeagues.delete(lk);
-      else palState.openStandingsLeagues.add(lk);
+      const lid = Number(stBtn.dataset.lid || 0);
+      const sea = Number(stBtn.dataset.season || 0);
+      if (palState.openStandingsLeagues.has(lk)) {
+        palState.openStandingsLeagues.delete(lk);
+      } else {
+        palState.openStandingsLeagues.add(lk);
+        if (lid) fetchPalStandings(lid, sea);
+      }
       renderPalinsestoTab();
       return;
     }
@@ -10001,58 +10034,106 @@ const psUiSfx = {
 };
 setTimeout(() => psUiSfx.init(), 300);
 
+function getUefaZoneStyle(desc, rk, totalTeams) {
+  const d = String(desc || '').toLowerCase();
+  if (d.includes('champions')) return { col: '#3b82f6', label: 'Champions League' };
+  if (d.includes('europa league')) return { col: '#f97316', label: 'Europa League' };
+  if (d.includes('conference')) return { col: '#10b981', label: 'Conference League' };
+  if (d.includes('relegation play') || d.includes('play-out') || d.includes('playout')) return { col: '#eab308', label: 'Playout / Spareggio' };
+  if (d.includes('relegation')) return { col: '#ef4444', label: 'Retrocessione' };
+  if (d.includes('promotion') || d.includes('play-off') || d.includes('playoff')) return { col: '#10b981', label: 'Promozione / Playoff' };
+  // Fallback elegante se API non fornisce description
+  if (rk <= 4 && totalTeams >= 18) return { col: '#3b82f6', label: 'Zona Champions' };
+  if (rk === 5 && totalTeams >= 18) return { col: '#f97316', label: 'Zona Europa' };
+  if (rk === 6 && totalTeams >= 18) return { col: '#10b981', label: 'Zona Conference' };
+  if (totalTeams >= 12 && rk >= totalTeams - 2) return { col: '#ef4444', label: 'Retrocessione' };
+  return { col: '#64748b', label: '' };
+}
+
 function buildPalLeagueStandingsHtml(rows, allMatches) {
   const sampleM = rows[0]?.m;
   if (!sampleM) return '';
-  const sameLeagueMatches = (allMatches || []).filter(
-    (x) => (sampleM.leagueId && x.leagueId === sampleM.leagueId) || (`${x.country}|${x.leagueName}` === `${sampleM.country}|${sampleM.leagueName}`)
-  );
-  const teamMap = new Map();
-  const addTeam = (id, name, rk, pts, played, gf, ga, form) => {
-    if (!name || !rk) return;
-    const k = id || name;
-    if (!teamMap.has(k)) {
-      teamMap.set(k, { name, rk: Number(rk), pts: pts != null ? Number(pts) : null, played: played != null ? Number(played) : null, gf, ga, form: form || [] });
-    }
-  };
-  for (const x of sameLeagueMatches) {
-    addTeam(x.homeId, x.homeName, x.homeRank, x.homePoints, x.homePlayed, x.goalHomeAvg, x.goalHomeConcededAvg, x.proTipster?.formHome);
-    addTeam(x.awayId, x.awayName, x.awayRank, x.awayPoints, x.awayPlayed, x.goalAwayAvg, x.goalAwayConcededAvg, x.proTipster?.formAway);
+  const lid = Number(sampleM.leagueId || 0);
+  const sea = Number(sampleM.season || 0);
+  const cacheKey = `${lid}:${sea || ''}`;
+  const cached = lid ? palState.standingsCache[cacheKey] : null;
+
+  if (cached?.loading) {
+    return `<div style="padding:18px; text-align:center; background:rgba(8,15,32,0.92); color:#7dd3fc; font-size:13px; font-weight:800;">⏳ Caricamento classifica completa (tutte le squadre + ultime 6 partite)...</div>`;
   }
-  const list = Array.from(teamMap.values()).sort((a, b) => a.rk - b.rk);
+
+  let list = [];
+  if (Array.isArray(cached?.table) && cached.table.length) {
+    list = cached.table;
+  } else {
+    const sameLeagueMatches = (allMatches || []).filter(
+      (x) => (sampleM.leagueId && x.leagueId === sampleM.leagueId) || (`${x.country}|${x.leagueName}` === `${sampleM.country}|${sampleM.leagueName}`)
+    );
+    const teamMap = new Map();
+    const addTeam = (id, name, rk, pts, played, gf, ga, form) => {
+      if (!name || !rk) return;
+      const k = id || name;
+      if (!teamMap.has(k)) {
+        teamMap.set(k, { rank: Number(rk), teamId: id, teamName: name, played: played ?? '—', win: '—', draw: '—', lose: '—', gf, ga, gd: null, points: pts ?? '—', description: '', form: form || [] });
+      }
+    };
+    for (const x of sameLeagueMatches) {
+      addTeam(x.homeId, x.homeName, x.homeRank, x.homePoints, x.homePlayed, x.goalHomeAvg, x.goalHomeConcededAvg, x.proTipster?.formHome);
+      addTeam(x.awayId, x.awayName, x.awayRank, x.awayPoints, x.awayPlayed, x.goalAwayAvg, x.goalAwayConcededAvg, x.proTipster?.formAway);
+    }
+    list = Array.from(teamMap.values()).sort((a, b) => a.rank - b.rank);
+  }
+
   if (!list.length) return `<div style="padding:12px 16px; font-size:12.5px; color:#94a3b8;">Classifica dettagliata non disponibile per questo campionato.</div>`;
-  const maxRk = Math.max(...list.map((t) => t.rk), 16);
+  const totalTeams = Math.max(list.length, ...list.map((t) => Number(t.rank || 0)));
+  const isFullApi = Array.isArray(cached?.table) && cached.table.length > 0;
+
   return `
-    <div style="background:rgba(8,15,32,0.92); border-bottom:1px solid rgba(56,189,248,0.28); overflow-x:auto;">
+    <div style="background:rgba(8,15,32,0.95); border-bottom:1px solid rgba(56,189,248,0.28); overflow-x:auto;">
       <table class="pal-standings-table">
         <thead>
           <tr>
             <th style="width:52px; text-align:center;">#</th>
             <th>Squadra (${esc(sampleM.leagueName)})</th>
-            <th style="width:70px; text-align:center;">G</th>
-            <th style="width:120px; text-align:center;">Media Gol F/S</th>
-            <th style="width:80px; text-align:center;">Punti</th>
-            <th style="width:170px; text-align:right;">Forma (Ultime 6)</th>
+            <th style="width:54px; text-align:center;">G</th>
+            ${isFullApi ? '<th style="width:46px; text-align:center;">V</th><th style="width:46px; text-align:center;">P</th><th style="width:46px; text-align:center;">S</th>' : ''}
+            <th style="width:105px; text-align:center;">${isFullApi ? 'Gol F:S' : 'Media Gol'}</th>
+            ${isFullApi ? '<th style="width:54px; text-align:center;">DR</th>' : ''}
+            <th style="width:68px; text-align:center;">Punti</th>
+            <th style="width:175px; text-align:right;">Forma (Ultime 6)</th>
           </tr>
         </thead>
         <tbody>
           ${list.map((t) => {
-            const zCol = t.rk <= 2 ? '#4ade80' : t.rk <= 5 ? '#38bdf8' : t.rk >= maxRk - 2 ? '#f87171' : '#94a3b8';
-            const golStr = (t.gf != null && t.ga != null) ? `${Number(t.gf).toFixed(2)} : ${Number(t.ga).toFixed(2)}` : '—';
-            const formHtml = renderPalFormDots(t.form) || '<span style="opacity:0.4; font-size:11px;">Al prossimo agg.</span>';
+            const zone = getUefaZoneStyle(t.description, t.rank, totalTeams);
+            const golStr = isFullApi
+              ? `${t.gf}:${t.ga}`
+              : ((t.gf != null && t.ga != null) ? `${Number(t.gf).toFixed(2)} : ${Number(t.ga).toFixed(2)}` : '—');
+            const gdStr = t.gd != null ? (t.gd > 0 ? `+${t.gd}` : String(t.gd)) : '—';
+            const formHtml = renderPalFormDots(t.form) || '<span style="opacity:0.4; font-size:11px;">—</span>';
             return `
               <tr>
-                <td style="text-align:center;"><span style="display:inline-flex; align-items:center; justify-content:center; width:26px; height:24px; border-radius:6px; background:${zCol}22; border:1px solid ${zCol}; color:${zCol}; font-weight:900; font-size:12px;">${t.rk}.</span></td>
-                <td><span class="team-link" data-team-name="${esc(t.name)}" style="cursor:pointer; font-weight:800; font-size:14px; color:#f8fafc;">${esc(t.name)}</span></td>
-                <td style="text-align:center; font-weight:700; color:#cbd5e1;">${t.played != null ? t.played : '—'}</td>
+                <td style="text-align:center;"><span title="${esc(zone.label || `${t.rank}ª posizione`)}" style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:25px; border-radius:6px; background:${zone.col}26; border:1.5px solid ${zone.col}; color:${zone.col}; font-weight:900; font-size:12px;">${t.rank}.</span></td>
+                <td><span class="team-link" data-team-name="${esc(t.teamName)}" style="cursor:pointer; font-weight:800; font-size:14px; color:#f8fafc;">${esc(t.teamName)}</span></td>
+                <td style="text-align:center; font-weight:700; color:#cbd5e1;">${t.played}</td>
+                ${isFullApi ? `<td style="text-align:center; color:#86efac; font-weight:700;">${t.win}</td><td style="text-align:center; color:#fdba74; font-weight:700;">${t.draw}</td><td style="text-align:center; color:#fca5a5; font-weight:700;">${t.lose}</td>` : ''}
                 <td style="text-align:center; font-weight:700; color:#7dd3fc;">${golStr}</td>
-                <td style="text-align:center; font-weight:900; font-size:14px; color:#f8fafc;">${t.pts != null ? t.pts : '—'}</td>
+                ${isFullApi ? `<td style="text-align:center; font-weight:700; color:${t.gd > 0 ? '#4ade80' : t.gd < 0 ? '#f87171' : '#94a3b8'};">${gdStr}</td>` : ''}
+                <td style="text-align:center; font-weight:900; font-size:14.5px; color:#f8fafc;">${t.points}</td>
                 <td style="text-align:right;">${formHtml}</td>
               </tr>
             `;
           }).join('')}
         </tbody>
       </table>
+      <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center; padding:9px 14px; font-size:11px; color:#cbd5e1; background:rgba(15,23,42,0.82); border-top:1px solid rgba(148,163,184,0.14);">
+        <span><span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:#3b82f6; margin-right:5px;"></span>Champions League</span>
+        <span><span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:#f97316; margin-right:5px;"></span>Europa League</span>
+        <span><span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:#10b981; margin-right:5px;"></span>Conference / Playoff</span>
+        <span><span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:#eab308; margin-right:5px;"></span>Playout</span>
+        <span><span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:#ef4444; margin-right:5px;"></span>Retrocessione</span>
+        <span style="margin-left:auto; opacity:0.8;">Passa il mouse sui 6 cerchietti neon per vedere giorno, avversario e risultato</span>
+      </div>
     </div>
   `;
 }
@@ -10115,7 +10196,7 @@ function buildPalAlignedCell(m, rcKey, colLabel, modelProbs, isTopInGroup = fals
     cur = Number(Math.max(1.06, Math.min(12.0, 0.94 / (probPct / 100))).toFixed(2));
   }
 
-  let open = Number(opt?.openingOdd || 0);
+  let open = Number(opt?.openingOdd || m?.openingMarketOdds?.[rcKey] || m?.openingMarketOdds?.[moKey] || 0);
   if (!open && !isEst && m.fixtureId) {
     try {
       const oKey = `${m.fixtureId}:${rcKey}`;
@@ -10377,8 +10458,9 @@ function renderPalinsestoTab() {
       const dayShort = mDate === todayIso ? 'OGGI' : mDate === tomorrowIso ? 'DOMANI' : `${dayNamesShort[dtObj.getUTCDay()]} ${mDate.slice(8, 10)}/${mDate.slice(5, 7)}`;
       const hRk = m.homeRank ? `<span style="color:#94a3b8; font-size:11.5px; font-weight:700;">(${m.homeRank}ª)</span>` : '';
       const aRk = m.awayRank ? `<span style="color:#94a3b8; font-size:11.5px; font-weight:700;">(${m.awayRank}ª)</span>` : '';
-      const fHome = renderPalFormDots(m.proTipster?.formHome);
-      const fAway = renderPalFormDots(m.proTipster?.formAway);
+      const stCached = m.leagueId ? palState.standingsCache[`${m.leagueId}:${m.season || ''}`] : null;
+      const fHome = renderPalFormDots(m.proTipster?.formHome?.length ? m.proTipster.formHome : stCached?.formByTeam?.[Number(m.homeId)]);
+      const fAway = renderPalFormDots(m.proTipster?.formAway?.length ? m.proTipster.formAway : stCached?.formByTeam?.[Number(m.awayId)]);
       const valBadge = m.hasValueBet
         ? `<span style="padding:1px 7px; border-radius:5px; background:rgba(34,197,94,0.22); border:1px solid #4ade80; color:#86efac; font-size:10px; font-weight:900;">💎 VALUE</span>`
         : '';
@@ -10486,7 +10568,7 @@ function renderPalinsestoTab() {
         <div class="pal-league-head" data-lkey="${esc(lTitle)}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:11px 16px; background:rgba(14,165,233,0.14); border-bottom:1px solid rgba(56,189,248,0.25); cursor:pointer;">
           <strong style="font-size:15px; color:#e0f2fe;">${isCollapsed ? '▸' : '▾'} 🏆 ${esc(lTitle)}</strong>
           <div style="display:flex; align-items:center; gap:10px;">
-            <button type="button" class="pal-standings-btn" data-lkey="${esc(lTitle)}" style="padding:4px 10px; border-radius:8px; background:${showStandings ? 'rgba(56,189,248,0.28)' : 'rgba(15,23,42,0.75)'}; border:1px solid rgba(56,189,248,0.45); color:#7dd3fc; font-size:11.5px; font-weight:800; cursor:pointer;">📊 Classifica</button>
+            <button type="button" class="pal-standings-btn" data-lkey="${esc(lTitle)}" data-lid="${esc(rows[0]?.m?.leagueId || '')}" data-season="${esc(rows[0]?.m?.season || '')}" style="padding:4px 10px; border-radius:8px; background:${showStandings ? 'rgba(56,189,248,0.28)' : 'rgba(15,23,42,0.75)'}; border:1px solid rgba(56,189,248,0.45); color:#7dd3fc; font-size:11.5px; font-weight:800; cursor:pointer;">📊 Classifica</button>
             <span style="font-size:12px; color:#7dd3fc; font-weight:800;">${rows.length} ${rows.length === 1 ? 'partita' : 'partite'}</span>
           </div>
         </div>
