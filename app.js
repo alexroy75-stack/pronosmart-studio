@@ -10357,7 +10357,7 @@ function renderPalinsestoTab() {
     }).join('');
 
     return `
-      <div class="lunar-card t-sky" style="padding:0; overflow-x:auto;">
+      <div class="lunar-card t-sky" style="padding:0; overflow:hidden;">
         <div class="pal-league-head" data-lkey="${esc(lTitle)}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:11px 16px; background:rgba(14,165,233,0.14); border-bottom:1px solid rgba(56,189,248,0.25); cursor:pointer;">
           <strong style="font-size:15px; color:#e0f2fe;">${isCollapsed ? '▸' : '▾'} 🏆 ${esc(lTitle)}</strong>
           <div style="display:flex; align-items:center; gap:10px;">
