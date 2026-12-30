@@ -9678,7 +9678,32 @@ function renderPalRadarPanel() {
           </div>
         </div>
         ${introBoxHtml}
-        <div style="font-size:12.5px; color:#94a3b8;">Al momento ci sono <strong>${palState.radarLiveTotal}</strong> gare live nei campionati monitorati, ma nessuna soddisfa ancora i criteri di allerta (Doppia Espulsione, Super-Favorita a Secco 1.05–1.35, Gol 1° Tempo o Assedio in Area). Il Radar resta in ascolto automatico!</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:12px;">
+          <div style="padding:10px 12px; border-radius:10px; background:rgba(255,26,46,0.12); border:1px solid rgba(255,26,46,0.45);">
+            <div style="font-size:11.5px; font-weight:900; color:#ff4d6d;">🚨 DOPPIA ESPULSIONE</div>
+            <div style="font-size:11px; color:#cbd5e1; margin-top:3px;">Priorità massima (95+): 2+ cartellini rossi in gara, spazi aperti per gol immediato.</div>
+          </div>
+          <div style="padding:10px 12px; border-radius:10px; background:rgba(250,204,21,0.10); border:1px solid rgba(250,204,21,0.42);">
+            <div style="font-size:11.5px; font-weight:900; color:#fde047;">👑 SUPER-FAVORITA A SECCO</div>
+            <div style="font-size:11px; color:#cbd5e1; margin-top:3px;">Quota pre-match 1.05–1.35 (o Top-2) ancora a 0 gol tra il 60' e l'86'.</div>
+          </div>
+          <div style="padding:10px 12px; border-radius:10px; background:rgba(0,255,102,0.10); border:1px solid rgba(0,255,102,0.40);">
+            <div style="font-size:11.5px; font-weight:900; color:#00ff7f;">⚡ GOL 1° TEMPO &amp; REAZIONE</div>
+            <div style="font-size:11px; color:#cbd5e1; margin-top:3px;">Incrocio pre-match 1°T + tiri in porta (20'–38') o favorita sotto che assedia.</div>
+          </div>
+          <div style="padding:10px 12px; border-radius:10px; background:rgba(255,140,0,0.11); border:1px solid rgba(255,140,0,0.42);">
+            <div style="font-size:11.5px; font-weight:900; color:#ff9f1a;">🔥 ASSEDIO IN AREA &amp; CROLLO</div>
+            <div style="font-size:11px; color:#cbd5e1; margin-top:3px;">Tiri in area, corner, gialli e falli difensivi nella finestra finale 62'–86'.</div>
+          </div>
+          <div style="padding:10px 12px; border-radius:10px; background:rgba(56,189,248,0.10); border:1px solid rgba(56,189,248,0.40);">
+            <div style="font-size:11.5px; font-weight:900; color:#38bdf8;">🧊 ANTI-TRAPPOLA 0-0</div>
+            <div style="font-size:11px; color:#cbd5e1; margin-top:3px;">Segnala le gare bloccate al 60'+ (xG &lt; 0.45) per evitare Over o valutare Cash Out.</div>
+          </div>
+        </div>
+        <div style="font-size:12.5px; color:#94a3b8; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#00ff66; box-shadow:0 0 10px #00ff66;"></span>
+          <span><strong>Radar in ascolto automatico ogni 60s:</strong> al momento ci sono <strong>${palState.radarLiveTotal}</strong> gare live nei campionati monitorati e nessuna ha ancora raggiunto la soglia di allerta. Appena scatta un segnale apparirà qui e (se attivate) riceverai la notifica istantanea!</span>
+        </div>
       </div>
     `;
     bindRadarPanelButtons();
@@ -10079,7 +10104,7 @@ function bindPalinsestoControlsOnce() {
     const totOdd = Number(palState.slip.reduce((acc, x) => acc * Number(x.odd || 1), 1).toFixed(2));
     const qInput = document.getElementById('masaAvgOdd') || document.getElementById('autoMasaTargetQ');
     if (qInput) qInput.value = String(totOdd);
-    setTab('masaniello');
+    switchMainTab('masaniello');
     try {
       const summary = palState.slip.map((x) => `${x.matchLabel} (${x.marketLabel} @${Number(x.odd).toFixed(2)})`).join(' • ');
       alert(`🎫 Schedina Palinsesto (${palState.slip.length} partite • Quota Tot. ${totOdd.toFixed(2)}) pronta per il Masaniello!\n\n${summary}`);
@@ -10335,8 +10360,9 @@ const psUiSfx = {
 setTimeout(() => {
   psUiSfx.init();
   document.getElementById('heroRadarLiveBtn')?.addEventListener('click', () => {
-    setTab('palinsesto');
     palState.radarOpen = true;
+    switchMainTab('palinsesto');
+    renderPalRadarPanel();
     fetchPalRadarLiveOnce();
     if (!palState.radarTimer) {
       palState.radarTimer = setInterval(() => {
@@ -10349,7 +10375,11 @@ setTimeout(() => {
         fetchPalRadarLiveOnce();
       }, 60000);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => {
+      const rp = document.getElementById('palRadarLivePanel');
+      if (rp) rp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 80);
   });
 }, 300);
 
