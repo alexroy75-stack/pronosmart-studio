@@ -9555,7 +9555,7 @@ function switchMainTab(tab, activeNavId = null) {
 const palState = {
   day: 'all', // 'all' | 'YYYY-MM-DD'
   leagueFilter: 'all', // 'all' | 'country|league'
-  mktMode: 'best', // 'best' | '1x2' | 'goals'
+  ouLine: '2.5', // '1.5' | '2.5' | '3.5'
   area: 'all',
   valueOnly: false,
   movedOnly: false,
@@ -9681,10 +9681,10 @@ function bindPalinsestoControlsOnce() {
     });
   }
 
-  document.querySelectorAll('.pal-mkt-btn').forEach((btn) => {
+  document.querySelectorAll('.pal-ou-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      palState.mktMode = btn.dataset.palMkt || 'best';
-      document.querySelectorAll('.pal-mkt-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      palState.ouLine = btn.dataset.palOu || '2.5';
+      document.querySelectorAll('.pal-ou-btn').forEach((b) => b.classList.toggle('active', b === btn));
       renderPalinsestoTab();
     });
   });
@@ -9844,19 +9844,66 @@ function buildPalLeagueStandingsHtml(rows, allMatches) {
   `;
 }
 
-function buildPalBigOddBox(m, opt, fallbackLabel) {
-  if (!opt || !(Number(opt.numericOdd || 0) > 1.01)) return { html: '', moved: false };
-  const cur = Number(opt.numericOdd);
-  const rcKey = String(opt.ruleCode || fallbackLabel || '').toUpperCase();
-  const shortLbl = fallbackLabel || String(opt.market || opt.ruleCode || '')
-    .replace(/Multigol Partita/i, 'MG')
-    .replace(/Multigol Casa/i, 'MG C')
-    .replace(/Multigol Trasferta/i, 'MG T')
-    .replace(/Doppia Chance/i, 'DC')
-    .replace(/Under \/ Over/i, 'U/O')
-    .slice(0, 12);
-  let open = Number(opt.openingOdd || 0);
-  if (!open && m.fixtureId) {
+// Calcolo Poisson compatto per riempire TUTTE le colonne 1 | X | 2 | 1X | X2 | Ov | Un senza buchi '—'
+function calcPalMatchModel(m) {
+  const gH = Number(m?.goalHomeAvg ?? 1.35);
+  const gcH = Number(m?.goalHomeConcededAvg ?? 1.15);
+  const gA = Number(m?.goalAwayAvg ?? 1.10);
+  const gcA = Number(m?.goalAwayConcededAvg ?? 1.30);
+  const lamH = Math.max(0.35, Math.min(3.4, (gH + gcA) / 2 * 1.05));
+  const lamA = Math.max(0.30, Math.min(3.0, (gA + gcH) / 2 * 0.95));
+  const fact = [1, 1, 2, 6, 24, 120, 720];
+  const pois = (lam, k) => (Math.exp(-lam) * Math.pow(lam, k)) / (fact[k] || 720);
+  let p1 = 0, px = 0, p2 = 0, p0g = 0, p1g = 0, p2g = 0, p3g = 0;
+  for (let i = 0; i <= 6; i++) {
+    const pi = pois(lamH, i);
+    for (let j = 0; j <= 6; j++) {
+      const p = pi * pois(lamA, j);
+      if (i > j) p1 += p;
+      else if (i === j) px += p;
+      else p2 += p;
+      const tot = i + j;
+      if (tot === 0) p0g += p;
+      else if (tot === 1) p1g += p;
+      else if (tot === 2) p2g += p;
+      else if (tot === 3) p3g += p;
+    }
+  }
+  const s = p1 + px + p2 || 1;
+  p1 /= s; px /= s; p2 /= s;
+  const pun15 = Math.min(0.95, Math.max(0.05, p0g + p1g));
+  const pun25 = Math.min(0.95, Math.max(0.05, p0g + p1g + p2g));
+  const pun35 = Math.min(0.96, Math.max(0.05, p0g + p1g + p2g + p3g));
+  return {
+    '1': Math.round(p1 * 100),
+    'X': Math.round(px * 100),
+    '2': Math.round(p2 * 100),
+    '1X': Math.round((p1 + px) * 100),
+    'X2': Math.round((p2 + px) * 100),
+    'OVER_1.5': Math.round((1 - pun15) * 100),
+    'UNDER_1.5': Math.round(pun15 * 100),
+    'OVER_2.5': Math.round((1 - pun25) * 100),
+    'UNDER_2.5': Math.round(pun25 * 100),
+    'OVER_3.5': Math.round((1 - pun35) * 100),
+    'UNDER_3.5': Math.round(pun35 * 100),
+  };
+}
+
+function buildPalAlignedCell(m, rcKey, colLabel, modelProbs, isTopInGroup = false) {
+  const opts = Array.isArray(m?.options) ? m.options : [];
+  const opt = opts.find((o) => String(o?.ruleCode || '').toUpperCase() === rcKey && Number(o?.numericOdd || 0) > 1.01) || null;
+  const mo = m?.marketOdds || {};
+  const moKey = rcKey.replace('.', '');
+  let probPct = opt?.probPct ? Number(opt.probPct) : Number(modelProbs[rcKey] || 0);
+  probPct = Math.max(4, Math.min(96, probPct));
+  let cur = opt ? Number(opt.numericOdd) : (Number(mo[rcKey] || mo[moKey] || 0));
+  const isEst = !(cur > 1.01);
+  if (isEst) {
+    cur = Number(Math.max(1.06, Math.min(12.0, 0.94 / (probPct / 100))).toFixed(2));
+  }
+
+  let open = Number(opt?.openingOdd || 0);
+  if (!open && !isEst && m.fixtureId) {
     try {
       const oKey = `${m.fixtureId}:${rcKey}`;
       window.__psOddsOpenCache = window.__psOddsOpenCache || JSON.parse(localStorage.getItem('ps_odds_open_v1') || '{}');
@@ -9869,104 +9916,65 @@ function buildPalBigOddBox(m, opt, fallbackLabel) {
       }
     } catch {}
   }
-  const diff = open > 1.01 ? (cur - open) : 0;
+  const diff = (!isEst && open > 1.01) ? (cur - open) : 0;
   let arrowHtml = '';
   let moved = false;
   if (diff >= 0.02) {
     moved = true;
-    arrowHtml = `<span style="color:#4ade80; font-size:12px; margin-left:3px;">▲</span>`;
+    arrowHtml = `<span style="color:#4ade80; font-size:11px; margin-left:2px;">▲</span>`;
   } else if (diff <= -0.02) {
     moved = true;
-    arrowHtml = `<span style="color:#f87171; font-size:12px; margin-left:3px;">▼</span>`;
+    arrowHtml = `<span style="color:#f87171; font-size:11px; margin-left:2px;">▼</span>`;
   }
+
   const isSelected = palState.slip.some((x) => Number(x.fixtureId) === Number(m.fixtureId) && String(x.ruleCode) === rcKey);
-  const probPct = Number(opt.probPct || 0);
-  const probCol = probPct >= 65 ? '#4ade80' : probPct >= 50 ? '#facc15' : '#94a3b8';
-  const probHtml = probPct > 0
-    ? `<span style="font-size:11px; font-weight:800; color:${isSelected ? '#bbf7d0' : probCol}; line-height:1;">Prob. ${probPct}%</span>`
-    : '';
-  const tip = moved
-    ? `Clicca per mettere in schedina • Prob. ${probPct}% • Apertura ${open.toFixed(2)} → Attuale ${cur.toFixed(2)}`
-    : `Clicca per mettere ${shortLbl} @ ${cur.toFixed(2)}${probPct ? ` (${probPct}%)` : ''} in schedina`;
+  const isGreen = isTopInGroup || probPct >= 62;
+  const isGold = !isGreen && probPct >= 45;
+  const probCol = isSelected ? '#bbf7d0' : isGreen ? '#4ade80' : isGold ? '#facc15' : '#94a3b8';
   const bg = isSelected
-    ? 'rgba(34,197,94,0.34)'
-    : probPct >= 65
-      ? 'rgba(34,197,94,0.14)'
-      : probPct >= 50
-        ? 'rgba(250,204,21,0.11)'
+    ? 'rgba(34,197,94,0.38)'
+    : isGreen
+      ? 'rgba(34,197,94,0.16)'
+      : isGold
+        ? 'rgba(250,204,21,0.10)'
         : 'rgba(15,23,42,0.68)';
   const brd = isSelected
     ? '#4ade80'
-    : probPct >= 65
-      ? 'rgba(74,222,128,0.52)'
-      : probPct >= 50
-        ? 'rgba(250,204,21,0.42)'
-        : 'rgba(148,163,184,0.26)';
+    : isGreen
+      ? 'rgba(74,222,128,0.55)'
+      : isGold
+        ? 'rgba(250,204,21,0.38)'
+        : 'rgba(148,163,184,0.22)';
+  const tip = moved
+    ? `Clicca per mettere ${colLabel} in schedina • Prob. ${probPct}% • Apertura ${open.toFixed(2)} → Attuale ${cur.toFixed(2)}`
+    : `Clicca per mettere ${colLabel} @ ${cur.toFixed(2)} (Prob. ${probPct}%${isEst ? ', quota stimata' : ''}) in schedina`;
   const mlbl = `${m.homeName} vs ${m.awayName}`;
   return {
     moved,
-    html: `<button type="button" class="pal-odd-btn" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(mlbl)}" data-mkt="${esc(opt.market || shortLbl)}" data-rc="${esc(rcKey)}" data-odd="${cur.toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="${esc(tip)}" style="display:inline-flex; flex-direction:column; align-items:center; justify-content:center; min-width:84px; padding:7px 10px; gap:3px; border-radius:10px; background:${bg}; border:1.5px solid ${brd}; cursor:pointer; transition:transform 0.12s, box-shadow 0.12s;">
-      <span style="font-size:10px; font-weight:800; color:#cbd5e1; text-transform:uppercase; letter-spacing:0.3px; white-space:nowrap;">${esc(shortLbl)}</span>
-      <span style="font-size:15.5px; font-weight:900; color:${isSelected ? '#bbf7d0' : '#f8fafc'}; line-height:1.1;">${cur.toFixed(2)}${arrowHtml}</span>
-      ${probHtml}
+    html: `<button type="button" class="pal-odd-btn" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(mlbl)}" data-mkt="${esc(colLabel)}" data-rc="${esc(rcKey)}" data-odd="${cur.toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="${esc(tip)}" style="display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-width:58px; padding:6px 4px; gap:2px; border-radius:9px; background:${bg}; border:1.5px solid ${brd}; cursor:pointer; transition:transform 0.12s;">
+      <span style="font-size:14px; font-weight:900; color:${isSelected ? '#bbf7d0' : '#f8fafc'}; line-height:1.1; white-space:nowrap;">${cur.toFixed(2)}${arrowHtml}</span>
+      <span style="font-size:10.5px; font-weight:800; color:${probCol}; line-height:1;">${probPct}%</span>
     </button>`,
   };
 }
 
-function getPalMatchBoxes(m, mode) {
-  const opts = (Array.isArray(m?.options) ? m.options : []).filter((o) => Number(o?.numericOdd || 0) > 1.01);
-  const findByRc = (rcs) => {
-    for (const rc of rcs) {
-      const f = opts.find((o) => String(o?.ruleCode || '').toUpperCase() === rc);
-      if (f) return f;
-    }
-    return null;
-  };
-  let chosen = [];
-  if (mode === '1x2') {
-    const defs = [
-      { rcs: ['1'], lbl: '1' },
-      { rcs: ['X'], lbl: 'X' },
-      { rcs: ['2'], lbl: '2' },
-      { rcs: ['1X'], lbl: '1X' },
-      { rcs: ['X2'], lbl: 'X2' },
-    ];
-    for (const d of defs) {
-      const f = findByRc(d.rcs);
-      if (f) chosen.push({ opt: f, lbl: d.lbl });
-    }
-  } else if (mode === 'goals') {
-    const defs = [
-      { rcs: ['OVER_1.5'], lbl: 'Over 1.5' },
-      { rcs: ['OVER_2.5'], lbl: 'Over 2.5' },
-      { rcs: ['UNDER_3.5'], lbl: 'Under 3.5' },
-      { rcs: ['GG', 'GOAL_GG'], lbl: 'Goal GG' },
-      { rcs: ['MG_MATCH_1_4'], lbl: 'MG 1-4' },
-      { rcs: ['MG_MATCH_2_5'], lbl: 'MG 2-5' },
-    ];
-    for (const d of defs) {
-      const f = findByRc(d.rcs);
-      if (f) chosen.push({ opt: f, lbl: d.lbl });
-    }
-  }
-  // Modalità 'best' (o fallback se il filtro 1x2/goals non ha opzioni su quella gara): mostra le 4 migliori quote reali disponibili (zero trattini vuoti!)
-  if (mode === 'best' || !chosen.length) {
-    const seen = new Set();
-    const sorted = opts.slice().sort((a, b) => (b.isValueBet ? 1 : 0) - (a.isValueBet ? 1 : 0) || Number(b.probPct || 0) - Number(a.probPct || 0));
-    const rcLabelMap = { '1': '1', 'X': 'X', '2': '2', '1X': '1X', 'X2': 'X2', 'OVER_1.5': 'Over 1.5', 'OVER_2.5': 'Over 2.5', 'UNDER_3.5': 'Under 3.5', 'GG': 'Goal GG', 'GOAL_GG': 'Goal GG', 'MG_MATCH_1_4': 'MG 1-4', 'MG_MATCH_1_5': 'MG 1-5', 'MG_MATCH_2_5': 'MG 2-5', 'MG_MATCH_2_6': 'MG 2-6' };
-    for (const o of sorted) {
-      const rc = String(o.ruleCode || '').toUpperCase();
-      if (seen.has(rc)) continue;
-      seen.add(rc);
-      chosen.push({ opt: o, lbl: rcLabelMap[rc] || o.market || rc });
-      if (chosen.length >= 4) break;
-    }
-  }
-  const boxes = chosen.slice(0, 4).map((x) => buildPalBigOddBox(m, x.opt, x.lbl));
-  return {
-    html: boxes.map((b) => b.html).join(''),
-    moved: boxes.some((b) => b.moved),
-  };
+function getPalMatchAlignedCells(m, ouLine) {
+  const mp = calcPalMatchModel(m);
+  const ovRc = `OVER_${ouLine}`;
+  const unRc = `UNDER_${ouLine}`;
+  const max1x2 = Math.max(mp['1'], mp['X'], mp['2']);
+  const maxDc = Math.max(mp['1X'], mp['X2']);
+  const maxOu = Math.max(mp[ovRc] || 50, mp[unRc] || 50);
+
+  const c1 = buildPalAlignedCell(m, '1', '1', mp, mp['1'] === max1x2 && mp['1'] >= 45);
+  const cx = buildPalAlignedCell(m, 'X', 'X', mp, mp['X'] === max1x2 && mp['X'] >= 45);
+  const c2 = buildPalAlignedCell(m, '2', '2', mp, mp['2'] === max1x2 && mp['2'] >= 45);
+  const c1x = buildPalAlignedCell(m, '1X', '1X', mp, mp['1X'] === maxDc);
+  const cx2 = buildPalAlignedCell(m, 'X2', 'X2', mp, mp['X2'] === maxDc && mp['X2'] > mp['1X']);
+  const cov = buildPalAlignedCell(m, ovRc, `Over ${ouLine}`, mp, (mp[ovRc] || 0) === maxOu);
+  const cun = buildPalAlignedCell(m, unRc, `Under ${ouLine}`, mp, (mp[unRc] || 0) === maxOu && (mp[unRc] || 0) > (mp[ovRc] || 0));
+  const moved = c1.moved || cx.moved || c2.moved || c1x.moved || cx2.moved || cov.moved || cun.moved;
+  return { c1, cx, c2, c1x, cx2, cov, cun, moved };
 }
 
 function renderPalinsestoTab() {
@@ -10059,10 +10067,10 @@ function renderPalinsestoTab() {
     if (m.hasValueBet) valueMatchesCount++;
     if (palState.valueOnly && !m.hasValueBet) continue;
 
-    const boxes = getPalMatchBoxes(m, palState.mktMode);
-    if (boxes.moved) movedMatchesCount++;
-    if (palState.movedOnly && !boxes.moved) continue;
-    filtered.push({ m, mDate, boxesHtml: boxes.html, hasMoved: boxes.moved });
+    const cells = getPalMatchAlignedCells(m, palState.ouLine || '2.5');
+    if (cells.moved) movedMatchesCount++;
+    if (palState.movedOnly && !cells.moved) continue;
+    filtered.push({ m, mDate, cells, hasMoved: cells.moved });
   }
 
   // Raggruppa per Paese • Campionato ordinando i Top Campionati Europei in cima
@@ -10096,53 +10104,62 @@ function renderPalinsestoTab() {
     const isCollapsed = palState.collapsedLeagues.has(lTitle);
     const showStandings = palState.openStandingsLeagues.has(lTitle);
     const standingsHtml = showStandings ? buildPalLeagueStandingsHtml(rows, allMatches) : '';
-    const rowsHtml = isCollapsed ? '' : rows.map(({ m, mDate, boxesHtml }) => {
+    const ouLbl = palState.ouLine || '2.5';
+    const gridCols = '70px minmax(205px,1.5fr) repeat(7, minmax(60px,74px)) minmax(126px,auto)';
+    const rowsHtml = isCollapsed ? '' : rows.map(({ m, mDate, cells }) => {
       const dtObj = new Date(`${mDate}T12:00:00Z`);
       const dayShort = mDate === todayIso ? 'OGGI' : mDate === tomorrowIso ? 'DOMANI' : `${dayNamesShort[dtObj.getUTCDay()]} ${mDate.slice(8, 10)}/${mDate.slice(5, 7)}`;
-      const hRk = m.homeRank ? `<span style="color:#94a3b8; font-size:12px; font-weight:700;">(${m.homeRank}ª)</span>` : '';
-      const aRk = m.awayRank ? `<span style="color:#94a3b8; font-size:12px; font-weight:700;">(${m.awayRank}ª)</span>` : '';
+      const hRk = m.homeRank ? `<span style="color:#94a3b8; font-size:11.5px; font-weight:700;">(${m.homeRank}ª)</span>` : '';
+      const aRk = m.awayRank ? `<span style="color:#94a3b8; font-size:11.5px; font-weight:700;">(${m.awayRank}ª)</span>` : '';
       const fHome = renderPalFormDots(m.proTipster?.formHome);
       const fAway = renderPalFormDots(m.proTipster?.formAway);
       const valBadge = m.hasValueBet
-        ? `<span style="padding:2px 8px; border-radius:6px; background:rgba(34,197,94,0.22); border:1px solid #4ade80; color:#86efac; font-size:10.5px; font-weight:900;">💎 VALUE BET</span>`
+        ? `<span style="padding:1px 7px; border-radius:5px; background:rgba(34,197,94,0.22); border:1px solid #4ade80; color:#86efac; font-size:10px; font-weight:900;">💎 VALUE</span>`
         : '';
       const fNotes = Array.isArray(m.proTipster?.fusionNotes) && m.proTipster.fusionNotes.length
         ? m.proTipster.fusionNotes
         : getClientFusionNotes(m);
       const alertHtml = fNotes.length
-        ? `<span style="font-size:11px; color:#fde68a; font-weight:700;">${esc(fNotes[0])}</span>`
+        ? `<span style="font-size:10.5px; color:#fde68a; font-weight:700;">${esc(fNotes[0])}</span>`
         : '';
       const metaRow = (valBadge || alertHtml)
-        ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:5px;">${valBadge}${alertHtml}</div>`
+        ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:4px;">${valBadge}${alertHtml}</div>`
         : '';
+      const bestOpt = (m.options || []).slice().sort((a, b) => (b.isValueBet ? 1 : 0) - (a.isValueBet ? 1 : 0) || Number(b.probPct || 0) - Number(a.probPct || 0))[0];
+      const adviceHtml = bestOpt && Number(bestOpt.numericOdd || 0) > 1.01
+        ? `<button type="button" class="pal-odd-btn" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(`${m.homeName} vs ${m.awayName}`)}" data-mkt="${esc(bestOpt.market || bestOpt.ruleCode)}" data-rc="${esc(String(bestOpt.ruleCode || '').toUpperCase())}" data-odd="${Number(bestOpt.numericOdd).toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="Consiglio PronoSmart — clicca per aggiungerlo in schedina" style="width:100%; padding:7px 8px; border-radius:9px; background:${bestOpt.isValueBet ? 'rgba(34,197,94,0.22)' : 'rgba(56,189,248,0.16)'}; border:1.5px solid ${bestOpt.isValueBet ? '#4ade80' : 'rgba(56,189,248,0.48)'}; color:${bestOpt.isValueBet ? '#86efac' : '#7dd3fc'}; font-size:11.5px; font-weight:800; cursor:pointer; line-height:1.25; text-align:center;"><div>+ ${esc(bestOpt.market || bestOpt.ruleCode)}</div><div style="font-size:12.5px; color:#f8fafc; font-weight:900;">@${Number(bestOpt.numericOdd).toFixed(2)} ${bestOpt.probPct ? `(${bestOpt.probPct}%)` : ''}</div></button>`
+        : '<span style="font-size:11px; color:#64748b;">—</span>';
       return `
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; padding:14px 16px; border-top:1px solid rgba(148,163,184,0.14); background:rgba(10,18,36,0.35);">
-          <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:260px;">
-            <div style="min-width:68px; text-align:center; padding:6px 8px; border-radius:9px; background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.22);">
-              <div style="font-size:10.5px; font-weight:800; color:#38bdf8; letter-spacing:0.3px;">${esc(dayShort)}</div>
-              <div style="font-size:14.5px; font-weight:900; color:#f8fafc; margin-top:2px;">${esc(m.timeHHMM || '--:--')}</div>
-            </div>
-            <div style="min-width:0; flex:1;">
-              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:15px; font-weight:800; color:#f8fafc; line-height:1.35;">
-                <span class="team-link" data-team-name="${esc(m.homeName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.homeName)}</span>
-                ${hRk}${fHome}
-              </div>
-              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:15px; font-weight:800; color:#e2e8f0; line-height:1.35; margin-top:4px;">
-                <span class="team-link" data-team-name="${esc(m.awayName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.awayName)}</span>
-                ${aRk}${fAway}
-              </div>
-              ${metaRow}
-            </div>
+        <div style="display:grid; grid-template-columns:${gridCols}; gap:8px; align-items:center; padding:12px 14px; border-top:1px solid rgba(148,163,184,0.14); background:rgba(10,18,36,0.35);">
+          <div style="text-align:center; padding:5px 4px; border-radius:8px; background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.22);">
+            <div style="font-size:10px; font-weight:800; color:#38bdf8;">${esc(dayShort)}</div>
+            <div style="font-size:13.5px; font-weight:900; color:#f8fafc; margin-top:2px;">${esc(m.timeHHMM || '--:--')}</div>
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end;">
-            ${boxesHtml || '<span style="font-size:12px; color:#64748b;">Quote in aggiornamento</span>'}
+          <div style="min-width:0;">
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; font-size:14.5px; font-weight:800; color:#f8fafc; line-height:1.3;">
+              <span class="team-link" data-team-name="${esc(m.homeName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.homeName)}</span>
+              ${hRk}${fHome}
+            </div>
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; font-size:14.5px; font-weight:800; color:#e2e8f0; line-height:1.3; margin-top:4px;">
+              <span class="team-link" data-team-name="${esc(m.awayName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.awayName)}</span>
+              ${aRk}${fAway}
+            </div>
+            ${metaRow}
           </div>
+          <div>${cells.c1.html}</div>
+          <div>${cells.cx.html}</div>
+          <div>${cells.c2.html}</div>
+          <div>${cells.c1x.html}</div>
+          <div>${cells.cx2.html}</div>
+          <div>${cells.cov.html}</div>
+          <div>${cells.cun.html}</div>
+          <div>${adviceHtml}</div>
         </div>
       `;
     }).join('');
 
     return `
-      <div class="lunar-card t-sky" style="padding:0; overflow:hidden;">
+      <div class="lunar-card t-sky" style="padding:0; overflow-x:auto;">
         <div class="pal-league-head" data-lkey="${esc(lTitle)}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:11px 16px; background:rgba(14,165,233,0.14); border-bottom:1px solid rgba(56,189,248,0.25); cursor:pointer;">
           <strong style="font-size:15px; color:#e0f2fe;">${isCollapsed ? '▸' : '▾'} 🏆 ${esc(lTitle)}</strong>
           <div style="display:flex; align-items:center; gap:10px;">
@@ -10151,7 +10168,23 @@ function renderPalinsestoTab() {
           </div>
         </div>
         ${standingsHtml}
-        ${isCollapsed ? '' : `<div>${rowsHtml}</div>`}
+        ${isCollapsed ? '' : `
+          <div style="min-width:890px;">
+            <div style="display:grid; grid-template-columns:${gridCols}; gap:8px; align-items:center; padding:7px 14px; font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase; background:rgba(15,23,42,0.58);">
+              <div style="text-align:center;">Ora</div>
+              <div>Partita</div>
+              <div style="text-align:center;">1</div>
+              <div style="text-align:center;">X</div>
+              <div style="text-align:center;">2</div>
+              <div style="text-align:center;">1X</div>
+              <div style="text-align:center;">X2</div>
+              <div style="text-align:center; color:#7dd3fc;">OV ${esc(ouLbl)}</div>
+              <div style="text-align:center; color:#7dd3fc;">UN ${esc(ouLbl)}</div>
+              <div style="text-align:center; color:#4ade80;">Consiglio</div>
+            </div>
+            ${rowsHtml}
+          </div>
+        `}
       </div>
     `;
   });
