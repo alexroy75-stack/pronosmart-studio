@@ -11113,7 +11113,15 @@ const lgExpState = {
   selectedId: 135, // Default: Serie A
   query: '',
   bound: false,
+  pendingScroll: false,
 };
+
+function scrollToLgExplorerStage() {
+  const st = document.getElementById('lgExplorerStage');
+  if (!st) return;
+  const top = Math.max(0, Math.round(st.getBoundingClientRect().top + window.scrollY - 14));
+  window.scrollTo({ top, behavior: 'smooth' });
+}
 
 function renderLeaguesExplorerTab() {
   const chipsEl = document.getElementById('lgExplorerChips');
@@ -11131,10 +11139,9 @@ function renderLeaguesExplorerTab() {
       const btn = e.target?.closest?.('.lg-exp-card');
       if (!btn) return;
       lgExpState.selectedId = Number(btn.dataset.lgId || 135);
+      lgExpState.pendingScroll = true;
       renderLeaguesExplorerTab();
-      setTimeout(() => {
-        document.getElementById('lgExplorerStage')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 60);
+      setTimeout(scrollToLgExplorerStage, 60);
     });
   }
 
@@ -11188,13 +11195,23 @@ function renderLeaguesExplorerTab() {
   const tblHtml = buildPalLeagueStandingsHtml(fakeRows, [], '').replace(/<button[^>]*pal-standings-btn[^>]*>[\s\S]*?<\/button>/i, '');
   stageEl.innerHTML = `
     <div class="lunar-card t-sky" style="padding:0; overflow:hidden;">
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:rgba(14,165,233,0.16); border-bottom:1px solid rgba(56,189,248,0.28);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 16px; background:rgba(14,165,233,0.16); border-bottom:1px solid rgba(56,189,248,0.28);">
         <strong style="font-size:16px; color:#e0f2fe;">${sel.flag} ${esc(sel.country)} • ${esc(sel.name)} — Stagione ${season}/${String(season + 1).slice(-2)}</strong>
-        <span style="font-size:12px; color:#7dd3fc; font-weight:800;">${cached.table?.length || 0} squadre</span>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:12px; color:#7dd3fc; font-weight:800;">${cached.table?.length || 0} squadre</span>
+          <button type="button" id="lgExplorerBackTopBtn" class="btn-outline" style="padding:4px 10px; font-size:11.5px; font-weight:800; border-color:#38bdf8; color:#e0f2fe;">↑ Cambia Campionato</button>
+        </div>
       </div>
       ${tblHtml}
     </div>
   `;
+  document.getElementById('lgExplorerBackTopBtn')?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  if (lgExpState.pendingScroll) {
+    lgExpState.pendingScroll = false;
+    setTimeout(scrollToLgExplorerStage, 80);
+  }
 }
 
 function setMoneyMode(mm) {
