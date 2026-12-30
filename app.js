@@ -9952,7 +9952,7 @@ function bindPalinsestoControlsOnce() {
 // HC-109: 6 Cerchietti Neon PronoSmart (V verde, P arancione, S rosso)
 function renderPalFormDots(formArr) {
   if (!Array.isArray(formArr) || !formArr.length) return '';
-  return `<span style="display:inline-flex; gap:3.5px; margin-left:6px; vertical-align:middle;">${formArr.slice(0, 6).map((f) => {
+  return `<span style="display:inline-flex; gap:5px; margin-left:6px; vertical-align:middle;">${formArr.slice(0, 6).map((f) => {
     const cls = f.res === 'W' ? 'ps-dot-w' : f.res === 'D' ? 'ps-dot-d' : 'ps-dot-l';
     const lbl = f.res === 'W' ? 'V' : f.res === 'D' ? 'P' : 'S';
     const tip = `${f.date ? `${f.date} • ` : ''}${f.isHome ? 'Casa' : 'Trasf.'} vs ${f.opp || 'Avv.'}: ${f.score}`;
@@ -10097,29 +10097,29 @@ function buildPalLeagueStandingsHtml(rows, allMatches, lKey) {
             <th>Squadra (${esc(sampleM.leagueName)})</th>
             <th style="width:54px; text-align:center;">G</th>
             ${isFullApi ? '<th style="width:46px; text-align:center;">V</th><th style="width:46px; text-align:center;">P</th><th style="width:46px; text-align:center;">S</th>' : ''}
-            <th style="width:105px; text-align:center;">${isFullApi ? 'Gol F:S' : 'Media Gol'}</th>
-            ${isFullApi ? '<th style="width:54px; text-align:center;">DR</th>' : ''}
-            <th style="width:68px; text-align:center;">Punti</th>
-            <th style="width:175px; text-align:right;">Forma (Ultime 6)</th>
+            <th style="width:112px; text-align:center;">${isFullApi ? 'Gol F / S' : 'Media Gol'}</th>
+            ${isFullApi ? '<th style="width:58px; text-align:center;">DR</th>' : ''}
+            <th style="width:72px; text-align:center;">Punti</th>
+            <th style="width:210px; text-align:right;">Forma (Ultime 6)</th>
           </tr>
         </thead>
         <tbody>
           ${list.map((t) => {
             const zone = getUefaZoneStyle(t.description, t.rank, totalTeams);
             const golStr = isFullApi
-              ? `${t.gf}:${t.ga}`
-              : ((t.gf != null && t.ga != null) ? `${Number(t.gf).toFixed(2)} : ${Number(t.ga).toFixed(2)}` : '—');
+              ? `${t.gf} / ${t.ga}`
+              : ((t.gf != null && t.ga != null) ? `${Number(t.gf).toFixed(2)} / ${Number(t.ga).toFixed(2)}` : '—');
             const gdStr = t.gd != null ? (t.gd > 0 ? `+${t.gd}` : String(t.gd)) : '—';
             const formHtml = renderPalFormDots(t.form) || '<span style="opacity:0.4; font-size:11px;">—</span>';
             return `
               <tr>
-                <td style="text-align:center;"><span title="${esc(zone.label || `${t.rank}ª posizione`)}" style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:25px; border-radius:6px; background:${zone.col}26; border:1.5px solid ${zone.col}; color:${zone.col}; font-weight:900; font-size:12px;">${t.rank}.</span></td>
-                <td><span class="team-link" data-team-name="${esc(t.teamName)}" style="cursor:pointer; font-weight:800; font-size:14px; color:#f8fafc;">${esc(t.teamName)}</span></td>
-                <td style="text-align:center; font-weight:700; color:#cbd5e1;">${t.played}</td>
-                ${isFullApi ? `<td style="text-align:center; color:#86efac; font-weight:700;">${t.win}</td><td style="text-align:center; color:#fdba74; font-weight:700;">${t.draw}</td><td style="text-align:center; color:#fca5a5; font-weight:700;">${t.lose}</td>` : ''}
-                <td style="text-align:center; font-weight:700; color:#7dd3fc;">${golStr}</td>
-                ${isFullApi ? `<td style="text-align:center; font-weight:700; color:${t.gd > 0 ? '#4ade80' : t.gd < 0 ? '#f87171' : '#94a3b8'};">${gdStr}</td>` : ''}
-                <td style="text-align:center; font-weight:900; font-size:14.5px; color:#f8fafc;">${t.points}</td>
+                <td style="text-align:center;"><span title="${esc(zone.label || `${t.rank}ª posizione`)}" style="display:inline-flex; align-items:center; justify-content:center; width:30px; height:27px; border-radius:7px; background:${zone.col}2b; border:1.5px solid ${zone.col}; color:${zone.col}; font-weight:900; font-size:13px;">${t.rank}.</span></td>
+                <td><span class="team-link" data-team-name="${esc(t.teamName)}" style="cursor:pointer; font-weight:800; font-size:15px; color:#f8fafc;">${esc(t.teamName)}</span></td>
+                <td style="text-align:center; font-weight:800; font-size:14px; color:#e2e8f0;">${t.played}</td>
+                ${isFullApi ? `<td style="text-align:center; color:#00ff7f; font-weight:900; font-size:14.5px; text-shadow:0 0 8px rgba(0,255,127,0.45);">${t.win}</td><td style="text-align:center; color:#ffa726; font-weight:900; font-size:14.5px;">${t.draw}</td><td style="text-align:center; color:#ff2a4b; font-weight:900; font-size:14.5px; text-shadow:0 0 8px rgba(255,42,75,0.45);">${t.lose}</td>` : ''}
+                <td style="text-align:center; font-weight:800; font-size:14px; color:#38bdf8;">${golStr}</td>
+                ${isFullApi ? `<td style="text-align:center; font-weight:800; font-size:14px; color:${t.gd > 0 ? '#00ff7f' : t.gd < 0 ? '#ff2a4b' : '#94a3b8'};">${gdStr}</td>` : ''}
+                <td style="text-align:center; font-weight:900; font-size:15.5px; color:#ffffff;">${t.points}</td>
                 <td style="text-align:right;">${formHtml}</td>
               </tr>
             `;

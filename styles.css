@@ -5185,45 +5185,55 @@ body.mb-full-open {
   100% { height: 22px; }
 }
 
-/* HC-105b: PronoSmart Neon Glowing Form Circles (V verde, P arancione, S rosso) */
+/* HC-115: PronoSmart Electric Neon Form Circles (V #00FF7F fluo logo, P arancione vivo, S rosso fuoco vero) */
 .ps-form-dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 900;
-  color: #050b14;
   cursor: pointer;
   transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
 }
+.pal-standings-table .ps-form-dot {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
 .ps-form-dot.ps-dot-w {
-  background: radial-gradient(circle at 35% 35%, #86efac, #22c55e);
-  box-shadow: 0 0 5px rgba(34, 197, 94, 0.55);
+  background: radial-gradient(circle at 32% 30%, #6bffb8, #00e676 55%, #00b85c 100%);
+  color: #031f10;
+  border: 1.5px solid #00ff7f;
+  box-shadow: 0 0 8px rgba(0, 255, 127, 0.72), inset 0 0 4px rgba(255, 255, 255, 0.35);
 }
 .ps-form-dot.ps-dot-w:hover {
-  transform: scale(1.28);
-  box-shadow: 0 0 12px rgba(74, 222, 128, 0.95), 0 0 20px rgba(34, 197, 94, 0.65);
-  filter: brightness(1.15);
+  transform: scale(1.26);
+  box-shadow: 0 0 16px rgba(0, 255, 127, 1), 0 0 26px rgba(0, 230, 118, 0.85);
+  filter: brightness(1.12);
 }
 .ps-form-dot.ps-dot-d {
-  background: radial-gradient(circle at 35% 35%, #fdba74, #f97316);
-  box-shadow: 0 0 5px rgba(249, 115, 22, 0.55);
+  background: radial-gradient(circle at 32% 30%, #ffd066, #ff8c00 58%, #d96b00 100%);
+  color: #1f0e00;
+  border: 1.5px solid #ffa726;
+  box-shadow: 0 0 8px rgba(255, 140, 0, 0.72), inset 0 0 4px rgba(255, 255, 255, 0.3);
 }
 .ps-form-dot.ps-dot-d:hover {
-  transform: scale(1.28);
-  box-shadow: 0 0 12px rgba(251, 146, 60, 0.95), 0 0 20px rgba(249, 115, 22, 0.65);
-  filter: brightness(1.15);
+  transform: scale(1.26);
+  box-shadow: 0 0 16px rgba(255, 165, 0, 1), 0 0 26px rgba(255, 120, 0, 0.85);
+  filter: brightness(1.12);
 }
 .ps-form-dot.ps-dot-l {
-  background: radial-gradient(circle at 35% 35%, #fca5a5, #ef4444);
-  box-shadow: 0 0 5px rgba(239, 68, 68, 0.55);
+  background: radial-gradient(circle at 32% 30%, #ff5c72, #ff1736 55%, #c4001d 100%);
+  color: #ffffff;
+  border: 1.5px solid #ff3352;
+  box-shadow: 0 0 8px rgba(255, 23, 54, 0.78), inset 0 0 4px rgba(255, 255, 255, 0.25);
 }
 .ps-form-dot.ps-dot-l:hover {
-  transform: scale(1.28);
-  box-shadow: 0 0 12px rgba(248, 113, 113, 0.95), 0 0 20px rgba(239, 68, 68, 0.65);
+  transform: scale(1.26);
+  box-shadow: 0 0 16px rgba(255, 30, 60, 1), 0 0 26px rgba(255, 0, 38, 0.85);
   filter: brightness(1.15);
 }
 
