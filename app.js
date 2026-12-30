@@ -10359,6 +10359,53 @@ const psUiSfx = {
 };
 setTimeout(() => {
   psUiSfx.init();
+  // HC-123: Zoom interattivo su tutte le card della Guida Completa (hover su 🔍 Zoom o clic -> esci col mouse per richiudere)
+  (() => {
+    const ov = document.getElementById('guideZoomOverlay');
+    const modal = document.getElementById('guideZoomModal');
+    if (!ov || !modal) return;
+    let hoverTimer = null;
+    let enteredModal = false;
+    const closeZoom = () => {
+      clearTimeout(hoverTimer);
+      ov.classList.add('hidden');
+      ov.setAttribute('aria-hidden', 'true');
+      enteredModal = false;
+    };
+    const openZoomFromCard = (card) => {
+      if (!card) return;
+      const gc = card.style.getPropertyValue('--gc') || '#38bdf8';
+      const titleEl = card.querySelector('h3');
+      const bodyEl = card.querySelector('p');
+      modal.style.setProperty('--gc', gc);
+      modal.innerHTML = `
+        <button type="button" class="guide-zoom-close" id="guideZoomCloseBtn">✕ Chiudi</button>
+        <h3 style="${titleEl?.getAttribute('style') || ''}">${titleEl ? titleEl.innerHTML : ''}</h3>
+        <p>${bodyEl ? bodyEl.innerHTML : ''}</p>
+        <div class="guide-zoom-hint">Esci con il mouse fuori dalla scheda (o clicca) per tornare alla griglia</div>
+      `;
+      enteredModal = false;
+      ov.classList.remove('hidden');
+      ov.setAttribute('aria-hidden', 'false');
+      document.getElementById('guideZoomCloseBtn')?.addEventListener('click', closeZoom);
+    };
+    document.querySelectorAll('.guide-card .guide-zoom-btn').forEach((btn) => {
+      const card = btn.closest('.guide-card');
+      btn.addEventListener('mouseenter', () => {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => openZoomFromCard(card), 160);
+      });
+      btn.addEventListener('mouseleave', () => clearTimeout(hoverTimer));
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openZoomFromCard(card);
+      });
+    });
+    modal.addEventListener('mouseenter', () => { enteredModal = true; });
+    modal.addEventListener('mouseleave', () => { if (enteredModal) closeZoom(); });
+    ov.addEventListener('click', (e) => { if (e.target === ov) closeZoom(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.classList.contains('hidden')) closeZoom(); });
+  })();
   document.getElementById('heroRadarLiveBtn')?.addEventListener('click', () => {
     palState.radarOpen = true;
     switchMainTab('palinsesto');
