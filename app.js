@@ -7364,9 +7364,7 @@ async function loadAndMergeCloudPlans() {
         }
       }
     }
-    state.plans = Array.from(byId.values()).sort(
-      (a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()
-    );
+    state.plans = sortPlansNewestCreatedFirst(Array.from(byId.values()));
     localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans.slice(0, 20)));
     renderSavedPlans();
     // HC-34: Se un piano Masaniello è già aperto a schermo, riaggancialo subito alla versione refertata dal Cloud e ridisegnalo!
@@ -7639,12 +7637,24 @@ function buildAutoTicketFromFeed(autoCfg, feed, excludeFixtureIds = null) {
   }
 }
 
+function sortPlansNewestCreatedFirst(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.sort((a, b) => {
+    const ca = new Date(a?.createdAt || 0).getTime() || 0;
+    const cb = new Date(b?.createdAt || 0).getTime() || 0;
+    if (cb !== ca) return cb - ca;
+    return String(b?.id || '').localeCompare(String(a?.id || ''));
+  });
+}
+
 function persistPlan(plan) {
   ensurePlanUuid(plan);
+  if (!plan.createdAt) plan.createdAt = new Date().toISOString();
   plan.updatedAt = new Date().toISOString();
   const idx = state.plans.findIndex((p) => p.id === plan.id);
   if (idx >= 0) state.plans[idx] = plan;
   else state.plans.unshift(plan);
+  sortPlansNewestCreatedFirst(state.plans);
   localStorage.setItem('ps_saved_plans', JSON.stringify(state.plans.slice(0, 20)));
   renderSavedPlans();
   syncSinglePlanToCloud(plan);
@@ -7661,6 +7671,7 @@ function formatSavedDateInfo(iso) {
 }
 
 function renderSavedPlans() {
+  sortPlansNewestCreatedFirst(state.plans);
   const box = document.getElementById('savedPlansGrid');
   document.getElementById('btnDeleteAllPlans')?.classList.toggle('hidden', !state.plans.length);
   document.getElementById('plansStorageInfo').textContent = hasSupabase()
