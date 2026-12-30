@@ -5409,33 +5409,116 @@ body.mb-full-open {
 }
 .ps-goal-ball {
   display: inline-block;
-  font-size: 16px;
+  font-size: 20px;
   line-height: 1;
   animation: psBallPulse 0.48s ease-in-out infinite;
+  filter: drop-shadow(0 0 8px rgba(0, 255, 127, 0.85));
 }
-.ps-slot-spin {
-  display: inline-block;
-  color: #fde047 !important;
-  animation: psSlotSpin 0.22s linear infinite;
+@keyframes psSlotReelRoll {
+  0% { transform: translateY(0); }
+  82% { transform: translateY(-220px); }
+  92% { transform: translateY(-244px); }
+  100% { transform: translateY(-242px); }
+}
+@keyframes psGoalZoomPulse {
+  0%, 100% { transform: scale(1); color: #00ff7f; text-shadow: 0 0 10px rgba(0, 255, 127, 0.75); }
+  50% { transform: scale(1.42); color: #ffffff; text-shadow: 0 0 18px #00ff7f, 0 0 28px #00ff66; }
+}
+.ps-live-score-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+.ps-live-scorebox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, rgba(8, 16, 34, 0.96), rgba(4, 9, 22, 0.98));
+  border: 1.5px solid rgba(255, 42, 75, 0.65);
+  box-shadow: 0 0 14px rgba(255, 26, 46, 0.25), inset 0 0 10px rgba(255, 26, 46, 0.08);
+}
+.ps-live-scorebox.is-fin {
+  border-color: rgba(0, 255, 127, 0.55);
+  box-shadow: 0 0 12px rgba(0, 255, 127, 0.2);
+}
+.ps-live-scorebox.is-goal {
+  border-color: #00ff7f;
+  box-shadow: 0 0 20px rgba(0, 255, 127, 0.58);
+}
+.ps-score-div {
+  width: 18px;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.35);
+  margin: 2px 0;
+}
+.ps-slot-window {
+  height: 22px;
+  line-height: 22px;
+  overflow: hidden;
+  display: inline-flex;
+  justify-content: center;
+  min-width: 18px;
+  font-size: 16px;
+  font-weight: 900;
+  color: #ff3b57;
+}
+.ps-live-scorebox.is-fin .ps-slot-window {
+  color: #00ff7f;
+}
+.ps-slot-reel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fde047;
+  text-shadow: 0 0 10px rgba(250, 204, 21, 0.8);
+  animation: psSlotReelRoll 1.25s cubic-bezier(0.16, 0.86, 0.28, 1) forwards;
+}
+.ps-slot-reel span {
+  height: 22px;
+  line-height: 22px;
+  display: block;
 }
 .ps-score-scored {
   display: inline-block;
-  font-size: 18px !important;
+  font-size: 17px !important;
   font-weight: 900 !important;
-  animation: psGoalFlash 0.65s ease-in-out infinite;
+  animation: psGoalZoomPulse 0.58s ease-in-out infinite;
+}
+.ps-pal-value-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 11px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(0, 230, 92, 0.22), rgba(6, 78, 59, 0.44));
+  border: 1.5px solid #00ff7f;
+  color: #00ff7f;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  box-shadow: 0 0 12px rgba(0, 255, 127, 0.28);
+  white-space: nowrap;
 }
 .ps-goal-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
+  gap: 5px;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(34, 197, 94, 0.25);
-  border: 1px solid #4ade80;
-  color: #86efac;
-  font-size: 10.5px;
+  background: rgba(0, 230, 92, 0.24);
+  border: 1.5px solid #00ff7f;
+  color: #ffffff;
+  font-size: 11px;
   font-weight: 900;
-  box-shadow: 0 0 14px rgba(74, 222, 128, 0.45);
+  box-shadow: 0 0 16px rgba(0, 255, 127, 0.55);
+  white-space: nowrap;
 }
 
 /* HC-116: Custom Neon Floating Tooltip sui 6 Cerchietti Forma (compatto, istantaneo, zero rettangolo nativo) */

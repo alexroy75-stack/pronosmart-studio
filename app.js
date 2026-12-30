@@ -11130,7 +11130,7 @@ function renderPalinsestoTab() {
       const fHome = '';
       const fAway = '';
       const valBadge = m.hasValueBet
-        ? `<span style="padding:1px 7px; border-radius:5px; background:rgba(34,197,94,0.22); border:1px solid #4ade80; color:#86efac; font-size:10px; font-weight:900;">💎 VALUE</span>`
+        ? `<span class="ps-pal-value-card">💎 VALUE</span>`
         : '';
       const fNotes = Array.isArray(m.proTipster?.fusionNotes) && m.proTipster.fusionNotes.length
         ? m.proTipster.fusionNotes
@@ -11157,25 +11157,38 @@ function renderPalinsestoTab() {
               <div style="font-size:10px; font-weight:800; color:#38bdf8;">${esc(dayShort)}</div>
               <div style="font-size:13.5px; font-weight:900; color:#f8fafc; margin-top:2px;">${esc(m.timeHHMM || '--:--')}</div>
             </div>`;
-      const hScoreCls = isSpin ? 'ps-slot-spin' : (isReveal && (gAnim.side === 'home' || gAnim.side === 'both') ? 'ps-score-scored' : '');
-      const aScoreCls = isSpin ? 'ps-slot-spin' : (isReveal && (gAnim.side === 'away' || gAnim.side === 'both') ? 'ps-score-scored' : '');
-      const hScoreHtml = liveInfo
-        ? `<span class="${hScoreCls}" style="margin-left:auto; min-width:22px; text-align:right; font-size:15.5px; font-weight:900; color:#f87171;">${liveInfo.gh}</span>`
-        : (isFinishedExt && m.goalsHome != null)
-          ? `<span style="margin-left:auto; min-width:22px; text-align:right; font-size:15.5px; font-weight:900; color:#4ade80;">${m.goalsHome}</span>`
-          : '';
-      const aScoreHtml = liveInfo
-        ? `<span class="${aScoreCls}" style="margin-left:auto; min-width:22px; text-align:right; font-size:15.5px; font-weight:900; color:#f87171;">${liveInfo.ga}</span>`
-        : (isFinishedExt && m.goalsAway != null)
-          ? `<span style="margin-left:auto; min-width:22px; text-align:right; font-size:15.5px; font-weight:900; color:#4ade80;">${m.goalsAway}</span>`
-          : '';
+      const buildSlotDigit = (val, isSpinning, isScorer) => {
+        if (isSpinning) {
+          const strip = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, val];
+          return `<span class="ps-slot-window"><span class="ps-slot-reel">${strip.map((n) => `<span>${n}</span>`).join('')}</span></span>`;
+        }
+        return `<span class="ps-slot-window"><span class="${isScorer ? 'ps-score-scored' : ''}">${val}</span></span>`;
+      };
       const goalPillHtml = isSpin
-        ? `<span class="ps-goal-pill"><span class="ps-goal-ball">⚽</span> GOL IN ARRIVO...</span>`
+        ? `<span class="ps-goal-pill"><span class="ps-goal-ball">⚽</span> GOL!</span>`
         : isReveal
           ? `<span class="ps-goal-pill"><span class="ps-goal-ball">⚽</span> GOOOL!</span>`
           : '';
-      const metaRow = (goalPillHtml || valBadge || alertHtml)
-        ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:4px;">${goalPillHtml}${valBadge}${alertHtml}</div>`
+      const scoreBoxHtml = liveInfo
+        ? `<div class="ps-live-score-wrap">
+             ${goalPillHtml}
+             <div class="ps-live-scorebox ${isSpin || isReveal ? 'is-goal' : ''}">
+               ${buildSlotDigit(liveInfo.gh, isSpin, isReveal && (gAnim.side === 'home' || gAnim.side === 'both'))}
+               <span class="ps-score-div"></span>
+               ${buildSlotDigit(liveInfo.ga, isSpin, isReveal && (gAnim.side === 'away' || gAnim.side === 'both'))}
+             </div>
+           </div>`
+        : (isFinishedExt && m.goalsHome != null && m.goalsAway != null)
+          ? `<div class="ps-live-score-wrap">
+               <div class="ps-live-scorebox is-fin">
+                 <span class="ps-slot-window">${m.goalsHome}</span>
+                 <span class="ps-score-div"></span>
+                 <span class="ps-slot-window">${m.goalsAway}</span>
+               </div>
+             </div>`
+          : '';
+      const midBadgesHtml = (valBadge || alertHtml)
+        ? `<div style="display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:4px; margin-left:10px; flex-shrink:0;">${valBadge}${alertHtml}</div>`
         : '';
       const bestOpt = (m.options || []).slice().sort((a, b) => (b.isValueBet ? 1 : 0) - (a.isValueBet ? 1 : 0) || Number(b.probPct || 0) - Number(a.probPct || 0))[0];
       const fmtPalExactMarket = (opt) => {
@@ -11208,16 +11221,19 @@ function renderPalinsestoTab() {
       return `
         <div class="pal-grid-row pal-match-row">
           ${timeBoxHtml}
-          <div style="min-width:0;">
-            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; font-size:14.5px; font-weight:800; color:#f8fafc; line-height:1.3;">
-              <span class="team-link" data-team-name="${esc(m.homeName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.homeName)}</span>
-              ${hRk}${fHome}${hScoreHtml}
+          <div style="min-width:0; display:flex; align-items:center; gap:8px;">
+            <div style="min-width:0; display:flex; flex-direction:column; justify-content:center; gap:4px;">
+              <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; font-size:14.5px; font-weight:800; color:#f8fafc; line-height:1.28;">
+                <span class="team-link" data-team-name="${esc(m.homeName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.homeName)}</span>
+                ${hRk}${fHome}
+              </div>
+              <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; font-size:14.5px; font-weight:800; color:#e2e8f0; line-height:1.28;">
+                <span class="team-link" data-team-name="${esc(m.awayName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.awayName)}</span>
+                ${aRk}${fAway}
+              </div>
             </div>
-            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; font-size:14.5px; font-weight:800; color:#e2e8f0; line-height:1.3; margin-top:4px;">
-              <span class="team-link" data-team-name="${esc(m.awayName)}" data-fixture-id="${esc(m.fixtureId)}" style="cursor:pointer; text-decoration:underline dotted rgba(148,163,184,0.45);">${esc(m.awayName)}</span>
-              ${aRk}${fAway}${aScoreHtml}
-            </div>
-            ${metaRow}
+            ${midBadgesHtml}
+            ${scoreBoxHtml}
           </div>
           <div>${cells.c1.html}</div>
           <div>${cells.cx.html}</div>
