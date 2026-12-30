@@ -2060,12 +2060,12 @@ function openTeamSheetModal(teamName) {
         <div class="ts-cmp-row">
           <button type="button" class="ts-cmp-team${isHome ? ' active' : ''}" data-team-name="${esc(primaryMatch.homeName)}" title="Apri Scheda ${esc(primaryMatch.homeName)}">
             ${mkRankCircle(hr)}
-            <span class="ts-cmp-name"><small>CASA${hMeta ? ` • ${esc(hMeta)}` : ''}</small><strong>${esc(primaryMatch.homeName)}</strong></span>
+            <span class="ts-cmp-name"><small>CASA${hMeta ? ` • ${esc(hMeta)}` : ''}</small><strong>${esc(primaryMatch.homeName)}</strong>${renderPalFormDots(primaryMatch.proTipster?.formHome)}</span>
           </button>
           <span class="vs-sep">vs</span>
           <button type="button" class="ts-cmp-team${!isHome ? ' active' : ''}" data-team-name="${esc(primaryMatch.awayName)}" title="Apri Scheda ${esc(primaryMatch.awayName)}">
             ${mkRankCircle(ar)}
-            <span class="ts-cmp-name"><small>TRASF.${aMeta ? ` • ${esc(aMeta)}` : ''}</small><strong>${esc(primaryMatch.awayName)}</strong></span>
+            <span class="ts-cmp-name"><small>TRASF.${aMeta ? ` • ${esc(aMeta)}` : ''}</small><strong>${esc(primaryMatch.awayName)}</strong>${renderPalFormDots(primaryMatch.proTipster?.formAway)}</span>
           </button>
         </div>
         <div class="ts-cmp-note">${esc(cmpNote)}</div>
@@ -9795,15 +9795,75 @@ function bindPalinsestoControlsOnce() {
   });
 }
 
+// HC-109: 6 Cerchietti Neon PronoSmart (V verde, P arancione, S rosso)
 function renderPalFormDots(formArr) {
   if (!Array.isArray(formArr) || !formArr.length) return '';
-  return `<span style="display:inline-flex; gap:3px; margin-left:5px; vertical-align:middle;">${formArr.slice(0, 5).map((f) => {
+  return `<span style="display:inline-flex; gap:3.5px; margin-left:6px; vertical-align:middle;">${formArr.slice(0, 6).map((f) => {
     const cls = f.res === 'W' ? 'ps-dot-w' : f.res === 'D' ? 'ps-dot-d' : 'ps-dot-l';
     const lbl = f.res === 'W' ? 'V' : f.res === 'D' ? 'P' : 'S';
     const tip = `${f.date ? `${f.date} • ` : ''}${f.isHome ? 'Casa' : 'Trasf.'} vs ${f.opp || 'Avv.'}: ${f.score}`;
     return `<span class="ps-form-dot ${cls}" title="${esc(tip)}">${lbl}</span>`;
   }).join('')}</span>`;
 }
+
+// HC-109: Micro-Ticchettii Tattili Discreti (Web Audio API, 0 file esterni, con toggle 🔊/🔇)
+const psUiSfx = {
+  enabled: localStorage.getItem('ps_ui_sfx_v1') !== '0',
+  ctx: null,
+  lastHoverTs: 0,
+  lastTarget: null,
+  init() {
+    const btn = document.getElementById('btnPsUiSfxToggle');
+    const syncBtn = () => {
+      if (!btn) return;
+      btn.textContent = this.enabled ? '🔊 Suoni UI' : '🔇 Muto';
+      btn.style.opacity = this.enabled ? '1' : '0.6';
+    };
+    syncBtn();
+    btn?.addEventListener('click', () => {
+      this.enabled = !this.enabled;
+      try { localStorage.setItem('ps_ui_sfx_v1', this.enabled ? '1' : '0'); } catch {}
+      syncBtn();
+      if (this.enabled) this.play('click');
+    });
+    document.addEventListener('pointerover', (e) => {
+      if (!this.enabled) return;
+      const el = e.target?.closest?.('.pal-odd-btn, .pal-match-row, .nav-card, .ps-sb-btn, .ps-form-dot');
+      if (!el || el === this.lastTarget) return;
+      this.lastTarget = el;
+      const now = performance.now();
+      if (now - this.lastHoverTs < 75) return;
+      this.lastHoverTs = now;
+      this.play('hover');
+    }, { passive: true });
+    document.addEventListener('click', (e) => {
+      if (!this.enabled) return;
+      const el = e.target?.closest?.('.pal-odd-btn, .nav-card, .ps-sb-btn, .pal-ou-btn, .pal-lg-btn, .pal-date-btn');
+      if (el) this.play('click');
+    }, { passive: true });
+  },
+  play(kind) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!this.ctx) this.ctx = new AC();
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = kind === 'click' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(kind === 'click' ? 520 : 880, now);
+      osc.frequency.exponentialRampToValueAtTime(kind === 'click' ? 280 : 540, now + (kind === 'click' ? 0.032 : 0.02));
+      gain.gain.setValueAtTime(kind === 'click' ? 0.055 : 0.03, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + (kind === 'click' ? 0.035 : 0.024));
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + (kind === 'click' ? 0.04 : 0.028));
+    } catch {}
+  },
+};
+setTimeout(() => psUiSfx.init(), 300);
 
 function buildPalLeagueStandingsHtml(rows, allMatches) {
   const sampleM = rows[0]?.m;
@@ -9812,34 +9872,51 @@ function buildPalLeagueStandingsHtml(rows, allMatches) {
     (x) => (sampleM.leagueId && x.leagueId === sampleM.leagueId) || (`${x.country}|${x.leagueName}` === `${sampleM.country}|${sampleM.leagueName}`)
   );
   const teamMap = new Map();
-  const addTeam = (id, name, rk, pts, played, gf, ga) => {
+  const addTeam = (id, name, rk, pts, played, gf, ga, form) => {
     if (!name || !rk) return;
     const k = id || name;
     if (!teamMap.has(k)) {
-      teamMap.set(k, { name, rk: Number(rk), pts: pts != null ? Number(pts) : null, played: played != null ? Number(played) : null, gf, ga });
+      teamMap.set(k, { name, rk: Number(rk), pts: pts != null ? Number(pts) : null, played: played != null ? Number(played) : null, gf, ga, form: form || [] });
     }
   };
   for (const x of sameLeagueMatches) {
-    addTeam(x.homeId, x.homeName, x.homeRank, x.homePoints, x.homePlayed, x.goalHomeAvg, x.goalHomeConcededAvg);
-    addTeam(x.awayId, x.awayName, x.awayRank, x.awayPoints, x.awayPlayed, x.goalAwayAvg, x.goalAwayConcededAvg);
+    addTeam(x.homeId, x.homeName, x.homeRank, x.homePoints, x.homePlayed, x.goalHomeAvg, x.goalHomeConcededAvg, x.proTipster?.formHome);
+    addTeam(x.awayId, x.awayName, x.awayRank, x.awayPoints, x.awayPlayed, x.goalAwayAvg, x.goalAwayConcededAvg, x.proTipster?.formAway);
   }
   const list = Array.from(teamMap.values()).sort((a, b) => a.rk - b.rk);
-  if (!list.length) return `<div style="padding:10px 14px; font-size:12px; color:#94a3b8;">Classifica dettagliata non disponibile per questo campionato.</div>`;
+  if (!list.length) return `<div style="padding:12px 16px; font-size:12.5px; color:#94a3b8;">Classifica dettagliata non disponibile per questo campionato.</div>`;
   const maxRk = Math.max(...list.map((t) => t.rk), 16);
   return `
-    <div style="padding:10px 14px; background:rgba(8,15,32,0.85); border-bottom:1px solid rgba(56,189,248,0.2);">
-      <div style="font-size:11px; font-weight:800; color:#7dd3fc; margin-bottom:6px; text-transform:uppercase;">📊 Classifica Squadre in Programma (${esc(sampleM.leagueName)})</div>
-      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:6px;">
-        ${list.map((t) => {
-          const zCol = t.rk <= 2 ? '#4ade80' : t.rk <= 5 ? '#38bdf8' : t.rk >= maxRk - 2 ? '#f87171' : '#94a3b8';
-          return `
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 8px; border-radius:7px; background:rgba(15,23,42,0.7); border-left:3px solid ${zCol}; font-size:11.5px;">
-              <div><strong style="color:${zCol}; margin-right:5px;">${t.rk}ª</strong><span class="team-link" data-team-name="${esc(t.name)}" style="cursor:pointer; font-weight:700; color:#f8fafc;">${esc(t.name)}</span></div>
-              <div style="color:#cbd5e1; font-weight:800;">${t.pts != null ? `${t.pts} pt` : ''}${t.played != null ? ` <span style="opacity:0.6; font-weight:600;">(${t.played}G)</span>` : ''}</div>
-            </div>
-          `;
-        }).join('')}
-      </div>
+    <div style="background:rgba(8,15,32,0.92); border-bottom:1px solid rgba(56,189,248,0.28); overflow-x:auto;">
+      <table class="pal-standings-table">
+        <thead>
+          <tr>
+            <th style="width:52px; text-align:center;">#</th>
+            <th>Squadra (${esc(sampleM.leagueName)})</th>
+            <th style="width:70px; text-align:center;">G</th>
+            <th style="width:120px; text-align:center;">Media Gol F/S</th>
+            <th style="width:80px; text-align:center;">Punti</th>
+            <th style="width:170px; text-align:right;">Forma (Ultime 6)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map((t) => {
+            const zCol = t.rk <= 2 ? '#4ade80' : t.rk <= 5 ? '#38bdf8' : t.rk >= maxRk - 2 ? '#f87171' : '#94a3b8';
+            const golStr = (t.gf != null && t.ga != null) ? `${Number(t.gf).toFixed(2)} : ${Number(t.ga).toFixed(2)}` : '—';
+            const formHtml = renderPalFormDots(t.form) || '<span style="opacity:0.4; font-size:11px;">Al prossimo agg.</span>';
+            return `
+              <tr>
+                <td style="text-align:center;"><span style="display:inline-flex; align-items:center; justify-content:center; width:26px; height:24px; border-radius:6px; background:${zCol}22; border:1px solid ${zCol}; color:${zCol}; font-weight:900; font-size:12px;">${t.rk}.</span></td>
+                <td><span class="team-link" data-team-name="${esc(t.name)}" style="cursor:pointer; font-weight:800; font-size:14px; color:#f8fafc;">${esc(t.name)}</span></td>
+                <td style="text-align:center; font-weight:700; color:#cbd5e1;">${t.played != null ? t.played : '—'}</td>
+                <td style="text-align:center; font-weight:700; color:#7dd3fc;">${golStr}</td>
+                <td style="text-align:center; font-weight:900; font-size:14px; color:#f8fafc;">${t.pts != null ? t.pts : '—'}</td>
+                <td style="text-align:right;">${formHtml}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
     </div>
   `;
 }
@@ -10105,7 +10182,6 @@ function renderPalinsestoTab() {
     const showStandings = palState.openStandingsLeagues.has(lTitle);
     const standingsHtml = showStandings ? buildPalLeagueStandingsHtml(rows, allMatches) : '';
     const ouLbl = palState.ouLine || '2.5';
-    const gridCols = '70px minmax(205px,1.5fr) repeat(7, minmax(60px,74px)) minmax(126px,auto)';
     const rowsHtml = isCollapsed ? '' : rows.map(({ m, mDate, cells }) => {
       const dtObj = new Date(`${mDate}T12:00:00Z`);
       const dayShort = mDate === todayIso ? 'OGGI' : mDate === tomorrowIso ? 'DOMANI' : `${dayNamesShort[dtObj.getUTCDay()]} ${mDate.slice(8, 10)}/${mDate.slice(5, 7)}`;
@@ -10130,7 +10206,7 @@ function renderPalinsestoTab() {
         ? `<button type="button" class="pal-odd-btn" data-fid="${esc(m.fixtureId)}" data-mlbl="${esc(`${m.homeName} vs ${m.awayName}`)}" data-mkt="${esc(bestOpt.market || bestOpt.ruleCode)}" data-rc="${esc(String(bestOpt.ruleCode || '').toUpperCase())}" data-odd="${Number(bestOpt.numericOdd).toFixed(2)}" data-time="${esc(m.timeHHMM || '')}" data-lg="${esc(m.leagueName || '')}" title="Consiglio PronoSmart — clicca per aggiungerlo in schedina" style="width:100%; padding:7px 8px; border-radius:9px; background:${bestOpt.isValueBet ? 'rgba(34,197,94,0.22)' : 'rgba(56,189,248,0.16)'}; border:1.5px solid ${bestOpt.isValueBet ? '#4ade80' : 'rgba(56,189,248,0.48)'}; color:${bestOpt.isValueBet ? '#86efac' : '#7dd3fc'}; font-size:11.5px; font-weight:800; cursor:pointer; line-height:1.25; text-align:center;"><div>+ ${esc(bestOpt.market || bestOpt.ruleCode)}</div><div style="font-size:12.5px; color:#f8fafc; font-weight:900;">@${Number(bestOpt.numericOdd).toFixed(2)} ${bestOpt.probPct ? `(${bestOpt.probPct}%)` : ''}</div></button>`
         : '<span style="font-size:11px; color:#64748b;">—</span>';
       return `
-        <div style="display:grid; grid-template-columns:${gridCols}; gap:8px; align-items:center; padding:12px 14px; border-top:1px solid rgba(148,163,184,0.14); background:rgba(10,18,36,0.35);">
+        <div class="pal-grid-row pal-match-row">
           <div style="text-align:center; padding:5px 4px; border-radius:8px; background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.22);">
             <div style="font-size:10px; font-weight:800; color:#38bdf8;">${esc(dayShort)}</div>
             <div style="font-size:13.5px; font-weight:900; color:#f8fafc; margin-top:2px;">${esc(m.timeHHMM || '--:--')}</div>
@@ -10169,8 +10245,8 @@ function renderPalinsestoTab() {
         </div>
         ${standingsHtml}
         ${isCollapsed ? '' : `
-          <div style="min-width:890px;">
-            <div style="display:grid; grid-template-columns:${gridCols}; gap:8px; align-items:center; padding:7px 14px; font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase; background:rgba(15,23,42,0.58);">
+          <div>
+            <div class="pal-grid-row pal-grid-head">
               <div style="text-align:center;">Ora</div>
               <div>Partita</div>
               <div style="text-align:center;">1</div>

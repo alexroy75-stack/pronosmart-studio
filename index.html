@@ -242,7 +242,10 @@
     <!-- BARRA RITORNO RAPIDO ALLA DASHBOARD (visibile quando entri in qualsiasi reparto) -->
     <div id="psBackToHomeBar" class="hidden" style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:2px;">
       <button type="button" class="glow-btn t-sky js-go-dashboard" style="padding:8px 14px; font-size:12.5px; font-weight:800;">← Torna alla Dashboard (Home)</button>
-      <span id="psActiveSectionLabel" style="font-size:12px; color:#94a3b8; font-weight:700;"></span>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button type="button" id="btnPsUiSfxToggle" class="btn-outline" title="Attiva/Disattiva micro-ticchettio tattile sulle card" style="padding:5px 10px; font-size:11.5px; font-weight:800; border-color:rgba(56,189,248,0.4); color:#7dd3fc;">🔊 Suoni UI</button>
+        <span id="psActiveSectionLabel" style="font-size:12px; color:#94a3b8; font-weight:700;"></span>
+      </div>
     </div>
 
     <!-- ACCESS GATE BANNER (locked if user hasn't activated 14-day trial or PRO pass) -->
