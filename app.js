@@ -9473,6 +9473,7 @@ function switchMainTab(tab, activeNavId = null) {
       rankings: '🏆 Classifica Multigol & Over',
       sessions: '🔍 Analisi Complete, Sessioni & Top 4',
       palinsesto: '📅 Palinsesto Completo & Tendenza Quote',
+      radar: '🚨 Sala Radar Segnali Live (24/7)',
       leagues: '🌍 Campionati & Classifiche Mondiali',
       systems: '🧮 Sistemi Ridotti Integrali',
       trading: '📈 Trading Sportivo Exchange ADM',
@@ -9484,7 +9485,7 @@ function switchMainTab(tab, activeNavId = null) {
     lblEl.textContent = names[tab] || '';
   }
   document.getElementById('moneyHeaderBanner')?.classList.remove('hidden');
-  ['generator', 'masaniello', 'rankings', 'sessions', 'palinsesto', 'leagues', 'systems', 'trading', 'fibkelly', 'bankroll', 'histsearch', 'guide', 'history', 'matched-betting'].forEach((t) => {
+  ['generator', 'masaniello', 'rankings', 'sessions', 'palinsesto', 'radar', 'leagues', 'systems', 'trading', 'fibkelly', 'bankroll', 'histsearch', 'guide', 'history', 'matched-betting'].forEach((t) => {
     document.getElementById(`tab-${t}`)?.classList.toggle('hidden', isHomeView || t !== tab);
     const navEl = document.getElementById(`nav-${t}`);
     if (navEl) {
@@ -9511,6 +9512,29 @@ function switchMainTab(tab, activeNavId = null) {
   }
   if (tab === 'leagues') {
     renderLeaguesExplorerTab();
+  }
+  if (tab === 'radar') {
+    palState.radarOpen = true;
+    renderPalRadarPanel();
+    fetchPalRadarLiveOnce();
+    if (!palState.radarTimer) {
+      palState.radarTimer = setInterval(() => {
+        const tabR = document.getElementById('tab-radar');
+        if (!tabR || tabR.classList.contains('hidden')) {
+          clearInterval(palState.radarTimer);
+          palState.radarTimer = null;
+          return;
+        }
+        fetchPalRadarLiveOnce();
+      }, 60000);
+    }
+    setTimeout(() => {
+      const tr = document.getElementById('tab-radar');
+      if (tr) {
+        const top = Math.max(0, Math.round(tr.getBoundingClientRect().top + window.scrollY - 12));
+        window.scrollTo({ top, behavior: 'smooth' });
+      }
+    }, 60);
   }
   if (tab === 'palinsesto') {
     renderPalinsestoTab();
@@ -9620,152 +9644,343 @@ async function fetchPalRadarLiveOnce() {
   renderPalRadarPanel();
 }
 
+const radarSimState = {
+  active: false,
+  key: 'double_red',
+  tickOffset: 0,
+  timer: null,
+};
+
+const RADAR_SIM_SCENARIOS = {
+  double_red: {
+    key: 'double_red',
+    label: '🚨 Doppia Espulsione',
+    signalType: '🚨 DOPPIA ESPULSIONE • ALLERTA GOL',
+    signalLevel: 'critical',
+    country: 'Italia',
+    leagueName: 'Serie A (SIMULAZIONE)',
+    homeName: 'Napoli',
+    awayName: 'Atalanta',
+    baseElapsed: 71,
+    gh: 1,
+    ga: 1,
+    redH: 1,
+    redA: 1,
+    totalRed: 2,
+    sotH: 6,
+    sotA: 5,
+    boxH: 9,
+    boxA: 8,
+    corH: 6,
+    corA: 5,
+    possH: 54,
+    possA: 46,
+    totXg: 2.45,
+    pressure: 96,
+    preSummary: 'Pre 1:2.05 • 2:3.40 • Medie 2.1-1.9',
+    actionHint: 'Over +0.5 Gol Finale / Prossimo Gol',
+  },
+  fav_zero: {
+    key: 'fav_zero',
+    label: '👑 Super-Favorita a Zero Gol',
+    signalType: '👑 SUPER-FAVORITA A ZERO GOL (q. 1.18) • ASSALTO FINALE',
+    signalLevel: 'critical',
+    country: 'Inghilterra',
+    leagueName: 'Premier League (SIMULAZIONE)',
+    homeName: 'Manchester City',
+    awayName: 'Ipswich',
+    baseElapsed: 69,
+    gh: 0,
+    ga: 0,
+    redH: 0,
+    redA: 0,
+    totalRed: 0,
+    sotH: 9,
+    sotA: 1,
+    boxH: 14,
+    boxA: 1,
+    corH: 11,
+    corA: 1,
+    possH: 76,
+    possA: 24,
+    totXg: 2.68,
+    pressure: 93,
+    preSummary: 'Pre 1:1.18 • 2:13.50 • Medie 2.5-0.8',
+    actionHint: 'Over +0.5 Gol / Gol Favorita',
+  },
+  ht_react: {
+    key: 'ht_react',
+    label: '⚡ Gol 1° Tempo & Reazione',
+    signalType: '⚡ GOL 1° TEMPO (PRE-MATCH + LIVE)',
+    signalLevel: 'high',
+    country: 'Germania',
+    leagueName: 'Bundesliga (SIMULAZIONE)',
+    homeName: 'Bayer Leverkusen',
+    awayName: 'Stoccarda',
+    baseElapsed: 28,
+    gh: 0,
+    ga: 0,
+    redH: 0,
+    redA: 0,
+    totalRed: 0,
+    sotH: 4,
+    sotA: 2,
+    boxH: 7,
+    boxA: 4,
+    corH: 5,
+    corA: 2,
+    possH: 63,
+    possA: 37,
+    totXg: 1.42,
+    pressure: 81,
+    preSummary: 'Pre 1:1.62 • 2:4.80 • Over 0.5 1°T: 79%',
+    actionHint: 'Over 0.5 1° Tempo',
+  },
+  siege: {
+    key: 'siege',
+    label: '🔥 Assedio in Area & Crollo',
+    signalType: '🔥 ASSEDIO IN AREA • GOL FINALE',
+    signalLevel: 'high',
+    country: 'Spagna',
+    leagueName: 'La Liga (SIMULAZIONE)',
+    homeName: 'Real Madrid',
+    awayName: 'Getafe',
+    baseElapsed: 75,
+    gh: 1,
+    ga: 1,
+    redH: 0,
+    redA: 0,
+    totalRed: 0,
+    sotH: 8,
+    sotA: 2,
+    boxH: 12,
+    boxA: 2,
+    corH: 9,
+    corA: 2,
+    possH: 72,
+    possA: 28,
+    totXg: 2.34,
+    pressure: 88,
+    preSummary: 'Pre 1:1.30 • 5 Gialli ospiti • 16 Falli',
+    actionHint: 'Over +0.5 Gol Finale / Rischio Rigore',
+  },
+  dead_00: {
+    key: 'dead_00',
+    label: '🧊 Anti-Trappola 0-0',
+    signalType: '🧊 PARTITA BLOCCATA • ANTI-TRAPPOLA 0-0',
+    signalLevel: 'cold',
+    country: 'Francia',
+    leagueName: 'Ligue 1 (SIMULAZIONE)',
+    homeName: 'Nantes',
+    awayName: 'Le Havre',
+    baseElapsed: 66,
+    gh: 0,
+    ga: 0,
+    redH: 0,
+    redA: 0,
+    totalRed: 0,
+    sotH: 1,
+    sotA: 0,
+    boxH: 2,
+    boxA: 1,
+    corH: 2,
+    corA: 1,
+    possH: 51,
+    possA: 49,
+    totXg: 0.24,
+    pressure: 18,
+    preSummary: 'Pre 1:2.45 • 2:3.10 • Ritmo bassissimo',
+    actionHint: 'Evita Over / Valuta Under o Cash Out',
+  },
+};
+
+function stopRadarSimTimer() {
+  if (radarSimState.timer) {
+    clearInterval(radarSimState.timer);
+    radarSimState.timer = null;
+  }
+}
+
+function startRadarSimulation(key = 'double_red') {
+  radarSimState.active = true;
+  radarSimState.key = RADAR_SIM_SCENARIOS[key] ? key : 'double_red';
+  radarSimState.tickOffset = 0;
+  stopRadarSimTimer();
+  try { psUiSfx.play('goal'); } catch {}
+  renderPalRadarPanel();
+  radarSimState.timer = setInterval(() => {
+    const tabR = document.getElementById('tab-radar');
+    if (!radarSimState.active || !tabR || tabR.classList.contains('hidden')) {
+      stopRadarSimTimer();
+      return;
+    }
+    radarSimState.tickOffset = (radarSimState.tickOffset + 1) % 12;
+    const minEl = document.getElementById('radarSimLiveMin');
+    const sc = RADAR_SIM_SCENARIOS[radarSimState.key];
+    if (minEl && sc) minEl.textContent = `${Math.min(90, sc.baseElapsed + radarSimState.tickOffset)}'`;
+  }, 2400);
+}
+
+function renderRadarSignalCardHtml(s, isSim = false) {
+  const isCrit = s.signalLevel === 'critical';
+  const isCold = s.signalLevel === 'cold';
+  const isHigh = s.signalLevel === 'high';
+  const brdCol = isCrit ? '#ff1a2e' : isCold ? '#38bdf8' : isHigh ? '#00ff66' : '#facc15';
+  const barCol = isCrit ? '#ff1a2e' : isCold ? '#38bdf8' : s.pressure >= 72 ? '#00ff66' : '#ff9f1a';
+  const redBadges = s.totalRed > 0
+    ? `<span style="padding:2px 8px; border-radius:6px; background:rgba(235,0,24,0.35); border:1.5px solid #ff1a2e; color:#ffffff; font-size:11px; font-weight:900;">${'🟥'.repeat(Math.min(4, s.totalRed))} ${s.totalRed >= 2 ? 'DOPPIA ESPULSIONE' : '1 ESPULSIONE'} (${s.redH}-${s.redA})</span>`
+    : '';
+  const elapsedVal = isSim ? Math.min(90, (s.baseElapsed || 70) + radarSimState.tickOffset) : s.elapsed;
+  return `
+    <div style="padding:14px 16px; border-radius:12px; background:rgba(10,18,36,0.94); border:1.5px solid ${brdCol}; box-shadow:0 0 20px ${brdCol}44; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+      <div style="flex:1; min-width:260px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px;">
+          ${isSim ? '<span style="padding:2px 8px; border-radius:6px; background:rgba(250,204,21,0.22); border:1px solid #fde047; color:#fde047; font-size:10.5px; font-weight:900;">🎬 SIMULAZIONE DEMO</span>' : ''}
+          <span style="padding:2px 9px; border-radius:6px; background:${brdCol}2b; border:1px solid ${brdCol}; color:${isCrit ? '#ffffff' : brdCol}; font-size:11px; font-weight:900;">${esc(s.signalType)}</span>
+          ${redBadges}
+          ${s.preSummary ? `<span style="font-size:10.5px; padding:2px 7px; border-radius:5px; background:rgba(56,189,248,0.14); color:#7dd3fc; font-weight:700;">${esc(s.preSummary)}</span>` : ''}
+          <span style="font-size:11px; color:#94a3b8; font-weight:700;">${esc(s.country)} • ${esc(s.leagueName)}</span>
+        </div>
+        <div style="font-size:16.5px; font-weight:900; color:#f8fafc;">
+          <span style="color:#ff1a2e; margin-right:8px;"><span class="ps-live-dot"></span><span ${isSim ? 'id="radarSimLiveMin"' : ''}>${elapsedVal}'</span></span>
+          ${esc(s.homeName)} <span style="color:#00ff7f; margin:0 6px;">${s.gh} - ${s.ga}</span> ${esc(s.awayName)}
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:11px; margin-top:6px; font-size:12.5px; color:#cbd5e1; font-weight:700;">
+          <span>🎯 In porta: <strong style="color:#00ff7f;">${s.sotH}-${s.sotA}</strong></span>
+          <span>📦 In area: <strong style="color:#38bdf8;">${s.boxH ?? 0}-${s.boxA ?? 0}</strong></span>
+          <span>🚩 Corner: <strong style="color:#fde047;">${s.corH}-${s.corA}</strong></span>
+          <span>📊 Possesso: <strong>${s.possH}%-${s.possA}%</strong></span>
+          ${s.totXg > 0 ? `<span>📈 xG: <strong style="color:#c4b5fd;">${s.totXg}</strong></span>` : ''}
+          ${s.actionHint ? `<span style="color:${brdCol}; font-weight:900;">➜ ${esc(s.actionHint)}</span>` : ''}
+        </div>
+      </div>
+      <div style="min-width:160px; text-align:right;">
+        <div style="font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase;">INDICE PRESSIONE</div>
+        <div style="font-size:24px; font-weight:900; color:${barCol}; line-height:1.1; margin:2px 0;">${s.pressure}<span style="font-size:12px; opacity:0.75;">/100</span></div>
+        <div style="height:8px; width:155px; border-radius:99px; background:rgba(148,163,184,0.2); overflow:hidden; margin-left:auto;">
+          <div style="height:100%; width:${s.pressure}%; background:${barCol}; box-shadow:0 0 12px ${barCol};"></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderPalRadarPanel() {
-  const panel = document.getElementById('palRadarLivePanel');
+  const panel = document.getElementById('radarStandaloneMount');
+  const palOldPanel = document.getElementById('palRadarLivePanel');
+  if (palOldPanel) palOldPanel.classList.add('hidden');
   const btn = document.getElementById('palRadarLiveBtn');
-  if (!panel) return;
   if (btn) {
-    btn.textContent = palState.radarOpen
-      ? `✕ Chiudi Radar Live${palState.radarSignals.length ? ` (${palState.radarSignals.length})` : ''}`
-      : `🚨 Radar Live Gol${palState.radarSignals.length ? ` (${palState.radarSignals.length})` : ''}`;
+    btn.textContent = `🚨 Apri Sala Radar Live${palState.radarSignals.length ? ` (${palState.radarSignals.length})` : ''}`;
   }
-  if (!palState.radarOpen) {
-    panel.classList.add('hidden');
-    return;
-  }
-  panel.classList.remove('hidden');
-  if (palState.radarLoading) {
-    panel.innerHTML = `<div class="lunar-card t-amber" style="padding:18px; text-align:center; color:#fde047; font-weight:800;">📡 Scansione tiri in porta, corner ed espulsioni live in corso...</div>`;
+  if (!panel) return;
+  if (palState.radarLoading && !radarSimState.active) {
+    panel.innerHTML = `<div class="lunar-card" style="padding:22px; text-align:center; border:1.5px solid #ff1a2e; color:#fde047; font-weight:800; box-shadow:0 0 22px rgba(255,26,46,0.32);">📡 Scansione tiri in porta, tiri in area, corner ed espulsioni live in corso...</div>`;
     return;
   }
   const notifOn = typeof Notification !== 'undefined' && Notification.permission === 'granted' && localStorage.getItem('ps_radar_notif_v1') === '1';
-  const notifBtnHtml = `<button type="button" class="btn-outline" id="palRadarNotifBtn" style="padding:6px 12px; font-size:12px; font-weight:900; border-color:${notifOn ? '#00ff66' : '#facc15'}; color:${notifOn ? '#00ff7f' : '#fde047'}; background:${notifOn ? 'rgba(0,230,92,0.16)' : 'rgba(250,204,21,0.12)'};">${notifOn ? '🔔 Notifiche Alert ATTIVE' : '🔔 Attiva Notifiche Alert'}</button>`;
-  const introBoxHtml = `
-    <div style="padding:11px 14px; border-radius:10px; background:rgba(14,165,233,0.10); border:1px solid rgba(56,189,248,0.32); font-size:12.5px; color:#e0f2fe; line-height:1.45; margin-bottom:12px;">
-      <strong style="color:#00ff7f;">Tutte le statistiche professionali, zero tempo perso:</strong> le altre piattaforme ti lasciano solo davanti a centinaia di filtri da impostare a mano. <strong>PronoSmart Studio fa tutto al posto tuo:</strong> ogni segnale qui sotto ha già superato il doppio controllo automatico tra le nostre <strong>statistiche pre-partita</strong> (incluso 1° Tempo, Over e quote reali) e la <strong>pressione reale in campo</strong> (tiri in porta, tiri in area, corner, possesso, falli ed espulsioni).
+  const notifBtnHtml = `<button type="button" class="btn-outline" id="palRadarNotifBtn" style="padding:7px 13px; font-size:12px; font-weight:900; border-color:${notifOn ? '#00ff66' : '#facc15'}; color:${notifOn ? '#00ff7f' : '#fde047'}; background:${notifOn ? 'rgba(0,230,92,0.18)' : 'rgba(250,204,21,0.14)'};">${notifOn ? '🔔 Notifiche Alert ATTIVE' : '🔔 Attiva Notifiche Alert'}</button>`;
+  const simBtnHtml = `<button type="button" class="btn-outline" id="palRadarSimBtn" style="padding:7px 13px; font-size:12px; font-weight:900; border-color:${radarSimState.active ? '#ff1a2e' : '#c084fc'}; color:${radarSimState.active ? '#ffffff' : '#e9d5ff'}; background:${radarSimState.active ? 'rgba(235,0,24,0.35)' : 'rgba(168,85,247,0.18)'};">${radarSimState.active ? '✕ Chiudi Simulazione' : '🎬 Simulazione Live'}</button>`;
+
+  const fiveSituations = [
+    { key: 'double_red', col: '#ff1a2e', title: '🚨 1. DOPPIA ESPULSIONE', desc: 'Priorità massima (95+): 2+ cartellini rossi in gara, spazi aperti per gol immediato.' },
+    { key: 'fav_zero', col: '#fde047', title: '👑 2. SUPER-FAVORITA A ZERO GOL', desc: 'Quota pre-match 1.05–1.35 (o Top-2) ancora a 0 gol tra il 60\' e l\'86\'.' },
+    { key: 'ht_react', col: '#00ff7f', title: '⚡ 3. GOL 1° TEMPO & REAZIONE', desc: 'Pre-match 1°T + tiri in porta (20\'–38\') o favorita sotto che assedia.' },
+    { key: 'siege', col: '#ff9f1a', title: '🔥 4. ASSEDIO IN AREA & CROLLO', desc: 'Tiri in area, corner, gialli e falli difensivi nella finestra finale 62\'–86\'.' },
+    { key: 'dead_00', col: '#38bdf8', title: '🧊 5. ANTI-TRAPPOLA 0-0', desc: 'Gare bloccate al 60\'+ (xG < 0.45): evita Over o valuta Cash Out.' },
+  ];
+
+  const situationsHtml = `
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(215px, 1fr)); gap:10px; margin-bottom:14px;">
+      ${fiveSituations.map((c) => {
+        const isSel = radarSimState.active && radarSimState.key === c.key;
+        return `
+          <button type="button" class="js-radar-sim-card" data-sim-key="${c.key}" style="text-align:left; cursor:pointer; padding:11px 13px; border-radius:11px; background:${isSel ? `${c.col}24` : 'rgba(10,18,36,0.85)'}; border:1.5px solid ${isSel ? c.col : `${c.col}66`}; box-shadow:${isSel ? `0 0 18px ${c.col}55` : 'none'}; transition:transform 0.16s ease, box-shadow 0.16s ease;">
+            <div style="font-size:11.5px; font-weight:900; color:${c.col};">${c.title}</div>
+            <div style="font-size:11px; color:#cbd5e1; margin-top:4px; line-height:1.35;">${c.desc}</div>
+            <div style="font-size:10.5px; font-weight:800; color:${c.col}; margin-top:6px; opacity:0.9;">🎬 Clicca per simulare →</div>
+          </button>
+        `;
+      }).join('')}
     </div>
   `;
-  const bindRadarPanelButtons = () => {
-    document.getElementById('palRadarRefreshNow')?.addEventListener('click', () => fetchPalRadarLiveOnce());
-    document.getElementById('palRadarNotifBtn')?.addEventListener('click', async () => {
-      if (typeof Notification === 'undefined') {
-        alert('Il tuo browser non supporta le notifiche native. Il Radar continuerà comunque a suonare con il ping live!');
-        return;
-      }
-      if (localStorage.getItem('ps_radar_notif_v1') === '1' && Notification.permission === 'granted') {
-        localStorage.setItem('ps_radar_notif_v1', '0');
-        renderPalRadarPanel();
-        return;
-      }
-      const perm = await Notification.requestPermission();
-      if (perm === 'granted') {
-        localStorage.setItem('ps_radar_notif_v1', '1');
-        try { new Notification('🚨 PronoSmart Radar Live Attivo!', { body: 'Riceverai subito un avviso su Doppia Espulsione, Super-Favorita a Secco e Assedio Gol.' }); } catch {}
-      } else {
-        alert('Permesso notifiche negato dal browser: puoi riattivarlo dall’icona del lucchetto nella barra indirizzi.');
-      }
-      renderPalRadarPanel();
-    });
-  };
-  if (!palState.radarSignals.length) {
-    panel.innerHTML = `
-      <div class="lunar-card t-amber" style="padding:16px 18px; border-color:rgba(255,42,75,0.5);">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-          <strong style="color:#f8fafc; font-size:16px;">🚨 RADAR SEGNALI LIVE • PRE-MATCH + CAMPO (OGNI 60s)</strong>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            ${notifBtnHtml}
-            <button type="button" class="btn-outline" id="palRadarRefreshNow" style="padding:6px 12px; font-size:12px; border-color:#38bdf8; color:#7dd3fc;">↻ Scansiona Ora</button>
-          </div>
-        </div>
-        ${introBoxHtml}
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:12px;">
-          <div style="padding:10px 12px; border-radius:10px; background:rgba(255,26,46,0.12); border:1px solid rgba(255,26,46,0.45);">
-            <div style="font-size:11.5px; font-weight:900; color:#ff4d6d;">🚨 DOPPIA ESPULSIONE</div>
-            <div style="font-size:11px; color:#cbd5e1; margin-top:3px;">Priorità massima (95+): 2+ cartellini rossi in gara, spazi aperti per gol immediato.</div>
-          </div>
-          <div style="padding:10px 12px; border-radius:10px; background:rgba(250,204,21,0.10); border:1px solid rgba(250,204,21,0.42);">
-            <div style="font-size:11.5px; font-weight:900; color:#fde047;">👑 SUPER-FAVORITA A SECCO</div>
-            <div style="font-size:11px; color:#cbd5e1; margin-top:3px;">Quota pre-match 1.05–1.35 (o Top-2) ancora a 0 gol tra il 60' e l'86'.</div>
-          </div>
-          <div style="padding:10px 12px; border-radius:10px; background:rgba(0,255,102,0.10); border:1px solid rgba(0,255,102,0.40);">
-            <div style="font-size:11.5px; font-weight:900; color:#00ff7f;">⚡ GOL 1° TEMPO &amp; REAZIONE</div>
-            <div style="font-size:11px; color:#cbd5e1; margin-top:3px;">Incrocio pre-match 1°T + tiri in porta (20'–38') o favorita sotto che assedia.</div>
-          </div>
-          <div style="padding:10px 12px; border-radius:10px; background:rgba(255,140,0,0.11); border:1px solid rgba(255,140,0,0.42);">
-            <div style="font-size:11.5px; font-weight:900; color:#ff9f1a;">🔥 ASSEDIO IN AREA &amp; CROLLO</div>
-            <div style="font-size:11px; color:#cbd5e1; margin-top:3px;">Tiri in area, corner, gialli e falli difensivi nella finestra finale 62'–86'.</div>
-          </div>
-          <div style="padding:10px 12px; border-radius:10px; background:rgba(56,189,248,0.10); border:1px solid rgba(56,189,248,0.40);">
-            <div style="font-size:11.5px; font-weight:900; color:#38bdf8;">🧊 ANTI-TRAPPOLA 0-0</div>
-            <div style="font-size:11px; color:#cbd5e1; margin-top:3px;">Segnala le gare bloccate al 60'+ (xG &lt; 0.45) per evitare Over o valutare Cash Out.</div>
-          </div>
-        </div>
-        <div style="font-size:12.5px; color:#94a3b8; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#00ff66; box-shadow:0 0 10px #00ff66;"></span>
-          <span><strong>Radar in ascolto automatico ogni 60s:</strong> al momento ci sono <strong>${palState.radarLiveTotal}</strong> gare live nei campionati monitorati e nessuna ha ancora raggiunto la soglia di allerta. Appena scatta un segnale apparirà qui e (se attivate) riceverai la notifica istantanea!</span>
-        </div>
-      </div>
-    `;
-    bindRadarPanelButtons();
-    return;
-  }
 
-  const cardsHtml = palState.radarSignals.map((s) => {
-    const isCrit = s.signalLevel === 'critical';
-    const isCold = s.signalLevel === 'cold';
-    const isHigh = s.signalLevel === 'high';
-    const brdCol = isCrit ? '#ff1a2e' : isCold ? '#38bdf8' : isHigh ? '#00ff66' : '#facc15';
-    const barCol = isCrit ? '#ff1a2e' : isCold ? '#38bdf8' : s.pressure >= 72 ? '#00ff66' : '#ff9f1a';
-    const redBadges = s.totalRed > 0
-      ? `<span style="padding:2px 8px; border-radius:6px; background:rgba(235,0,24,0.35); border:1.5px solid #ff1a2e; color:#ffffff; font-size:11px; font-weight:900;">${'🟥'.repeat(Math.min(4, s.totalRed))} ${s.totalRed >= 2 ? 'DOPPIA ESPULSIONE' : '1 ESPULSIONE'} (${s.redH}-${s.redA})</span>`
-      : '';
-    return `
-      <div style="padding:13px 16px; border-radius:12px; background:rgba(10,18,36,0.9); border:1.5px solid ${brdCol}; box-shadow:0 0 16px ${brdCol}33; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
-        <div style="flex:1; min-width:260px;">
-          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:5px;">
-            <span style="padding:2px 9px; border-radius:6px; background:${brdCol}2b; border:1px solid ${brdCol}; color:${isCrit ? '#ffffff' : brdCol}; font-size:11px; font-weight:900;">${esc(s.signalType)}</span>
-            ${redBadges}
-            ${s.preSummary ? `<span style="font-size:10.5px; padding:2px 7px; border-radius:5px; background:rgba(56,189,248,0.14); color:#7dd3fc; font-weight:700;">${esc(s.preSummary)}</span>` : ''}
-            <span style="font-size:11px; color:#94a3b8; font-weight:700;">${esc(s.country)} • ${esc(s.leagueName)}</span>
-          </div>
-          <div style="font-size:15.5px; font-weight:900; color:#f8fafc;">
-            <span style="color:#ff2a4b; margin-right:8px;"><span class="ps-live-dot"></span>${s.elapsed}'</span>
-            ${esc(s.homeName)} <span style="color:#00ff7f; margin:0 6px;">${s.gh} - ${s.ga}</span> ${esc(s.awayName)}
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:11px; margin-top:6px; font-size:12px; color:#cbd5e1; font-weight:700;">
-            <span>🎯 In porta: <strong style="color:#00ff7f;">${s.sotH}-${s.sotA}</strong></span>
-            <span>📦 In area: <strong style="color:#38bdf8;">${s.boxH ?? 0}-${s.boxA ?? 0}</strong></span>
-            <span>🚩 Corner: <strong style="color:#fde047;">${s.corH}-${s.corA}</strong></span>
-            <span>📊 Possesso: <strong>${s.possH}%-${s.possA}%</strong></span>
-            ${s.totXg > 0 ? `<span>📈 xG: <strong style="color:#c4b5fd;">${s.totXg}</strong></span>` : ''}
-            ${s.actionHint ? `<span style="color:${brdCol}; font-weight:900;">➜ ${esc(s.actionHint)}</span>` : ''}
-          </div>
-        </div>
-        <div style="min-width:155px; text-align:right;">
-          <div style="font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase;">INDICE PRESSIONE</div>
-          <div style="font-size:22px; font-weight:900; color:${barCol}; line-height:1.1; margin:2px 0;">${s.pressure}<span style="font-size:12px; opacity:0.75;">/100</span></div>
-          <div style="height:7px; width:150px; border-radius:99px; background:rgba(148,163,184,0.2); overflow:hidden; margin-left:auto;">
-            <div style="height:100%; width:${s.pressure}%; background:${barCol}; box-shadow:0 0 10px ${barCol};"></div>
-          </div>
-        </div>
+  const simBoxHtml = radarSimState.active ? `
+    <div style="margin-bottom:14px; padding:14px; border-radius:13px; background:rgba(168,85,247,0.10); border:1.5px solid rgba(192,132,252,0.55);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <strong style="font-size:13px; color:#e9d5ff;">🎬 ANTEPRIMA SIMULATA — ECCO COME APPARE UN'ALLERTA QUANDO SCATTA DAL VIVO (clicca le 5 card sopra per cambiarla!)</strong>
+        <button type="button" class="btn-outline js-radar-sim-close" style="padding:4px 10px; font-size:11.5px; font-weight:800; border-color:#ff1a2e; color:#ffffff; background:rgba(235,0,24,0.3);">✕ Chiudi Simulazione</button>
       </div>
-    `;
-  }).join('');
+      ${renderRadarSignalCardHtml(RADAR_SIM_SCENARIOS[radarSimState.key], true)}
+    </div>
+  ` : '';
+
+  const realSignalsHtml = palState.radarSignals.length
+    ? `<div style="display:flex; flex-direction:column; gap:10px;">${palState.radarSignals.map((s) => renderRadarSignalCardHtml(s, false)).join('')}</div>`
+    : `<div style="padding:14px 16px; border-radius:12px; background:rgba(8,16,32,0.85); border:1px solid rgba(56,189,248,0.28); font-size:13px; color:#cbd5e1; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+         <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#00ff66; box-shadow:0 0 12px #00ff66; flex-shrink:0;"></span>
+         <span><strong>Radar in ascolto automatico ogni 60s:</strong> al momento ci sono <strong>${palState.radarLiveTotal}</strong> gare live nei campionati monitorati e nessuna è ancora entrata in allerta. <strong>Qui compariranno SOLO le partite entrate in allerta</strong> — nel frattempo premi <strong>🎬 Simulazione Live</strong> o clicca una delle 5 card sopra per vedere un esempio dal vivo!</span>
+       </div>`;
 
   panel.innerHTML = `
-    <div class="lunar-card t-amber" style="padding:16px 18px; border-color:rgba(255,42,75,0.55);">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-        <strong style="font-size:16px; color:#f8fafc;">🚨 RADAR SEGNALI LIVE • PRE-MATCH + CAMPO (OGNI 60s)</strong>
+    <div class="lunar-card" style="padding:18px 20px; border:1.5px solid #ff1a2e; box-shadow:0 0 28px rgba(255,26,46,0.32), inset 0 0 18px rgba(255,26,46,0.08);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <div>
+          <strong style="color:#ffffff; font-size:17.5px; letter-spacing:0.3px;">🚨 SALA RADAR SEGNALI LIVE • PRE-MATCH + CAMPO (OGNI 60s)</strong>
+          <div style="font-size:12px; color:#94a3b8; margin-top:2px;">Solo le partite che entrano in allerta reale — zero palinsesto e zero distrazioni.</div>
+        </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           ${notifBtnHtml}
-          <button type="button" class="btn-outline" id="palRadarRefreshNow" style="padding:6px 12px; font-size:12px; border-color:#38bdf8; color:#7dd3fc;">↻ Aggiorna Radar</button>
+          ${simBtnHtml}
+          <button type="button" class="btn-outline" id="palRadarRefreshNow" style="padding:7px 13px; font-size:12px; font-weight:800; border-color:#38bdf8; color:#7dd3fc;">↻ Scansiona Ora</button>
         </div>
       </div>
-      ${introBoxHtml}
-      <div style="display:flex; flex-direction:column; gap:10px;">${cardsHtml}</div>
+      <div style="padding:11px 14px; border-radius:10px; background:rgba(14,165,233,0.10); border:1px solid rgba(56,189,248,0.34); font-size:12.5px; color:#e0f2fe; line-height:1.45; margin-bottom:14px;">
+        <strong style="color:#00ff7f;">Cosa devi fare tu: NULLA!</strong> Premi solo <strong>🔔 Attiva Notifiche Alert</strong> e lascia fare al Radar: ogni 60 secondi incrocia in automatico le nostre <strong>statistiche pre-partita</strong> (quote reali, 1° Tempo, Over) con la <strong>pressione reale in campo</strong> cercando costantemente queste <strong>5 situazioni ad alta probabilità</strong>. Appena una partita entra in allerta appare subito qui sotto con suono e notifica!
+      </div>
+      ${situationsHtml}
+      ${simBoxHtml}
+      ${realSignalsHtml}
     </div>
   `;
-  bindRadarPanelButtons();
+
+  document.getElementById('palRadarRefreshNow')?.addEventListener('click', () => fetchPalRadarLiveOnce());
+  document.getElementById('palRadarSimBtn')?.addEventListener('click', () => {
+    if (radarSimState.active) {
+      radarSimState.active = false;
+      stopRadarSimTimer();
+      renderPalRadarPanel();
+    } else {
+      startRadarSimulation('double_red');
+    }
+  });
+  panel.querySelector('.js-radar-sim-close')?.addEventListener('click', () => {
+    radarSimState.active = false;
+    stopRadarSimTimer();
+    renderPalRadarPanel();
+  });
+  panel.querySelectorAll('.js-radar-sim-card').forEach((c) => {
+    c.addEventListener('click', () => startRadarSimulation(c.dataset.simKey));
+  });
+  document.getElementById('palRadarNotifBtn')?.addEventListener('click', async () => {
+    if (typeof Notification === 'undefined') {
+      alert('Il tuo browser non supporta le notifiche native. Il Radar continuerà comunque a suonare con il ping live!');
+      return;
+    }
+    if (localStorage.getItem('ps_radar_notif_v1') === '1' && Notification.permission === 'granted') {
+      localStorage.setItem('ps_radar_notif_v1', '0');
+      renderPalRadarPanel();
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      localStorage.setItem('ps_radar_notif_v1', '1');
+      try { new Notification('🚨 PronoSmart Radar Live Attivo!', { body: 'Riceverai subito un avviso su Doppia Espulsione, Super-Favorita a Zero Gol e Assedio in Area.' }); } catch {}
+    } else {
+      alert('Permesso notifiche negato dal browser: puoi riattivarlo dall’icona del lucchetto nella barra indirizzi.');
+    }
+    renderPalRadarPanel();
+  });
 }
 
 async function fetchPalStandings(leagueId, season) {
@@ -10039,21 +10254,7 @@ function bindPalinsestoControlsOnce() {
   const radarBtn = document.getElementById('palRadarLiveBtn');
   if (radarBtn) {
     radarBtn.addEventListener('click', () => {
-      palState.radarOpen = !palState.radarOpen;
-      if (palState.radarTimer) { clearInterval(palState.radarTimer); palState.radarTimer = null; }
-      if (palState.radarOpen) {
-        fetchPalRadarLiveOnce();
-        palState.radarTimer = setInterval(() => {
-          const tabPal = document.getElementById('tab-palinsesto');
-          if (!tabPal || tabPal.classList.contains('hidden') || !palState.radarOpen) {
-            if (palState.radarTimer) { clearInterval(palState.radarTimer); palState.radarTimer = null; }
-            return;
-          }
-          fetchPalRadarLiveOnce();
-        }, 60000);
-      } else {
-        renderPalRadarPanel();
-      }
+      switchMainTab('radar');
     });
   }
 
@@ -10490,26 +10691,7 @@ setTimeout(() => {
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.classList.contains('hidden')) closeZoom(); });
   })();
   document.getElementById('heroRadarLiveBtn')?.addEventListener('click', () => {
-    palState.radarOpen = true;
-    switchMainTab('palinsesto');
-    renderPalRadarPanel();
-    fetchPalRadarLiveOnce();
-    if (!palState.radarTimer) {
-      palState.radarTimer = setInterval(() => {
-        const tabPal = document.getElementById('tab-palinsesto');
-        if (!tabPal || tabPal.classList.contains('hidden') || !palState.radarOpen) {
-          clearInterval(palState.radarTimer);
-          palState.radarTimer = null;
-          return;
-        }
-        fetchPalRadarLiveOnce();
-      }, 60000);
-    }
-    setTimeout(() => {
-      const rp = document.getElementById('palRadarLivePanel');
-      if (rp) rp.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      else window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 80);
+    switchMainTab('radar');
   });
 }, 300);
 
