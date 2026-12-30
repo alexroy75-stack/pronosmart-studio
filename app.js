@@ -11176,33 +11176,41 @@ function renderPalinsestoTab() {
               <div style="font-size:10px; font-weight:800; color:#38bdf8;">${esc(dayShort)}</div>
               <div style="font-size:13.5px; font-weight:900; color:#f8fafc; margin-top:2px;">${esc(m.timeHHMM || '--:--')}</div>
             </div>`;
-      const buildSlotDigit = (val, isSpinning, isScorer) => {
+      const buildSlotDigit = (val, isSpinning, isScorer, colHex) => {
         if (isSpinning) {
           const strip = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, val];
           return `<span class="ps-slot-window"><span class="ps-slot-reel">${strip.map((n) => `<span>${n}</span>`).join('')}</span></span>`;
         }
-        return `<span class="ps-slot-window"><span class="${isScorer ? 'ps-score-scored' : ''}">${val}</span></span>`;
+        return `<span class="ps-slot-window" style="color:${colHex}; text-shadow:0 0 8px ${colHex}88;"><span class="${isScorer ? 'ps-score-scored' : ''}">${val}</span></span>`;
+      };
+      const scoreCols = (gh, ga) => {
+        const h = Number(gh || 0);
+        const a = Number(ga || 0);
+        if (h === a) return { hCol: '#ffa726', aCol: '#ffa726' };
+        return h > a ? { hCol: '#00ff7f', aCol: '#ff2a4b' } : { hCol: '#ff2a4b', aCol: '#00ff7f' };
       };
       const goalPillHtml = isSpin
         ? `<span class="ps-goal-pill"><span class="ps-goal-ball">⚽</span> GOL!</span>`
         : isReveal
           ? `<span class="ps-goal-pill"><span class="ps-goal-ball">⚽</span> GOOOL!</span>`
           : '';
+      const liveCols = liveInfo ? scoreCols(liveInfo.gh, liveInfo.ga) : null;
+      const finCols = (isFinishedExt && m.goalsHome != null && m.goalsAway != null) ? scoreCols(m.goalsHome, m.goalsAway) : null;
       const scoreBoxHtml = liveInfo
         ? `<div class="ps-live-score-wrap">
              ${goalPillHtml}
              <div class="ps-live-scorebox ${isSpin || isReveal ? 'is-goal' : ''}">
-               ${buildSlotDigit(liveInfo.gh, isSpin, isReveal && (gAnim.side === 'home' || gAnim.side === 'both'))}
+               ${buildSlotDigit(liveInfo.gh, isSpin, isReveal && (gAnim.side === 'home' || gAnim.side === 'both'), liveCols.hCol)}
                <span class="ps-score-div"></span>
-               ${buildSlotDigit(liveInfo.ga, isSpin, isReveal && (gAnim.side === 'away' || gAnim.side === 'both'))}
+               ${buildSlotDigit(liveInfo.ga, isSpin, isReveal && (gAnim.side === 'away' || gAnim.side === 'both'), liveCols.aCol)}
              </div>
            </div>`
-        : (isFinishedExt && m.goalsHome != null && m.goalsAway != null)
+        : finCols
           ? `<div class="ps-live-score-wrap">
                <div class="ps-live-scorebox is-fin">
-                 <span class="ps-slot-window">${m.goalsHome}</span>
+                 <span class="ps-slot-window" style="color:${finCols.hCol}; text-shadow:0 0 8px ${finCols.hCol}88;">${m.goalsHome}</span>
                  <span class="ps-score-div"></span>
-                 <span class="ps-slot-window">${m.goalsAway}</span>
+                 <span class="ps-slot-window" style="color:${finCols.aCol}; text-shadow:0 0 8px ${finCols.aCol}88;">${m.goalsAway}</span>
                </div>
              </div>`
           : '';
