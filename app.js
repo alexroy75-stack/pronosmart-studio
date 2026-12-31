@@ -11004,7 +11004,7 @@ const psUiSfx = {
     });
     document.addEventListener('pointerover', (e) => {
       if (!this.enabled) return;
-      const el = e.target?.closest?.('.pal-odd-btn, .pal-match-row, .nav-card, .ps-sb-btn, .ps-form-dot');
+      const el = e.target?.closest?.('button:not(:disabled), select:not(:disabled), .nav-card, .lunar-card.interactive, .pal-odd-btn, .pal-match-row, .ps-sb-btn, .ps-form-dot, .lg-exp-card, .pal-ctrl-pill, .pal-ou-btn, .pal-ctrl-select, [role="button"]');
       if (!el || el === this.lastTarget) return;
       this.lastTarget = el;
       const now = performance.now();
@@ -11014,7 +11014,7 @@ const psUiSfx = {
     }, { passive: true });
     document.addEventListener('click', (e) => {
       if (!this.enabled) return;
-      const el = e.target?.closest?.('.pal-odd-btn, .nav-card, .ps-sb-btn, .pal-ou-btn, .pal-lg-btn, .pal-date-btn');
+      const el = e.target?.closest?.('button:not(:disabled), select:not(:disabled), .nav-card, .lunar-card.interactive, .pal-odd-btn, .ps-sb-btn, .pal-ou-btn, .pal-lg-btn, .pal-date-btn, .lg-exp-card, .pal-ctrl-pill, [role="button"]');
       if (el) this.play('click');
     }, { passive: true });
   },
