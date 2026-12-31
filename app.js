@@ -2268,7 +2268,7 @@ function openTeamSheetModal(teamName) {
 
   bodyEl.innerHTML = blocks.join('');
   modal.dataset.tsMode = 'sheet';
-  modal._tsRestoreFn = () => openTeamSheetModal(teamName, preferredMatch);
+  modal._tsRestoreFn = () => openTeamSheetModal(teamName);
   modal.classList.remove('hidden');
 
   // HC-160 + HC-165: Classifica Completa inline nella Scheda Squadra con ritorno 2-step (chiudendo torna SEMPRE alla Scheda!)
@@ -2301,7 +2301,7 @@ function openTeamSheetModal(teamName) {
                   ? ' <span style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(56,189,248,0.22); color:#38bdf8; border:1px solid #38bdf8; margin-left:4px;">TRASF.</span>'
                   : '';
               return `
-                <div style="display:grid; grid-template-columns:32px 1fr 34px 34px 34px 34px 44px; align-items:center; gap:6px; padding:7px 9px; border-radius:8px; font-size:12.5px; ${hlStyle}">
+                <div style="display:grid; grid-template-columns:34px 1fr 34px 34px 34px 34px 52px; align-items:center; gap:6px; padding:7px 9px; border-radius:8px; font-size:12.5px; ${hlStyle}">
                   <strong style="color:${isH ? '#00ff7f' : isA ? '#38bdf8' : '#94a3b8'}; text-align:center;">${r.rank ?? '—'}ª</strong>
                   <span style="color:#f8fafc; font-weight:${(isH || isA) ? '900' : '700'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(tName)}${tag}</span>
                   <span style="color:#94a3b8; text-align:center;">${r.played ?? '—'}</span>
@@ -2320,13 +2320,15 @@ function openTeamSheetModal(teamName) {
             </button>
             <div style="font-size:12px; font-weight:900; color:#7dd3fc;">🏆 ${esc(primaryMatch.country || '')} • ${esc(primaryMatch.leagueName || 'Classifica Completa')}</div>
           </div>
-          <div style="display:grid; grid-template-columns:32px 1fr 34px 34px 34px 34px 44px; gap:6px; padding:4px 9px; font-size:10.5px; font-weight:900; color:#64748b; text-transform:uppercase;">
-            <span style="text-align:center;">#</span><span>Squadra</span><span style="text-align:center;">G</span><span style="text-align:center;">V</span><span style="text-align:center;">P</span><span style="text-align:center;">S</span><span style="text-align:right;">PT</span>
+          <div style="display:flex; flex-direction:column; gap:4px; max-height:58vh; overflow-y:auto; padding-right:4px;">
+            <div style="position:sticky; top:0; z-index:2; display:grid; grid-template-columns:34px 1fr 34px 34px 34px 34px 52px; align-items:center; gap:6px; padding:6px 9px; font-size:10.5px; font-weight:900; color:#94a3b8; text-transform:uppercase; background:rgba(9,16,32,0.98); border-bottom:1px solid rgba(56,189,248,0.28);">
+              <span style="text-align:center;">#</span><span>Squadra</span><span style="text-align:center;">G</span><span style="text-align:center;">V</span><span style="text-align:center;">P</span><span style="text-align:center;">S</span><span style="text-align:right;">PT</span>
+            </div>
+            ${rowsHtml}
           </div>
-          <div style="display:flex; flex-direction:column; gap:4px; max-height:58vh; overflow-y:auto; padding-right:4px;">${rowsHtml}</div>
         `;
         document.getElementById('btnTsBackToSheet')?.addEventListener('click', () => {
-          openTeamSheetModal(teamName, preferredMatch);
+          openTeamSheetModal(teamName);
         });
       };
 
@@ -2342,7 +2344,7 @@ function openTeamSheetModal(teamName) {
         <div style="padding:24px; text-align:center; color:#5eead4; font-weight:800;">⏳ Caricamento classifica completa di ${esc(primaryMatch.leagueName || '')}...</div>
       `;
       document.getElementById('btnTsBackToSheet')?.addEventListener('click', () => {
-        openTeamSheetModal(teamName, preferredMatch);
+        openTeamSheetModal(teamName);
       });
       const baseUrl = (typeof SUPABASE_URL === 'string' && SUPABASE_URL) ? SUPABASE_URL : 'https://rtrvbecwxmhztbqqmywc.supabase.co';
       fetch(`${baseUrl}/functions/v1/ps-live-scores?standings=${lgId}&season=${season}`, { cache: 'no-store' })
