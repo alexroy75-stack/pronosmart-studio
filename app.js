@@ -8551,9 +8551,158 @@ function bindSessionsMobileGlow(container) {
   }
 }
 
+const RADAR_HISTORY_CATS = [
+  { key: 'double_red', label: '🚨 1. Doppia Espulsione', color: '#ff4d5e', border: 'rgba(255,26,46,0.5)' },
+  { key: 'super_fav_zero', label: '👑 2. Super-Favorita a Zero Gol', color: '#fbbf24', border: 'rgba(251,191,36,0.5)' },
+  { key: 'ht_goal_reaction', label: '⚡ 3. Gol 1° Tempo & Reazione', color: '#00ff7f', border: 'rgba(0,255,127,0.45)' },
+  { key: 'siege_collapse', label: '🔥 4. Assedio in Area & Crollo', color: '#fb923c', border: 'rgba(251,146,60,0.45)' },
+  { key: 'anti_trap_00', label: '🧊 5. Anti-Trappola 0-0', color: '#38bdf8', border: 'rgba(56,189,248,0.45)' },
+];
+
+async function renderAdminRadarHistoryPanel() {
+  const sumEl = document.getElementById('adminRadarHistorySummary');
+  const catEl = document.getElementById('adminRadarHistoryCategories');
+  const tblEl = document.getElementById('adminRadarHistoryTable');
+  const refreshBtn = document.getElementById('btnRefreshRadarHistory');
+  if (!sumEl || !catEl || !tblEl) return;
+  if (refreshBtn && !refreshBtn.dataset.bound) {
+    refreshBtn.dataset.bound = '1';
+    refreshBtn.addEventListener('click', () => renderAdminRadarHistoryPanel());
+  }
+  const token = state.session?.access_token;
+  if (!token) {
+    sumEl.innerHTML = '<div class="subline">Accedi come Admin per consultare lo storico certificato.</div>';
+    return;
+  }
+  sumEl.innerHTML = '<div class="subline" style="color:#7dd3fc;">⏳ Caricamento storico segnali Radar Live...</div>';
+  let rows = [];
+  try {
+    rows = await sbFetch('/rest/v1/ps_radar_signals_history?select=*&order=created_at.desc&limit=400', { token });
+    if (!Array.isArray(rows)) rows = [];
+  } catch (err) {
+    sumEl.innerHTML = `<div class="subline" style="color:#ff4d5e;">Errore caricamento storico Radar: ${esc(err?.message || err)}</div>`;
+    return;
+  }
+
+  const totalAll = rows.length;
+  const wins = rows.filter((r) => r.status === 'WIN').length;
+  const losses = rows.filter((r) => r.status === 'LOSS').length;
+  const pending = rows.filter((r) => r.status === 'PENDING').length;
+  const settled = wins + losses;
+  const winPct = settled > 0 ? ((wins / settled) * 100).toFixed(1) : '—';
+  let netProfit = 0;
+  for (const r of rows) {
+    if (r.status === 'WIN') netProfit += 10 * (Math.max(1.05, Number(r.live_odd || 1.8)) - 1);
+    else if (r.status === 'LOSS') netProfit -= 10;
+  }
+  const roiPct = settled > 0 ? ((netProfit / (settled * 10)) * 100).toFixed(1) : '0.0';
+  const plCls = netProfit >= 0 ? 'pos' : 'neg';
+
+  sumEl.innerHTML = `
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px;">
+      <div class="sub-box" style="padding:12px;">
+        <div class="lbl">Win Rate Reale</div>
+        <div class="val" style="font-size:22px; color:${settled > 0 && Number(winPct) >= 60 ? '#00ff7f' : '#fbbf24'}; font-weight:900;">${winPct}${settled > 0 ? '%' : ''}</div>
+        <div style="font-size:12px; color:#cbd5e1; margin-top:3px;">Su <strong>${settled}</strong> refertati</div>
+      </div>
+      <div class="sub-box" style="padding:12px;">
+        <div class="lbl">Numeri Esatti (Proposti / Presi)</div>
+        <div class="val" style="font-size:15px; color:#f8fafc; font-weight:900;">Proposti: <span style="color:#7dd3fc;">${totalAll}</span></div>
+        <div style="font-size:12.5px; font-weight:800; margin-top:4px; display:flex; gap:10px; flex-wrap:wrap;">
+          <span style="color:#00ff7f;">✓ Presi: ${wins}</span>
+          <span style="color:#ff4d5e;">✕ Persi: ${losses}</span>
+          <span style="color:#94a3b8;">⏳ ${pending}</span>
+        </div>
+      </div>
+      <div class="sub-box" style="padding:12px;">
+        <div class="lbl">Resa Simulata (10 €/Segnale)</div>
+        <div class="val" style="margin-top:4px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="pl-pill ${plCls}">${netProfit >= 0 ? '+' : ''}${netProfit.toFixed(2)} €</span>
+          <span style="font-size:12px; color:#38bdf8; font-weight:800;">ROI ${netProfit >= 0 ? '+' : ''}${roiPct}%</span>
+        </div>
+      </div>
+    </div>`;
+
+  catEl.innerHTML = RADAR_HISTORY_CATS.map((c) => {
+    const sub = rows.filter((r) => r.signal_category === c.key);
+    const cw = sub.filter((r) => r.status === 'WIN').length;
+    const cl = sub.filter((r) => r.status === 'LOSS').length;
+    const cp = sub.filter((r) => r.status === 'PENDING').length;
+    const cs = cw + cl;
+    const pct = cs > 0 ? `${((cw / cs) * 100).toFixed(1)}%` : '—';
+    return `
+      <div style="padding:11px 12px; border-radius:11px; border:1px solid ${c.border}; background:rgba(10,18,34,0.85);">
+        <div style="font-size:12px; font-weight:900; color:${c.color}; margin-bottom:6px;">${c.label}</div>
+        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
+          <span style="font-size:18px; font-weight:900; color:#ffffff;">${pct}</span>
+          <span style="font-size:12px; color:#cbd5e1; font-weight:800;">Proposti: <strong style="color:#7dd3fc;">${sub.length}</strong></span>
+        </div>
+        <div style="font-size:11.5px; margin-top:5px; display:flex; gap:10px; font-weight:800;">
+          <span style="color:#00ff7f;">✓ Presi: ${cw}</span>
+          <span style="color:#ff4d5e;">✕ Persi: ${cl}</span>
+          ${cp > 0 ? `<span style="color:#94a3b8;">⏳ ${cp}</span>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+
+  if (!rows.length) {
+    tblEl.innerHTML = '<div style="padding:14px; border-radius:10px; border:1px dashed rgba(148,163,184,0.3); color:#cbd5e1; font-size:12.5px; text-align:center;">📡 Storico pronto e attivo 24/7! Appena il Radar Live rileva la prima partita in allerta, comparirà qui in automatico e verrà refertata da sola al fischio finale.</div>';
+    return;
+  }
+
+  tblEl.innerHTML = `
+    <table style="width:100%; border-collapse:collapse; font-size:12px;">
+      <thead>
+        <tr style="border-bottom:1px solid rgba(148,163,184,0.22); color:#94a3b8; text-align:left;">
+          <th style="padding:8px 8px;">Data</th>
+          <th style="padding:8px 8px;">Partita</th>
+          <th style="padding:8px 8px;">Segnale</th>
+          <th style="padding:8px 8px;">Al Minuto</th>
+          <th style="padding:8px 8px;">Mercato &amp; Quota</th>
+          <th style="padding:8px 8px;">Finale</th>
+          <th style="padding:8px 8px; text-align:right;">Esito</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.slice(0, 60).map((r) => {
+          const dt = r.created_at
+            ? new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(r.created_at))
+            : '—';
+          const mkLbl = r.target_market_kind === 'over_ht'
+            ? `Over ${r.target_line} 1°T`
+            : (r.target_market_kind === 'under_ft' ? `Under ${r.target_line} FT` : `Over ${r.target_line} Gol`);
+          const stBadge = r.status === 'WIN'
+            ? '<span class="masa-outcome-badge win">✓ PRESO</span>'
+            : (r.status === 'LOSS'
+              ? '<span class="masa-outcome-badge loss">✕ PERSO</span>'
+              : (r.status === 'VOID'
+                ? '<span class="tag-pill" style="font-size:10.5px;">RINV.</span>'
+                : '<span class="tag-pill" style="font-size:10.5px; color:#7dd3fc;">⏳ IN CORSO</span>'));
+          return `
+            <tr style="border-bottom:1px solid rgba(148,163,184,0.12);">
+              <td style="padding:8px 8px; color:#94a3b8; white-space:nowrap;">${esc(dt)}</td>
+              <td style="padding:8px 8px;">
+                <div style="font-weight:800; color:#f8fafc;">${esc(r.home_name)} vs ${esc(r.away_name)}</div>
+                <div style="font-size:10.5px; color:#94a3b8;">${esc(r.country || '')}${r.league_name ? ` • ${esc(r.league_name)}` : ''}</div>
+              </td>
+              <td style="padding:8px 8px; color:#cbd5e1; font-weight:700;">${esc(r.signal_type || r.signal_category)}</td>
+              <td style="padding:8px 8px; white-space:nowrap; color:#fde047; font-weight:800;">${r.minute_at_signal}' (${esc(r.score_at_signal)})</td>
+              <td style="padding:8px 8px; white-space:nowrap; color:#7dd3fc; font-weight:800;">${esc(mkLbl)} <span style="color:#00ff7f;">@${Number(r.live_odd || 0).toFixed(2)}</span></td>
+              <td style="padding:8px 8px; white-space:nowrap; color:#ffffff; font-weight:900;">${esc(r.final_score || '—')}</td>
+              <td style="padding:8px 8px; text-align:right; white-space:nowrap;">${stBadge}</td>
+            </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
 function renderHistoryAndPassTab() {
   const isAdmin = state.profile?.role === 'admin' || Boolean(state.profile?.is_admin);
   document.getElementById('adminAutoMasaHistoryPanel')?.classList.toggle('hidden', !isAdmin);
+  document.getElementById('adminRadarHistoryPanel')?.classList.toggle('hidden', !isAdmin);
+  if (isAdmin) {
+    renderAdminRadarHistoryPanel().catch(() => {});
+  }
   document.getElementById('passPlansGrid').innerHTML = PRONOSMART_CONFIG.PASS_PLANS.map((pl) => `
     <div class="lunar-card interactive t-green" style="padding:14px;">
       <div style="font-size:15px; font-weight:800; color:#4ade80;">${esc(pl.name)}</div>
