@@ -3489,21 +3489,40 @@ function initEvents() {
 // ==================== COACH AI PERSONALE (MULTI-PROVIDER: GEMINI / DEEPSEEK / OPENAI — HC-37) ====================
 let mbCoachHistory = [];
 
+function getCoachShortName(personaId) {
+  const p = (typeof COACH_PERSONAS !== 'undefined' && COACH_PERSONAS[personaId]) ? COACH_PERSONAS[personaId] : null;
+  if (!p?.name) return 'Elena';
+  return String(p.name).replace(/^Coach\s+/i, '').trim() || 'Elena';
+}
+
 function buildCoachUserContext() {
   const pool = getPoolStats();
-  const activePromos = [...cloudPromos, ...(state.promos || [])]
+  const taggedAll = [
+    ...(Array.isArray(cloudPromos) ? cloudPromos : []).map((p) => ({ ...p, _isCloud: true })),
+    ...(Array.isArray(state.promos) ? state.promos : []).map((p) => ({ ...p, _isCloud: false })),
+  ];
+  const activePromos = taggedAll
     .filter((p) => evaluatePromoStatus(p).isActionable)
-    .slice(0, 8)
+    .slice(0, 12)
     .map((p) => {
       const st = evaluatePromoStatus(p);
       return {
-        operatore: p.operatore,
-        tipo: p.tipo_promo,
-        importo: st.amt || null,
+        operatore: p.operatore || p.operator || 'ADM',
+        tipo: p.tipo_promo || p.type || 'Promo',
+        origine: p._isCloud ? 'Email ricevuta in automatico (inoltro email)' : 'Inserita manualmente o incollata dall utente',
+        importo_bonus_eur: st.amt || p.bonus_importo || null,
+        deposito_min_eur: p.importo_min ?? null,
+        data_ricezione: p.created_at ? String(p.created_at).slice(0, 10) : null,
         giorni_rimasti: st.daysLeft,
       };
     });
+  const activeP = (typeof COACH_PERSONAS !== 'undefined' && COACH_PERSONAS[activeCoachPersona]) ? COACH_PERSONAS[activeCoachPersona] : { id: 'elena', name: 'Coach Elena', voicePref: 'female' };
   return {
+    coach_attivo: {
+      id: activeP.id,
+      nome: activeP.name,
+      genere: activeP.voicePref === 'male' ? 'maschile' : 'femminile',
+    },
     livello: state.profile.experienceLevel || 'neofita',
     capitale_coperture_libero_eur: pool.free,
     capitale_coperture_totale_eur: pool.total,
@@ -3515,6 +3534,11 @@ function buildCoachUserContext() {
       micro_azioni_fatte: Array.isArray(o.microLogs) ? o.microLogs.length : 0,
       in_pausa: Boolean(o.isPaused),
     })),
+    riepilogo_promo: {
+      totale_email_auto: Array.isArray(cloudPromos) ? cloudPromos.length : 0,
+      totale_manuali: Array.isArray(state.promos) ? state.promos.length : 0,
+      attive_convenienti: activePromos.length,
+    },
     promo_attive_convenienti: activePromos,
     memoria_coach: Array.isArray(state.coachMemory) ? state.coachMemory.slice(-12) : [],
   };
@@ -4300,9 +4324,11 @@ async function animateAndSpeakCoachReply(rawText) {
 
 function selectCoachPersona(personaId) {
   if (!COACH_PERSONAS[personaId]) return;
+  const changed = activeCoachPersona !== personaId;
   activeCoachPersona = personaId;
   localStorage.setItem('mb_coach_persona_v1', personaId);
   const p = COACH_PERSONAS[personaId];
+  const shortName = getCoachShortName(personaId);
   document.querySelectorAll('#mbCoachPersonaBar [data-coach-persona]').forEach((b) => {
     b.classList.toggle('active', b.dataset.coachPersona === personaId);
   });
@@ -4326,8 +4352,26 @@ function selectCoachPersona(personaId) {
   }
   const nameEl = document.getElementById('mbCoachStageName');
   const roleEl = document.getElementById('mbCoachStageRole');
+  const liveBtn = document.getElementById('btnCoachLiveCall');
   if (nameEl) nameEl.textContent = p.name;
   if (roleEl) roleEl.textContent = p.role;
+  if (changed && window.PronoSmartCoach3D?.isLiveCallActive?.()) {
+    window.PronoSmartCoach3D.stopLiveCall();
+  }
+  if (liveBtn && !window.PronoSmartCoach3D?.isLiveCallActive?.()) {
+    liveBtn.textContent = `📞 Parla Live con ${shortName}`;
+  }
+  if (!Array.isArray(mbCoachHistory) || mbCoachHistory.length === 0) {
+    const box = document.getElementById('mbCoachMessages');
+    if (box) {
+      box.innerHTML = `
+        <div class="item-card" style="margin:0; border-color:rgba(74,222,128,0.4); background:rgba(34,197,94,0.09);">
+          <strong style="color:#4ade80; font-size:12px;">${p.icon} ${p.name} • Matched Betting PRO</strong>
+          <div style="font-size:13px; margin-top:4px; line-height:1.5;">${p.greeting}</div>
+        </div>
+      `;
+    }
+  }
   stopCoachSpeech();
   setCoachAvatarState('idle');
 }
@@ -4441,9 +4485,10 @@ const startCoachVoiceDictation = () => {
 document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
   const btn = document.getElementById('btnCoachLiveCall');
   const stEl = document.getElementById('mbCoachStageStatus');
+  const shortName = getCoachShortName(activeCoachPersona);
   if (window.PronoSmartCoach3D?.isLiveCallActive?.()) {
     window.PronoSmartCoach3D.stopLiveCall();
-    if (btn) btn.textContent = '📞 Parla Live con Elena';
+    if (btn) btn.textContent = `📞 Parla Live con ${shortName}`;
     setCoachAvatarState('idle');
     if (stEl) stEl.textContent = '🟢 Chiamata chiusa';
     return;
@@ -4451,16 +4496,23 @@ document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
   stopCoachSpeech();
   if (btn) btn.textContent = '🔴 Chiudi Chiamata';
   const allPromos = [
-    ...(Array.isArray(cloudPromos) ? cloudPromos : []),
-    ...(Array.isArray(state.promos) ? state.promos : []),
-  ].slice(0, 6);
+    ...(Array.isArray(cloudPromos) ? cloudPromos : []).map((p) => ({ ...p, _isCloud: true })),
+    ...(Array.isArray(state.promos) ? state.promos : []).map((p) => ({ ...p, _isCloud: false })),
+  ].slice(0, 10);
+  const accountsSummary = (state.operators || []).length
+    ? (state.operators || []).map((o) => `${o.name} (${Number(o.balance || 0).toFixed(0)}€)`).join(', ')
+    : 'Nessun conto ADM registrato.';
   const promosSummary = allPromos.length
-    ? allPromos.map((p, i) => `#${i + 1} ${p.operatore || p.operator || 'ADM'} (${p.tipo_promo || p.type || 'Promo'}${p.bonus_importo ? ` ${p.bonus_importo}€` : ''}${p.importo_min ? ` min ${p.importo_min}€` : ''})`).join(' | ')
-    : 'Nessuna promo in lista al momento (può cliccare Aggiorna Promo o incollare uno screenshot nella sezione Promo).';
+    ? allPromos.map((p, i) => {
+        const src = p._isCloud ? 'EMAIL AUTO' : 'MANUALE';
+        const dt = p.created_at ? ` del ${String(p.created_at).slice(0, 10)}` : '';
+        return `#${i + 1} [${src}${dt}] ${p.operatore || p.operator || 'ADM'} (${p.tipo_promo || p.type || 'Promo'}${p.bonus_importo ? ` ${p.bonus_importo}€` : ''}${p.importo_min ? ` min ${p.importo_min}€` : ''})`;
+      }).join(' | ')
+    : 'Nessuna promo in lista al momento.';
   window.PronoSmartCoach3D?.startLiveCall?.({
     scope: 'mb',
     persona: activeCoachPersona || 'elena',
-    contextHint: `Capitale libero: ${getPoolStats().free}€, Conti aperti: ${(state.operators || []).length}. PROMO EMAIL RICEVUTE: ${promosSummary}`,
+    contextHint: `Capitale libero: ${getPoolStats().free}€. CONTI ADM APERTI IN DASHBOARD (${(state.operators || []).length}): ${accountsSummary}. PROMO IN DASHBOARD (${allPromos.length}): ${promosSummary}. (Se un bookmaker NON è in questi elenchi, NON esiste nella dashboard dell'utente — non inventarlo mai!)`,
     onState: (st) => setCoachAvatarState(st),
     onStatus: (msg) => { if (stEl) stEl.textContent = msg; },
     onToolCall: async (name, args) => {
@@ -4483,10 +4535,19 @@ document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
       return { ok: false };
     },
     onEnd: () => {
-      if (btn) btn.textContent = '📞 Parla Live con Elena';
+      const curName = getCoachShortName(activeCoachPersona);
+      if (btn) btn.textContent = `📞 Parla Live con ${curName}`;
       setCoachAvatarState('idle');
     },
   });
+});
+document.getElementById('btnCloseCoachTab')?.addEventListener('click', () => {
+  stopCoachSpeech();
+  if (window.PronoSmartCoach3D?.isLiveCallActive?.()) {
+    window.PronoSmartCoach3D.stopLiveCall();
+  }
+  switchTab('start');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 document.getElementById('btnCoachMic')?.addEventListener('click', startCoachVoiceDictation);
 document.getElementById('btnCoachStageMic')?.addEventListener('click', startCoachVoiceDictation);
