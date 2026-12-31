@@ -10593,7 +10593,12 @@ function bindPalinsestoControlsOnce() {
   document.querySelectorAll('.pal-lg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       palState.leagueFilter = btn.dataset.palLg || 'all';
-      if (palState.leagueFilter !== 'all') palState.day = 'all'; // mostra tutto il weekend lungo per quel campionato!
+      if (palState.leagueFilter !== 'all') {
+        palState.day = 'all'; // mostra tutto il weekend lungo per quel campionato specifico!
+      } else {
+        // Cliccando "Tutti" torna sempre su OGGI (così il Palinsesto del Giorno mostra davvero OGGI!)
+        palState.day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      }
       const sel = document.getElementById('palLeagueSelect');
       if (sel) sel.value = 'all';
       document.querySelectorAll('.pal-lg-btn').forEach((b) => b.classList.toggle('active', b === btn));
@@ -10605,7 +10610,11 @@ function bindPalinsestoControlsOnce() {
   if (lgSel) {
     lgSel.addEventListener('change', () => {
       palState.leagueFilter = lgSel.value || 'all';
-      if (palState.leagueFilter !== 'all') palState.day = 'all';
+      if (palState.leagueFilter !== 'all') {
+        palState.day = 'all';
+      } else {
+        palState.day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      }
       document.querySelectorAll('.pal-lg-btn').forEach((b) => b.classList.toggle('active', b.dataset.palLg === palState.leagueFilter));
       renderPalinsestoTab();
     });
@@ -11396,12 +11405,15 @@ function renderPalinsestoTab() {
   }
 
   // Aggiorna i conteggi sulle card Top 6 campionati preservando le bandiere reali HD!
+  const dayScopedMatches = (palState.day && palState.day !== 'all')
+    ? allMatches.filter((m) => (m.matchDate || (m.timestamp ? fmtIsoRome(new Date(Number(m.timestamp) * 1000)) : todayIso)) === palState.day)
+    : allMatches;
   document.querySelectorAll('.pal-lg-btn').forEach((btn) => {
     const k = btn.dataset.palLg || 'all';
     const txtEl = btn.querySelector('.pal-lg-txt') || btn;
     if (!btn.dataset.baseLbl) btn.dataset.baseLbl = txtEl.textContent.trim();
     if (k === 'all') {
-      txtEl.textContent = `${btn.dataset.baseLbl} (${allMatches.length})`;
+      txtEl.textContent = `${btn.dataset.baseLbl} (${dayScopedMatches.length})`;
       btn.style.opacity = '1';
     } else {
       const cnt = allMatches.filter((m) => `${String(m.country || '').toLowerCase()}|${String(m.leagueName || '').toLowerCase()}`.includes(k)).length;
