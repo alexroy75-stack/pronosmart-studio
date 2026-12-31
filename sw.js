@@ -40,7 +40,7 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
-        if ('navigate' in client && targetUrl.includes('openPlan=')) {
+        if ('navigate' in client && (targetUrl.includes('openPlan=') || targetUrl.includes('openAdmin='))) {
           return client.navigate(targetUrl).then((c) => (c && 'focus' in c ? c.focus() : null));
         }
         if ('focus' in client) return client.focus();

@@ -12703,6 +12703,42 @@ async function automatizeActiveDalPlan() {
     }
     window.history.replaceState(null, '', window.location.pathname);
   }
+  const openAdminFlag = new URLSearchParams(window.location.search).get('openAdmin');
+  if (openAdminFlag && state.profile?.role === 'admin') {
+    try {
+      runAdminFullHealthCheck(false);
+    } catch (e) {
+      console.error('openAdmin:', e);
+    }
+    window.history.replaceState(null, '', window.location.pathname);
+  }
+  try { updateServiceStatusBanner(state.data); } catch {}
+}
+
+// HC-140: Banner automatico elegante "Stato Servizio" per i clienti (si accende solo se il feed è in ritardo o vuoto)
+function updateServiceStatusBanner(feed) {
+  const box = document.getElementById('psServiceStatusBanner');
+  const txt = document.getElementById('psServiceStatusText');
+  const btn = document.getElementById('psServiceStatusRetryBtn');
+  if (!box || !txt) return;
+  if (btn && !btn.dataset.bound) {
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', () => window.location.reload());
+  }
+  const matches = Array.isArray(feed?.matches) ? feed.matches : [];
+  const genMs = new Date(feed?.generatedAt || feed?.updatedAt || 0).getTime();
+  const ageHours = genMs ? (Date.now() - genMs) / 3600000 : 99;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const futureCount = matches.filter((m) => Number(m?.timestamp || 0) > nowSec - 7200).length;
+  if (!matches.length) {
+    txt.textContent = '⏳ Aggiornamento palinsesto e quote in corso — ritorno automatico tra pochi minuti. Intanto puoi consultare Classifiche Mondiali, Archivio e Progressioni.';
+    box.classList.remove('hidden');
+  } else if (ageHours > 26 && futureCount === 0) {
+    txt.textContent = '🔄 Nuovo palinsesto del giorno in caricamento automatico — il sistema si sta aggiornando da solo, torna tra 1–2 minuti.';
+    box.classList.remove('hidden');
+  } else {
+    box.classList.add('hidden');
+  }
 }
 
 // ==================== ADMIN HEALTH CHECK MEMORY BANK (SOLO ADMIN) ====================
@@ -13100,7 +13136,15 @@ function renderAdminHealthModal() {
       ? `❌ Rilevati ${rep.errCount} ERRORI da sistemare`
       : (rep.warnCount > 0 ? `⚠️ ${rep.okCount}/${rep.total} OK • ${rep.warnCount} avvisi` : `✅ TUTTO PERFETTO: ${rep.okCount}/${rep.total} controlli superati!`);
     const quickBtns = (rep.errCount > 0 || rep.warnCount > 0)
-      ? `<div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+      ? `<div style="margin-top:10px; padding:10px 12px; border-radius:10px; border:1px solid rgba(56,189,248,0.4); background:rgba(12,24,42,0.85);">
+          <div style="font-size:12px; font-weight:900; color:#7dd3fc; margin-bottom:4px;">🧭 GUIDA RAPIDA NO-CODE — COSA FARE IN 1 CLIC:</div>
+          <div style="font-size:12px; color:#e2e8f0; line-height:1.45;">
+            1) Se mancano partite o quote di oggi, premi <strong>«⚡ Scarica Dati Ora»</strong> qui sotto e attendi 2 minuti.<br>
+            2) Se l'app mostra anomalie dopo un aggiornamento, premi <strong>«🩹 Ripara App»</strong> o <strong>«🪂 Ripristina Sito»</strong>.<br>
+            3) Il Watchdog H24 prova già ad auto-riparare tutto da solo ogni giorno alle 20:40, 00:15 e 07:30.
+          </div>
+        </div>
+        <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
           <button id="btnJumpToAdminIssues" type="button" class="glow-btn t-coral" style="font-size:11.5px; padding:5px 11px;">🔍 Vai agli Errori / Avvisi</button>
           <button id="btnFixAllAdminIssues" type="button" class="glow-btn t-violet" style="font-size:11.5px; padding:5px 11px;">🔧 Risolvi Tutti gli Errori</button>
         </div>`

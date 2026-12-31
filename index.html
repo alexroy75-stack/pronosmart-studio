@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261231_hc138" />
+  <link rel="stylesheet" href="./styles.css?v=20261231_hc140" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -171,6 +171,10 @@
             </div>
           </div>
         </header>
+        <div id="psServiceStatusBanner" class="hidden" style="margin:0 0 12px; padding:11px 16px; border-radius:12px; border:1.5px solid rgba(251,191,36,0.55); background:linear-gradient(90deg, rgba(30,22,8,0.92), rgba(15,23,42,0.92)); box-shadow:0 0 14px rgba(251,191,36,0.22); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div id="psServiceStatusText" style="font-size:13px; color:#fde68a; font-weight:700;">⏳ Aggiornamento palinsesto e quote in corso — ritorno automatico tra pochi minuti.</div>
+          <button type="button" id="psServiceStatusRetryBtn" class="glow-btn t-amber" style="padding:5px 12px; font-size:12px; white-space:nowrap;">↻ Ricarica Ora</button>
+        </div>
 
     <!-- NAVIGATION CARDS -->
     <nav id="mainNavGrid" class="nav-grid">
@@ -2559,7 +2563,7 @@
     </div>
   </div>
 
-  <script type="module" src="./coach-3d-engine.js?v=20261231_hc138"></script>
-  <script type="module" src="./app.js?v=20261231_hc138"></script>
+  <script type="module" src="./coach-3d-engine.js?v=20261231_hc140"></script>
+  <script type="module" src="./app.js?v=20261231_hc140"></script>
 </body>
 </html>
