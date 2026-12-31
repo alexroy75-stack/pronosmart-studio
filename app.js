@@ -11697,54 +11697,59 @@ function renderPalinsestoTab() {
 
 // ==================== HC-120: ESPLORA CAMPIONATI & CLASSIFICHE MONDIALI (24/7) ====================
 const WORLD_LEAGUES_CATALOG = [
-  // Top Europa
-  { id: 135, iso: 'it', flag: '🇮🇹', country: 'Italia', name: 'Serie A', group: 'top' },
-  { id: 136, iso: 'it', flag: '🇮🇹', country: 'Italia', name: 'Serie B', group: 'top' },
-  { id: 39, iso: 'gb-eng', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', country: 'Inghilterra', name: 'Premier League', group: 'top' },
-  { id: 40, iso: 'gb-eng', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', country: 'Inghilterra', name: 'Championship', group: 'top' },
-  { id: 140, iso: 'es', flag: '🇪🇸', country: 'Spagna', name: 'La Liga', group: 'top' },
-  { id: 141, iso: 'es', flag: '🇪🇸', country: 'Spagna', name: 'La Liga 2', group: 'top' },
-  { id: 78, iso: 'de', flag: '🇩🇪', country: 'Germania', name: 'Bundesliga', group: 'top' },
-  { id: 79, iso: 'de', flag: '🇩🇪', country: 'Germania', name: '2. Bundesliga', group: 'top' },
-  { id: 61, iso: 'fr', flag: '🇫🇷', country: 'Francia', name: 'Ligue 1', group: 'top' },
-  { id: 62, iso: 'fr', flag: '🇫🇷', country: 'Francia', name: 'Ligue 2', group: 'top' },
-  // Resto d'Europa
-  { id: 94, iso: 'pt', flag: '🇵🇹', country: 'Portogallo', name: 'Primeira Liga', group: 'eu' },
-  { id: 88, iso: 'nl', flag: '🇳🇱', country: 'Olanda', name: 'Eredivisie', group: 'eu' },
-  { id: 179, iso: 'gb-sct', flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', country: 'Scozia', name: 'Premiership', group: 'eu' },
-  { id: 144, iso: 'be', flag: '🇧🇪', country: 'Belgio', name: 'Pro League', group: 'eu' },
-  { id: 203, iso: 'tr', flag: '🇹🇷', country: 'Turchia', name: 'Süper Lig', group: 'eu' },
-  { id: 197, iso: 'gr', flag: '🇬🇷', country: 'Grecia', name: 'Super League', group: 'eu' },
-  { id: 207, iso: 'ch', flag: '🇨🇭', country: 'Svizzera', name: 'Super League', group: 'eu' },
-  { id: 218, iso: 'at', flag: '🇦🇹', country: 'Austria', name: 'Bundesliga', group: 'eu' },
-  { id: 119, iso: 'dk', flag: '🇩🇰', country: 'Danimarca', name: 'Superliga', group: 'eu' },
-  { id: 113, iso: 'se', flag: '🇸🇪', country: 'Svezia', name: 'Allsvenskan', group: 'eu' },
-  { id: 103, iso: 'no', flag: '🇳🇴', country: 'Norvegia', name: 'Eliteserien', group: 'eu' },
-  { id: 106, iso: 'pl', flag: '🇵🇱', country: 'Polonia', name: 'Ekstraklasa', group: 'eu' },
-  { id: 345, iso: 'cz', flag: '🇨🇿', country: 'Rep. Ceca', name: 'First League', group: 'eu' },
-  { id: 210, iso: 'hr', flag: '🇭🇷', country: 'Croazia', name: 'HNL', group: 'eu' },
-  { id: 283, iso: 'ro', flag: '🇷🇴', country: 'Romania', name: 'Liga I', group: 'eu' },
-  { id: 286, iso: 'rs', flag: '🇷🇸', country: 'Serbia', name: 'Super Liga', group: 'eu' },
-  { id: 271, iso: 'hu', flag: '🇭🇺', country: 'Ungheria', name: 'NB I', group: 'eu' },
-  { id: 172, iso: 'bg', flag: '🇧🇬', country: 'Bulgaria', name: 'First League', group: 'eu' },
-  { id: 408, iso: 'gb-nir', flag: '🇬🇧', country: 'Irlanda Nord', name: 'Premiership', group: 'eu' },
-  { id: 357, iso: 'ie', flag: '🇮🇪', country: 'Irlanda', name: 'Premier Division', group: 'eu' },
-  { id: 383, iso: 'il', flag: '🇮🇱', country: 'Israele', name: 'Ligat Ha\'al', group: 'eu' },
-  { id: 318, iso: 'cy', flag: '🇨🇾', country: 'Cipro', name: '1. Division', group: 'eu' },
-  // Resto del Mondo
-  { id: 71, iso: 'br', flag: '🇧🇷', country: 'Brasile', name: 'Serie A', group: 'world' },
-  { id: 128, iso: 'ar', flag: '🇦🇷', country: 'Argentina', name: 'Liga Profesional', group: 'world' },
-  { id: 253, iso: 'us', flag: '🇺🇸', country: 'USA', name: 'MLS', group: 'world' },
-  { id: 262, iso: 'mx', flag: '🇲🇽', country: 'Messico', name: 'Liga MX', group: 'world' },
-  { id: 239, iso: 'co', flag: '🇨🇴', country: 'Colombia', name: 'Primera A', group: 'world' },
-  { id: 265, iso: 'cl', flag: '🇨🇱', country: 'Cile', name: 'Primera División', group: 'world' },
-  { id: 98, iso: 'jp', flag: '🇯🇵', country: 'Giappone', name: 'J1 League', group: 'world' },
-  { id: 292, iso: 'kr', flag: '🇰🇷', country: 'Corea Sud', name: 'K League 1', group: 'world' },
-  { id: 188, iso: 'au', flag: '🇦🇺', country: 'Australia', name: 'A-League', group: 'world' },
-  { id: 307, iso: 'sa', flag: '🇸🇦', country: 'Arabia Saudita', name: 'Pro League', group: 'world' },
-  { id: 233, iso: 'eg', flag: '🇪🇬', country: 'Egitto', name: 'Premier League', group: 'world' },
-  { id: 200, iso: 'ma', flag: '🇲🇦', country: 'Marocco', name: 'Botola Pro', group: 'world' },
-  { id: 288, iso: 'za', flag: '🇿🇦', country: 'Sudafrica', name: 'PSL', group: 'world' },
+  // 🇪🇺 EUROPA (Top 5 + Tutto il resto d'Europa in ordine)
+  { id: 135, iso: 'it', flag: '🇮🇹', country: 'Italia', name: 'Serie A', region: 'eu' },
+  { id: 136, iso: 'it', flag: '🇮🇹', country: 'Italia', name: 'Serie B', region: 'eu' },
+  { id: 39, iso: 'gb-eng', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', country: 'Inghilterra', name: 'Premier League', region: 'eu' },
+  { id: 40, iso: 'gb-eng', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', country: 'Inghilterra', name: 'Championship', region: 'eu' },
+  { id: 140, iso: 'es', flag: '🇪🇸', country: 'Spagna', name: 'La Liga', region: 'eu' },
+  { id: 141, iso: 'es', flag: '🇪🇸', country: 'Spagna', name: 'La Liga 2', region: 'eu' },
+  { id: 78, iso: 'de', flag: '🇩🇪', country: 'Germania', name: 'Bundesliga', region: 'eu' },
+  { id: 79, iso: 'de', flag: '🇩🇪', country: 'Germania', name: '2. Bundesliga', region: 'eu' },
+  { id: 61, iso: 'fr', flag: '🇫🇷', country: 'Francia', name: 'Ligue 1', region: 'eu' },
+  { id: 62, iso: 'fr', flag: '🇫🇷', country: 'Francia', name: 'Ligue 2', region: 'eu' },
+  { id: 94, iso: 'pt', flag: '🇵🇹', country: 'Portogallo', name: 'Primeira Liga', region: 'eu' },
+  { id: 88, iso: 'nl', flag: '🇳🇱', country: 'Olanda', name: 'Eredivisie', region: 'eu' },
+  { id: 144, iso: 'be', flag: '🇧🇪', country: 'Belgio', name: 'Pro League', region: 'eu' },
+  { id: 179, iso: 'gb-sct', flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', country: 'Scozia', name: 'Premiership', region: 'eu' },
+  { id: 203, iso: 'tr', flag: '🇹🇷', country: 'Turchia', name: 'Süper Lig', region: 'eu' },
+  { id: 197, iso: 'gr', flag: '🇬🇷', country: 'Grecia', name: 'Super League', region: 'eu' },
+  { id: 207, iso: 'ch', flag: '🇨🇭', country: 'Svizzera', name: 'Super League', region: 'eu' },
+  { id: 218, iso: 'at', flag: '🇦🇹', country: 'Austria', name: 'Bundesliga', region: 'eu' },
+  { id: 119, iso: 'dk', flag: '🇩🇰', country: 'Danimarca', name: 'Superliga', region: 'eu' },
+  { id: 113, iso: 'se', flag: '🇸🇪', country: 'Svezia', name: 'Allsvenskan', region: 'eu' },
+  { id: 103, iso: 'no', flag: '🇳🇴', country: 'Norvegia', name: 'Eliteserien', region: 'eu' },
+  { id: 106, iso: 'pl', flag: '🇵🇱', country: 'Polonia', name: 'Ekstraklasa', region: 'eu' },
+  { id: 345, iso: 'cz', flag: '🇨🇿', country: 'Rep. Ceca', name: 'First League', region: 'eu' },
+  { id: 210, iso: 'hr', flag: '🇭🇷', country: 'Croazia', name: 'HNL', region: 'eu' },
+  { id: 283, iso: 'ro', flag: '🇷🇴', country: 'Romania', name: 'Liga I', region: 'eu' },
+  { id: 286, iso: 'rs', flag: '🇷🇸', country: 'Serbia', name: 'Super Liga', region: 'eu' },
+  { id: 271, iso: 'hu', flag: '🇭🇺', country: 'Ungheria', name: 'NB I', region: 'eu' },
+  { id: 172, iso: 'bg', flag: '🇧🇬', country: 'Bulgaria', name: 'First League', region: 'eu' },
+  { id: 357, iso: 'ie', flag: '🇮🇪', country: 'Irlanda', name: 'Premier Division', region: 'eu' },
+  { id: 408, iso: 'gb-nir', flag: '🇬🇧', country: 'Irlanda Nord', name: 'Premiership', region: 'eu' },
+  { id: 318, iso: 'cy', flag: '🇨🇾', country: 'Cipro', name: '1. Division', region: 'eu' },
+  { id: 383, iso: 'il', flag: '🇮🇱', country: 'Israele', name: 'Ligat Ha\'al', region: 'eu' },
+  // 🌎 SUDAMERICA & AMERICHE
+  { id: 71, iso: 'br', flag: '🇧🇷', country: 'Brasile', name: 'Serie A', region: 'sa' },
+  { id: 128, iso: 'ar', flag: '🇦🇷', country: 'Argentina', name: 'Liga Profesional', region: 'sa' },
+  { id: 239, iso: 'co', flag: '🇨🇴', country: 'Colombia', name: 'Primera A', region: 'sa' },
+  { id: 265, iso: 'cl', flag: '🇨🇱', country: 'Cile', name: 'Primera División', region: 'sa' },
+  { id: 253, iso: 'us', flag: '🇺🇸', country: 'USA', name: 'MLS', region: 'sa' },
+  { id: 262, iso: 'mx', flag: '🇲🇽', country: 'Messico', name: 'Liga MX', region: 'sa' },
+  // 🌏 AUSTRALIA, ASIA & AFRICA
+  { id: 188, iso: 'au', flag: '🇦🇺', country: 'Australia', name: 'A-League', region: 'world' },
+  { id: 98, iso: 'jp', flag: '🇯🇵', country: 'Giappone', name: 'J1 League', region: 'world' },
+  { id: 292, iso: 'kr', flag: '🇰🇷', country: 'Corea Sud', name: 'K League 1', region: 'world' },
+  { id: 307, iso: 'sa', flag: '🇸🇦', country: 'Arabia Saudita', name: 'Pro League', region: 'world' },
+  { id: 233, iso: 'eg', flag: '🇪🇬', country: 'Egitto', name: 'Premier League', region: 'world' },
+  { id: 200, iso: 'ma', flag: '🇲🇦', country: 'Marocco', name: 'Botola Pro', region: 'world' },
+  { id: 288, iso: 'za', flag: '🇿🇦', country: 'Sudafrica', name: 'PSL', region: 'world' },
+];
+const WORLD_LEAGUE_REGIONS = [
+  { id: 'eu', label: '🇪🇺 EUROPA' },
+  { id: 'sa', label: '🌎 SUDAMERICA & AMERICHE' },
+  { id: 'world', label: '🌏 AUSTRALIA, ASIA & AFRICA' },
 ];
 const renderFlagImg = (l, size = 28) => l?.iso
   ? `<img src="https://flagcdn.com/w40/${l.iso}.png" alt="${esc(l.country)}" loading="lazy" style="width:${size}px; height:${Math.round(size * 0.72)}px; border-radius:4px; object-fit:cover; box-shadow:0 0 8px rgba(0,0,0,0.6); flex-shrink:0; vertical-align:middle;" />`
@@ -11788,7 +11793,7 @@ function renderLeaguesExplorerTab() {
 
   const q = lgExpState.query;
   const visible = WORLD_LEAGUES_CATALOG.filter((l) => !q || `${l.country} ${l.name}`.toLowerCase().includes(q));
-  chipsEl.innerHTML = visible.map((l) => {
+  const renderCard = (l) => {
     const act = l.id === lgExpState.selectedId;
     return `
       <button type="button" class="lg-exp-card ${act ? 'active' : ''}" data-lg-id="${l.id}">
@@ -11798,7 +11803,19 @@ function renderLeaguesExplorerTab() {
           <span class="lg-exp-name">${esc(l.name)}</span>
         </span>
       </button>`;
-  }).join('') || `<span style="color:#94a3b8; font-size:12px;">Nessun campionato trovato per "${esc(q)}".</span>`;
+  };
+  let html = '';
+  for (const reg of WORLD_LEAGUE_REGIONS) {
+    const items = visible.filter((l) => l.region === reg.id);
+    if (!items.length) continue;
+    html += `
+      <div class="lg-exp-region-head">
+        <span class="lg-exp-region-badge">${reg.label} (${items.length})</span>
+        <span class="lg-exp-region-line"></span>
+      </div>
+      ${items.map(renderCard).join('')}`;
+  }
+  chipsEl.innerHTML = html || `<span style="color:#94a3b8; font-size:12px;">Nessun campionato trovato per "${esc(q)}".</span>`;
 
   const sel = WORLD_LEAGUES_CATALOG.find((l) => l.id === lgExpState.selectedId) || WORLD_LEAGUES_CATALOG[0];
   const season = new Date().getUTCMonth() < 6 ? new Date().getUTCFullYear() - 1 : new Date().getUTCFullYear();

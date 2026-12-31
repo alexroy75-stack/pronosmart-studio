@@ -5791,35 +5791,98 @@ body.mb-full-open {
   text-align: right;
 }
 
-/* HC-126: Griglia ordinata di Card PronoSmart per Campionati & Classifiche Mondiali (addio muretto!) */
+/* HC-126 + HC-152: Griglia ordinata per Continenti con effetto Neon Luminescente PronoSmart */
 .lg-explorer-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
-  grid-auto-rows: 1fr;
-  gap: 10px;
+  grid-auto-rows: auto;
+  gap: 11px;
+  padding: 6px 4px 10px;
+  overflow: visible;
 }
-.lg-exp-card {
+.lg-exp-region-head {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 13px;
-  border-radius: 12px;
-  background: linear-gradient(145deg, rgba(11, 20, 38, 0.92), rgba(7, 13, 28, 0.94));
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  margin-top: 8px;
+  margin-bottom: 2px;
+  padding: 4px 2px;
+}
+.lg-exp-region-head:first-child {
+  margin-top: 0;
+}
+.lg-exp-region-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: #38f8ff;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 999px;
+  padding: 4px 12px;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+  white-space: nowrap;
+}
+.lg-exp-region-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.45), rgba(56, 189, 248, 0.04));
+}
+.lg-exp-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(11, 20, 38, 0.92), rgba(7, 13, 28, 0.95));
+  border: 1.5px solid rgba(56, 189, 248, 0.26);
   color: #f8fafc;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  z-index: 1;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 .lg-exp-card:hover {
-  transform: translateY(-3px) scale(1.015);
-  border-color: #38bdf8;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.52), 0 0 18px rgba(56, 189, 248, 0.42);
+  transform: translateY(-3px) scale(1.025);
+  z-index: 3;
+  background: linear-gradient(145deg, rgba(7, 50, 74, 0.96), rgba(9, 26, 54, 0.97));
+  border-color: #00e5ff;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.6),
+    0 0 16px rgba(0, 229, 255, 0.72),
+    0 0 34px rgba(56, 189, 248, 0.45),
+    inset 0 0 18px rgba(0, 229, 255, 0.24);
+}
+.lg-exp-card:hover .lg-exp-country {
+  color: #38f8ff;
+  text-shadow: 0 0 8px rgba(56, 248, 255, 0.75);
+}
+.lg-exp-card:hover .lg-exp-name {
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
 }
 .lg-exp-card.active {
-  background: linear-gradient(145deg, rgba(6, 42, 34, 0.95), rgba(8, 22, 42, 0.95));
+  background: linear-gradient(145deg, rgba(6, 48, 38, 0.97), rgba(8, 24, 44, 0.97));
   border: 1.5px solid #00ff7f;
-  box-shadow: 0 0 22px rgba(0, 255, 127, 0.38), inset 0 0 14px rgba(0, 255, 127, 0.12);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.55),
+    0 0 18px rgba(0, 255, 127, 0.65),
+    0 0 34px rgba(0, 255, 127, 0.3),
+    inset 0 0 18px rgba(0, 255, 127, 0.2);
+}
+.lg-exp-card.active:hover {
+  border-color: #39ff9c;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.62),
+    0 0 22px rgba(0, 255, 127, 0.85),
+    0 0 42px rgba(0, 255, 127, 0.42),
+    inset 0 0 22px rgba(0, 255, 127, 0.28);
 }
 .lg-exp-flag {
   font-size: 22px;
