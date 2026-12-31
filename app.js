@@ -2267,12 +2267,15 @@ function openTeamSheetModal(teamName) {
   }
 
   bodyEl.innerHTML = blocks.join('');
+  modal.dataset.tsMode = 'sheet';
+  modal._tsRestoreFn = () => openTeamSheetModal(teamName, preferredMatch);
   modal.classList.remove('hidden');
 
-  // HC-160: Classifica Completa inline nella Scheda Squadra con entrambe le squadre evidenziate + tasto "← Torna alla Scheda Squadra"
+  // HC-160 + HC-165: Classifica Completa inline nella Scheda Squadra con ritorno 2-step (chiudendo torna SEMPRE alla Scheda!)
   const fullStBtn = document.getElementById('btnTsOpenFullStandings');
   if (fullStBtn && primaryMatch?.leagueId) {
     fullStBtn.addEventListener('click', () => {
+      modal.dataset.tsMode = 'standings';
       const savedSheetHtml = bodyEl.innerHTML;
       const lgId = Number(primaryMatch.leagueId);
       const season = Number(primaryMatch.season || (new Date().getUTCMonth() < 6 ? new Date().getUTCFullYear() - 1 : new Date().getUTCFullYear()));
@@ -12416,12 +12419,30 @@ async function bootstrap() {
     });
   });
 
+  const countMoreSel = document.getElementById('countMoreSelect');
   document.querySelectorAll('#countSwitch .seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.count = Number(btn.dataset.cnt);
       document.querySelectorAll('#countSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
+      if (countMoreSel) {
+        countMoreSel.value = '';
+        countMoreSel.style.borderColor = '';
+        countMoreSel.style.color = '';
+        countMoreSel.style.boxShadow = '';
+      }
       setGeneratorReadyPrompt();
     });
+  });
+  countMoreSel?.addEventListener('change', () => {
+    const val = Number(countMoreSel.value || 0);
+    if (val >= 5 && val <= 15) {
+      state.count = val;
+      document.querySelectorAll('#countSwitch .seg-btn').forEach((x) => x.classList.remove('active'));
+      countMoreSel.style.borderColor = '#00ff7f';
+      countMoreSel.style.color = '#00ff7f';
+      countMoreSel.style.boxShadow = '0 0 14px rgba(0,255,127,0.45)';
+      setGeneratorReadyPrompt();
+    }
   });
 
   document.getElementById('btnGenerate').addEventListener('click', () => triggerGeneratorWithBrain(false));
@@ -13071,11 +13092,18 @@ async function bootstrap() {
     renderAccessStatus();
   });
 
-  document.getElementById('closeTeamSheetModalBtn')?.addEventListener('click', () => {
-    document.getElementById('teamSheetModal')?.classList.add('hidden');
-  });
+  const handleTeamSheetClose = () => {
+    const m = document.getElementById('teamSheetModal');
+    if (!m) return;
+    if (m.dataset.tsMode === 'standings' && typeof m._tsRestoreFn === 'function') {
+      m._tsRestoreFn();
+      return;
+    }
+    m.classList.add('hidden');
+  };
+  document.getElementById('closeTeamSheetModalBtn')?.addEventListener('click', handleTeamSheetClose);
   document.getElementById('teamSheetModal')?.addEventListener('click', (e) => {
-    if (e.target?.id === 'teamSheetModal') e.target.classList.add('hidden');
+    if (e.target?.id === 'teamSheetModal') handleTeamSheetClose();
   });
   document.addEventListener('click', (e) => {
     const btn = e.target?.closest?.('[data-team-name]');
