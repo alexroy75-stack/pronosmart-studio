@@ -10220,8 +10220,8 @@ function renderRadarSignalCardHtml(s, isSim = false) {
     const prevO = Number(palState.radarPrevOdds[s.fid] || 0);
     if (prevO > 1.01 && Math.abs(oddNum - prevO) >= 0.02) {
       oddTrendHtml = oddNum > prevO
-        ? ' <span style="color:#00ff7f; font-size:12px;">▲</span>'
-        : ' <span style="color:#ff2a4b; font-size:12px;">▼</span>';
+        ? ' <span class="ps-odd-arrow up" style="font-size:12px;">▲</span>'
+        : ' <span class="ps-odd-arrow down" style="font-size:12px;">▼</span>';
     }
     palState.radarPrevOdds[s.fid] = oddNum;
   }
@@ -11295,10 +11295,10 @@ function buildPalAlignedCell(m, rcKey, colLabel, modelProbs, isTopInGroup = fals
   let moved = false;
   if (diff >= 0.02) {
     moved = true;
-    arrowHtml = `<span style="color:#4ade80; font-size:11px; margin-left:2px;">▲</span>`;
+    arrowHtml = `<span class="ps-odd-arrow up" style="font-size:11px; margin-left:2px;">▲</span>`;
   } else if (diff <= -0.02) {
     moved = true;
-    arrowHtml = `<span style="color:#f87171; font-size:11px; margin-left:2px;">▼</span>`;
+    arrowHtml = `<span class="ps-odd-arrow down" style="font-size:11px; margin-left:2px;">▼</span>`;
   }
 
   const isSelected = palState.slip.some((x) => Number(x.fixtureId) === Number(m.fixtureId) && String(x.ruleCode) === rcKey);
