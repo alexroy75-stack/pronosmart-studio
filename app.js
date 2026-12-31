@@ -2119,6 +2119,13 @@ function openTeamSheetModal(teamName) {
           </button>
         </div>
         <div class="ts-cmp-note">${esc(cmpNote)}</div>
+        ${primaryMatch?.leagueId ? `
+          <div style="margin-top:9px; display:flex; justify-content:flex-end;">
+            <button type="button" id="btnTsOpenFullStandings" class="pal-ctrl-pill" style="height:32px; padding:0 12px; font-size:11.5px; border-color:rgba(56,189,248,0.65); color:#7dd3fc;">
+              🏆 Vedi Classifica Completa • ${esc(primaryMatch.leagueName || 'Campionato')} →
+            </button>
+          </div>
+        ` : ''}
       </div>
     `);
   }
@@ -2155,7 +2162,7 @@ function openTeamSheetModal(teamName) {
 
     blocks.push(`
       <div class="sub-box">
-        <div class="lbl">PROFILO STAGIONALE • ${tot > 0 ? `${tot} PARTITE` : ''} (${esc(isHomeRank ? 'CASA' : 'TRASFERTA')})</div>
+        <div class="lbl">PROFILO STAGIONALE GENERALE • ${tot > 0 ? `${tot} PARTITE` : ''} (C = Casa • T = Trasferta)</div>
         <div class="team-sheet-kpis">
           <div class="ts-kpi"><span>Gol Fatti/Subiti</span><strong>${Number(primaryRank.teamGoalsAvg || 0).toFixed(2)} • ${Number(primaryRank.oppGoalsAvg || 0).toFixed(2)}</strong></div>
           <div class="ts-kpi"><span>Over 1.5</span><strong>${fmtMk('over_15')}</strong></div>
@@ -2261,6 +2268,92 @@ function openTeamSheetModal(teamName) {
 
   bodyEl.innerHTML = blocks.join('');
   modal.classList.remove('hidden');
+
+  // HC-160: Classifica Completa inline nella Scheda Squadra con entrambe le squadre evidenziate + tasto "← Torna alla Scheda Squadra"
+  const fullStBtn = document.getElementById('btnTsOpenFullStandings');
+  if (fullStBtn && primaryMatch?.leagueId) {
+    fullStBtn.addEventListener('click', () => {
+      const savedSheetHtml = bodyEl.innerHTML;
+      const lgId = Number(primaryMatch.leagueId);
+      const season = Number(primaryMatch.season || (new Date().getUTCMonth() < 6 ? new Date().getUTCFullYear() - 1 : new Date().getUTCFullYear()));
+      const cKey = `${lgId}:${season}`;
+      const homeNorm = String(primaryMatch.homeName || '').toLowerCase().trim();
+      const awayNorm = String(primaryMatch.awayName || '').toLowerCase().trim();
+
+      const renderStandingsInsideModal = (tbl) => {
+        const rowsHtml = (Array.isArray(tbl) && tbl.length)
+          ? tbl.map((r) => {
+              const tName = String(r.teamName || r.name || '');
+              const tLow = tName.toLowerCase().trim();
+              const isH = homeNorm && (tLow === homeNorm || tLow.includes(homeNorm) || homeNorm.includes(tLow));
+              const isA = awayNorm && (tLow === awayNorm || tLow.includes(awayNorm) || awayNorm.includes(tLow));
+              const hlStyle = isH
+                ? 'background:rgba(0,255,127,0.16); border:1px solid rgba(0,255,127,0.7); box-shadow:0 0 12px rgba(0,255,127,0.28);'
+                : isA
+                  ? 'background:rgba(56,189,248,0.16); border:1px solid rgba(56,189,248,0.7); box-shadow:0 0 12px rgba(56,189,248,0.28);'
+                  : 'border-bottom:1px solid rgba(148,163,184,0.12);';
+              const tag = isH
+                ? ' <span style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(0,255,127,0.22); color:#00ff7f; border:1px solid #00ff7f; margin-left:4px;">CASA</span>'
+                : isA
+                  ? ' <span style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(56,189,248,0.22); color:#38bdf8; border:1px solid #38bdf8; margin-left:4px;">TRASF.</span>'
+                  : '';
+              return `
+                <div style="display:grid; grid-template-columns:32px 1fr 34px 34px 34px 34px 44px; align-items:center; gap:6px; padding:7px 9px; border-radius:8px; font-size:12.5px; ${hlStyle}">
+                  <strong style="color:${isH ? '#00ff7f' : isA ? '#38bdf8' : '#94a3b8'}; text-align:center;">${r.rank ?? '—'}ª</strong>
+                  <span style="color:#f8fafc; font-weight:${(isH || isA) ? '900' : '700'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(tName)}${tag}</span>
+                  <span style="color:#94a3b8; text-align:center;">${r.played ?? '—'}</span>
+                  <span style="color:#4ade80; text-align:center;">${r.win ?? '—'}</span>
+                  <span style="color:#fbbf24; text-align:center;">${r.draw ?? '—'}</span>
+                  <span style="color:#f87171; text-align:center;">${r.lose ?? '—'}</span>
+                  <strong style="color:#ffffff; text-align:right;">${r.points ?? '—'} pt</strong>
+                </div>`;
+            }).join('')
+          : `<div style="padding:18px; text-align:center; color:#94a3b8; font-size:12.5px;">Classifica non ancora disponibile per questa stagione.</div>`;
+
+        bodyEl.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+            <button type="button" id="btnTsBackToSheet" class="pal-ctrl-pill" style="height:34px; padding:0 13px; border-color:rgba(0,255,127,0.65); color:#00ff7f;">
+              ← Torna alla Scheda Squadra
+            </button>
+            <div style="font-size:12px; font-weight:900; color:#7dd3fc;">🏆 ${esc(primaryMatch.country || '')} • ${esc(primaryMatch.leagueName || 'Classifica Completa')}</div>
+          </div>
+          <div style="display:grid; grid-template-columns:32px 1fr 34px 34px 34px 34px 44px; gap:6px; padding:4px 9px; font-size:10.5px; font-weight:900; color:#64748b; text-transform:uppercase;">
+            <span style="text-align:center;">#</span><span>Squadra</span><span style="text-align:center;">G</span><span style="text-align:center;">V</span><span style="text-align:center;">P</span><span style="text-align:center;">S</span><span style="text-align:right;">PT</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:4px; max-height:58vh; overflow-y:auto; padding-right:4px;">${rowsHtml}</div>
+        `;
+        document.getElementById('btnTsBackToSheet')?.addEventListener('click', () => {
+          openTeamSheetModal(teamName, preferredMatch);
+        });
+      };
+
+      const cached = palState.standingsCache[cKey];
+      if (cached && !cached.loading && Array.isArray(cached.table)) {
+        renderStandingsInsideModal(cached.table);
+        return;
+      }
+      bodyEl.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <button type="button" id="btnTsBackToSheet" class="pal-ctrl-pill" style="height:34px; padding:0 13px; border-color:rgba(0,255,127,0.65); color:#00ff7f;">← Torna alla Scheda Squadra</button>
+        </div>
+        <div style="padding:24px; text-align:center; color:#5eead4; font-weight:800;">⏳ Caricamento classifica completa di ${esc(primaryMatch.leagueName || '')}...</div>
+      `;
+      document.getElementById('btnTsBackToSheet')?.addEventListener('click', () => {
+        openTeamSheetModal(teamName, preferredMatch);
+      });
+      const baseUrl = (typeof SUPABASE_URL === 'string' && SUPABASE_URL) ? SUPABASE_URL : 'https://rtrvbecwxmhztbqqmywc.supabase.co';
+      fetch(`${baseUrl}/functions/v1/ps-live-scores?standings=${lgId}&season=${season}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const tbl = Array.isArray(data?.table) ? data.table : [];
+          palState.standingsCache[cKey] = { loading: false, table: tbl, formByTeam: {} };
+          if (!modal.classList.contains('hidden')) renderStandingsInsideModal(tbl);
+        })
+        .catch(() => {
+          if (!modal.classList.contains('hidden')) renderStandingsInsideModal([]);
+        });
+    });
+  }
 }
 
 function getThemeForCard(item) {
@@ -3565,6 +3658,7 @@ function runGenerator(rotate = false) {
   if (state.mode === 'supercombo') {
     const scCandidates = [];
     for (const m of matches) {
+      if (m.palinsestoOnly) continue;
       if (!passesBase(m)) continue;
       const sourceOptions = enrichMatchBookmakerOptions(m);
 
@@ -3746,6 +3840,7 @@ function runGenerator(rotate = false) {
 
   const pool = [];
   for (const m of matches) {
+    if (m.palinsestoOnly) continue;
     if (!passesBase(m)) continue;
     const matchOptions = enrichMatchBookmakerOptions(m);
 
@@ -11908,6 +12003,7 @@ const WORLD_LEAGUES_CATALOG = [
   { id: 276, iso: 'ke', flag: '🇰🇪', country: 'Kenya', name: 'FKF Premier League', region: 'af' },
   { id: 567, iso: 'tz', flag: '🇹🇿', country: 'Tanzania', name: 'Ligi Kuu Bara', region: 'af' },
   { id: 570, iso: 'gh', flag: '🇬🇭', country: 'Ghana', name: 'Premier League', region: 'af' },
+  { id: 584, iso: 'ly', flag: '🇱🇾', country: 'Libia', name: 'Premier League', region: 'af' },
 ];
 const WORLD_LEAGUE_REGIONS = [
   { id: 'eu', icon: '🇪🇺', label: 'EUROPA', sub: 'Italia, Top 5, Baltici & Est', accent: '#00e5ff' },
