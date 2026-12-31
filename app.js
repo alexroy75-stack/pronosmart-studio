@@ -8506,10 +8506,11 @@ function renderSessionsTab() {
   const container = document.getElementById('sessionsContainer');
   const sessions = state.data?.sessions || [];
   const f = state.sessionQuickFilter;
-  renderOver75PlusPanel(f === 'over_75_plus');
-  if (f === 'over_75_plus') {
-    if (container) container.innerHTML = '';
-    return;
+  // HC-164: Rimuove completamente dalla vista pubblica il pannello interno di osservazione/statistiche ("Motore Stagionale Pulito")
+  const oldObsPanel = document.getElementById('over75PlusPanel');
+  if (oldObsPanel) {
+    oldObsPanel.classList.add('hidden');
+    oldObsPanel.innerHTML = '';
   }
   const matchByFid = new Map((state.data?.matches || []).map((m) => [Number(m.fixtureId), m]));
   const getMinRank = (p) => {
@@ -8519,10 +8520,24 @@ function renderSessionsTab() {
     return Math.min(hr > 0 ? hr : 999, ar > 0 ? ar : 999);
   };
   const isCapolistaPick = (p) => Boolean(p.isLeader) || getMinRank(p) === 1;
+  const isTopOverOrComboPick = (s, p) => {
+    const sid = String(s?.id || p?.sessionId || '').toLowerCase();
+    const rc = String(p?.ruleCode || '').toUpperCase();
+    return (
+      sid.includes('over') ||
+      sid.includes('combo') ||
+      rc.startsWith('OVER_') ||
+      rc.startsWith('COMBO_') ||
+      rc.startsWith('1X_OVER_') ||
+      rc.startsWith('X2_OVER_') ||
+      rc.startsWith('1_OVER_') ||
+      rc.startsWith('2_OVER_')
+    );
+  };
 
-  // Nei filtri rapidi (Capoliste, Top 4 Testa-Coda, Solo Value Bet) deduplica per fixtureId su TUTTE le sessioni:
+  // Nei filtri rapidi (Capoliste, Top 4 Testa-Coda, Top Over & Combo DC, Solo Value Bet) deduplica per fixtureId su TUTTE le sessioni:
   // ogni partita/squadra appare AL MASSIMO UNA SOLA VOLTA (scegliendo la sessione/pick migliore).
-  const isGlobalDedupMode = f === 'capolista' || f === 'top4_testacoda' || f === 'valuebet';
+  const isGlobalDedupMode = f === 'capolista' || f === 'top4_testacoda' || f === 'over_75_plus' || f === 'valuebet';
   const bestSessionByFixture = new Map();
   if (isGlobalDedupMode) {
     const scorePickForFilter = (s, p) => {
@@ -8538,6 +8553,7 @@ function renderSessionsTab() {
       if (state.selectedDays?.length) picks = picks.filter((p) => state.selectedDays.includes(getMatchDateKey(p)));
       if (f === 'capolista') picks = picks.filter(isCapolistaPick);
       else if (f === 'top4_testacoda') picks = picks.filter((p) => p.isTop4TestaCoda || s.id === 'top4_testacoda');
+      else if (f === 'over_75_plus') picks = picks.filter((p) => isTopOverOrComboPick(s, p));
       else if (f === 'valuebet') picks = picks.filter((p) => p.isValueBet);
       for (const p of picks) {
         const key = p.fixtureId ? String(p.fixtureId) : `${p.homeName}|${p.awayName}`;
@@ -8557,6 +8573,7 @@ function renderSessionsTab() {
       if (state.selectedDays?.length) picks = picks.filter((p) => state.selectedDays.includes(getMatchDateKey(p)));
       if (f === 'capolista') picks = picks.filter(isCapolistaPick);
       else if (f === 'top4_testacoda') picks = picks.filter((p) => p.isTop4TestaCoda || s.id === 'top4_testacoda');
+      else if (f === 'over_75_plus') picks = picks.filter((p) => isTopOverOrComboPick(s, p));
       else if (f === 'valuebet') picks = picks.filter((p) => p.isValueBet);
 
       // Deduplica rigorosa (sempre dentro la sessione, e globalmente nei filtri Capoliste / Top 4 / Value Bet)
