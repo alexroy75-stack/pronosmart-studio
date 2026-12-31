@@ -11638,16 +11638,31 @@ function renderPalinsestoTab() {
     return;
   }
 
-  // HC-161: Conteggi 100% allineati al giorno selezionato (OGGI = 22 partite / 9 campionati, mai mischiati con i 40 del weekend!)
+  // HC-161 + HC-163: Conteggi 100% coerenti (Tutti i Campionati mostra il numero ESATTO di campionati del giorno = 9, identico alla tendina e al badge!)
   const dayScopedMatches = (palState.day && palState.day !== 'all')
     ? allMatches.filter((m) => (m.matchDate || (m.timestamp ? fmtIsoRome(new Date(Number(m.timestamp) * 1000)) : todayIso)) === palState.day)
     : allMatches;
+  const lgMap = new Map();
+  for (const m of dayScopedMatches) {
+    const k = `${String(m.country || '').toLowerCase()}|${String(m.leagueName || '').toLowerCase()}`;
+    if (!lgMap.has(k)) {
+      lgMap.set(k, {
+        key: k,
+        label: `${m.country || 'Altro'} • ${m.leagueName || 'Campionato'}`,
+        prio: getPalLeaguePriority(m.country, m.leagueName, m.region),
+        count: 0,
+      });
+    }
+    lgMap.get(k).count++;
+  }
+  const sortedLgs = Array.from(lgMap.values()).sort((a, b) => a.prio - b.prio || a.label.localeCompare(b.label));
+
   document.querySelectorAll('.pal-lg-btn').forEach((btn) => {
     const k = btn.dataset.palLg || 'all';
     const txtEl = btn.querySelector('.pal-lg-txt') || btn;
     if (!btn.dataset.baseLbl) btn.dataset.baseLbl = txtEl.textContent.trim();
     if (k === 'all') {
-      txtEl.textContent = `${btn.dataset.baseLbl} (${dayScopedMatches.length})`;
+      txtEl.textContent = `${btn.dataset.baseLbl} (${sortedLgs.length})`;
       btn.style.opacity = '1';
       btn.removeAttribute('data-ps-tip');
     } else {
@@ -11666,20 +11681,6 @@ function renderPalinsestoTab() {
   // Popola tendina Campionati del giorno (allineata al 100% col giorno selezionato!)
   if (lgSel) {
     const prevVal = palState.leagueFilter;
-    const lgMap = new Map();
-    for (const m of dayScopedMatches) {
-      const k = `${String(m.country || '').toLowerCase()}|${String(m.leagueName || '').toLowerCase()}`;
-      if (!lgMap.has(k)) {
-        lgMap.set(k, {
-          key: k,
-          label: `${m.country || 'Altro'} • ${m.leagueName || 'Campionato'}`,
-          prio: getPalLeaguePriority(m.country, m.leagueName, m.region),
-          count: 0,
-        });
-      }
-      lgMap.get(k).count++;
-    }
-    const sortedLgs = Array.from(lgMap.values()).sort((a, b) => a.prio - b.prio || a.label.localeCompare(b.label));
     const lgLbl = palState.day === 'all' ? 'Tutti i campionati' : 'Campionati del giorno';
     lgSel.innerHTML = `<option value="all">🌐 ${lgLbl} (${sortedLgs.length})</option>` +
       sortedLgs.map((l) => `<option value="${esc(l.key)}">${esc(l.label)} (${l.count})</option>`).join('');
