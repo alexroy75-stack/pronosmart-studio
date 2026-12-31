@@ -15520,6 +15520,10 @@ function initSystemsTabEvents() {
   document.querySelectorAll('.js-sys-tickets-quick').forEach((b) => {
     b.addEventListener('click', () => {
       sysState.numTickets = Math.max(2, Math.min(10, Number(b.dataset.tk || 3)));
+      // HC-147: Se l'utente seleziona 7–10 bollette con solo 4 partite, porta automaticamente a 6 partite così genera tutte le bollette distinte richieste
+      if (sysState.numTickets >= 7 && sysState.matchCount < 5) {
+        sysState.matchCount = 6;
+      }
       syncSysControlsUi();
     });
   });
@@ -15529,6 +15533,9 @@ function initSystemsTabEvents() {
   });
   document.getElementById('btnSysTicketsPlus')?.addEventListener('click', () => {
     sysState.numTickets = Math.min(10, sysState.numTickets + 1);
+    if (sysState.numTickets >= 7 && sysState.matchCount < 5) {
+      sysState.matchCount = 6;
+    }
     syncSysControlsUi();
   });
 
