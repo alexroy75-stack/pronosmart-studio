@@ -2120,14 +2120,48 @@ function openTeamSheetModal(teamName) {
         </div>
         <div class="ts-cmp-note">${esc(cmpNote)}</div>
         ${primaryMatch?.leagueId ? `
-          <div style="margin-top:9px; display:flex; justify-content:flex-end;">
-            <button type="button" id="btnTsOpenFullStandings" class="pal-ctrl-pill" style="height:32px; padding:0 12px; font-size:11.5px; border-color:rgba(56,189,248,0.65); color:#7dd3fc;">
+          <div style="margin-top:10px; display:flex; justify-content:flex-end;">
+            <button type="button" id="btnTsOpenFullStandings" class="pal-ctrl-pill" style="height:34px; padding:0 14px; font-size:12.5px; font-weight:800; border-color:rgba(56,189,248,0.65); color:#7dd3fc;">
               🏆 Vedi Classifica Completa • ${esc(primaryMatch.leagueName || 'Campionato')} →
             </button>
           </div>
         ` : ''}
       </div>
     `);
+
+    // HC-177: Quote Bookmaker + Risultati Esatti Più Probabili direttamente nella Scheda Squadra
+    const mo = primaryMatch.marketOdds || {};
+    const oddChips = [
+      ['1', mo['1']],
+      ['X', mo['X']],
+      ['2', mo['2']],
+      ['1X', mo['1X']],
+      ['X2', mo['X2']],
+      ['Over 2.5', mo['OVER_25']],
+    ].filter(([, v]) => v != null && Number(v) > 1.01);
+    const exScores = Array.isArray(primaryMatch.exactScores) ? primaryMatch.exactScores.slice(0, 3) : [];
+    if (oddChips.length || exScores.length) {
+      blocks.push(`
+        <div class="ts-odds-scores-grid">
+          ${oddChips.length ? `
+            <div class="sub-box">
+              <div class="lbl">QUOTE BOOKMAKER PARTITA</div>
+              <div class="ts-chips-row">
+                ${oddChips.map(([k, v]) => `<div class="ts-odd-chip"><span>${esc(k)}</span><strong>@${Number(v).toFixed(2)}</strong></div>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+          ${exScores.length ? `
+            <div class="sub-box">
+              <div class="lbl">RISULTATI ESATTI PIÙ PROBABILI</div>
+              <div class="ts-chips-row">
+                ${exScores.map((s) => `<div class="ts-score-chip"><strong>${esc(s.score)}</strong><span>${esc(s.pct || '')}</span></div>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `);
+    }
   } else if (primaryMatch) {
     // HC-173: Fallback profilo statistico quando la squadra non è presente in teamSeasonRankings (es. campionati appena aggiunti o coppe)
     const gfNum = Number(isHome ? primaryMatch.goalHomeAvg : primaryMatch.goalAwayAvg);
@@ -2198,7 +2232,7 @@ function openTeamSheetModal(teamName) {
       if (!m || m.pct == null) return '—';
       const cnt = (m.h != null && tot > 0) ? ` (${m.h}/${tot})` : '';
       const split = (m.hh != null && hTot > 0 && m.ah != null && aTot > 0)
-        ? `<small style="display:block;font-size:10px;color:#94a3b8;font-weight:600;">C ${m.hh}/${hTot} • T ${m.ah}/${aTot}</small>`
+        ? `<small style="display:block;font-size:11.5px;color:#cbd5e1;font-weight:700;margin-top:2px;">C ${m.hh}/${hTot} • T ${m.ah}/${aTot}</small>`
         : '';
       return `${m.pct}%${cnt}${split}`;
     };
@@ -5266,6 +5300,8 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
           if ((m.goalAwayConcededAvg != null && Number(m.goalAwayConcededAvg) >= 2.80) || c.odd >= 1.38) return false;
         }
         if (rc === 'MG_AWAY_1_3' || rc === 'MG_AWAY_1_2') {
+          const awayOddVal = Number(m.marketOdds?.['2'] || 0);
+          if ((hRk >= 1 && hRk <= 4) || (awayOddVal >= 2.60)) return false;
           if ((m.goalHomeConcededAvg != null && Number(m.goalHomeConcededAvg) >= 2.80) || c.odd >= 1.38) return false;
         }
         return true;

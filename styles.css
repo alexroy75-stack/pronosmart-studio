@@ -2819,8 +2819,8 @@ body.mb-full-open {
 }
 
 .team-sheet-box {
-  max-width: 660px;
-  width: 94vw;
+  max-width: 980px;
+  width: 95vw;
   background: radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.16), transparent 55%),
     radial-gradient(circle at 88% 100%, rgba(0, 255, 127, 0.11), transparent 50%),
     linear-gradient(165deg, rgba(12, 22, 42, 0.97), rgba(6, 11, 22, 0.99));
@@ -2851,9 +2851,14 @@ body.mb-full-open {
 
 .team-sheet-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 8px;
-  margin-top: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+@media (max-width: 780px) {
+  .team-sheet-kpis {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
 }
 
 .ts-kpi {
@@ -3760,14 +3765,14 @@ body.mb-full-open {
 }
 
 .ts-cmp-team {
-  flex: 1 1 180px;
+  flex: 1 1 260px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(12, 22, 42, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.28);
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(12, 22, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.32);
   color: #f8fafc;
   text-align: left;
   cursor: pointer;
@@ -3788,27 +3793,89 @@ body.mb-full-open {
 .ts-cmp-name {
   display: flex;
   flex-direction: column;
-  line-height: 1.2;
+  gap: 3px;
+  line-height: 1.25;
 }
 
 .ts-cmp-name small {
-  font-size: 9.5px;
+  font-size: 12.5px;
   font-weight: 800;
-  color: #7dd3fc;
-  letter-spacing: 0.4px;
+  color: #bae6fd;
+  letter-spacing: 0.03em;
 }
 
 .ts-cmp-name strong {
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 900;
   color: #ffffff;
 }
 
+.ts-cmp-name .pal-form-dots,
+.ts-cmp-name .ps-form-dots {
+  margin-top: 7px !important;
+  gap: 6px !important;
+}
+
 .ts-cmp-note {
-  margin-top: 8px;
-  font-size: 12px;
-  font-weight: 700;
+  margin-top: 10px;
+  font-size: 13.5px;
+  font-weight: 800;
   color: #fde047;
+}
+
+.ts-odds-scores-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 780px) {
+  .ts-odds-scores-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.ts-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ts-odd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  font-size: 13px;
+}
+.ts-odd-chip span {
+  color: #cbd5e1;
+  font-weight: 800;
+}
+.ts-odd-chip strong {
+  color: #fde047;
+  font-weight: 900;
+  font-size: 14px;
+}
+.ts-score-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 9px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(74, 222, 128, 0.48);
+  font-size: 13.5px;
+}
+.ts-score-chip strong {
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 15px;
+}
+.ts-score-chip span {
+  color: #4ade80;
+  font-weight: 800;
 }
 
 .mb-preview-grid {
