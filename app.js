@@ -13399,6 +13399,52 @@ function runAdminFullHealthCheck(silent = false) {
   return lastAdminHealthReport;
 }
 
+async function loadCeoBusinessKpis(containerEl) {
+  if (!containerEl) return;
+  const token = state.session?.access_token;
+  if (!token || state.profile?.role !== 'admin') return;
+  containerEl.innerHTML = '<div style="font-size:12px; color:#7dd3fc;">⏳ Caricamento KPI Business reali...</div>';
+  try {
+    const k = await sbFetch('/rest/v1/rpc/get_ceo_business_kpis', {
+      method: 'POST',
+      token,
+      body: {},
+    });
+    const radarSettled = Number(k?.radar_wins || 0) + Number(k?.radar_losses || 0);
+    const radarPct = radarSettled > 0 && k?.radar_win_rate_pct != null ? `${Number(k.radar_win_rate_pct).toFixed(1)}%` : '—';
+    containerEl.innerHTML = `
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
+        <div style="padding:10px 11px; border-radius:10px; border:1px solid rgba(56,189,248,0.42); background:rgba(8,16,30,0.92);">
+          <div style="font-size:10.5px; font-weight:800; color:#94a3b8; text-transform:uppercase;">👥 Utenti Registrati</div>
+          <div style="font-size:21px; font-weight:900; color:#ffffff; margin-top:3px;">${Number(k?.total_users || 0)}</div>
+          <div style="font-size:11px; color:#38bdf8; font-weight:700; margin-top:2px;">+${Number(k?.new_users_7d || 0)} ultimi 7g</div>
+        </div>
+        <div style="padding:10px 11px; border-radius:10px; border:1px solid rgba(251,191,36,0.42); background:rgba(8,16,30,0.92);">
+          <div style="font-size:10.5px; font-weight:800; color:#94a3b8; text-transform:uppercase;">⏳ In Prova (7g)</div>
+          <div style="font-size:21px; font-weight:900; color:#fbbf24; margin-top:3px;">${Number(k?.trial_users || 0)}</div>
+          <div style="font-size:11px; color:#cbd5e1; font-weight:700; margin-top:2px;">Trial attivo ora</div>
+        </div>
+        <div style="padding:10px 11px; border-radius:10px; border:1px solid rgba(0,255,127,0.48); background:rgba(6,22,16,0.92);">
+          <div style="font-size:10.5px; font-weight:800; color:#94a3b8; text-transform:uppercase;">💎 Abbonati PRO</div>
+          <div style="font-size:21px; font-weight:900; color:#00ff7f; margin-top:3px;">${Number(k?.pro_users || 0)}</div>
+          <div style="font-size:11px; color:#86efac; font-weight:700; margin-top:2px;">Pass PRO attivi</div>
+        </div>
+        <div style="padding:10px 11px; border-radius:10px; border:1px solid rgba(192,132,252,0.45); background:rgba(8,16,30,0.92);">
+          <div style="font-size:10.5px; font-weight:800; color:#94a3b8; text-transform:uppercase;">⚡ Piani Auto Attivi</div>
+          <div style="font-size:21px; font-weight:900; color:#c084fc; margin-top:3px;">${Number(k?.active_auto_plans || 0)}</div>
+          <div style="font-size:11px; color:#cbd5e1; font-weight:700; margin-top:2px;">Su ${Number(k?.active_plans || 0)} attivi • 🔔 ${Number(k?.push_devices || 0)} Push</div>
+        </div>
+        <div style="padding:10px 11px; border-radius:10px; border:1px solid rgba(255,26,46,0.48); background:rgba(20,6,12,0.92);">
+          <div style="font-size:10.5px; font-weight:800; color:#94a3b8; text-transform:uppercase;">🚨 Radar Live Win Rate</div>
+          <div style="font-size:21px; font-weight:900; color:${radarSettled > 0 && Number(k?.radar_win_rate_pct || 0) >= 60 ? '#00ff7f' : '#ff4d5e'}; margin-top:3px;">${radarPct}</div>
+          <div style="font-size:11px; color:#e2e8f0; font-weight:800; margin-top:2px;">Prop. ${Number(k?.radar_total || 0)} • <span style="color:#00ff7f;">✓${Number(k?.radar_wins || 0)}</span> / <span style="color:#ff4d5e;">✕${Number(k?.radar_losses || 0)}</span></div>
+        </div>
+      </div>`;
+  } catch (err) {
+    containerEl.innerHTML = `<div style="font-size:12px; color:#ff4d5e;">Errore caricamento KPI Business: ${esc(err?.message || err)}</div>`;
+  }
+}
+
 function renderAdminHealthModal() {
   const rep = lastAdminHealthReport || runAdminFullHealthCheck(true);
   if (!rep) return;
@@ -13470,7 +13516,18 @@ function renderAdminHealthModal() {
           `).join('')}
         </div>
       </div>`;
-    sum.innerHTML = `<div style="font-weight:800; color:${color}; font-size:14px;">${headline}</div><div style="font-size:11.5px; color:#94a3b8; margin-top:4px;">Memory Bank aggiornato a ${rep.total} controlli automatici • Watchdog Self-Healing attivo H24.</div>${mechanicBox}${killSwitchBox}`;
+    const ceoKpiBox = `
+      <div style="margin-top:10px; padding:11px 13px; border-radius:11px; border:1px solid rgba(0,255,127,0.38); background:rgba(8,18,32,0.92);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+          <span style="font-size:12px; font-weight:900; color:#00ff7f;">📊 MINI-DASHBOARD KPI BUSINESS (DATI REALI LIVE)</span>
+          <button id="btnRefreshCeoKpis" type="button" class="glow-btn t-sky" style="font-size:11px; padding:4px 10px;">↻ Aggiorna KPI</button>
+        </div>
+        <div id="ceoBusinessKpiGrid"></div>
+      </div>`;
+    sum.innerHTML = `<div style="font-weight:800; color:${color}; font-size:14px;">${headline}</div><div style="font-size:11.5px; color:#94a3b8; margin-top:4px;">Memory Bank aggiornato a ${rep.total} controlli automatici • Watchdog Self-Healing attivo H24.</div>${ceoKpiBox}${mechanicBox}${killSwitchBox}`;
+    const kpiGridEl = document.getElementById('ceoBusinessKpiGrid');
+    loadCeoBusinessKpis(kpiGridEl);
+    document.getElementById('btnRefreshCeoKpis')?.addEventListener('click', () => loadCeoBusinessKpis(kpiGridEl));
     sum.querySelectorAll('[data-kill-flag]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const key = btn.dataset.killFlag;
