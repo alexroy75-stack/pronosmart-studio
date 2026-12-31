@@ -726,10 +726,11 @@ body {
 }
 
 .sub-box .lbl {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
-  color: var(--text-muted);
+  color: #bae6fd;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .sub-box .val {
@@ -1208,27 +1209,28 @@ body {
 }
 
 .leg-meta {
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 800;
   color: #7dd3fc;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
-  margin-bottom: 3px;
+  margin-bottom: 6px;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.25);
 }
 .leg-teams {
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 700;
-  color: #f1f5f9;
-  margin-bottom: 4px;
+  color: #f8fafc;
+  margin-bottom: 5px;
 }
 .leg-pick {
   display: inline-block;
-  font-size: 12px;
-  font-weight: 700;
-  color: #34d399;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(52, 211, 153, 0.32);
-  padding: 2px 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #4ade80;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  padding: 4px 10px;
   border-radius: 8px;
 }
 
@@ -1239,9 +1241,9 @@ body {
   gap: 6px;
 }
 .leg-odd {
-  font-size: 14px;
-  font-weight: 800;
-  color: #fbbf24;
+  font-size: 15px;
+  font-weight: 900;
+  color: #fde047;
 }
 .leg-del {
   cursor: pointer;
@@ -1550,7 +1552,7 @@ body {
   border: 1px solid rgba(56, 189, 248, 0.28);
   text-align: center;
 }
-.masa-rem-box .lbl { font-size: 10.5px; color: #94a3b8; font-weight: 700; }
+.masa-rem-box .lbl { font-size: 12px; color: #cbd5e1; font-weight: 800; }
 .masa-rem-box .num { font-size: 17px; font-weight: 800; color: #f8fafc; margin-top: 2px; }
 
 /* Referee Yellow / Red card visual icons (crisp defined corners + vibrant alert red) */
@@ -1918,9 +1920,9 @@ tr.masa-future-row:hover {
   align-items: center;
   gap: 4px;
   margin-left: 6px;
-  padding: 2px 7px;
+  padding: 4px 10px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
 }
 .leg-status-pill.win {
@@ -2807,13 +2809,13 @@ body.mb-full-open {
 }
 
 .ts-kpi span {
-  font-size: 10.5px;
-  color: #cbd5e1;
+  font-size: 12px;
+  color: #e2e8f0;
   font-weight: 700;
 }
 
 .ts-kpi strong {
-  font-size: 13.5px;
+  font-size: 14px;
   color: #00FF7F;
   font-weight: 900;
   text-shadow: 0 0 8px rgba(0, 255, 127, 0.22);
@@ -3567,10 +3569,10 @@ body.mb-full-open {
 .slip-kickoff-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 11px;
+  gap: 6px;
+  padding: 5px 12px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 800;
   letter-spacing: 0.02em;
   color: #bae6fd;
@@ -3580,8 +3582,8 @@ body.mb-full-open {
 }
 
 .slip-kickoff-pill.compact {
-  padding: 2px 7px;
-  font-size: 11px;
+  padding: 3px 9px;
+  font-size: 12px;
 }
 
 .step-date-badge {

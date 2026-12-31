@@ -5999,20 +5999,20 @@ function openTicketDetailsModal(stepLabel, legs, logMeta = null, planRef = null)
   }
 
   const headerCard = `
-    <div class="sub-box" style="display:flex; flex-direction:column; gap:6px; border-color:rgba(56,189,248,0.4);">
+    <div class="sub-box" style="display:flex; flex-direction:column; gap:8px; border-color:rgba(56,189,248,0.48);">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <span style="font-size:11px; font-weight:800; color:#38bdf8; letter-spacing:0.04em;">🧾 ${esc(typeLabel)}</span>
+        <span style="font-size:13.5px; font-weight:900; color:#7dd3fc; letter-spacing:0.04em;">🧾 ${esc(typeLabel)}</span>
         ${outcomeBadge}
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:#cbd5e1;">
-        <span>📅 Data giocata: <strong style="color:#f8fafc;">${esc(dateLabel)}</strong></span>
-        ${planRef?.name ? `<span>Piano: <strong style="color:#c084fc;">${esc(planRef.name)}</strong></span>` : ''}
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; font-size:13.5px; color:#e2e8f0;">
+        <span>📅 Data giocata: <strong style="color:#ffffff;">${esc(dateLabel)}</strong></span>
+        ${planRef?.name ? `<span>Piano: <strong style="color:#e879f9; font-size:14px;">${esc(planRef.name)}</strong></span>` : ''}
       </div>
       ${logMeta ? `
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; font-size:12px; color:#cbd5e1; padding-top:4px; border-top:1px solid rgba(148,163,184,0.16);">
-        <span>Puntata: <strong style="color:#fde047;">${esc(stakeVal)}</strong></span>
-        <span>Quota: <strong style="color:#38bdf8;">@${totOdd.toFixed(2)}</strong></span>
-        ${logMeta.bankAfter != null ? `<span>Cassa dopo: <strong style="color:#86efac;">${Number(logMeta.bankAfter).toFixed(2)} €</strong></span>` : ''}
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; font-size:13.5px; color:#e2e8f0; padding-top:6px; border-top:1px solid rgba(148,163,184,0.22);">
+        <span>Puntata: <strong style="color:#fde047; font-size:14.5px;">${esc(stakeVal)}</strong></span>
+        <span>Quota: <strong style="color:#38bdf8; font-size:14.5px;">@${totOdd.toFixed(2)}</strong></span>
+        ${logMeta.bankAfter != null ? `<span>Cassa dopo: <strong style="color:#86efac; font-size:14.5px;">${Number(logMeta.bankAfter).toFixed(2)} €</strong></span>` : ''}
       </div>` : ''}
     </div>
   `;
@@ -6058,8 +6058,8 @@ function openTicketDetailsModal(stepLabel, legs, logMeta = null, planRef = null)
 
   bodyEl.innerHTML = headerCard + legsHtml + `
     <div class="sub-box" style="display:flex; justify-content:space-between; align-items:center;">
-      <span class="lbl">Quota Totale Giocata</span>
-      <strong style="font-size:16px; color:#fbbf24;">${totOdd.toFixed(2)}</strong>
+      <span class="lbl" style="font-size:13px; color:#e2e8f0;">Quota Totale Giocata</span>
+      <strong style="font-size:18px; color:#fde047;">${totOdd.toFixed(2)}</strong>
     </div>
   `;
 
