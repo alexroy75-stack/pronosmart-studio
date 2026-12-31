@@ -2108,14 +2108,14 @@ function openTeamSheetModal(teamName) {
       <div class="sub-box ts-standings-cmp">
         <div class="lbl">CONFRONTO CLASSIFICA (CASA vs TRASFERTA)${giornataTxt}</div>
         <div class="ts-cmp-row">
-          <button type="button" class="ts-cmp-team${isHome ? ' active' : ''}" data-team-name="${esc(primaryMatch.homeName)}" title="Apri Scheda ${esc(primaryMatch.homeName)}">
+          <button type="button" class="ts-cmp-team${isHome ? ' active' : ''}" data-team-name="${esc(primaryMatch.homeName)}">
             ${mkRankCircle(hr)}
-            <span class="ts-cmp-name"><small>CASA${hMeta ? ` • ${esc(hMeta)}` : ''}</small><strong>${esc(primaryMatch.homeName)}</strong>${renderPalFormDots(primaryMatch.proTipster?.formHome)}</span>
+            <span class="ts-cmp-name"><small>CASA${hMeta ? ` • ${esc(hMeta)}` : ''}</small><strong>${esc(primaryMatch.homeName)}</strong>${renderPalFormDots(primaryMatch.proTipster?.formHome, primaryMatch.homeName)}</span>
           </button>
           <span class="vs-sep">vs</span>
-          <button type="button" class="ts-cmp-team${!isHome ? ' active' : ''}" data-team-name="${esc(primaryMatch.awayName)}" title="Apri Scheda ${esc(primaryMatch.awayName)}">
+          <button type="button" class="ts-cmp-team${!isHome ? ' active' : ''}" data-team-name="${esc(primaryMatch.awayName)}">
             ${mkRankCircle(ar)}
-            <span class="ts-cmp-name"><small>TRASF.${aMeta ? ` • ${esc(aMeta)}` : ''}</small><strong>${esc(primaryMatch.awayName)}</strong>${renderPalFormDots(primaryMatch.proTipster?.formAway)}</span>
+            <span class="ts-cmp-name"><small>TRASF.${aMeta ? ` • ${esc(aMeta)}` : ''}</small><strong>${esc(primaryMatch.awayName)}</strong>${renderPalFormDots(primaryMatch.proTipster?.formAway, primaryMatch.awayName)}</span>
           </button>
         </div>
         <div class="ts-cmp-note">${esc(cmpNote)}</div>
