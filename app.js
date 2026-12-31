@@ -9645,7 +9645,8 @@ async function refreshFeedAndAutoSettle(force = false) {
         }))
         .filter((s) => s.picks.length > 0);
     }
-    state.data = fresh;
+    state.data = sanitizeLatestFeed(fresh);
+    try { updateServiceStatusBanner(state.data); } catch {}
     // HC-35: Aggiorna sottotitolo orario live + TUTTE le viste aperte (Super Ricerche, Analisi Complete, Storico, Masaniello, Notifiche)
     try {
       const targetStr = String(state.data.targetDate || '');
@@ -12607,7 +12608,7 @@ async function bootstrap() {
   try {
     const res = await fetch(`${PRONOSMART_CONFIG.DATA_URL}?t=${Date.now()}`);
     if (!res.ok) throw new Error('Feed non ancora generato');
-    state.data = await res.json();
+    state.data = sanitizeLatestFeed(await res.json());
     const isExcludedCupLeague = (name) =>
       /\b(cup|coppa|copa|coupe|pokal|ta[cç]a|beker|kupas[ıi]|pokalen|trophy|shield|champions\s+league|europa\s+league|conference\s+league|nations\s+league|libertadores|sudamericana|concacaf|world\s+cup|copa\s+am[eé]rica|afcon)\b/i.test(String(name || ''));
     if (Array.isArray(state.data.matches)) {
@@ -12865,9 +12866,127 @@ async function automatizeActiveDalPlan() {
     window.history.replaceState(null, '', window.location.pathname);
   }
   try { updateServiceStatusBanner(state.data); } catch {}
+  loadFeatureFlags().catch(() => {});
 }
 
-// HC-140: Banner automatico elegante "Stato Servizio" per i clienti (si accende solo se il feed è in ritardo o vuoto)
+// HC-146: Validatore Rigido dei Dati (Schema Validation anti-dati sporchi / NaN / duplicati)
+function sanitizeLatestFeed(raw) {
+  if (!raw || typeof raw !== 'object') {
+    return { sessions: [], matches: [], statsHistory: { days: {} }, settledOutcomes: {} };
+  }
+  const seenFid = new Set();
+  const cleanMatches = [];
+  for (const m of (Array.isArray(raw.matches) ? raw.matches : [])) {
+    const fid = Number(m?.fixtureId || 0);
+    const hName = String(m?.homeName || '').trim();
+    const aName = String(m?.awayName || '').trim();
+    if (!fid || !hName || !aName || seenFid.has(fid)) continue;
+    seenFid.add(fid);
+    const ts = Number(m?.timestamp || 0);
+    let mDate = String(m?.matchDate || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(mDate) && ts > 0) {
+      mDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(ts * 1000));
+    }
+    const cleanOpts = (Array.isArray(m.options) ? m.options : [])
+      .filter((o) => o && typeof o === 'object' && String(o.label || '').trim())
+      .map((o) => {
+        const numOdd = Number(o.numericOdd || 0);
+        const prob = Number(o.probPct);
+        return {
+          ...o,
+          numericOdd: (Number.isFinite(numOdd) && numOdd > 1.01 && numOdd < 100) ? numOdd : null,
+          probPct: Number.isFinite(prob) ? Math.max(1, Math.min(99, Math.round(prob))) : 60,
+        };
+      });
+    cleanMatches.push({ ...m, fixtureId: fid, homeName: hName, awayName: aName, matchDate: mDate || null, options: cleanOpts });
+  }
+  return {
+    ...raw,
+    matches: cleanMatches,
+    sessions: Array.isArray(raw.sessions) ? raw.sessions : [],
+    statsHistory: raw.statsHistory && typeof raw.statsHistory === 'object' ? raw.statsHistory : { days: {} },
+    settledOutcomes: raw.settledOutcomes && typeof raw.settledOutcomes === 'object' ? raw.settledOutcomes : {},
+  };
+}
+
+// HC-146: Isolamento Sezioni (Graceful Degradation — un errore in 1 sezione non blocca mai il resto dell'app)
+function safeRunSection(sectionName, containerId, fn) {
+  try {
+    return fn();
+  } catch (err) {
+    console.error(`[SectionGuard:${sectionName}]`, err);
+    const box = containerId ? document.getElementById(containerId) : null;
+    if (box) {
+      box.innerHTML = `<div style="padding:14px; border-radius:11px; border:1px solid rgba(251,191,36,0.45); background:rgba(30,22,8,0.88); color:#fde68a; font-size:12.5px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span>⚠️ Sezione <strong>${esc(sectionName)}</strong> momentaneamente in ripristino. Il resto dell'app funziona regolarmente.</span>
+        <button type="button" class="glow-btn t-amber" style="padding:5px 11px; font-size:11.5px;" onclick="window.location.reload()">↻ Riprova</button>
+      </div>`;
+    }
+    return null;
+  }
+}
+
+// HC-146: Interruttori di Emergenza (Kill Switch / Feature Flags live da Supabase)
+const PS_FEATURE_FLAGS = {
+  radar_live_enabled: true,
+  live_scores_20s_enabled: true,
+  ai_coach_enabled: true,
+  maintenance_banner_enabled: false,
+};
+let psFeatureFlagRows = [];
+
+function isFeatureEnabled(key) {
+  return PS_FEATURE_FLAGS[key] !== false;
+}
+
+function applyFeatureFlags() {
+  const coachBtn = document.getElementById('btnOpenStudioCoach');
+  if (coachBtn) coachBtn.classList.toggle('hidden', !isFeatureEnabled('ai_coach_enabled'));
+  const radarHero = document.getElementById('heroRadarLiveBtn');
+  if (radarHero) radarHero.style.opacity = isFeatureEnabled('radar_live_enabled') ? '' : '0.45';
+  try { updateServiceStatusBanner(state.data); } catch {}
+}
+
+async function loadFeatureFlags() {
+  try {
+    const res = await fetch(`${SUPA_URL}/rest/v1/ps_feature_flags?select=*&order=flag_key.asc`, {
+      headers: { apikey: SUPA_ANON },
+    });
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return;
+    psFeatureFlagRows = rows;
+    for (const r of rows) {
+      if (r && r.flag_key) PS_FEATURE_FLAGS[r.flag_key] = Boolean(r.enabled);
+    }
+    applyFeatureFlags();
+  } catch {
+    // Fallback silenzioso ai default locali
+  }
+}
+
+async function toggleFeatureFlagAdmin(flagKey, nextEnabled) {
+  const token = state.session?.access_token;
+  if (!token || state.profile?.role !== 'admin') return false;
+  const res = await fetch(`${SUPA_URL}/rest/v1/ps_feature_flags?flag_key=eq.${encodeURIComponent(flagKey)}`, {
+    method: 'PATCH',
+    headers: {
+      apikey: SUPA_ANON,
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify({ enabled: Boolean(nextEnabled), updated_at: new Date().toISOString() }),
+  });
+  if (!res.ok) return false;
+  PS_FEATURE_FLAGS[flagKey] = Boolean(nextEnabled);
+  const row = psFeatureFlagRows.find((x) => x.flag_key === flagKey);
+  if (row) row.enabled = Boolean(nextEnabled);
+  applyFeatureFlags();
+  return true;
+}
+
+// HC-140 + HC-146: Banner automatico elegante "Stato Servizio" per i clienti (si accende se Kill Switch manutenzione attivo o feed in ritardo/vuoto)
 function updateServiceStatusBanner(feed) {
   const box = document.getElementById('psServiceStatusBanner');
   const txt = document.getElementById('psServiceStatusText');
@@ -12876,6 +12995,11 @@ function updateServiceStatusBanner(feed) {
   if (btn && !btn.dataset.bound) {
     btn.dataset.bound = '1';
     btn.addEventListener('click', () => window.location.reload());
+  }
+  if (PS_FEATURE_FLAGS.maintenance_banner_enabled) {
+    txt.textContent = '🚧 Aggiornamento tecnico in corso su PronoSmart Studio — tutti i tuoi piani sono al sicuro, ritorno a pieno regime tra pochi minuti.';
+    box.classList.remove('hidden');
+    return;
   }
   const matches = Array.isArray(feed?.matches) ? feed.matches : [];
   const genMs = new Date(feed?.generatedAt || feed?.updatedAt || 0).getTime();
@@ -13326,7 +13450,37 @@ function renderAdminHealthModal() {
           <pre id="mechanicReportPre" style="margin:8px 0 0; padding:10px; border-radius:8px; background:#070d18; border:1px solid rgba(148,163,184,0.22); color:#cbd5e1; white-space:pre-wrap; font-size:11px; max-height:180px; overflow:auto;">${esc(mechanicReportText)}</pre>
         </details>
       </div>`;
-    sum.innerHTML = `<div style="font-weight:800; color:${color}; font-size:14px;">${headline}</div><div style="font-size:11.5px; color:#94a3b8; margin-top:4px;">Memory Bank aggiornato a ${rep.total} controlli automatici • Watchdog Self-Healing attivo H24.</div>${mechanicBox}`;
+    const killSwitchRows = psFeatureFlagRows.length
+      ? psFeatureFlagRows
+      : [
+          { flag_key: 'radar_live_enabled', label: '🚨 Radar Segnali Live', enabled: PS_FEATURE_FLAGS.radar_live_enabled },
+          { flag_key: 'live_scores_20s_enabled', label: '📡 Risultati Live (20s)', enabled: PS_FEATURE_FLAGS.live_scores_20s_enabled },
+          { flag_key: 'ai_coach_enabled', label: '🎙️ Assistente Virtuale AI', enabled: PS_FEATURE_FLAGS.ai_coach_enabled },
+          { flag_key: 'maintenance_banner_enabled', label: '🚧 Banner Manutenzione', enabled: PS_FEATURE_FLAGS.maintenance_banner_enabled },
+        ];
+    const killSwitchBox = `
+      <div style="margin-top:10px; padding:11px 13px; border-radius:11px; border:1px solid rgba(251,191,36,0.38); background:rgba(12,20,36,0.88);">
+        <div style="font-size:12px; font-weight:900; color:#fbbf24; margin-bottom:7px;">🎛️ INTERRUTTORI DI EMERGENZA (KILL SWITCH LIVE — 1 CLIC)</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px;">
+          ${killSwitchRows.map((fl) => `
+            <button type="button" data-kill-flag="${esc(fl.flag_key)}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 10px; border-radius:9px; border:1.5px solid ${fl.enabled ? '#00ff7f' : '#ff1a2e'}; background:${fl.enabled ? 'rgba(6,22,16,0.92)' : 'rgba(22,6,12,0.94)'}; color:#f8fafc; font-size:11.5px; font-weight:800; cursor:pointer;">
+              <span>${esc(fl.label)}</span>
+              <span style="color:${fl.enabled ? '#00ff7f' : '#ff4d5e'}; font-weight:900;">${fl.enabled ? '● ON' : '○ OFF'}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>`;
+    sum.innerHTML = `<div style="font-weight:800; color:${color}; font-size:14px;">${headline}</div><div style="font-size:11.5px; color:#94a3b8; margin-top:4px;">Memory Bank aggiornato a ${rep.total} controlli automatici • Watchdog Self-Healing attivo H24.</div>${mechanicBox}${killSwitchBox}`;
+    sum.querySelectorAll('[data-kill-flag]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const key = btn.dataset.killFlag;
+        const nextVal = !isFeatureEnabled(key);
+        btn.disabled = true;
+        const ok = await toggleFeatureFlagAdmin(key, nextVal);
+        if (ok) renderAdminHealthModal();
+        else btn.disabled = false;
+      });
+    });
     document.getElementById('btnCopyMechanicReport')?.addEventListener('click', async (ev) => {
       const b = ev.currentTarget;
       try {
