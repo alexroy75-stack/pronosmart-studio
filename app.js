@@ -11054,8 +11054,94 @@ const psUiSfx = {
     } catch {}
   },
 };
+// HC-159: Motore Globale Card Tooltip Neon PronoSmart (sostituisce OGNI tooltip nativo del browser in tutta l'app!)
+const psNeonTooltip = {
+  el: null,
+  activeTarget: null,
+  init() {
+    if (this.el) return;
+    const tip = document.createElement('div');
+    tip.id = 'psNeonTooltip';
+    tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+    this.el = tip;
+
+    const hide = () => {
+      this.activeTarget = null;
+      tip.classList.remove('visible', 'flipped');
+    };
+
+    const showFor = (target) => {
+      const raw = target.getAttribute('data-ps-tip') || '';
+      if (!raw.trim()) return;
+      this.activeTarget = target;
+      const parts = raw.split(/\s*[•\n]\s*/).filter(Boolean);
+      if (parts.length > 1) {
+        tip.innerHTML = `<div class="ps-ntip-head">${esc(parts[0])}</div><div class="ps-ntip-sub">${esc(parts.slice(1).join(' • '))}</div>`;
+      } else {
+        tip.innerHTML = `<div class="ps-ntip-head">${esc(raw)}</div>`;
+      }
+      tip.classList.remove('flipped');
+      tip.style.left = '-9999px';
+      tip.style.top = '-9999px';
+      tip.classList.add('visible');
+
+      const rect = target.getBoundingClientRect();
+      const tRect = tip.getBoundingClientRect();
+      const gap = 10;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      let top = rect.bottom + gap;
+      let flipped = false;
+      if (top + tRect.height > vh - 10 && rect.top - tRect.height - gap > 10) {
+        top = rect.top - tRect.height - gap;
+        flipped = true;
+      }
+      let left = rect.left + (rect.width / 2) - (tRect.width / 2);
+      left = Math.max(10, Math.min(vw - tRect.width - 10, left));
+      const arrowX = Math.max(14, Math.min(tRect.width - 14, (rect.left + rect.width / 2) - left));
+
+      tip.classList.toggle('flipped', flipped);
+      tip.style.setProperty('--ntip-arrow-x', `${Math.round(arrowX)}px`);
+      tip.style.left = `${Math.round(left)}px`;
+      tip.style.top = `${Math.round(top)}px`;
+    };
+
+    document.addEventListener('pointerover', (e) => {
+      if (e.pointerType === 'touch') return;
+      const node = e.target?.closest?.('[title], [data-ps-tip]');
+      if (!node) {
+        if (this.activeTarget) hide();
+        return;
+      }
+      const nativeTitle = node.getAttribute('title');
+      if (nativeTitle) {
+        node.setAttribute('data-ps-tip', nativeTitle);
+        node.removeAttribute('title');
+      }
+      // Non sovrapporre ai pallini forma che hanno già la loro mini-scheda dedicata
+      if (node.closest('.ps-form-dot, .ps-dot-next')) {
+        hide();
+        return;
+      }
+      if (node !== this.activeTarget) showFor(node);
+    }, true);
+
+    document.addEventListener('pointerout', (e) => {
+      if (!this.activeTarget) return;
+      const to = e.relatedTarget;
+      if (!to || !this.activeTarget.contains(to)) hide();
+    }, true);
+
+    window.addEventListener('scroll', hide, { passive: true, capture: true });
+    document.addEventListener('pointerdown', hide, { passive: true, capture: true });
+  },
+};
+
 setTimeout(() => {
   psUiSfx.init();
+  psNeonTooltip.init();
   // HC-123: Zoom interattivo su tutte le card della Guida Completa (hover su 🔍 Zoom o clic -> esci col mouse per richiudere)
   (() => {
     const ov = document.getElementById('guideZoomOverlay');

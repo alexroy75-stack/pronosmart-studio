@@ -6013,6 +6013,64 @@ body.mb-full-open {
   gap: 7px;
 }
 /* HC-156: Freccette lampeggianti Quote in Movimento (▲ verde / ▼ rossa) */
+/* HC-159: Card Neon Tooltip Globale PronoSmart (addio tooltip nativi grigi del browser in tutta l'app!) */
+#psNeonTooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 99999;
+  max-width: 310px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  background: linear-gradient(155deg, rgba(10, 18, 36, 0.97), rgba(6, 12, 26, 0.98));
+  border: 1.5px solid rgba(56, 189, 248, 0.72);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75), 0 0 18px rgba(56, 189, 248, 0.42);
+  color: #f8fafc;
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px) scale(0.98);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  backdrop-filter: blur(10px);
+}
+#psNeonTooltip.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+#psNeonTooltip .ps-ntip-head {
+  font-weight: 800;
+  color: #ffffff;
+  font-size: 12px;
+}
+#psNeonTooltip .ps-ntip-sub {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: #7dd3fc;
+  font-weight: 700;
+}
+#psNeonTooltip::before {
+  content: '';
+  position: absolute;
+  left: var(--ntip-arrow-x, 50%);
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: rgba(10, 18, 36, 0.98);
+  border-left: 1.5px solid rgba(56, 189, 248, 0.72);
+  border-top: 1.5px solid rgba(56, 189, 248, 0.72);
+  transform: rotate(45deg);
+}
+#psNeonTooltip.flipped::before {
+  top: auto;
+  bottom: -6px;
+  border-left: none;
+  border-top: none;
+  border-right: 1.5px solid rgba(56, 189, 248, 0.72);
+  border-bottom: 1.5px solid rgba(56, 189, 248, 0.72);
+}
+
 @keyframes psOddArrowBlink {
   0%, 100% { opacity: 1; transform: translateY(0); }
   50% { opacity: 0.22; transform: translateY(-1px); }
