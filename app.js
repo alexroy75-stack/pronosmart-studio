@@ -8706,13 +8706,35 @@ function renderHistoryAndPassTab() {
   if (isAdmin) {
     renderAdminRadarHistoryPanel().catch(() => {});
   }
-  document.getElementById('passPlansGrid').innerHTML = PRONOSMART_CONFIG.PASS_PLANS.map((pl) => `
-    <div class="lunar-card interactive t-green" style="padding:14px;">
-      <div style="font-size:15px; font-weight:800; color:#4ade80;">${esc(pl.name)}</div>
-      <div style="font-size:20px; font-weight:800; margin:4px 0; color:#f8fafc;">${esc(pl.priceLabel)} <span style="font-size:12px; color:#94a3b8;">(${esc(pl.monthlyEq)})</span></div>
-      <div class="subline">${esc(pl.note)} • Sblocco completo su tutti i campionati</div>
-    </div>
-  `).join('');
+  const mods = Array.isArray(PRONOSMART_CONFIG.MODULES_CATALOG) ? PRONOSMART_CONFIG.MODULES_CATALOG : [];
+  const pricingOn = Boolean(PRONOSMART_CONFIG.WHITE_LABEL?.pricingPublished);
+  const plansGridEl = document.getElementById('passPlansGrid');
+  if (plansGridEl) {
+    if (mods.length) {
+      plansGridEl.innerHTML = mods.map((m) => {
+        const hasPrice = pricingOn && Number.isFinite(Number(m.monthlyPriceEur)) && Number(m.monthlyPriceEur) > 0;
+        const priceHtml = hasPrice
+          ? `<div style="font-size:21px; font-weight:900; margin:6px 0; color:#f8fafc;">${Number(m.monthlyPriceEur).toFixed(0)} € <span style="font-size:12px; color:#94a3b8; font-weight:700;">/ mese${m.annualPriceEur ? ` • ${Number(m.annualPriceEur).toFixed(0)} €/anno` : ''}</span></div>`
+          : `<div style="font-size:16px; font-weight:900; margin:6px 0; color:#fbbf24;">Accesso Beta Attivo <span style="font-size:11.5px; color:#94a3b8; font-weight:700;">• Listino in definizione</span></div>`;
+        const featHtml = (m.features || []).map((f) => `<li style="margin:3px 0; color:#cbd5e1; font-size:12px;">✓ ${esc(f)}</li>`).join('');
+        return `
+          <div class="lunar-card interactive ${esc(m.accent || 't-green')}" style="padding:15px; display:flex; flex-direction:column; gap:6px;${m.highlighted ? ' border-width:1.5px;' : ''}">
+            <div style="font-size:10.5px; font-weight:900; letter-spacing:0.06em; color:#7dd3fc;">${esc(m.badge || 'MODULO PRO')}</div>
+            <div style="font-size:15.5px; font-weight:900; color:#ffffff;">${esc(m.name)}</div>
+            ${priceHtml}
+            <ul style="margin:4px 0 0; padding-left:14px; list-style:none;">${featHtml}</ul>
+          </div>`;
+      }).join('');
+    } else {
+      plansGridEl.innerHTML = PRONOSMART_CONFIG.PASS_PLANS.map((pl) => `
+        <div class="lunar-card interactive t-green" style="padding:14px;">
+          <div style="font-size:15px; font-weight:800; color:#4ade80;">${esc(pl.name)}</div>
+          <div style="font-size:20px; font-weight:800; margin:4px 0; color:#f8fafc;">${esc(pl.priceLabel)} <span style="font-size:12px; color:#94a3b8;">(${esc(pl.monthlyEq)})</span></div>
+          <div class="subline">${esc(pl.note)} • Sblocco completo su tutti i campionati</div>
+        </div>
+      `).join('');
+    }
+  }
 
   const days = state.data?.statsHistory?.days || {};
   const agg = {};
@@ -12866,7 +12888,17 @@ async function automatizeActiveDalPlan() {
     window.history.replaceState(null, '', window.location.pathname);
   }
   try { updateServiceStatusBanner(state.data); } catch {}
+  try { applyWhiteLabelBranding(); } catch {}
   loadFeatureFlags().catch(() => {});
+}
+
+// HC-149: Applica automaticamente Brand / White-Label da web/config.js
+function applyWhiteLabelBranding() {
+  const wl = PRONOSMART_CONFIG.WHITE_LABEL;
+  if (!wl) return;
+  if (wl.brandName && document.title) {
+    document.title = `${wl.brandName} — ${wl.tagline || 'Analisi Statistica Calcistica'}`;
+  }
 }
 
 // HC-146: Validatore Rigido dei Dati (Schema Validation anti-dati sporchi / NaN / duplicati)
