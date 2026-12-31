@@ -10056,6 +10056,10 @@ const palState = {
   prevScoreMap: {}, // fixtureId -> { gh, ga }
   goalAnimMap: {}, // fixtureId -> { phase: 'spin' | 'reveal', side: 'home' | 'away' | 'both', untilMs }
   liveTimer: null,
+  liveOddsMap: {}, // fixtureId -> { '1', 'X', '2', '1X', 'X2', 'OVER_15', ... }
+  liveOpeningOddsMap: {}, // fixtureId -> opening odds snapshot from server
+  oddsTimer: null,
+  lastOddsDate: '',
   externalDateCache: {}, // 'YYYY-MM-DD' -> array of matches from ps-live-scores?date=
   loadingExternalDate: null,
   standingsCache: {}, // leagueId -> { loading, table, formByTeam }
@@ -10572,9 +10576,34 @@ async function fetchPalLiveScoresOnce() {
   } catch {}
 }
 
+// HC-162: Flusso Quote Live condiviso ogni 5 minuti via Supabase ps-live-scores?odds_today=1
+async function fetchPalLiveOddsOnce() {
+  try {
+    const baseUrl = (typeof SUPABASE_URL === 'string' && SUPABASE_URL) ? SUPABASE_URL : 'https://rtrvbecwxmhztbqqmywc.supabase.co';
+    const dParam = (palState.day && /^\d{4}-\d{2}-\d{2}$/.test(palState.day)) ? `&date=${encodeURIComponent(palState.day)}` : '';
+    const resp = await fetch(`${baseUrl}/functions/v1/ps-live-scores?odds_today=1${dParam}`, { cache: 'no-store' });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (!data?.ok) return;
+    if (data.odds && typeof data.odds === 'object') {
+      palState.liveOddsMap = { ...palState.liveOddsMap, ...data.odds };
+    }
+    if (data.opening && typeof data.opening === 'object') {
+      for (const [fid, oObj] of Object.entries(data.opening)) {
+        if (!palState.liveOpeningOddsMap[fid]) palState.liveOpeningOddsMap[fid] = { ...oObj };
+      }
+    }
+    const tabPal = document.getElementById('tab-palinsesto');
+    if (tabPal && !tabPal.classList.contains('hidden')) {
+      renderPalinsestoTab();
+    }
+  } catch {}
+}
+
 function startPalLivePolling() {
   stopPalLivePolling();
   fetchPalLiveScoresOnce();
+  fetchPalLiveOddsOnce();
   palState.liveTimer = setInterval(() => {
     const tabPal = document.getElementById('tab-palinsesto');
     if (!tabPal || tabPal.classList.contains('hidden')) {
@@ -10583,12 +10612,24 @@ function startPalLivePolling() {
     }
     fetchPalLiveScoresOnce();
   }, 20000);
+  palState.oddsTimer = setInterval(() => {
+    const tabPal = document.getElementById('tab-palinsesto');
+    if (!tabPal || tabPal.classList.contains('hidden')) {
+      stopPalLivePolling();
+      return;
+    }
+    fetchPalLiveOddsOnce();
+  }, 5 * 60 * 1000);
 }
 
 function stopPalLivePolling() {
   if (palState.liveTimer) {
     clearInterval(palState.liveTimer);
     palState.liveTimer = null;
+  }
+  if (palState.oddsTimer) {
+    clearInterval(palState.oddsTimer);
+    palState.oddsTimer = null;
   }
 }
 
@@ -11448,16 +11489,28 @@ function buildPalAlignedCell(m, rcKey, colLabel, modelProbs, isTopInGroup = fals
   const opts = Array.isArray(m?.options) ? m.options : [];
   const opt = opts.find((o) => String(o?.ruleCode || '').toUpperCase() === rcKey && Number(o?.numericOdd || 0) > 1.01) || null;
   const mo = m?.marketOdds || {};
+  const liveMo = (m?.fixtureId && palState.liveOddsMap?.[String(m.fixtureId)]) || null;
+  const srvOpenMo = (m?.fixtureId && palState.liveOpeningOddsMap?.[String(m.fixtureId)]) || null;
   const moKey = rcKey.replace('.', '');
   let probPct = opt?.probPct ? Number(opt.probPct) : Number(modelProbs[rcKey] || 0);
   probPct = Math.max(4, Math.min(96, probPct));
-  let cur = opt ? Number(opt.numericOdd) : (Number(mo[rcKey] || mo[moKey] || 0));
+  const liveOddVal = liveMo ? Number(liveMo[rcKey] || liveMo[moKey] || 0) : 0;
+  let cur = liveOddVal > 1.01
+    ? liveOddVal
+    : (opt ? Number(opt.numericOdd) : Number(mo[rcKey] || mo[moKey] || 0));
   const isEst = !(cur > 1.01);
   if (isEst) {
     cur = Number(Math.max(1.06, Math.min(12.0, 0.94 / (probPct / 100))).toFixed(2));
   }
 
-  let open = Number(opt?.openingOdd || m?.openingMarketOdds?.[rcKey] || m?.openingMarketOdds?.[moKey] || 0);
+  let open = Number(
+    opt?.openingOdd ||
+    m?.openingMarketOdds?.[rcKey] ||
+    m?.openingMarketOdds?.[moKey] ||
+    srvOpenMo?.[rcKey] ||
+    srvOpenMo?.[moKey] ||
+    0
+  );
   if (!open && !isEst && m.fixtureId) {
     try {
       const oKey = `${m.fixtureId}:${rcKey}`;
