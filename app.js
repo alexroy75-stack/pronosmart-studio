@@ -13135,21 +13135,98 @@ function renderAdminHealthModal() {
     const headline = rep.errCount > 0
       ? `❌ Rilevati ${rep.errCount} ERRORI da sistemare`
       : (rep.warnCount > 0 ? `⚠️ ${rep.okCount}/${rep.total} OK • ${rep.warnCount} avvisi` : `✅ TUTTO PERFETTO: ${rep.okCount}/${rep.total} controlli superati!`);
-    const quickBtns = (rep.errCount > 0 || rep.warnCount > 0)
-      ? `<div style="margin-top:10px; padding:10px 12px; border-radius:10px; border:1px solid rgba(56,189,248,0.4); background:rgba(12,24,42,0.85);">
-          <div style="font-size:12px; font-weight:900; color:#7dd3fc; margin-bottom:4px;">🧭 GUIDA RAPIDA NO-CODE — COSA FARE IN 1 CLIC:</div>
-          <div style="font-size:12px; color:#e2e8f0; line-height:1.45;">
-            1) Se mancano partite o quote di oggi, premi <strong>«⚡ Scarica Dati Ora»</strong> qui sotto e attendi 2 minuti.<br>
-            2) Se l'app mostra anomalie dopo un aggiornamento, premi <strong>«🩹 Ripara App»</strong> o <strong>«🪂 Ripristina Sito»</strong>.<br>
-            3) Il Watchdog H24 prova già ad auto-riparare tutto da solo ogni giorno alle 20:40, 00:15 e 07:30.
-          </div>
+    const badItems = rep.checks.filter((x) => x.status === 'error' || x.status === 'warn');
+    const simpleExplain = rep.errCount > 0
+      ? `Ci sono ${rep.errCount} problemi da controllare. Nessun panico: premi il tasto «🔧 Gira Subito al Meccanico» qui sotto (o «📋 Copia Tutto» e incollalo nella chat del tuo Meccanico AI).`
+      : (rep.warnCount > 0
+        ? `Il sito funziona, ma ci sono ${rep.warnCount} piccoli avvisi da tenere d'occhio. Puoi girarli in 1 clic al Meccanico AI quando vuoi.`
+        : `Tutto verde! Il sito, il palinsesto e i controlli automatici funzionano al 100%.`);
+    const feedDateInfo = String(state.data?.targetDate || 'n/d');
+    const feedGenInfo = String(state.data?.generatedAt || 'n/d');
+    const feedCountInfo = Array.isArray(state.data?.matches) ? state.data.matches.length : 0;
+    const runtimeErrs = (() => { try { return JSON.parse(localStorage.getItem('ps_runtime_errors_v1') || '[]').slice(-5); } catch { return []; } })();
+    const mechanicReportText = [
+      '=== SOCCORSO PRONOSMART — REPORT PER MECCANICO AI ===',
+      `Data/Ora Controllo: ${rep.checkedAt} (Europe/Rome)`,
+      `Stato Generale: ${rep.errCount} ERRORI | ${rep.warnCount} AVVISI | ${rep.okCount}/${rep.total} OK`,
+      `Feed latest.json: targetDate=${feedDateInfo} | generatedAt=${feedGenInfo} | partite=${feedCountInfo}`,
+      `Pagina attiva: ${window.location.href}`,
+      '',
+      '--- DETTAGLIO PROBLEMI / AVVISI ---',
+      ...(badItems.length ? badItems.map((x) => `[${x.status.toUpperCase()}] ${x.id} (${x.area}) ${x.name}: ${x.detail}`) : ['Nessun errore rilevato nel Memory Bank.']),
+      ...(runtimeErrs.length ? ['', '--- ULTIMI ERRORI CONSOLE BROWSER ---', ...runtimeErrs.map((e) => `- ${e.at || ''} ${e.msg || JSON.stringify(e)}`)] : []),
+      '',
+      'ISTRUZIONE PER IL MECCANICO AI: Analizza il problema qui sopra su PronoSmartBot e pronosmart-studio, correggilo e verifica live.',
+    ].join('\n');
+
+    const mechanicBox = `
+      <div style="margin-top:10px; padding:12px 14px; border-radius:12px; border:1.5px solid ${rep.errCount > 0 ? 'rgba(255,26,46,0.65)' : 'rgba(56,189,248,0.45)'}; background:rgba(10,18,34,0.92);">
+        <div style="font-size:12.5px; font-weight:900; color:#7dd3fc; margin-bottom:5px;">👤 IN PAROLE SEMPLICI (PER TE CEO)</div>
+        <div style="font-size:12.5px; color:#f1f5f9; line-height:1.45; margin-bottom:10px;">${esc(simpleExplain)}</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <button id="btnSendToMechanicAi" type="button" class="glow-btn t-green" style="font-size:12.5px; padding:7px 14px; font-weight:900;">🔧 Gira Subito al Meccanico (Officina AI)</button>
+          <button id="btnCopyMechanicReport" type="button" class="glow-btn t-sky" style="font-size:12.5px; padding:7px 14px; font-weight:800;">📋 Copia Tutto per il Meccanico (Ctrl+V)</button>
+          ${badItems.length ? '<button id="btnJumpToAdminIssues" type="button" class="glow-btn t-coral" style="font-size:11.5px; padding:6px 11px;">🔍 Vai agli Errori</button>' : ''}
+          ${badItems.length ? '<button id="btnFixAllAdminIssues" type="button" class="glow-btn t-violet" style="font-size:11.5px; padding:6px 11px;">🤖 Analizza con AI Integrata</button>' : ''}
         </div>
-        <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="btnJumpToAdminIssues" type="button" class="glow-btn t-coral" style="font-size:11.5px; padding:5px 11px;">🔍 Vai agli Errori / Avvisi</button>
-          <button id="btnFixAllAdminIssues" type="button" class="glow-btn t-violet" style="font-size:11.5px; padding:5px 11px;">🔧 Risolvi Tutti gli Errori</button>
-        </div>`
-      : '';
-    sum.innerHTML = `<div style="font-weight:800; color:${color}; font-size:14px;">${headline}</div><div style="font-size:11.5px; color:#94a3b8; margin-top:4px;">Memory Bank aggiornato a ${rep.total} controlli automatici. Auto-perlustrazione attiva ogni 3 ore.</div>${quickBtns}`;
+        <details style="font-size:11.5px; color:#94a3b8;">
+          <summary style="cursor:pointer; font-weight:700; color:#fbbf24;">🛠️ Vedi Scheda Tecnica pronta per il Meccanico AI</summary>
+          <pre id="mechanicReportPre" style="margin:8px 0 0; padding:10px; border-radius:8px; background:#070d18; border:1px solid rgba(148,163,184,0.22); color:#cbd5e1; white-space:pre-wrap; font-size:11px; max-height:180px; overflow:auto;">${esc(mechanicReportText)}</pre>
+        </details>
+      </div>`;
+    sum.innerHTML = `<div style="font-weight:800; color:${color}; font-size:14px;">${headline}</div><div style="font-size:11.5px; color:#94a3b8; margin-top:4px;">Memory Bank aggiornato a ${rep.total} controlli automatici • Watchdog Self-Healing attivo H24.</div>${mechanicBox}`;
+    document.getElementById('btnCopyMechanicReport')?.addEventListener('click', async (ev) => {
+      const b = ev.currentTarget;
+      try {
+        await navigator.clipboard.writeText(mechanicReportText);
+        b.textContent = '✅ Copiato! Ora fai Ctrl+V al Meccanico AI';
+        setTimeout(() => { b.textContent = '📋 Copia Tutto per il Meccanico (Ctrl+V)'; }, 3500);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = mechanicReportText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        b.textContent = '✅ Copiato! Ora fai Ctrl+V al Meccanico AI';
+        setTimeout(() => { b.textContent = '📋 Copia Tutto per il Meccanico (Ctrl+V)'; }, 3500);
+      }
+    });
+    document.getElementById('btnSendToMechanicAi')?.addEventListener('click', async (ev) => {
+      const b = ev.currentTarget;
+      b.disabled = true;
+      b.textContent = '⏳ Invio al Meccanico AI in corso...';
+      try {
+        const res = await fetch(`${SUPA_URL}/functions/v1/ps-studio-coach`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: SUPA_ANON },
+          body: JSON.stringify({
+            mode: 'report_engineer',
+            category: rep.errCount > 0 ? 'bug' : 'check',
+            summary: `[SOCCORSO CEO] ${rep.errCount} errori, ${rep.warnCount} avvisi (${feedDateInfo})`,
+            details: mechanicReportText,
+            page: window.location.href,
+            user_email: state.user?.email || 'ceo',
+          }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j?.ok !== false) {
+          b.textContent = `✅ Girato al Meccanico! Ticket #${j.ticket_id || 'OK'}`;
+          try { await navigator.clipboard.writeText(mechanicReportText); } catch {}
+        } else {
+          b.textContent = '⚠️ Copiato negli appunti (incolla al Meccanico)';
+          try { await navigator.clipboard.writeText(mechanicReportText); } catch {}
+        }
+      } catch {
+        b.textContent = '⚠️ Copiato negli appunti (incolla al Meccanico)';
+        try { await navigator.clipboard.writeText(mechanicReportText); } catch {}
+      } finally {
+        setTimeout(() => {
+          b.disabled = false;
+          b.textContent = '🔧 Gira Subito al Meccanico (Officina AI)';
+        }, 4500);
+      }
+    });
     document.getElementById('btnJumpToAdminIssues')?.addEventListener('click', () => {
       const firstErr = document.querySelector('#adminHealthList [data-hc-status="error"], #adminHealthList [data-hc-status="warn"]');
       firstErr?.scrollIntoView({ behavior: 'smooth', block: 'center' });
