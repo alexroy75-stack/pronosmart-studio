@@ -11585,7 +11585,7 @@ function renderPalinsestoTab() {
     return;
   }
 
-  // Aggiorna i conteggi sulle card Top 6 campionati preservando le bandiere reali HD!
+  // HC-161: Conteggi 100% allineati al giorno selezionato (OGGI = 22 partite / 9 campionati, mai mischiati con i 40 del weekend!)
   const dayScopedMatches = (palState.day && palState.day !== 'all')
     ? allMatches.filter((m) => (m.matchDate || (m.timestamp ? fmtIsoRome(new Date(Number(m.timestamp) * 1000)) : todayIso)) === palState.day)
     : allMatches;
@@ -11596,18 +11596,25 @@ function renderPalinsestoTab() {
     if (k === 'all') {
       txtEl.textContent = `${btn.dataset.baseLbl} (${dayScopedMatches.length})`;
       btn.style.opacity = '1';
+      btn.removeAttribute('data-ps-tip');
     } else {
-      const cnt = allMatches.filter((m) => `${String(m.country || '').toLowerCase()}|${String(m.leagueName || '').toLowerCase()}`.includes(k)).length;
-      txtEl.textContent = cnt > 0 ? `${btn.dataset.baseLbl} (${cnt})` : btn.dataset.baseLbl;
-      btn.style.opacity = cnt > 0 ? '1' : '0.48';
+      const dayCnt = dayScopedMatches.filter((m) => `${String(m.country || '').toLowerCase()}|${String(m.leagueName || '').toLowerCase()}`.includes(k)).length;
+      const weekCnt = allMatches.filter((m) => `${String(m.country || '').toLowerCase()}|${String(m.leagueName || '').toLowerCase()}`.includes(k)).length;
+      txtEl.textContent = dayCnt > 0 ? `${btn.dataset.baseLbl} (${dayCnt})` : btn.dataset.baseLbl;
+      btn.style.opacity = dayCnt > 0 ? '1' : (weekCnt > 0 ? '0.78' : '0.45');
+      if (dayCnt === 0 && weekCnt > 0) {
+        btn.setAttribute('data-ps-tip', `Nessuna partita oggi • Clicca per vedere le ${weekCnt} gare in programma`);
+      } else {
+        btn.removeAttribute('data-ps-tip');
+      }
     }
   });
 
-  // Popola tendina Tutti i Campionati (ordinata per priorità Top Europa)
+  // Popola tendina Campionati del giorno (allineata al 100% col giorno selezionato!)
   if (lgSel) {
     const prevVal = palState.leagueFilter;
     const lgMap = new Map();
-    for (const m of allMatches) {
+    for (const m of dayScopedMatches) {
       const k = `${String(m.country || '').toLowerCase()}|${String(m.leagueName || '').toLowerCase()}`;
       if (!lgMap.has(k)) {
         lgMap.set(k, {
@@ -11620,7 +11627,8 @@ function renderPalinsestoTab() {
       lgMap.get(k).count++;
     }
     const sortedLgs = Array.from(lgMap.values()).sort((a, b) => a.prio - b.prio || a.label.localeCompare(b.label));
-    lgSel.innerHTML = `<option value="all">🌐 Campionati del giorno (${sortedLgs.length})</option>` +
+    const lgLbl = palState.day === 'all' ? 'Tutti i campionati' : 'Campionati del giorno';
+    lgSel.innerHTML = `<option value="all">🌐 ${lgLbl} (${sortedLgs.length})</option>` +
       sortedLgs.map((l) => `<option value="${esc(l.key)}">${esc(l.label)} (${l.count})</option>`).join('');
     if (sortedLgs.some((l) => l.key === prevVal)) lgSel.value = prevVal;
   }
