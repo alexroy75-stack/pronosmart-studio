@@ -5143,8 +5143,9 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
     entry[r.side] = r;
     ranksByFix.set(Number(r.fixtureId), entry);
   }
-  const rawMatches = (state.data?.matches || []).filter((m) => {
+  const allUpcoming = (state.data?.matches || []).filter((m) => {
     if (!isMatchUpcomingForBetting(m)) return false;
+    if (m.palinsestoOnly) return false;
     if (area === 'europa' && m.region === 'world') return false;
     if (excludeFixtureIds && excludeFixtureIds.has(String(m.fixtureId || '').trim())) return false;
     if (slotInfo.minMins != null && slotInfo.maxMins != null) {
@@ -5153,6 +5154,20 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
     }
     return true;
   });
+  // HC-176: Raggruppa per singola giornata (priorita' ferrea a targetDate/domani, ZERO minestroni 01/01 + 04/01!)
+  const byDayMap = new Map();
+  const prefDay = String(state.data?.targetDate || '');
+  for (const m of allUpcoming) {
+    const dk = String(m.matchDate || prefDay || '9999-12-31');
+    if (!byDayMap.has(dk)) byDayMap.set(dk, []);
+    byDayMap.get(dk).push(m);
+  }
+  const orderedDays = [...byDayMap.keys()].sort((a, b) => {
+    if (prefDay && a === prefDay) return -1;
+    if (prefDay && b === prefDay) return 1;
+    return a.localeCompare(b);
+  });
+  const rawMatches = orderedDays.length ? (byDayMap.get(orderedDays[0]) || []) : [];
   if (!rawMatches.length) {
     return {
       legs: [],
@@ -5235,6 +5250,9 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
         }
 
         const isDcCombo = rc.startsWith('COMBO_1X_MG_') || rc.startsWith('COMBO_X2_MG_') || rc === '1X_OVER_1.5' || rc === 'X2_OVER_1.5';
+        // HC-176: Scudo Anti-Esubero sui tetti a 5 gol (1-5 / 2-5) quando una squadra ha media fatti+subiti >= 3.60
+        const fiveCapRisk = (homeRoleTotG !== null && homeRoleTotG >= 3.60) || (awayRoleTotG !== null && awayRoleTotG >= 3.60);
+        if (fiveCapRisk && (rc.endsWith('_1_5') || rc.endsWith('_2_5') || rc.endsWith('_1_4') || rc.endsWith('_2_4'))) return false;
         if (isDcCombo) {
           // Filtro Anti-0-0 e coerenza quota sulle Combo DC + Multigol / Over 1.5
           if (homeRoleTotG !== null && homeRoleTotG < 1.65) return false;
@@ -6868,7 +6886,9 @@ function renderActiveMasa() {
       : isAuto
       ? `Passo #${m.step} pronto: clicca «⚡ Genera / Alternativa Oggi» per creare la schedina.`
       : `Piano manuale: scegli i turni giornalieri qui sotto o clicca «⚡ Genera / Alternativa Oggi» per automatizzarlo.`;
-    setText('autoMasaBarInfo', `Quota ~${Number(effCfg.targetQ || m.q).toFixed(2)} • ${areaLbl} • ${mktLbl} • ${styleLbl} • ${schedLbl} — ${statusHint}`);
+    // HC-176: Via la sfilza illeggibile di tutti i mercati sotto Modalità Masaniello Automatico!
+    const shortAreaLbl = effCfg.area === 'world' ? 'Europa + Mondo' : 'Europa';
+    setText('autoMasaBarInfo', `Quota ~${Number(effCfg.targetQ || m.q).toFixed(2)} • ${shortAreaLbl} • ${schedLbl} — ${statusHint}`);
 
     if (ticketBox && !stats.wonCycle && !stats.lostCycle && (isAuto || hasLegs)) {
         if (hasLegs) {
@@ -6892,27 +6912,29 @@ function renderActiveMasa() {
             ` : '';
             return `
               <div class="auto-ticket-leg${lostCls}">
-                <div style="min-width:0; flex:1;">
-                  <div style="font-size:12px; font-weight:800; color:#7dd3fc;">${esc(l.meta || `${l.country || ''} ${l.leagueName || ''}`.trim())}</div>
-                  <div class="leg-teams" style="font-size:13px; font-weight:800; color:#f8fafc;">${i + 1}. ${buildClickableSlipMatchHtml(l, false, { hideKickoff: true })}</div>
+                <div class="atl-col-match">
+                  <div class="atl-league">#${i + 1} • ${esc(l.meta || `${l.country || ''} ${l.leagueName || ''}`.trim())}</div>
+                  <div class="atl-teams">${buildClickableSlipMatchHtml(l, false, { hideKickoff: true })}</div>
                   ${kickoffRow}
-                  <div class="leg-pick" style="font-size:12px; font-weight:700; color:#38bdf8;">${esc(l.pick || '-')}</div>
+                </div>
+                <div class="atl-col-pick">
+                  <div class="atl-pick-badge">${esc(l.pick || '-')}</div>
                   ${editBtns}
                 </div>
-                <div class="leg-right leg-right-status">
-                  <strong style="color:#fbbf24; font-size:15px; white-space:nowrap;">@${Number(l.odd || 1).toFixed(2)}</strong>
+                <div class="atl-col-odd leg-right leg-right-status">
+                  <strong class="atl-odd-val">@${Number(l.odd || 1).toFixed(2)}</strong>
                   ${pill}
                 </div>
               </div>
             `;
           }).join('');
           ticketBox.innerHTML = `
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <strong style="font-size:12.5px; color:#38bdf8; letter-spacing:0.03em;">📋 SCHEDINA GENERATA PER LA GIOCATA #${m.step}</strong>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <strong style="font-size:14px; color:#7dd3fc; letter-spacing:0.03em;">📋 SCHEDINA GENERATA PER LA GIOCATA #${m.step}</strong>
                 <button type="button" id="btnMasaAddLeg" class="auto-leg-btn mkt" title="Aggiungi un'altra partita alla schedina">＋ Aggiungi Partita</button>
               </div>
-              <span style="font-size:12.5px; font-weight:800; color:#fbbf24;">Quota Totale <span id="autoMasaTicketOdd">@${stepOdd.toFixed(2)}</span> • Puntata <span id="autoMasaTicketStake">${stake.toFixed(2)} €</span> • Sviluppo <span id="autoMasaTicketPayout" style="color:#4ade80;">${payout.toFixed(2)} €</span></span>
+              <span style="font-size:14px; font-weight:900; color:#fde047;">Quota Totale <span id="autoMasaTicketOdd">@${stepOdd.toFixed(2)}</span> • Puntata <span id="autoMasaTicketStake">${stake.toFixed(2)} €</span> • Sviluppo <span id="autoMasaTicketPayout" style="color:#4ade80;">${payout.toFixed(2)} €</span></span>
             </div>
             ${legsHtml}
           `;
