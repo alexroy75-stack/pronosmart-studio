@@ -2063,7 +2063,7 @@ function openTeamSheetModal(teamName) {
         <h3 style="margin:0; font-size:17px;">${esc(teamName)}</h3>
         ${rankNum ? mkRankCircle(rankNum) : ''}
       </div>
-      <div class="subline" style="margin-top:3px;">${esc(leagueLbl)}${rankNum ? ` • ${rankNum}ª in classifica` : ' • Classifica non fornita'}</div>
+      <div class="ts-league-badge" style="margin-top:4px;">${esc(leagueLbl)}</div>
     </div>
   `;
 
@@ -2128,6 +2128,65 @@ function openTeamSheetModal(teamName) {
         ` : ''}
       </div>
     `);
+  } else if (primaryMatch) {
+    // HC-173: Fallback profilo statistico quando la squadra non è presente in teamSeasonRankings (es. campionati appena aggiunti o coppe)
+    const gfNum = Number(isHome ? primaryMatch.goalHomeAvg : primaryMatch.goalAwayAvg);
+    const gsNum = Number(isHome ? primaryMatch.goalHomeConcededAvg : primaryMatch.goalAwayConcededAvg);
+    const hasGoals = Number.isFinite(gfNum) && Number.isFinite(gsNum) && (gfNum > 0 || gsNum > 0);
+    const lamTot = hasGoals ? Math.max(0.6, gfNum + gsNum) : 2.55;
+    const lamTeam = hasGoals ? Math.max(0.3, gfNum) : 1.3;
+    const poisRange = (lam, mn, mx) => {
+      let sum = 0;
+      let p = Math.exp(-lam);
+      for (let k = 0; k <= mx; k += 1) {
+        if (k > 0) p *= lam / k;
+        if (k >= mn) sum += p;
+      }
+      return Math.max(1, Math.min(99, Math.round(sum * 100)));
+    };
+    const opts = Array.isArray(primaryMatch.options) ? primaryMatch.options : [];
+    const optPct = (codes, fallbackPct) => {
+      const found = opts.find((o) => codes.includes(String(o.ruleCode || '').toUpperCase()));
+      if (found && Number.isFinite(Number(found.probPct))) return `${Math.round(Number(found.probPct))}%`;
+      return `${fallbackPct}%`;
+    };
+    const plNum = Number(isHome ? primaryMatch.homePlayed : primaryMatch.awayPlayed) || 0;
+    const formArr = isHome ? primaryMatch.proTipster?.formHome : primaryMatch.proTipster?.formAway;
+    const sideWinOpt = opts.find((o) => o.ruleCode === (isHome ? '1' : '2'));
+    const sideDcOpt = opts.find((o) => o.ruleCode === (isHome ? '1X' : 'X2'));
+    let winLbl = `Vittorie (${isHome ? 'Casa' : 'Trasf.'})`;
+    let winVal = '—';
+    if (Array.isArray(formArr) && formArr.length > 0) {
+      const wins = formArr.filter((x) => {
+        const res = typeof x === 'string' ? x : (x?.res || x?.r || '');
+        return String(res).toUpperCase() === 'W' || String(res).toUpperCase() === 'V';
+      }).length;
+      winLbl = `Vittorie (Ultime ${formArr.length})`;
+      winVal = `${Math.round((wins / formArr.length) * 100)}% (${wins}/${formArr.length})`;
+    } else if (sideWinOpt?.probPct) {
+      winVal = `~${Math.round(Number(sideWinOpt.probPct))}%`;
+    } else if (sideDcOpt?.probPct) {
+      winLbl = isHome ? 'Imbattibilità (1X)' : 'Imbattibilità (X2)';
+      winVal = `${Math.round(Number(sideDcOpt.probPct))}%`;
+    }
+
+    blocks.push(`
+      <div class="sub-box">
+        <div class="lbl">PROFILO STAGIONALE • ${plNum > 0 ? `${plNum} PARTITE ` : ''}(${isHome ? 'CASA' : 'TRASFERTA'})</div>
+        <div class="team-sheet-kpis">
+          <div class="ts-kpi"><span>Gol Fatti/Subiti</span><strong>${hasGoals ? `${gfNum.toFixed(2)} • ${gsNum.toFixed(2)}` : '—'}</strong></div>
+          <div class="ts-kpi"><span>Over 1.5</span><strong>${optPct(['OVER_1.5'], 100 - poisRange(lamTot, 0, 1))}</strong></div>
+          <div class="ts-kpi"><span>Over 2.5</span><strong>${optPct(['OVER_2.5'], 100 - poisRange(lamTot, 0, 2))}</strong></div>
+          <div class="ts-kpi"><span>Multigol 1-4</span><strong>${optPct(['MG_1_4', 'MULTIGOL_1_4'], poisRange(lamTot, 1, 4))}</strong></div>
+          <div class="ts-kpi"><span>Multigol 1-5</span><strong>${optPct(['MG_1_5', 'MULTIGOL_1_5'], poisRange(lamTot, 1, 5))}</strong></div>
+          <div class="ts-kpi"><span>Multigol 2-5</span><strong>${optPct(['MG_2_5', 'MULTIGOL_2_5'], poisRange(lamTot, 2, 5))}</strong></div>
+          <div class="ts-kpi"><span>Multigol 2-6</span><strong>${optPct(['MG_2_6', 'MULTIGOL_2_6'], poisRange(lamTot, 2, 6))}</strong></div>
+          <div class="ts-kpi"><span>Under 3.5</span><strong>${optPct(['UNDER_3.5'], poisRange(lamTot, 0, 3))}</strong></div>
+          <div class="ts-kpi"><span>MG Squadra 2-5</span><strong>${poisRange(lamTeam, 2, 5)}%</strong></div>
+          <div class="ts-kpi"><span>${winLbl}</span><strong>${winVal}</strong></div>
+        </div>
+      </div>
+    `);
   }
   if (primaryRank) {
     const mk = primaryRank.markets || {};
@@ -2173,6 +2232,65 @@ function openTeamSheetModal(teamName) {
           <div class="ts-kpi"><span>Multigol 2-6</span><strong>${fmtMk('mg_26')}</strong></div>
           <div class="ts-kpi"><span>Under 3.5</span><strong>${fmtMk('under_35')}</strong></div>
           <div class="ts-kpi"><span>MG Squadra 2-5</span><strong>${fmtMk('mg_team_25')}</strong></div>
+          <div class="ts-kpi"><span>${winLbl}</span><strong>${winVal}</strong></div>
+        </div>
+      </div>
+    `);
+  } else if (primaryMatch) {
+    // HC-173: Fallback profilo statistico quando la squadra non è presente in teamSeasonRankings (es. campionati appena aggiunti o coppe)
+    const gfNum = Number(isHome ? primaryMatch.goalHomeAvg : primaryMatch.goalAwayAvg);
+    const gsNum = Number(isHome ? primaryMatch.goalHomeConcededAvg : primaryMatch.goalAwayConcededAvg);
+    const hasGoals = Number.isFinite(gfNum) && Number.isFinite(gsNum) && (gfNum > 0 || gsNum > 0);
+    const lamTot = hasGoals ? Math.max(0.6, gfNum + gsNum) : 2.55;
+    const lamTeam = hasGoals ? Math.max(0.3, gfNum) : 1.3;
+    const poisRange = (lam, mn, mx) => {
+      let sum = 0;
+      let p = Math.exp(-lam);
+      for (let k = 0; k <= mx; k += 1) {
+        if (k > 0) p *= lam / k;
+        if (k >= mn) sum += p;
+      }
+      return Math.max(1, Math.min(99, Math.round(sum * 100)));
+    };
+    const opts = Array.isArray(primaryMatch.options) ? primaryMatch.options : [];
+    const optPct = (codes, fallbackPct) => {
+      const found = opts.find((o) => codes.includes(String(o.ruleCode || '').toUpperCase()));
+      if (found && Number.isFinite(Number(found.probPct))) return `${Math.round(Number(found.probPct))}%`;
+      return `${fallbackPct}%`;
+    };
+    const plNum = Number(isHome ? primaryMatch.homePlayed : primaryMatch.awayPlayed) || 0;
+    const formArr = isHome ? primaryMatch.proTipster?.formHome : primaryMatch.proTipster?.formAway;
+    const sideWinOpt = opts.find((o) => o.ruleCode === (isHome ? '1' : '2'));
+    const sideDcOpt = opts.find((o) => o.ruleCode === (isHome ? '1X' : 'X2'));
+    let winLbl = `Vittorie (${isHome ? 'Casa' : 'Trasf.'})`;
+    let winVal = '—';
+    if (Array.isArray(formArr) && formArr.length > 0) {
+      const wins = formArr.filter((x) => {
+        const res = typeof x === 'string' ? x : (x?.res || x?.r || '');
+        return String(res).toUpperCase() === 'W' || String(res).toUpperCase() === 'V';
+      }).length;
+      winLbl = `Vittorie (Ultime ${formArr.length})`;
+      winVal = `${Math.round((wins / formArr.length) * 100)}% (${wins}/${formArr.length})`;
+    } else if (sideWinOpt?.probPct) {
+      winVal = `~${Math.round(Number(sideWinOpt.probPct))}%`;
+    } else if (sideDcOpt?.probPct) {
+      winLbl = isHome ? 'Imbattibilità (1X)' : 'Imbattibilità (X2)';
+      winVal = `${Math.round(Number(sideDcOpt.probPct))}%`;
+    }
+
+    blocks.push(`
+      <div class="sub-box">
+        <div class="lbl">PROFILO STAGIONALE • ${plNum > 0 ? `${plNum} PARTITE ` : ''}(${isHome ? 'CASA' : 'TRASFERTA'})</div>
+        <div class="team-sheet-kpis">
+          <div class="ts-kpi"><span>Gol Fatti/Subiti</span><strong>${hasGoals ? `${gfNum.toFixed(2)} • ${gsNum.toFixed(2)}` : '—'}</strong></div>
+          <div class="ts-kpi"><span>Over 1.5</span><strong>${optPct(['OVER_1.5'], 100 - poisRange(lamTot, 0, 1))}</strong></div>
+          <div class="ts-kpi"><span>Over 2.5</span><strong>${optPct(['OVER_2.5'], 100 - poisRange(lamTot, 0, 2))}</strong></div>
+          <div class="ts-kpi"><span>Multigol 1-4</span><strong>${optPct(['MG_1_4', 'MULTIGOL_1_4'], poisRange(lamTot, 1, 4))}</strong></div>
+          <div class="ts-kpi"><span>Multigol 1-5</span><strong>${optPct(['MG_1_5', 'MULTIGOL_1_5'], poisRange(lamTot, 1, 5))}</strong></div>
+          <div class="ts-kpi"><span>Multigol 2-5</span><strong>${optPct(['MG_2_5', 'MULTIGOL_2_5'], poisRange(lamTot, 2, 5))}</strong></div>
+          <div class="ts-kpi"><span>Multigol 2-6</span><strong>${optPct(['MG_2_6', 'MULTIGOL_2_6'], poisRange(lamTot, 2, 6))}</strong></div>
+          <div class="ts-kpi"><span>Under 3.5</span><strong>${optPct(['UNDER_3.5'], poisRange(lamTot, 0, 3))}</strong></div>
+          <div class="ts-kpi"><span>MG Squadra 2-5</span><strong>${poisRange(lamTeam, 2, 5)}%</strong></div>
           <div class="ts-kpi"><span>${winLbl}</span><strong>${winVal}</strong></div>
         </div>
       </div>
@@ -5644,7 +5762,7 @@ function openMasaLegMatchPicker(legIdx) {
       return `
         <button type="button" class="masa-match-row" data-pick-match-idx="${idx}">
           <div style="min-width:0; flex:1;">
-            <div style="font-size:11px; color:#94a3b8;">${esc(getCountryFlag(match.country))} ${esc(match.country || '')} • ${esc(match.leagueName || '')} • <strong style="color:#38bdf8;">${esc(dt)}</strong></div>
+            <div style="font-size:12px; font-weight:800; color:#7dd3fc;">${esc(getCountryFlag(match.country))} ${esc(match.country || '')} • ${esc(match.leagueName || '')} • <strong style="color:#f8fafc;">${esc(dt)}</strong></div>
             <div style="font-size:13px; font-weight:800; color:#f8fafc; margin-top:2px;">${esc(match.homeName)} vs ${esc(match.awayName)}</div>
           </div>
           <span style="font-size:11.5px; font-weight:700; color:#7dd3fc; white-space:nowrap;">Scegli Mercato →</span>
@@ -6775,7 +6893,7 @@ function renderActiveMasa() {
             return `
               <div class="auto-ticket-leg${lostCls}">
                 <div style="min-width:0; flex:1;">
-                  <div style="font-size:11px; color:#94a3b8;">${esc(l.meta || `${l.country || ''} ${l.leagueName || ''}`.trim())}</div>
+                  <div style="font-size:12px; font-weight:800; color:#7dd3fc;">${esc(l.meta || `${l.country || ''} ${l.leagueName || ''}`.trim())}</div>
                   <div class="leg-teams" style="font-size:13px; font-weight:800; color:#f8fafc;">${i + 1}. ${buildClickableSlipMatchHtml(l, false, { hideKickoff: true })}</div>
                   ${kickoffRow}
                   <div class="leg-pick" style="font-size:12px; font-weight:700; color:#38bdf8;">${esc(l.pick || '-')}</div>
@@ -9672,7 +9790,7 @@ function renderRankingsTab() {
         </td>
         <td style="font-size:12px; line-height:1.35;">
           <div style="font-weight:700; color:#f1f5f9;">${getCountryFlag(row.country)} ${esc(row.country || 'World')}</div>
-          <div style="color:#94a3b8; font-size:11.5px;">${esc(row.leagueName)}</div>
+          <div style="color:#7dd3fc; font-size:12.5px; font-weight:800;">${esc(row.leagueName)}</div>
         </td>
         <td style="text-align:right; white-space:nowrap;">
           <span style="font-weight:900; color:#fbbf24; margin-right:7px;">@${oddTxt}</span>
@@ -10363,7 +10481,7 @@ function renderRadarSignalCardHtml(s, isSim = false) {
             <span style="padding:2px 9px; border-radius:6px; background:${brdCol}2b; border:1px solid ${brdCol}; color:${isCrit ? '#ffffff' : brdCol}; font-size:11px; font-weight:900;">${esc(s.signalType)}</span>
             ${redBadges}
             ${s.preSummary ? `<span style="font-size:10.5px; padding:2px 7px; border-radius:5px; background:rgba(56,189,248,0.14); color:#7dd3fc; font-weight:700;">${esc(s.preSummary)}</span>` : ''}
-            <span style="font-size:11px; color:#94a3b8; font-weight:700;">${esc(s.country)} • ${esc(s.leagueName)}</span>
+            <span style="font-size:12px; color:#7dd3fc; font-weight:800;">${esc(s.country)} • ${esc(s.leagueName)}</span>
           </div>
           <div style="font-size:18px; font-weight:900; color:#f8fafc;">
             <span style="color:#ff1a2e; margin-right:8px;"><span class="ps-live-dot"></span><span ${isSim ? 'id="radarSimLiveMin"' : ''}>${elapsedVal}'</span></span>
@@ -15534,7 +15652,7 @@ function renderSystemsBuiltResult(built) {
             <span class="slip-kickoff-pill compact">🕒 ${esc(getDayTimeLabel(l.match.timeHHMM, l.match))}</span>
             ${t.isJolly ? `<span style="font-size:10.5px; font-weight:800; color:#fbbf24;">${legPos === 0 ? '🔥 Quota Alta Statistica' : '🛡️ Base Solida'}</span>` : `<button type="button" class="glow-btn t-slate js-swap-sys-pick" data-pidx="${pickIdx}" title="Cambia questa partita su tutto il sistema" style="font-size:10.5px; padding:3px 8px;">↻ Cambia Partita</button>`}
           </div>
-          <div style="font-size:11.5px; color:#94a3b8; font-weight:700;">${getCountryFlag(l.match.country)} ${esc(l.match.country)} • ${esc(l.match.leagueName)}</div>
+          <div style="font-size:12.5px; color:#7dd3fc; font-weight:800;">${getCountryFlag(l.match.country)} ${esc(l.match.country)} • ${esc(l.match.leagueName)}</div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <div style="flex:1; min-width:0;">${clickableTeams}</div>
             <span style="color:#fbbf24; font-weight:900; font-size:13.5px; white-space:nowrap;">@${l.odd.toFixed(2)}</span>
@@ -16591,7 +16709,7 @@ function renderTradingTab() {
     return `
       <div class="lunar-card interactive t-amber" style="padding:14px; display:flex; flex-direction:column; gap:10px; background:linear-gradient(155deg, rgba(13,18,30,0.96), rgba(22,19,9,0.92)); border-color:rgba(250,204,21,0.34);">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-          <div style="font-size:11px; color:#94a3b8; font-weight:700;">#${idx + 1} • ${escapeHtml(m.leagueName || '')}${rankStr} • ⏰ ${escapeHtml(m.timeHHMM || '--:--')}</div>
+          <div style="font-size:12px; color:#7dd3fc; font-weight:800;">#${idx + 1} • ${escapeHtml(m.leagueName || '')}${rankStr} • ⏰ ${escapeHtml(m.timeHHMM || '--:--')}</div>
           <span style="font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:999px; background:rgba(15,23,42,0.85); color:${item.badgeColor}; border:1px solid ${item.badgeColor}; white-space:nowrap;">${item.badge}</span>
         </div>
 
