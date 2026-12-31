@@ -8699,6 +8699,59 @@ async function renderAdminRadarHistoryPanel() {
     </table>`;
 }
 
+// HC-150: Click sulle 4 card modulari (in Beta entra subito nel reparto; con listino attivo avvia Checkout Stripe o Nexi XPay)
+async function startModuleCheckoutOrEnter(moduleId) {
+  const mods = Array.isArray(PRONOSMART_CONFIG.MODULES_CATALOG) ? PRONOSMART_CONFIG.MODULES_CATALOG : [];
+  const mod = mods.find((x) => x.id === moduleId);
+  const gw = PRONOSMART_CONFIG.PAYMENT_GATEWAY || {};
+  const pricingOn = Boolean(PRONOSMART_CONFIG.WHITE_LABEL?.pricingPublished);
+  const hasRealPrice = pricingOn && Number.isFinite(Number(mod?.monthlyPriceEur)) && Number(mod?.monthlyPriceEur) > 0;
+
+  if (hasRealPrice && gw.activeProvider && gw.activeProvider !== 'none' && gw.checkoutFunctionUrl && state.session?.access_token) {
+    try {
+      const res = await fetch(`${gw.checkoutFunctionUrl}?action=create-checkout`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${state.session.access_token}`,
+          apikey: SUPA_ANON,
+        },
+        body: JSON.stringify({
+          provider: gw.activeProvider,
+          moduleId,
+          billingPeriod: 'monthly',
+          stripePriceId: mod.stripePriceId || '',
+          amountEur: Number(mod.monthlyPriceEur),
+          returnUrl: window.location.origin + window.location.pathname,
+        }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (j?.checkoutUrl) {
+        window.location.href = j.checkoutUrl;
+        return;
+      }
+    } catch (e) {
+      console.error('Checkout error:', e);
+    }
+  }
+
+  // Modalità Beta / Esplorazione diretta dei reparti
+  if (moduleId === 'radar_live') {
+    switchMainTab('radar');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (moduleId === 'matched_betting') {
+    const mbBtn = document.querySelector('[data-sb-tab="matched-betting"], #nav-matched-betting');
+    if (mbBtn) mbBtn.click();
+    else window.location.href = './matched-betting/';
+  } else if (moduleId === 'studio_core') {
+    switchMainTab('palinsesto');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    switchMainTab('dashboard');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
 function renderHistoryAndPassTab() {
   const isAdmin = state.profile?.role === 'admin' || Boolean(state.profile?.is_admin);
   document.getElementById('adminAutoMasaHistoryPanel')?.classList.toggle('hidden', !isAdmin);
@@ -8717,14 +8770,29 @@ function renderHistoryAndPassTab() {
           ? `<div style="font-size:21px; font-weight:900; margin:6px 0; color:#f8fafc;">${Number(m.monthlyPriceEur).toFixed(0)} € <span style="font-size:12px; color:#94a3b8; font-weight:700;">/ mese${m.annualPriceEur ? ` • ${Number(m.annualPriceEur).toFixed(0)} €/anno` : ''}</span></div>`
           : `<div style="font-size:16px; font-weight:900; margin:6px 0; color:#fbbf24;">Accesso Beta Attivo <span style="font-size:11.5px; color:#94a3b8; font-weight:700;">• Listino in definizione</span></div>`;
         const featHtml = (m.features || []).map((f) => `<li style="margin:3px 0; color:#cbd5e1; font-size:12px;">✓ ${esc(f)}</li>`).join('');
+        const ctaLabel = hasPrice && PRONOSMART_CONFIG.PAYMENT_GATEWAY?.activeProvider !== 'none'
+          ? `💳 Attiva Piano (${PRONOSMART_CONFIG.PAYMENT_GATEWAY.activeProvider === 'nexi' ? 'Nexi' : 'Stripe'}) →`
+          : (m.id === 'radar_live'
+            ? '🚨 Entra nella Sala Radar Live →'
+            : m.id === 'matched_betting'
+            ? '💎 Entra in Matched Betting PRO →'
+            : m.id === 'all_inclusive'
+            ? '👑 Esplora Suite Completa →'
+            : '📊 Entra in PronoSmart Core →');
         return `
-          <div class="lunar-card interactive ${esc(m.accent || 't-green')}" style="padding:15px; display:flex; flex-direction:column; gap:6px;${m.highlighted ? ' border-width:1.5px;' : ''}">
+          <div class="lunar-card interactive ${esc(m.accent || 't-green')} js-module-plan-card" data-module-id="${esc(m.id)}" role="button" tabindex="0" style="padding:15px; display:flex; flex-direction:column; gap:6px; cursor:pointer;${m.highlighted ? ' border-width:1.5px;' : ''}">
             <div style="font-size:10.5px; font-weight:900; letter-spacing:0.06em; color:#7dd3fc;">${esc(m.badge || 'MODULO PRO')}</div>
             <div style="font-size:15.5px; font-weight:900; color:#ffffff;">${esc(m.name)}</div>
             ${priceHtml}
-            <ul style="margin:4px 0 0; padding-left:14px; list-style:none;">${featHtml}</ul>
+            <ul style="margin:4px 0 8px; padding-left:14px; list-style:none;">${featHtml}</ul>
+            <div style="margin-top:auto; padding-top:6px;">
+              <button type="button" class="glow-btn ${esc(m.accent || 't-green')}" style="width:100%; padding:8px 12px; font-size:12.5px; font-weight:900;">${ctaLabel}</button>
+            </div>
           </div>`;
       }).join('');
+      plansGridEl.querySelectorAll('.js-module-plan-card').forEach((card) => {
+        card.addEventListener('click', () => startModuleCheckoutOrEnter(card.dataset.moduleId));
+      });
     } else {
       plansGridEl.innerHTML = PRONOSMART_CONFIG.PASS_PLANS.map((pl) => `
         <div class="lunar-card interactive t-green" style="padding:14px;">
