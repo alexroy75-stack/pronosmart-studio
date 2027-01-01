@@ -2106,18 +2106,44 @@ function openTeamSheetModal(teamName) {
         ? `${primaryMatch.homeName}: ${hr}ª in classifica`
         : `${primaryMatch.awayName}: ${ar}ª in classifica`;
     }
+    // HC-209: Recupera i 6 pallini da proTipster oppure dalla cache classifica live (se già presente)
+    const tsLgId = Number(primaryMatch.leagueId || 0);
+    const tsSeason = Number(primaryMatch.season || (new Date().getUTCMonth() < 6 ? new Date().getUTCFullYear() - 1 : new Date().getUTCFullYear()));
+    const tsStCache = tsLgId ? palState.standingsCache?.[`${tsLgId}:${tsSeason}`] : null;
+    const findCachedForm = (tId, tName) => {
+      if (!tsStCache) return null;
+      if (tId && Array.isArray(tsStCache.formByTeam?.[Number(tId)]) && tsStCache.formByTeam[Number(tId)].length) {
+        return tsStCache.formByTeam[Number(tId)];
+      }
+      const norm = String(tName || '').toLowerCase().trim();
+      if (norm && Array.isArray(tsStCache.table)) {
+        const hit = tsStCache.table.find((r) => {
+          const rn = String(r.teamName || r.name || '').toLowerCase().trim();
+          return rn === norm || rn.includes(norm) || norm.includes(rn);
+        });
+        if (hit && Array.isArray(hit.form) && hit.form.length) return hit.form;
+      }
+      return null;
+    };
+    const tsFormHome = (Array.isArray(primaryMatch.proTipster?.formHome) && primaryMatch.proTipster.formHome.length)
+      ? primaryMatch.proTipster.formHome
+      : findCachedForm(primaryMatch.homeId, primaryMatch.homeName);
+    const tsFormAway = (Array.isArray(primaryMatch.proTipster?.formAway) && primaryMatch.proTipster.formAway.length)
+      ? primaryMatch.proTipster.formAway
+      : findCachedForm(primaryMatch.awayId, primaryMatch.awayName);
+
     blocks.push(`
       <div class="sub-box ts-standings-cmp">
         <div class="lbl">CONFRONTO CLASSIFICA (CASA vs TRASFERTA)${giornataTxt}</div>
         <div class="ts-cmp-row">
           <button type="button" class="ts-cmp-team${isHome ? ' active' : ''}" data-team-name="${esc(primaryMatch.homeName)}">
             ${mkRankCircle(hr)}
-            <span class="ts-cmp-name"><small>CASA${hMeta ? ` • ${esc(hMeta)}` : ''}</small><strong>${esc(primaryMatch.homeName)}</strong>${renderPalFormDots(primaryMatch.proTipster?.formHome, primaryMatch.homeName)}</span>
+            <span class="ts-cmp-name"><small>CASA${hMeta ? ` • ${esc(hMeta)}` : ''}</small><strong>${esc(primaryMatch.homeName)}</strong><span id="tsLiveFormHome">${renderPalFormDots(tsFormHome, primaryMatch.homeName)}</span></span>
           </button>
           <span class="vs-sep">vs</span>
           <button type="button" class="ts-cmp-team${!isHome ? ' active' : ''}" data-team-name="${esc(primaryMatch.awayName)}">
             ${mkRankCircle(ar)}
-            <span class="ts-cmp-name"><small>TRASF.${aMeta ? ` • ${esc(aMeta)}` : ''}</small><strong>${esc(primaryMatch.awayName)}</strong>${renderPalFormDots(primaryMatch.proTipster?.formAway, primaryMatch.awayName)}</span>
+            <span class="ts-cmp-name"><small>TRASF.${aMeta ? ` • ${esc(aMeta)}` : ''}</small><strong>${esc(primaryMatch.awayName)}</strong><span id="tsLiveFormAway">${renderPalFormDots(tsFormAway, primaryMatch.awayName)}</span></span>
           </button>
         </div>
         <div class="ts-cmp-note">${esc(cmpNote)}</div>
@@ -2424,6 +2450,49 @@ function openTeamSheetModal(teamName) {
   modal.dataset.tsMode = 'sheet';
   modal._tsRestoreFn = () => openTeamSheetModal(teamName);
   modal.classList.remove('hidden');
+
+  // HC-209: Se i 6 pallini non erano presenti in latest.json (es. campionati oltre i 48 corner come Scottish Championship), caricali live subito!
+  if (primaryMatch?.leagueId && (!primaryMatch.proTipster?.formHome?.length || !primaryMatch.proTipster?.formAway?.length)) {
+    const hBox = document.getElementById('tsLiveFormHome');
+    const aBox = document.getElementById('tsLiveFormAway');
+    const needFetch = (hBox && !hBox.innerHTML.trim()) || (aBox && !aBox.innerHTML.trim());
+    if (needFetch) {
+      const lgIdLive = Number(primaryMatch.leagueId);
+      const seasonLive = Number(primaryMatch.season || (new Date().getUTCMonth() < 6 ? new Date().getUTCFullYear() - 1 : new Date().getUTCFullYear()));
+      const cKeyLive = `${lgIdLive}:${seasonLive}`;
+      const baseUrlLive = (typeof SUPABASE_URL === 'string' && SUPABASE_URL) ? SUPABASE_URL : 'https://rtrvbecwxmhztbqqmywc.supabase.co';
+      fetch(`${baseUrlLive}/functions/v1/ps-live-scores?standings=${lgIdLive}&season=${seasonLive}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const tbl = Array.isArray(data?.table) ? data.table : [];
+          if (!tbl.length) return;
+          const formByTeam = {};
+          for (const r of tbl) {
+            if (r.teamId && Array.isArray(r.form) && r.form.length) formByTeam[Number(r.teamId)] = r.form;
+          }
+          palState.standingsCache[cKeyLive] = { loading: false, table: tbl, formByTeam };
+          const resolveForm = (tid, tname) => {
+            if (tid && Array.isArray(formByTeam[Number(tid)]) && formByTeam[Number(tid)].length) return formByTeam[Number(tid)];
+            const norm = String(tname || '').toLowerCase().trim();
+            const hit = tbl.find((r) => {
+              const rn = String(r.teamName || r.name || '').toLowerCase().trim();
+              return norm && (rn === norm || rn.includes(norm) || norm.includes(rn));
+            });
+            return (hit && Array.isArray(hit.form) && hit.form.length) ? hit.form : [];
+          };
+          const fh = resolveForm(primaryMatch.homeId, primaryMatch.homeName);
+          const fa = resolveForm(primaryMatch.awayId, primaryMatch.awayName);
+          if (!primaryMatch.proTipster) primaryMatch.proTipster = {};
+          if (fh.length) primaryMatch.proTipster.formHome = fh;
+          if (fa.length) primaryMatch.proTipster.formAway = fa;
+          const curH = document.getElementById('tsLiveFormHome');
+          const curA = document.getElementById('tsLiveFormAway');
+          if (curH && fh.length && modal.dataset.tsMode === 'sheet') curH.innerHTML = renderPalFormDots(fh, primaryMatch.homeName);
+          if (curA && fa.length && modal.dataset.tsMode === 'sheet') curA.innerHTML = renderPalFormDots(fa, primaryMatch.awayName);
+        })
+        .catch(() => {});
+    }
+  }
 
   // HC-160 + HC-165: Classifica Completa inline nella Scheda Squadra con ritorno 2-step (chiudendo torna SEMPRE alla Scheda!)
   const fullStBtn = document.getElementById('btnTsOpenFullStandings');
