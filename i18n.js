@@ -48,6 +48,7 @@ const EXACT_IT_TO_EN = new Map([
   ['Strumento 1', 'Tool 1'],
   ['Generatore Multiple', 'Acca Generator'],
   ['Multipla 2-3-4 & SuperCombo', 'Acca 2-3-4+ & SuperCombo'],
+  ['Multipla x2–x15 & SuperCombo', 'Acca x2–x15 & SuperCombo'],
   ['Strumento 2', 'Tool 2'],
   ['Masaniello Pro & D\'Alembert', 'Masaniello Pro & D\'Alembert'],
   ['Gestione cassa salvata per account', 'Cloud-saved bankroll management'],
