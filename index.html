@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20270101_hc189" />
+  <link rel="stylesheet" href="./styles.css?v=20270101_hc190" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -312,24 +312,30 @@
                 <button class="seg-btn active" data-sclvl="high">Quota Alta</button>
                 <button class="seg-btn" data-sclvl="safe">Più Probabilità</button>
               </div>
-              <div class="seg-group" id="countSwitch">
-                <button class="seg-btn active" data-cnt="2">x2</button>
-                <button class="seg-btn" data-cnt="3">x3</button>
-                <button class="seg-btn" data-cnt="4">x4</button>
-                <select id="countMoreSelect" class="pal-ctrl-select" style="height:32px; padding:0 9px; font-size:12px; border-radius:8px; min-width:86px;" title="Scegli multiple lunghe da x5 fino a x15 partite">
-                  <option value="">x5–x15</option>
-                  <option value="5">x5</option>
-                  <option value="6">x6</option>
-                  <option value="7">x7</option>
-                  <option value="8">x8</option>
-                  <option value="9">x9</option>
-                  <option value="10">x10</option>
-                  <option value="11">x11</option>
-                  <option value="12">x12</option>
-                  <option value="13">x13</option>
-                  <option value="14">x14</option>
-                  <option value="15">x15</option>
-                </select>
+              <div class="seg-group" id="countSwitch" style="overflow:visible;">
+                <button type="button" class="seg-btn active" data-cnt="2">x2</button>
+                <button type="button" class="seg-btn" data-cnt="3">x3</button>
+                <button type="button" class="seg-btn" data-cnt="4">x4</button>
+                <div class="ps-count-more-wrap" id="countMoreWrap">
+                  <button type="button" id="countMoreTrigger" class="ps-count-more-btn" aria-haspopup="true" aria-expanded="false" title="Scegli multiple lunghe da x5 fino a x15 partite">x5–x15 ▾</button>
+                  <input type="hidden" id="countMoreSelect" value="" />
+                  <div id="countMoreMenu" class="ps-count-more-menu hidden" role="menu" aria-label="Scegli numero partite x5-x15">
+                    <div class="ps-count-more-head">MULTIPLA LUNGA (x5–x15)</div>
+                    <div class="ps-count-more-grid">
+                      <button type="button" class="ps-count-more-opt" data-more-cnt="5">x5</button>
+                      <button type="button" class="ps-count-more-opt" data-more-cnt="6">x6</button>
+                      <button type="button" class="ps-count-more-opt" data-more-cnt="7">x7</button>
+                      <button type="button" class="ps-count-more-opt" data-more-cnt="8">x8</button>
+                      <button type="button" class="ps-count-more-opt" data-more-cnt="9">x9</button>
+                      <button type="button" class="ps-count-more-opt" data-more-cnt="10">x10</button>
+                      <button type="button" class="ps-count-more-opt" data-more-cnt="11">x11</button>
+                      <button type="button" class="ps-count-more-opt" data-more-cnt="12">x12</button>
+                      <button type="button" class="ps-count-more-opt" data-more-cnt="13">x13</button>
+                      <button type="button" class="ps-count-more-opt" data-more-cnt="14">x14</button>
+                      <button type="button" class="ps-count-more-opt" data-more-cnt="15">x15</button>
+                    </div>
+                  </div>
+                </div>
               </div>
               <div class="seg-group" id="genQuotaModeSwitch">
                 <button type="button" class="seg-btn active" data-gqm="auto">Più Probabile</button>
@@ -2707,8 +2713,8 @@
     </div>
   </div>
 
-  <script type="module" src="./i18n.js?v=20270101_hc189"></script>
-  <script type="module" src="./coach-3d-engine.js?v=20270101_hc189"></script>
-  <script type="module" src="./app.js?v=20270101_hc189"></script>
+  <script type="module" src="./i18n.js?v=20270101_hc190"></script>
+  <script type="module" src="./coach-3d-engine.js?v=20270101_hc190"></script>
+  <script type="module" src="./app.js?v=20270101_hc190"></script>
 </body>
 </html>

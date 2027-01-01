@@ -12650,28 +12650,57 @@ async function bootstrap() {
   });
 
   const countMoreSel = document.getElementById('countMoreSelect');
+  const countMoreTrigger = document.getElementById('countMoreTrigger');
+  const countMoreMenu = document.getElementById('countMoreMenu');
+  const countMoreWrap = document.getElementById('countMoreWrap');
+  const closeCountMoreMenu = () => {
+    if (countMoreMenu) countMoreMenu.classList.add('hidden');
+    if (countMoreTrigger) countMoreTrigger.setAttribute('aria-expanded', 'false');
+  };
+  const resetCountMoreUi = () => {
+    if (countMoreSel) countMoreSel.value = '';
+    if (countMoreTrigger) {
+      countMoreTrigger.textContent = 'x5–x15 ▾';
+      countMoreTrigger.classList.remove('active');
+    }
+    countMoreMenu?.querySelectorAll('.ps-count-more-opt').forEach((o) => o.classList.remove('active'));
+    closeCountMoreMenu();
+  };
   document.querySelectorAll('#countSwitch .seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.count = Number(btn.dataset.cnt);
       document.querySelectorAll('#countSwitch .seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
-      if (countMoreSel) {
-        countMoreSel.value = '';
-        countMoreSel.style.borderColor = '';
-        countMoreSel.style.color = '';
-        countMoreSel.style.boxShadow = '';
-      }
+      resetCountMoreUi();
       setGeneratorReadyPrompt();
     });
   });
-  countMoreSel?.addEventListener('change', () => {
-    const val = Number(countMoreSel.value || 0);
-    if (val >= 5 && val <= 15) {
-      state.count = val;
-      document.querySelectorAll('#countSwitch .seg-btn').forEach((x) => x.classList.remove('active'));
-      countMoreSel.style.borderColor = '#00ff7f';
-      countMoreSel.style.color = '#00ff7f';
-      countMoreSel.style.boxShadow = '0 0 14px rgba(0,255,127,0.45)';
-      setGeneratorReadyPrompt();
+  countMoreTrigger?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = countMoreMenu?.classList.contains('hidden');
+    if (countMoreMenu) countMoreMenu.classList.toggle('hidden', !willOpen);
+    countMoreTrigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  });
+  countMoreMenu?.querySelectorAll('.ps-count-more-opt').forEach((opt) => {
+    opt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const val = Number(opt.dataset.moreCnt || 0);
+      if (val >= 5 && val <= 15) {
+        state.count = val;
+        if (countMoreSel) countMoreSel.value = String(val);
+        document.querySelectorAll('#countSwitch .seg-btn').forEach((x) => x.classList.remove('active'));
+        if (countMoreTrigger) {
+          countMoreTrigger.textContent = `x${val} ▾`;
+          countMoreTrigger.classList.add('active');
+        }
+        countMoreMenu.querySelectorAll('.ps-count-more-opt').forEach((o) => o.classList.toggle('active', o === opt));
+        closeCountMoreMenu();
+        setGeneratorReadyPrompt();
+      }
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (countMoreWrap && !countMoreWrap.contains(e.target)) {
+      closeCountMoreMenu();
     }
   });
 
