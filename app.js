@@ -3171,11 +3171,32 @@ function renderDayFilters() {
 
       const ddTrigger = genDayEl.querySelector('#genDayDdTrigger');
       const ddMenu = genDayEl.querySelector('#genDayDdMenu');
+      const positionDayMenu = (menuEl, trigEl) => {
+        if (!menuEl || !trigEl) return;
+        const r = trigEl.getBoundingClientRect();
+        const menuW = Math.min(280, window.innerWidth - 24);
+        const menuH = Math.min(menuEl.offsetHeight || 280, window.innerHeight * 0.7);
+        const left = window.innerWidth <= 680
+          ? Math.round((window.innerWidth - menuW) / 2)
+          : Math.max(12, Math.min(window.innerWidth - menuW - 12, Math.round(r.left + r.width / 2 - menuW / 2)));
+        const spaceBelow = window.innerHeight - r.bottom - 14;
+        const top = (spaceBelow < menuH && r.top > menuH + 14)
+          ? Math.max(10, Math.round(r.top - menuH - 10))
+          : Math.max(10, Math.min(window.innerHeight - menuH - 10, Math.round(r.bottom + 10)));
+        menuEl.style.left = `${left}px`;
+        menuEl.style.top = `${top}px`;
+      };
+      if (wasOpen) {
+        requestAnimationFrame(() => positionDayMenu(ddMenu, ddTrigger));
+      }
       ddTrigger?.addEventListener('click', (e) => {
         e.stopPropagation();
         const willOpen = ddMenu?.classList.contains('hidden');
         ddMenu?.classList.toggle('hidden', !willOpen);
         ddTrigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (willOpen) {
+          requestAnimationFrame(() => positionDayMenu(ddMenu, ddTrigger));
+        }
       });
 
       genDayEl.querySelectorAll('[data-dd-day]').forEach((opt) => {

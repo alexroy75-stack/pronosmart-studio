@@ -6896,26 +6896,20 @@ body.mb-full-open {
   box-shadow: 0 0 16px rgba(0, 255, 127, 0.72);
 }
 .ps-day-dd-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  width: 268px;
-  max-width: calc(100vw - 28px);
-  padding: 11px;
+  position: fixed;
+  width: 280px;
+  max-width: calc(100vw - 24px);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 12px;
   border-radius: 14px;
   background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.18), rgba(8, 14, 28, 0.99)), #080e1c;
   border: 1.5px solid #38bdf8;
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.9), 0 0 22px rgba(56, 189, 248, 0.42);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.92), 0 0 24px rgba(56, 189, 248, 0.45);
   display: flex;
   flex-direction: column;
   gap: 7px;
-  z-index: 540;
-}
-@media (max-width: 520px) {
-  .ps-day-dd-menu {
-    left: 0;
-    width: 256px;
-  }
+  z-index: 2400;
 }
 .ps-day-dd-head {
   font-size: 11px;
