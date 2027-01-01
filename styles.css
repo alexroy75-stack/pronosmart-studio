@@ -3702,7 +3702,7 @@ body.mb-full-open {
 .slip-teams-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: stretch;
+  align-items: center;
   gap: 6px;
   width: 100%;
 }
@@ -3715,17 +3715,67 @@ body.mb-full-open {
   font-weight: 800;
   color: #94a3b8;
   padding: 0 2px;
+  flex-shrink: 0;
 }
 
 .slip-teams-row .slip-team-btn {
   width: 100%;
   min-width: 0;
-  line-height: 1.2;
+  height: 36px;
+  padding: 0 8px;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  line-height: 1;
 }
 
 .slip-teams-row .slip-team-btn > span:not(.team-rank-pill) {
+  flex: 1 1 auto;
   min-width: 0;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slip-teams-row .slip-team-btn .team-rank-pill,
+.slip-teams-row .slip-team-btn .team-crest-svg {
+  flex-shrink: 0;
+}
+
+/* HC-191: Schedina Riepilogo Full-Width (squadre 100% larghezza, 1 riga fissa stile Libia) */
+.ticket-leg.ticket-leg-full {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.ticket-leg-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.ticket-leg-top .leg-meta {
+  min-width: 0;
+  flex: 1;
+}
+.ticket-leg-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.ticket-leg-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.ticket-leg-bottom .leg-kickoff-row {
+  margin: 0;
 }
 
 @media (max-width: 520px) {
@@ -3733,13 +3783,18 @@ body.mb-full-open {
     gap: 4px;
   }
   .slip-teams-row .slip-team-btn {
-    padding: 4px 6px;
+    height: 34px;
+    padding: 0 6px;
     gap: 4px;
     font-size: 12px;
   }
   .slip-teams-row .slip-team-btn .team-crest-svg {
     width: 16px;
     height: 16px;
+  }
+  .slip-teams-row .slip-team-btn .team-rank-pill {
+    padding: 1px 5px;
+    font-size: 10px;
   }
 }
 

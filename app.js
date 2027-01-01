@@ -4515,19 +4515,19 @@ function renderSchedina(legs) {
           const dtLbl = getLegDayTimeLabel(l);
           const kickoffRow = dtLbl ? `<div class="leg-kickoff-row"><span class="slip-kickoff-pill" title="Giorno e orario partita">🕒 ${esc(dtLbl)}</span></div>` : '';
           return `
-          <div class="ticket-leg">
-            <div style="min-width:0; flex:1;">
+          <div class="ticket-leg ticket-leg-full">
+            <div class="ticket-leg-top">
               <div class="leg-meta">${esc(l.meta)}</div>
-              <div class="leg-teams">${buildClickableSlipMatchHtml(l, false, { hideKickoff: true })}</div>
-              ${kickoffRow}
-              <span class="leg-pick">${esc(l.pick)}</span>
-            </div>
-            <div class="leg-right">
-              <span class="leg-odd">${Number(l.odd).toFixed(2)}</span>
-              <div style="display:flex; gap:5px; align-items:center;">
+              <div class="ticket-leg-actions">
+                <span class="leg-odd">${Number(l.odd).toFixed(2)}</span>
                 <button type="button" class="leg-swap" data-swap-leg="${idx}" title="Cambia solo questa partita">↻</button>
                 <button type="button" class="leg-del" data-del-leg="${idx}" title="Rimuovi evento">✕</button>
               </div>
+            </div>
+            <div class="leg-teams">${buildClickableSlipMatchHtml(l, false, { hideKickoff: true })}</div>
+            <div class="ticket-leg-bottom">
+              ${kickoffRow}
+              <span class="leg-pick">${esc(l.pick)}</span>
             </div>
           </div>
         `;
