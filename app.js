@@ -3097,6 +3097,143 @@ function renderDayFilters() {
   const dayKeys = Array.from(countsMap.keys()).sort();
   state.selectedDays = (state.selectedDays || []).filter((d) => countsMap.has(d));
 
+  const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+  // HC-193: Default automatico su OGGI all'apertura del Generatore (non più 4 giorni)
+  if (!state._dayFilterInitialized && dayKeys.length) {
+    const defaultKey = countsMap.has(todayKey) ? todayKey : dayKeys[0];
+    state.selectedDays = [defaultKey];
+    state._dayFilterInitialized = true;
+  }
+
+  const refreshAfterDayChange = () => {
+    renderDayFilters();
+    populateLeagueFilterOptions();
+    setGeneratorReadyPrompt();
+    renderSessionsTab();
+  };
+
+  // HC-193: Barra Generatore = [📅 Oggi (default)] + [📅 Più Giorni ▾ (tendina neon multi-selezione)]
+  const genDayEl = document.getElementById('dayFilters');
+  if (genDayEl) {
+    if (!dayKeys.length) {
+      genDayEl.innerHTML = '';
+    } else {
+      const primaryKey = countsMap.has(todayKey) ? todayKey : dayKeys[0];
+      const allOn = !state.selectedDays.length || (dayKeys.length > 1 && state.selectedDays.length >= dayKeys.length);
+      const onlyPrimaryOn = !allOn && state.selectedDays.length === 1 && state.selectedDays[0] === primaryKey;
+      const moreActive = !onlyPrimaryOn;
+
+      let moreLabel = '📅 Più Giorni ▾';
+      if (allOn && dayKeys.length > 1) {
+        moreLabel = `📅 Tutti (${dayKeys.length}g) ▾`;
+      } else if (!onlyPrimaryOn && state.selectedDays.length === 1) {
+        moreLabel = `📅 ${formatDayChipText(state.selectedDays[0], countsMap.get(state.selectedDays[0]) || 0)} ▾`;
+      } else if (!onlyPrimaryOn && state.selectedDays.length > 1) {
+        moreLabel = `📅 ${state.selectedDays.length} Giorni ▾`;
+      }
+
+      const wasOpen = genDayEl.querySelector('.ps-day-dd-menu') && !genDayEl.querySelector('.ps-day-dd-menu').classList.contains('hidden');
+      genDayEl.innerHTML = `
+        <div class="ps-day-bar">
+          <button type="button" class="filter-chip t-sky ${onlyPrimaryOn ? 'on' : ''}" data-gen-day-today="1">
+            ${onlyPrimaryOn ? '✓ ' : ''}${esc(formatDayChipText(primaryKey, countsMap.get(primaryKey) || 0))}
+          </button>
+          <div class="ps-day-dd-wrap" id="genDayDdWrap">
+            <button type="button" class="ps-day-dd-btn ${moreActive ? 'active' : ''}" id="genDayDdTrigger" aria-haspopup="true" aria-expanded="${wasOpen ? 'true' : 'false'}">
+              ${esc(moreLabel)}
+            </button>
+            <div class="ps-day-dd-menu ${wasOpen ? '' : 'hidden'}" id="genDayDdMenu" role="menu">
+              <div class="ps-day-dd-head">SCEGLI 1 O PIÙ GIORNI</div>
+              <button type="button" class="ps-day-dd-opt ${allOn ? 'active' : ''}" data-dd-day="all">
+                <span>🌍 Tutti i Giorni (${dayKeys.length}g)</span>
+                <span>${allOn ? '✓' : ''}</span>
+              </button>
+              ${dayKeys.map((dk) => {
+                const checked = allOn || state.selectedDays.includes(dk);
+                return `
+                  <button type="button" class="ps-day-dd-opt ${checked ? 'active' : ''}" data-dd-day="${esc(dk)}">
+                    <span>${esc(formatDayChipText(dk, countsMap.get(dk) || 0))}</span>
+                    <span>${checked ? '✓' : ''}</span>
+                  </button>
+                `;
+              }).join('')}
+              <button type="button" class="ps-day-dd-done" id="genDayDdDone">✓ Conferma</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      genDayEl.querySelector('[data-gen-day-today]')?.addEventListener('click', () => {
+        state.selectedDays = [primaryKey];
+        genDayEl.querySelector('#genDayDdMenu')?.classList.add('hidden');
+        refreshAfterDayChange();
+      });
+
+      const ddTrigger = genDayEl.querySelector('#genDayDdTrigger');
+      const ddMenu = genDayEl.querySelector('#genDayDdMenu');
+      ddTrigger?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = ddMenu?.classList.contains('hidden');
+        ddMenu?.classList.toggle('hidden', !willOpen);
+        ddTrigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+
+      genDayEl.querySelectorAll('[data-dd-day]').forEach((opt) => {
+        opt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const val = opt.dataset.ddDay;
+          if (val === 'all') {
+            state.selectedDays = [];
+          } else {
+            // Se era su "Tutti" (array vuoto), cliccare 1 giorno seleziona SOLO quel giorno!
+            if (!state.selectedDays.length) {
+              state.selectedDays = [val];
+            } else {
+              const cur = [...state.selectedDays];
+              const idx = cur.indexOf(val);
+              if (idx >= 0) {
+                if (cur.length > 1) cur.splice(idx, 1);
+                else cur.splice(idx, 1);
+              } else {
+                cur.push(val);
+              }
+              if (!cur.length) {
+                state.selectedDays = [primaryKey];
+              } else if (dayKeys.length > 1 && cur.length >= dayKeys.length) {
+                state.selectedDays = [];
+              } else {
+                state.selectedDays = cur;
+              }
+            }
+          }
+          refreshAfterDayChange();
+          // Mantieni aperta la tendina per multi-selezione fluida
+          const reopened = document.getElementById('genDayDdMenu');
+          if (reopened) reopened.classList.remove('hidden');
+        });
+      });
+
+      genDayEl.querySelector('#genDayDdDone')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        ddMenu?.classList.add('hidden');
+        ddTrigger?.setAttribute('aria-expanded', 'false');
+      });
+
+      if (!window.__psGenDayOutsideBound) {
+        window.__psGenDayOutsideBound = true;
+        document.addEventListener('click', (e) => {
+          const w = document.getElementById('genDayDdWrap');
+          const m = document.getElementById('genDayDdMenu');
+          const t = document.getElementById('genDayDdTrigger');
+          if (w && m && !m.classList.contains('hidden') && !w.contains(e.target)) {
+            m.classList.add('hidden');
+            t?.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+    }
+  }
+
   const buildChipsHtml = (keys, cMap) => {
     if (!keys.length) return '';
     const allOn = !state.selectedDays.length;
@@ -3125,15 +3262,10 @@ function renderDayFilters() {
           else cur.push(val);
           state.selectedDays = (keys.length > 1 && cur.length >= keys.length) ? [] : cur;
         }
-        renderDayFilters();
-        populateLeagueFilterOptions();
-        setGeneratorReadyPrompt();
-        renderSessionsTab();
+        refreshAfterDayChange();
       });
     });
   };
-
-  bindDayContainer(document.getElementById('dayFilters'), dayKeys, countsMap);
 
   const sessCounts = new Map();
   const seenSessFixtures = new Set();
@@ -12714,9 +12846,14 @@ async function bootstrap() {
       const inp = document.getElementById('genTargetOdd');
       wrap?.classList.toggle('hidden', !isCustom);
       if (isCustom) {
-        inp?.focus();
-      } else if (inp) {
-        inp.value = '';
+        if (window.__psOpenGenQuotaKeypad) {
+          window.__psOpenGenQuotaKeypad();
+        } else {
+          inp?.focus();
+        }
+      } else {
+        document.getElementById('genQuotaKeypad')?.classList.add('hidden');
+        if (inp) inp.value = '';
       }
       setGeneratorReadyPrompt();
     });
@@ -12731,7 +12868,7 @@ async function bootstrap() {
     }
   });
 
-  // Tastierino numerico lunare per Quota Desiderata (Generatore Multiple & SuperCombo)
+  // Tastierino numerico lunare per Quota Desiderata (HC-193: Zero tastiera nativa su smartphone + centrato nello schermo)
   (() => {
     const inp = document.getElementById('genTargetOdd');
     const pad = document.getElementById('genQuotaKeypad');
@@ -12739,23 +12876,59 @@ async function bootstrap() {
     const prev = document.getElementById('genKeypadPreview');
     if (!inp || !pad || !wrap) return;
 
+    const isTouchDevice = () =>
+      window.matchMedia?.('(pointer: coarse)')?.matches || 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+    if (isTouchDevice()) {
+      inp.setAttribute('readonly', 'readonly');
+      inp.setAttribute('inputmode', 'none');
+    }
+
     const syncPreview = () => {
       if (prev) prev.textContent = inp.value.trim() ? `@${inp.value.trim()}` : '-';
     };
+    const positionPad = () => {
+      const r = wrap.getBoundingClientRect();
+      const padW = Math.min(248, window.innerWidth - 24);
+      const padH = Math.max(pad.offsetHeight || 295, 280);
+      const left = Math.max(12, Math.min(window.innerWidth - padW - 12, r.left + r.width / 2 - padW / 2));
+      const spaceBelow = window.innerHeight - r.bottom - 14;
+      const spaceAbove = r.top - 14;
+      let top = r.bottom + 10;
+      if (spaceBelow < padH && spaceAbove > spaceBelow) {
+        top = Math.max(10, r.top - padH - 10);
+      } else {
+        top = Math.min(window.innerHeight - padH - 10, r.bottom + 10);
+      }
+      pad.style.left = `${Math.round(left)}px`;
+      pad.style.top = `${Math.round(Math.max(10, top))}px`;
+    };
     const openPad = () => {
+      if (isTouchDevice()) {
+        inp.setAttribute('readonly', 'readonly');
+        inp.blur();
+      }
       pad.classList.remove('hidden');
       syncPreview();
+      requestAnimationFrame(positionPad);
     };
     const closePad = () => {
       pad.classList.add('hidden');
     };
+    window.__psOpenGenQuotaKeypad = openPad;
 
-    inp.addEventListener('focus', openPad);
+    inp.addEventListener('focus', () => {
+      if (isTouchDevice()) inp.blur();
+      openPad();
+    });
     inp.addEventListener('click', (e) => {
       e.stopPropagation();
       openPad();
     });
     inp.addEventListener('input', syncPreview);
+    window.addEventListener('resize', () => {
+      if (!pad.classList.contains('hidden')) positionPad();
+    });
 
     pad.addEventListener('click', (e) => {
       e.stopPropagation();
