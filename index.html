@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20270101_hc199" />
+  <link rel="stylesheet" href="./styles.css?v=20270101_hc201" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -2069,6 +2069,19 @@
         <div id="adminInviteStatus" class="subline" style="font-size:11px; color:#7dd3fc;"></div>
       </div>
 
+      <div id="profilePasswordBox" class="hidden sub-box" style="margin-top:12px; border-color:rgba(56,189,248,0.45); background:rgba(10,20,40,0.65); display:flex; flex-direction:column; gap:8px;">
+        <strong style="font-size:13px; color:#7dd3fc;">🔑 Imposta / Cambia la tua Password (PC &amp; Smartphone)</strong>
+        <p class="subline" style="margin:0; font-size:12px; color:#cbd5e1;">Scegli la tua password personale per entrare in 2 secondi da qualsiasi dispositivo senza aspettare email.</p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <input id="newAccountPassword" type="password" minlength="6" placeholder="Nuova password (min. 6)" autocomplete="new-password" style="width:100%; font-size:12.5px; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.35); background:rgba(10,15,28,0.92); color:#f8fafc;" />
+          <input id="newAccountPasswordConfirm" type="password" minlength="6" placeholder="Ripeti password" autocomplete="new-password" style="width:100%; font-size:12.5px; padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.35); background:rgba(10,15,28,0.92); color:#f8fafc;" />
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <span id="profilePasswordStatus" style="font-size:12px; font-weight:700; color:#fbbf24;"></span>
+          <button id="btnSaveAccountPassword" type="button" class="glow-btn t-green" style="font-size:12px; padding:7px 14px;">💾 Salva Nuova Password</button>
+        </div>
+      </div>
+
       <div class="seg-group" id="authModeSwitch" style="margin-top:12px;">
         <button type="button" class="seg-btn active" data-am="trial">Prova 7 Giorni Gratis</button>
         <button type="button" class="seg-btn" data-am="login">Già iscritto? Accedi</button>
@@ -2727,8 +2740,8 @@
     </div>
   </div>
 
-  <script type="module" src="./i18n.js?v=20270101_hc199"></script>
-  <script type="module" src="./coach-3d-engine.js?v=20270101_hc199"></script>
-  <script type="module" src="./app.js?v=20270101_hc199"></script>
+  <script type="module" src="./i18n.js?v=20270101_hc201"></script>
+  <script type="module" src="./coach-3d-engine.js?v=20270101_hc201"></script>
+  <script type="module" src="./app.js?v=20270101_hc201"></script>
 </body>
 </html>

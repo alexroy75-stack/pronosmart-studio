@@ -560,6 +560,7 @@ function renderAccessStatus() {
   const isAdmin = state.profile?.role === 'admin';
   const isUnacceptedInvite = state.profile?.role === 'invite' && !state.profile?.inviteAcceptedAt;
   document.getElementById('adminInviteBox')?.classList.toggle('hidden', !isAdmin);
+  document.getElementById('profilePasswordBox')?.classList.toggle('hidden', !state.profile?.accessToken);
   document.getElementById('btnQuickCopyInvite10d')?.classList.toggle('hidden', !isAdmin);
   document.getElementById('btnAdminHealthCheck')?.classList.toggle('hidden', !isAdmin);
   document.getElementById('btnAdminSyncNow')?.classList.toggle('hidden', !isAdmin);
@@ -13533,6 +13534,40 @@ async function bootstrap() {
       fb.textContent = err.message || 'Email non trovata.';
     }
   });
+  document.getElementById('btnSaveAccountPassword')?.addEventListener('click', async () => {
+    const p1 = String(document.getElementById('newAccountPassword')?.value || '');
+    const p2 = String(document.getElementById('newAccountPasswordConfirm')?.value || '');
+    const st = document.getElementById('profilePasswordStatus');
+    if (p1.length < 6) {
+      if (st) { st.style.color = '#fbbf24'; st.textContent = 'Inserisci almeno 6 caratteri.'; }
+      return;
+    }
+    if (p1 !== p2) {
+      if (st) { st.style.color = '#fb7185'; st.textContent = 'Le due password non coincidono.'; }
+      return;
+    }
+    if (!state.profile?.accessToken || !hasSupabase()) {
+      if (st) { st.style.color = '#fb7185'; st.textContent = 'Devi prima essere connesso al tuo account.'; }
+      return;
+    }
+    try {
+      if (st) { st.style.color = '#38bdf8'; st.textContent = 'Salvataggio password in corso...'; }
+      const token = (typeof ensureFreshAccessToken === 'function' ? await ensureFreshAccessToken() : null) || state.profile.accessToken;
+      await sbFetch('/auth/v1/user', {
+        method: 'PUT',
+        token,
+        body: JSON.stringify({ password: p1 }),
+      });
+      if (st) { st.style.color = '#4ade80'; st.textContent = '✅ Password salvata! Ora puoi entrare da PC e telefono con email + questa password.'; }
+      const i1 = document.getElementById('newAccountPassword');
+      const i2 = document.getElementById('newAccountPasswordConfirm');
+      if (i1) i1.value = '';
+      if (i2) i2.value = '';
+    } catch (err) {
+      if (st) { st.style.color = '#fb7185'; st.textContent = err?.message || 'Errore nel salvataggio password.'; }
+    }
+  });
+
   document.getElementById('demoAccessBtn').addEventListener('click', () => {
     state.profile = {
       firstName: 'Anteprima',
