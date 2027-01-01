@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2027-01-01T09:40:29.501Z",
+  "generatedAt": "2027-01-01T10:00:23.691Z",
   "architecture": "2-level-adaptive (L1: leagueProfiles + L2: leagueMarketWeights/marketSummary)",
   "leaguesAnalyzed": 61,
   "fetchedNewEuLeagues": 0,
-  "fixturesScanned": 8443,
-  "predictionsBacktested": 20096,
+  "fixturesScanned": 8444,
+  "predictionsBacktested": 20101,
   "marketsTracked": 22,
   "leagueProfiles": {
     "39": {
@@ -263,13 +263,13 @@
     "188": {
       "leagueId": 188,
       "season": 2026,
-      "matches": 54,
-      "avgGoals": 2.85,
-      "over15Pct": 77.8,
-      "over25Pct": 61.1,
-      "bttsPct": 64.8,
-      "htOver05Pct": 70.4,
-      "dc1xPct": 68.5
+      "matches": 55,
+      "avgGoals": 2.87,
+      "over15Pct": 78.2,
+      "over25Pct": 61.8,
+      "bttsPct": 65.5,
+      "htOver05Pct": 70.9,
+      "dc1xPct": 69.1
     },
     "197": {
       "leagueId": 197,
@@ -705,20 +705,20 @@
       "weightDelta": 0.06
     },
     "OVER_1.5": {
-      "won": 1512,
-      "total": 1908,
-      "winRatePct": 79.2,
-      "weightDelta": 0.0304
+      "won": 1513,
+      "total": 1909,
+      "winRatePct": 79.3,
+      "weightDelta": 0.0305
     },
     "MG_MATCH_2_5": {
-      "won": 1360,
-      "total": 1908,
+      "won": 1361,
+      "total": 1909,
       "winRatePct": 71.3,
       "weightDelta": -0.003
     },
     "MG_MATCH_2_6": {
-      "won": 1445,
-      "total": 1908,
+      "won": 1446,
+      "total": 1909,
       "winRatePct": 75.7,
       "weightDelta": 0.0157
     },
@@ -729,16 +729,16 @@
       "weightDelta": -0.0597
     },
     "GG": {
-      "won": 262,
-      "total": 476,
-      "winRatePct": 55,
+      "won": 263,
+      "total": 477,
+      "winRatePct": 55.1,
       "weightDelta": -0.06
     },
     "HT_OVER_0.5": {
-      "won": 928,
-      "total": 1257,
+      "won": 929,
+      "total": 1258,
       "winRatePct": 73.8,
-      "weightDelta": 0.0077
+      "weightDelta": 0.0078
     },
     "MG_MATCH_1_4": {
       "won": 1388,
