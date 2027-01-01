@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T11:00:22.998Z",
+  "generatedAt": "2027-01-01T11:20:24.157Z",
   "architecture": "2-level-adaptive (L1: leagueProfiles + L2: leagueMarketWeights/marketSummary)",
   "leaguesAnalyzed": 61,
   "fetchedNewEuLeagues": 0,
