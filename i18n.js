@@ -49,6 +49,7 @@ const EXACT_IT_TO_EN = new Map([
   ['Generatore Multiple', 'Acca Generator'],
   ['Multipla 2-3-4 & SuperCombo', 'Acca 2-3-4+ & SuperCombo'],
   ['Multipla x2–x15 & SuperCombo', 'Acca x2–x15 & SuperCombo'],
+  ['Schedine AI da x2 a x15 eventi • Combo Stessa Partita', 'AI Slips from x2 to x15 picks • Same-Match Combos'],
   ['Strumento 2', 'Tool 2'],
   ['Masaniello Pro & D\'Alembert', 'Masaniello Pro & D\'Alembert'],
   ['Gestione cassa salvata per account', 'Cloud-saved bankroll management'],
