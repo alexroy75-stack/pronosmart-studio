@@ -969,6 +969,26 @@ class RealtimeVoiceCall {
       try { this.opts.onEnd(null); } catch {}
     }
   }
+  injectText(text, triggerReply = true) {
+    const clean = String(text || '').trim().slice(0, 6000);
+    if (!clean || !this.active || !this.dc || this.dc.readyState !== 'open') return false;
+    try {
+      this.dc.send(JSON.stringify({
+        type: 'conversation.item.create',
+        item: {
+          type: 'message',
+          role: 'user',
+          content: [{ type: 'input_text', text: clean }],
+        },
+      }));
+      if (triggerReply) {
+        this.dc.send(JSON.stringify({ type: 'response.create' }));
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }
 
 const activeLiveCall = new RealtimeVoiceCall();
@@ -987,6 +1007,9 @@ const PronoSmartCoach3D = {
   },
   isLiveCallActive() {
     return Boolean(activeLiveCall.active);
+  },
+  injectLiveText(text, triggerReply = true) {
+    return activeLiveCall.injectText(text, triggerReply);
   },
   mount(key, containerEl, opts = {}) {
     if (!containerEl) return null;

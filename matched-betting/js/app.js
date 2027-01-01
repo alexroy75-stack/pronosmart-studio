@@ -3495,6 +3495,47 @@ function getCoachShortName(personaId) {
   return String(p.name).replace(/^Coach\s+/i, '').trim() || 'Elena';
 }
 
+function upsertClientPromoStage({ operatore, stage, bonus_type = '', bonus_amount = null, note = '' } = {}) {
+  const opClean = String(operatore || '').trim();
+  if (!opClean) return null;
+  if (!Array.isArray(state.promoTracker)) state.promoTracker = [];
+  const key = opClean.toLowerCase();
+  const nowIso = new Date().toISOString().slice(0, 10);
+  const existingIdx = state.promoTracker.findIndex((x) => String(x.operatore || '').toLowerCase() === key && x.stage !== 'completata');
+  const prev = existingIdx >= 0 ? state.promoTracker[existingIdx] : {};
+  const entry = {
+    operatore: opClean,
+    stage: String(stage || 'analizzata'),
+    bonus_type: String(bonus_type || prev.bonus_type || 'Bonus Sport').trim(),
+    bonus_amount: Number.isFinite(Number(bonus_amount)) && Number(bonus_amount) > 0 ? Number(bonus_amount) : (prev.bonus_amount ?? null),
+    note: String(note || prev.note || '').trim().slice(0, 160),
+    updatedAt: nowIso,
+  };
+  if (existingIdx >= 0) state.promoTracker[existingIdx] = entry;
+  else state.promoTracker.unshift(entry);
+  state.promoTracker = state.promoTracker.slice(0, 20);
+  saveState(state);
+  return entry;
+}
+
+function getCoachExchangeLiveSummary(limit = 8) {
+  const pool = Array.isArray(exchangeOddsPool) ? exchangeOddsPool : [];
+  if (!pool.length) return [];
+  return pool
+    .filter((x) => Number(x.backOdd) > 1.2 && Number(x.layOdd) > 1.2)
+    .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
+    .slice(0, limit)
+    .map((x) => ({
+      match: x.match || `${x.home || ''} - ${x.away || ''}`.trim(),
+      lega: x.competition || x.league || '',
+      esito: x.selection || x.outcome || '1X2',
+      punta: Number(x.backOdd || 0),
+      banca: Number(x.layOdd || 0),
+      rating_pct: Number(x.rating || 0),
+      liquidita_eur: Number(x.liquidity || x.layLiquidity || 0),
+    }));
+}
+
 function buildCoachUserContext() {
   const pool = getPoolStats();
   const taggedAll = [
@@ -3540,6 +3581,8 @@ function buildCoachUserContext() {
       attive_convenienti: activePromos.length,
     },
     promo_attive_convenienti: activePromos,
+    scheda_promo_cliente: Array.isArray(state.promoTracker) ? state.promoTracker.slice(0, 12) : [],
+    quote_exchange_live: getCoachExchangeLiveSummary(8),
     memoria_coach: Array.isArray(state.coachMemory) ? state.coachMemory.slice(-12) : [],
   };
 }
@@ -3562,6 +3605,13 @@ function appendCoachBubble(role, text, meta = '') {
   let scrollToTarget = '';
   let displayText = String(text || '');
   if (!isUser) {
+    displayText = displayText.replace(/\[\[PROMO_STAGE:(\{[\s\S]*?\})\]\]/gi, (_, rawJson) => {
+      try {
+        const obj = JSON.parse(rawJson);
+        if (obj?.operatore && obj?.stage) upsertClientPromoStage(obj);
+      } catch {}
+      return '';
+    });
     displayText = displayText.replace(/\[\[SAVE_MEM:([^\]]+)\]\]/gi, (_, note) => {
       const cleanNote = String(note || '').trim().slice(0, 140);
       if (cleanNote) {
@@ -3942,6 +3992,22 @@ async function sendCoachMessage(rawText) {
     im.style.cssText = 'display:block; margin-top:7px; max-width:220px; max-height:150px; border-radius:8px; border:1px solid rgba(56,189,248,0.45);';
     userBub.appendChild(im);
   }
+
+  // HC-206 Ponte 1: Se la chiamata vocale Live è aperta e l'utente incolla testo/T&C, iniettalo subito nella chiamata Live!
+  if (!attachedImg && msg && window.PronoSmartCoach3D?.isLiveCallActive?.()) {
+    const injected = window.PronoSmartCoach3D.injectLiveText?.(
+      `[TESTO / T&C INCOLLATO ORA IN CHAT DALL'UTENTE — LEGGILO SUBITO E SPIEGALO A VOCE IN MODO BREVE E PRATICO]:\n${msg}`,
+      true,
+    );
+    if (injected) {
+      mbCoachHistory.push({ role: 'user', content: msg });
+      state.coachChatLog = mbCoachHistory.slice(-14);
+      saveState(state);
+      appendCoachBubble('assistant', '🎙️ Ho ricevuto subito il testo in chiamata Live: te lo sto spiegando adesso a voce!', 'Live Voice Bridge');
+      return;
+    }
+  }
+
   const thinkingEl = appendCoachBubble('assistant', attachedImg ? '📸 Sto guardando il tuo screenshot...' : '⏳ Sto analizzando i tuoi conti e le tue promo...');
   setCoachAvatarState('thinking');
   if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
@@ -4000,16 +4066,18 @@ async function sendCoachMessage(rawText) {
       mbSendBrainFeedback(msg, actMatch[0], true);
     }
     appendCoachBubble('assistant', data.reply, data.provider || '');
-    const pip = document.getElementById('mbFloatingCoachPip');
-    const pipBub = document.getElementById('mbPipBubble');
-    if (pip && !pip.classList.contains('hidden') && pipBub) {
-      pipBub.textContent = String(data.reply || '')
-        .replace(/\[\[(?:OPEN_TAB|AUTO_OPEN|SAVE_MEM|SCROLL_TO):[^\]]+\]\]/gi, '')
-        .replace(/[*_`#>~]/g, '')
-        .trim()
-        .slice(0, 320);
+    // HC-206 Ponte 1 (Screenshot Vision -> Chiamata Live): se è attiva la voce Live, passa subito l'analisi Vision alla chiamata!
+    if (attachedImg && window.PronoSmartCoach3D?.isLiveCallActive?.()) {
+      const cleanVisionReply = String(data.reply || '').replace(/\[\[[^\]]+\]\]/g, '').trim().slice(0, 1400);
+      if (cleanVisionReply) {
+        window.PronoSmartCoach3D.injectLiveText?.(
+          `[HO APPENA LETTO LO SCREENSHOT CARICATO DALL'UTENTE — SPIEGA SUBITO A VOCE QUESTO RIEPILOGO E GUIDA IL PASSO 1]:\n${cleanVisionReply}`,
+          true,
+        );
+      }
+    } else {
+      animateAndSpeakCoachReply(data.reply);
     }
-    animateAndSpeakCoachReply(data.reply);
   } catch {
     thinkingEl?.remove();
     setCoachAvatarState('idle');
@@ -4518,10 +4586,17 @@ document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
         return `#${i + 1} [${src}${dt}] ${p.operatore || p.operator || 'ADM'} (${p.tipo_promo || p.type || 'Promo'}${p.bonus_importo ? ` ${p.bonus_importo}€` : ''}${p.importo_min ? ` min ${p.importo_min}€` : ''})`;
       }).join(' | ')
     : 'Nessuna promo in lista al momento.';
+  const exSummary = getCoachExchangeLiveSummary(6).map((x) =>
+    `${x.match} (${x.esito}): Punta @${x.punta.toFixed(2)} / Banca @${x.banca.toFixed(2)} [Rating ${x.rating_pct.toFixed(1)}%, Liq ${Math.round(x.liquidita_eur)}€]`
+  ).join(' | ') || 'Quote Exchange in aggiornamento (usa Calcolatore).';
+  const trackerSummary = (Array.isArray(state.promoTracker) ? state.promoTracker.slice(0, 8) : []).map((t) =>
+    `${t.operatore}: stato=${t.stage} (${t.bonus_type || 'Bonus'}${t.bonus_amount ? ` ${t.bonus_amount}€` : ''}${t.note ? ` — ${t.note}` : ''})`
+  ).join(' | ') || 'Nessuna promo in corso registrata.';
+  const memSummary = (Array.isArray(state.coachMemory) ? state.coachMemory.slice(-6) : []).join(' | ') || 'Nessuna nota salvata.';
   window.PronoSmartCoach3D?.startLiveCall?.({
     scope: 'mb',
     persona: activeCoachPersona || 'elena',
-    contextHint: `Capitale libero: ${getPoolStats().free}€. CONTI ADM APERTI IN DASHBOARD (${(state.operators || []).length}): ${accountsSummary}. PROMO IN DASHBOARD (${allPromos.length}): ${promosSummary}. (Se un bookmaker NON è in questi elenchi, NON esiste nella dashboard dell'utente — non inventarlo mai!)`,
+    contextHint: `Capitale libero: ${getPoolStats().free}€. CONTI ADM (${(state.operators || []).length}): ${accountsSummary}. PROMO IN DASHBOARD (${allPromos.length}): ${promosSummary}. SCHEDA PROMO CLIENTE: ${trackerSummary}. QUOTE EXCHANGE LIVE: ${exSummary}. MEMORIA CLIENTE: ${memSummary}. (Non inventare mai promo o quote non presenti!)`,
     onState: (st) => setCoachAvatarState(st),
     onStatus: (msg) => { if (stEl) stEl.textContent = msg; },
     onToolCall: async (name, args) => {
@@ -4540,6 +4615,27 @@ document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
           return { ok: true, openedPromo: picked.operatore || picked.operator || 'Promo' };
         }
         return { ok: true, openedTab: 'promos', count: allPromos.length };
+      }
+      if (name === 'mb_update_promo_stage' && args?.operatore && args?.stage) {
+        const saved = upsertClientPromoStage(args);
+        if (saved) {
+          appendCoachBubble('assistant', `📌 Scheda Cliente aggiornata: **${saved.operatore}** → \`${saved.stage}\` (${saved.bonus_type}${saved.bonus_amount ? ` ${saved.bonus_amount}€` : ''}).`, 'Scheda Cliente');
+        }
+        return { ok: true, saved };
+      }
+      if (name === 'mb_save_client_note' && args?.note) {
+        const cleanNote = String(args.note).trim().slice(0, 120);
+        if (cleanNote) {
+          if (!Array.isArray(state.coachMemory)) state.coachMemory = [];
+          const entry = `[${new Date().toISOString().slice(5, 10)}] ${cleanNote}`;
+          if (!state.coachMemory.includes(entry)) {
+            state.coachMemory.push(entry);
+            state.coachMemory = state.coachMemory.slice(-12);
+            saveState(state);
+            updateCoachMemoryBadge();
+          }
+        }
+        return { ok: true, savedNote: cleanNote };
       }
       return { ok: false };
     },
