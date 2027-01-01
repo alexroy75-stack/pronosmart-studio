@@ -10943,6 +10943,7 @@ function renderPalRadarPanel() {
       ${simBoxHtml}
       ${realSignalsHtml}
     </div>
+    <div id="radarSurebetMount" style="margin-top:14px;">${renderSurebetRadarSectionHtml()}</div>
   `;
 
   document.getElementById('palRadarRefreshNow')?.addEventListener('click', () => fetchPalRadarLiveOnce());
@@ -10981,6 +10982,356 @@ function renderPalRadarPanel() {
       alert('Permesso notifiche negato dal browser: puoi riattivarlo dall’icona del lucchetto nella barra indirizzi.');
     }
     renderPalRadarPanel();
+  });
+
+  bindSurebetRadarEvents();
+  if (!surebetRadarState.loaded && !surebetRadarState.loading) {
+    scanSurebetsFromFeed(false);
+  }
+}
+
+// ==================== HC-212: SCANNER SUREBET GRATIS (PRE-MATCH & LIVE) + CALCOLATORE ====================
+const surebetRadarState = {
+  loading: false,
+  loaded: false,
+  filter: 'all', // 'all' | 'live' | 'prematch'
+  budget: 100,
+  commissionPct: 5,
+  items: [],
+  nearItems: [],
+  lastScanIso: null,
+  calcOpen: false,
+  calcQ1: '2.10',
+  calcQ2: '2.05',
+  calcQ3: '',
+};
+
+function fmtFreshnessLabel(isoStr) {
+  if (!isoStr) return 'recente';
+  const mins = Math.max(0, Math.round((Date.now() - new Date(isoStr).getTime()) / 60000));
+  if (!Number.isFinite(mins)) return 'recente';
+  if (mins < 2) return 'agg. adesso';
+  if (mins < 60) return `agg. ${mins} min fa`;
+  const hrs = Math.round(mins / 60);
+  return `agg. ${hrs}h fa`;
+}
+
+async function scanSurebetsFromFeed(forceSync = false) {
+  if (surebetRadarState.loading) return;
+  surebetRadarState.loading = true;
+  const mount = document.getElementById('radarSurebetMount');
+  if (mount) mount.innerHTML = renderSurebetRadarSectionHtml();
+
+  try {
+    const baseUrl = (typeof SUPABASE_URL === 'string' && SUPABASE_URL) ? SUPABASE_URL : 'https://rtrvbecwxmhztbqqmywc.supabase.co';
+    const anonKey = (typeof SUPABASE_ANON_KEY === 'string' && SUPABASE_ANON_KEY) ? SUPABASE_ANON_KEY : '';
+    const comm = Math.max(0, Math.min(10, Number(surebetRadarState.commissionPct || 5))) / 100;
+
+    // 1) Leggi le quote reali multi-bookmaker + Exchange da Supabase (mb_exchange_odds — costo €0!)
+    let rows = [];
+    if (baseUrl && anonKey) {
+      const resp = await fetch(
+        `${baseUrl}/rest/v1/mb_exchange_odds?select=event_name,home_team,away_team,competition,start_time_utc,exchange_source,markets,last_updated_utc&order=last_updated_utc.desc&limit=140`,
+        {
+          headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+          cache: 'no-store',
+        }
+      );
+      if (resp.ok) {
+        const json = await resp.json();
+        if (Array.isArray(json)) rows = json;
+      }
+    }
+
+    // Mappa partite live dal Radar per taggare eventuali SureBet LIVE
+    const liveNormSet = new Set();
+    const liveMap = palState?.liveByFixture || {};
+    for (const lv of Object.values(liveMap)) {
+      if (lv && lv.isLive) {
+        const k = `${String(lv.homeName || '').toLowerCase().trim()}|${String(lv.awayName || '').toLowerCase().trim()}`;
+        liveNormSet.add(k);
+      }
+    }
+
+    const found = [];
+    const near = [];
+    const nowMs = Date.now();
+
+    for (const r of rows) {
+      const startMs = r.start_time_utc ? new Date(r.start_time_utc).getTime() : 0;
+      // Scarta partite già finite (> 3 ore dopo il calcio d'inizio)
+      if (startMs && nowMs - startMs > 3 * 3600 * 1000) continue;
+      const isLive =
+        (startMs > 0 && nowMs >= startMs && nowMs - startMs <= 2.2 * 3600 * 1000) ||
+        liveNormSet.has(`${String(r.home_team || '').toLowerCase().trim()}|${String(r.away_team || '').toLowerCase().trim()}`);
+      const mList = Array.isArray(r.markets) ? r.markets : [];
+
+      for (const mk of mList) {
+        const sels = Array.isArray(mk?.selections) ? mk.selections : [];
+        if (!sels.length) continue;
+
+        // A) SureBet Punta-Banca (Bookmaker vs Exchange Betfair/Betflag)
+        for (const s of sels) {
+          const back = Number(s?.best_back_odd || 0);
+          const lay = Number(s?.lay_levels?.[0]?.odds || 0);
+          if (back > 1.05 && lay > 1.05) {
+            // Formula netta Punta-Banca con commissione Exchange: profitto % su 100€ puntati
+            const layStakePer100 = (100 * back) / (lay - comm);
+            const netWinBook = 100 * (back - 1) - layStakePer100 * (lay - 1);
+            const netWinExch = layStakePer100 * (1 - comm) - 100;
+            const minProfit = Math.min(netWinBook, netWinExch);
+            const totalCap = 100 + layStakePer100 * (lay - 1);
+            const roiPct = Number(((minProfit / Math.max(1, totalCap)) * 100).toFixed(2));
+            const ratingPct = Number((100 + minProfit).toFixed(2));
+            const itemObj = {
+              type: 'back_lay',
+              typeLabel: 'Punta vs Banca (Exchange)',
+              event: r.event_name || `${r.home_team} - ${r.away_team}`,
+              league: r.competition || 'Calcio',
+              isLive,
+              updatedAt: r.last_updated_utc,
+              profitPct: Number(minProfit.toFixed(2)),
+              roiPct,
+              ratingPct,
+              legs: [
+                { side: `PUNTA ${s.outcome || s.runner_name}`, book: s.best_back_book || 'Bookmaker', odd: back, isLay: false },
+                { side: `BANCA ${s.outcome || s.runner_name}`, book: s.lay_exchange || 'Exchange', odd: lay, isLay: true, comm },
+              ],
+            };
+            if (minProfit >= 0.10) found.push(itemObj);
+            else if (ratingPct >= 98.5) near.push(itemObj);
+          }
+        }
+
+        // B) SureBet 3-Esiti (1 / X / 2 su Bookmaker diversi) o 2-Esiti
+        const validBackSels = sels.filter((s) => Number(s?.best_back_odd || 0) > 1.05);
+        if (validBackSels.length === 2 || validBackSels.length === 3) {
+          const invSum = validBackSels.reduce((acc, s) => acc + 1 / Number(s.best_back_odd), 0);
+          if (invSum > 0) {
+            const arbPct = Number((((1 / invSum) - 1) * 100).toFixed(2));
+            const itemObj = {
+              type: validBackSels.length === 3 ? '3way' : '2way',
+              typeLabel: validBackSels.length === 3 ? 'SureBet 3-Esiti (1 / X / 2)' : 'SureBet 2-Esiti',
+              event: r.event_name || `${r.home_team} - ${r.away_team}`,
+              league: r.competition || 'Calcio',
+              isLive,
+              updatedAt: r.last_updated_utc,
+              profitPct: arbPct,
+              roiPct: arbPct,
+              ratingPct: Number((100 + arbPct).toFixed(2)),
+              invSum,
+              legs: validBackSels.map((s) => ({
+                side: `Esito ${s.outcome || s.runner_name}`,
+                book: s.best_back_book || 'Bookmaker',
+                odd: Number(s.best_back_odd),
+                isLay: false,
+              })),
+            };
+            if (arbPct >= 0.10) found.push(itemObj);
+            else if (arbPct >= -1.5) near.push(itemObj);
+          }
+        }
+      }
+    }
+
+    found.sort((a, b) => b.profitPct - a.profitPct);
+    near.sort((a, b) => b.profitPct - a.profitPct);
+    surebetRadarState.items = found.slice(0, 30);
+    surebetRadarState.nearItems = near.slice(0, 8);
+    surebetRadarState.loaded = true;
+    surebetRadarState.lastScanIso = new Date().toISOString();
+  } catch (err) {
+    console.warn('SureBet scan error:', err);
+  } finally {
+    surebetRadarState.loading = false;
+    const mEl = document.getElementById('radarSurebetMount');
+    if (mEl) {
+      mEl.innerHTML = renderSurebetRadarSectionHtml();
+      bindSurebetRadarEvents();
+    }
+  }
+}
+
+function renderSurebetCardHtml(it, budget) {
+  const B = Math.max(10, Number(budget || 100));
+  let legsHtml = '';
+  let netProfitEur = 0;
+
+  if (it.type === 'back_lay') {
+    const back = it.legs[0].odd;
+    const lay = it.legs[1].odd;
+    const comm = it.legs[1].comm ?? 0.05;
+    const layStake = (B * back) / (lay - comm);
+    const liability = layStake * (lay - 1);
+    netProfitEur = Math.min(B * (back - 1) - liability, layStake * (1 - comm) - B);
+    legsHtml = `
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px; margin-top:8px;">
+        <div style="padding:8px 10px; border-radius:9px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.45);">
+          <div style="font-size:11px; color:#7dd3fc; font-weight:800;">${esc(it.legs[0].side)} • ${esc(it.legs[0].book)}</div>
+          <div style="font-size:14px; font-weight:900; color:#ffffff; margin-top:2px;">Punta ${B.toFixed(2)} € <span style="color:#fde047;">@${back.toFixed(2)}</span></div>
+        </div>
+        <div style="padding:8px 10px; border-radius:9px; background:rgba(244,114,182,0.12); border:1px solid rgba(244,114,182,0.45);">
+          <div style="font-size:11px; color:#f9a8d4; font-weight:800;">${esc(it.legs[1].side)} • ${esc(it.legs[1].book)}</div>
+          <div style="font-size:14px; font-weight:900; color:#ffffff; margin-top:2px;">Banca ${layStake.toFixed(2)} € <span style="color:#fde047;">@${lay.toFixed(2)}</span> <span style="font-size:11px; color:#cbd5e1;">(Resp. ${liability.toFixed(2)} €)</span></div>
+        </div>
+      </div>
+    `;
+  } else {
+    const invSum = it.invSum || it.legs.reduce((a, l) => a + 1 / l.odd, 0);
+    const guaranteedReturn = B / invSum;
+    netProfitEur = guaranteedReturn - B;
+    legsHtml = `
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; margin-top:8px;">
+        ${it.legs.map((l) => {
+          const st = (B / (l.odd * invSum));
+          return `
+            <div style="padding:8px 10px; border-radius:9px; background:rgba(15,23,42,0.88); border:1px solid rgba(56,189,248,0.35);">
+              <div style="font-size:11px; color:#94a3b8; font-weight:800;">${esc(l.side)} • <span style="color:#7dd3fc;">${esc(l.book)}</span></div>
+              <div style="font-size:14px; font-weight:900; color:#ffffff; margin-top:2px;">Punta ${st.toFixed(2)} € <span style="color:#fde047;">@${l.odd.toFixed(2)}</span></div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  const isPositive = it.profitPct >= 0.1;
+  const badgeCol = it.isLive ? '#ff2a4b' : '#38bdf8';
+  const profCol = isPositive ? '#00ff7f' : '#facc15';
+  return `
+    <div style="padding:12px 14px; border-radius:12px; background:rgba(8,15,30,0.94); border:1.5px solid ${isPositive ? 'rgba(0,255,127,0.55)' : 'rgba(250,204,21,0.38)'}; box-shadow:${isPositive ? '0 0 18px rgba(0,255,127,0.18)' : 'none'};">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="padding:2px 8px; border-radius:999px; font-size:11px; font-weight:900; background:${badgeCol}24; border:1px solid ${badgeCol}; color:${badgeCol};">${it.isLive ? '🔴 LIVE' : '📅 PRE-MATCH'}</span>
+          <strong style="font-size:14.5px; color:#ffffff;">${esc(it.event)}</strong>
+          <span style="font-size:11.5px; color:#94a3b8;">${esc(it.league)} • ${esc(it.typeLabel)}</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:11px; color:#94a3b8;">⏱ ${esc(fmtFreshnessLabel(it.updatedAt))}</span>
+          <span style="padding:4px 10px; border-radius:999px; font-size:13px; font-weight:900; background:${profCol}1f; border:1.5px solid ${profCol}; color:${profCol};">
+            ${isPositive ? `+${it.profitPct.toFixed(2)}% (+${netProfitEur.toFixed(2)} €)` : `Rating ${it.ratingPct.toFixed(1)}% (${netProfitEur.toFixed(2)} €)`}
+          </span>
+        </div>
+      </div>
+      ${legsHtml}
+    </div>
+  `;
+}
+
+function renderSurebetManualCalcHtml() {
+  const B = Math.max(10, Number(surebetRadarState.budget || 100));
+  const q1 = parseFloat(String(surebetRadarState.calcQ1 || '').replace(',', '.'));
+  const q2 = parseFloat(String(surebetRadarState.calcQ2 || '').replace(',', '.'));
+  const q3 = parseFloat(String(surebetRadarState.calcQ3 || '').replace(',', '.'));
+  const validQs = [q1, q2, q3].filter((v) => Number.isFinite(v) && v > 1.01);
+  let resHtml = '<div style="font-size:12px; color:#94a3b8;">Inserisci almeno 2 quote (es. 2.10 e 2.05) per calcolare subito la SureBet.</div>';
+  if (validQs.length >= 2) {
+    const invSum = validQs.reduce((a, q) => a + 1 / q, 0);
+    const pct = ((1 / invSum) - 1) * 100;
+    const ret = B / invSum;
+    const prof = ret - B;
+    const isSure = pct > 0;
+    resHtml = `
+      <div style="padding:10px 12px; border-radius:10px; background:${isSure ? 'rgba(0,255,127,0.12)' : 'rgba(255,42,75,0.12)'}; border:1.5px solid ${isSure ? '#00ff7f' : '#ff2a4b'};">
+        <div style="font-size:13.5px; font-weight:900; color:${isSure ? '#00ff7f' : '#ff6b81'};">
+          ${isSure ? `✅ SUREBET ATTIVA: +${pct.toFixed(2)}% • Profitto garantito +${prof.toFixed(2)} € su ${B.toFixed(0)} €` : `❌ NON È SUREBET (${pct.toFixed(2)}% • Perdita ${prof.toFixed(2)} €)`}
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; font-size:12.5px; color:#f8fafc;">
+          ${validQs.map((q, idx) => `<span><strong>Esito ${idx + 1} (@${q.toFixed(2)}):</strong> punta <strong style="color:#fde047;">${(B / (q * invSum)).toFixed(2)} €</strong></span>`).join(' • ')}
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div style="margin-top:12px; padding:12px 14px; border-radius:12px; background:rgba(10,18,36,0.92); border:1px solid rgba(56,189,248,0.4);">
+      <div style="font-size:12.5px; font-weight:900; color:#7dd3fc; margin-bottom:8px;">🧮 CALCOLATORE SUREBET RAPIDO (2 o 3 Esiti • Budget ${B.toFixed(0)} €)</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+        <input type="text" id="sbCalcQ1" value="${esc(surebetRadarState.calcQ1)}" placeholder="Quota 1 (es. 2.10)" style="width:120px; padding:7px 10px; border-radius:8px; background:#071020; border:1px solid rgba(56,189,248,0.45); color:#fff; font-weight:800;" />
+        <input type="text" id="sbCalcQ2" value="${esc(surebetRadarState.calcQ2)}" placeholder="Quota 2 (es. 2.05)" style="width:120px; padding:7px 10px; border-radius:8px; background:#071020; border:1px solid rgba(56,189,248,0.45); color:#fff; font-weight:800;" />
+        <input type="text" id="sbCalcQ3" value="${esc(surebetRadarState.calcQ3)}" placeholder="Quota 3 (opz.)" style="width:120px; padding:7px 10px; border-radius:8px; background:#071020; border:1px solid rgba(56,189,248,0.3); color:#fff; font-weight:800;" />
+        <button type="button" id="sbCalcApplyBtn" class="btn-outline" style="padding:7px 14px; font-size:12px; font-weight:900; border-color:#00ff7f; color:#00ff7f;">Calcola</button>
+      </div>
+      ${resHtml}
+    </div>
+  `;
+}
+
+function renderSurebetRadarSectionHtml() {
+  const flt = surebetRadarState.filter;
+  const matchFlt = (it) => (flt === 'live' ? it.isLive : flt === 'prematch' ? !it.isLive : true);
+  const shown = surebetRadarState.items.filter(matchFlt);
+  const nearShown = surebetRadarState.nearItems.filter(matchFlt);
+
+  const listHtml = surebetRadarState.loading
+    ? `<div style="padding:14px; text-align:center; color:#7dd3fc; font-weight:800; font-size:13px;">📡 Scansione quote Multi-Bookmaker & Exchange (Pre-Match + Live)...</div>`
+    : shown.length
+      ? `<div style="display:flex; flex-direction:column; gap:10px;">${shown.map((it) => renderSurebetCardHtml(it, surebetRadarState.budget)).join('')}</div>`
+      : `<div style="padding:12px 14px; border-radius:10px; background:rgba(8,16,32,0.85); border:1px solid rgba(56,189,248,0.28); font-size:12.5px; color:#cbd5e1;">
+           Nessuna SureBet attiva (&gt; +0,10%) trovata in questo istante${flt === 'live' ? ' tra le partite Live' : ''}. Premi <strong>↻ Cerca SureBet Ora</strong> oppure usa il <strong>🧮 Calcolatore SureBet</strong> manuale.
+           ${nearShown.length ? `<div style="margin-top:10px; font-size:12px; font-weight:800; color:#fde047;">⚡ Quote più vicine al 100% (Quasi-SureBet / Ottime per Rating):</div><div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">${nearShown.slice(0, 4).map((it) => renderSurebetCardHtml(it, surebetRadarState.budget)).join('')}</div>` : ''}
+         </div>`;
+
+  return `
+    <div class="lunar-card" style="padding:18px 20px; border:1.5px solid #00ff7f; box-shadow:0 0 24px rgba(0,255,127,0.22), inset 0 0 14px rgba(0,255,127,0.06);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <div>
+          <strong style="color:#ffffff; font-size:16.5px; letter-spacing:0.3px;">⚖️ SCANNER SUREBET GRATIS • PRE-MATCH &amp; LIVE</strong>
+          <div style="font-size:12px; color:#94a3b8; margin-top:2px;">Arbitraggi Multi-Bookmaker (1/X/2) e Punta-Banca Exchange (Rating &gt; 100%) rilevati automaticamente a costo €0.</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <label style="font-size:12px; color:#cbd5e1; font-weight:800; display:inline-flex; align-items:center; gap:6px;">
+            Budget €:
+            <input type="number" id="sbBudgetInput" min="10" max="50000" step="10" value="${Number(surebetRadarState.budget || 100)}" style="width:82px; padding:5px 8px; border-radius:8px; background:#071020; border:1px solid rgba(0,255,127,0.5); color:#00ff7f; font-weight:900;" />
+          </label>
+          <button type="button" id="sbToggleCalcBtn" class="btn-outline" style="padding:7px 12px; font-size:12px; font-weight:800; border-color:#facc15; color:#fde047;">🧮 ${surebetRadarState.calcOpen ? 'Chiudi Calcolatore' : 'Calcolatore Manuale'}</button>
+          <button type="button" id="sbScanNowBtn" class="btn-outline" style="padding:7px 12px; font-size:12px; font-weight:900; border-color:#00ff7f; color:#00ff7f;">↻ Cerca SureBet Ora</button>
+        </div>
+      </div>
+
+      <div style="padding:11px 14px; border-radius:11px; background:rgba(255,42,75,0.14); border:1.5px solid #ff2a4b; box-shadow:0 0 16px rgba(255,42,75,0.28); font-size:12.5px; color:#ffe4e6; line-height:1.45; margin-bottom:12px;">
+        <strong style="color:#ff5c72; font-size:13px;">⚠️ AVVISO RESPONSABILE — ALTISSIMO RISCHIO LIMITAZIONE / BLOCCO CONTO</strong><br/>
+        Le SureBet (soprattutto Live e con margini 3–7%+) vengono intercettate molto rapidamente dagli algoritmi dei bookmaker e portano spesso alla <strong>limitazione immediata del conto</strong>.
+        <strong style="color:#fde047;">ALTAMENTE VIETATE sui conti usati per Matched Betting e Alta Profilazione (in particolare sugli 8 Bookmaker Tesoro ADM)!</strong>
+        Strumento offerto gratuitamente a scopo informativo: l'utilizzo è sotto l'esclusiva responsabilità dell'utente.
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        ${[['all', `Tutte (${surebetRadarState.items.length})`], ['live', '🔴 Solo Live'], ['prematch', '📅 Solo Pre-Match']].map(([k, lbl]) => `
+          <button type="button" class="js-sb-filter-btn btn-outline" data-sb-flt="${k}" style="padding:6px 12px; font-size:12px; font-weight:800; border-color:${flt === k ? '#00ff7f' : 'rgba(148,163,184,0.35)'}; color:${flt === k ? '#00ff7f' : '#cbd5e1'}; background:${flt === k ? 'rgba(0,255,127,0.14)' : 'transparent'};">${lbl}</button>
+        `).join('')}
+      </div>
+
+      ${listHtml}
+      ${surebetRadarState.calcOpen ? renderSurebetManualCalcHtml() : ''}
+    </div>
+  `;
+}
+
+function bindSurebetRadarEvents() {
+  document.getElementById('sbScanNowBtn')?.addEventListener('click', () => scanSurebetsFromFeed(true));
+  document.getElementById('sbToggleCalcBtn')?.addEventListener('click', () => {
+    surebetRadarState.calcOpen = !surebetRadarState.calcOpen;
+    const mEl = document.getElementById('radarSurebetMount');
+    if (mEl) { mEl.innerHTML = renderSurebetRadarSectionHtml(); bindSurebetRadarEvents(); }
+  });
+  document.getElementById('sbBudgetInput')?.addEventListener('change', (e) => {
+    surebetRadarState.budget = Math.max(10, Number(e.target.value || 100));
+    const mEl = document.getElementById('radarSurebetMount');
+    if (mEl) { mEl.innerHTML = renderSurebetRadarSectionHtml(); bindSurebetRadarEvents(); }
+  });
+  document.querySelectorAll('.js-sb-filter-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      surebetRadarState.filter = b.dataset.sbFlt || 'all';
+      const mEl = document.getElementById('radarSurebetMount');
+      if (mEl) { mEl.innerHTML = renderSurebetRadarSectionHtml(); bindSurebetRadarEvents(); }
+    });
+  });
+  document.getElementById('sbCalcApplyBtn')?.addEventListener('click', () => {
+    surebetRadarState.calcQ1 = document.getElementById('sbCalcQ1')?.value || '';
+    surebetRadarState.calcQ2 = document.getElementById('sbCalcQ2')?.value || '';
+    surebetRadarState.calcQ3 = document.getElementById('sbCalcQ3')?.value || '';
+    const mEl = document.getElementById('radarSurebetMount');
+    if (mEl) { mEl.innerHTML = renderSurebetRadarSectionHtml(); bindSurebetRadarEvents(); }
   });
 }
 
