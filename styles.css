@@ -2244,47 +2244,67 @@ tr.masa-future-row:hover {
 .auto-leg-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 9px;
-  border-radius: 7px;
-  font-size: 11px;
-  font-weight: 700;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
   cursor: pointer;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(125, 211, 252, 0.42);
+  background: rgba(10, 18, 36, 0.94);
   color: #e2e8f0;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
 }
 .auto-leg-btn:hover {
   transform: translateY(-2px);
   border-color: #7dd3fc;
-  background: rgba(14, 116, 144, 0.34);
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.55), inset 0 0 8px rgba(56, 189, 248, 0.16);
+  background: rgba(10, 18, 36, 0.98);
+  box-shadow:
+    0 0 10px rgba(125, 211, 252, 0.8),
+    0 0 24px rgba(56, 189, 248, 0.62),
+    0 6px 18px rgba(56, 189, 248, 0.38);
   color: #ffffff;
+  position: relative;
+  z-index: 5;
 }
 .auto-leg-btn.mkt {
-  border-color: rgba(56, 189, 248, 0.42);
+  border-color: rgba(56, 189, 248, 0.56);
   color: #7dd3fc;
 }
+.auto-leg-btn.mkt:hover {
+  border-color: #38bdf8;
+  background: rgba(10, 18, 36, 0.98);
+  box-shadow:
+    0 0 10px rgba(56, 189, 248, 0.85),
+    0 0 24px rgba(56, 189, 248, 0.65),
+    0 6px 18px rgba(56, 189, 248, 0.4);
+  color: #ffffff;
+}
 .auto-leg-btn.swap {
-  border-color: rgba(251, 191, 36, 0.42);
+  border-color: rgba(251, 191, 36, 0.58);
   color: #fde68a;
 }
 .auto-leg-btn.swap:hover {
-  border-color: #fcd34d;
-  background: rgba(180, 83, 9, 0.36);
-  box-shadow: 0 0 16px rgba(251, 191, 36, 0.55), inset 0 0 8px rgba(251, 191, 36, 0.18);
+  border-color: #fde047;
+  background: rgba(10, 18, 36, 0.98);
+  box-shadow:
+    0 0 10px rgba(253, 224, 71, 0.86),
+    0 0 24px rgba(251, 191, 36, 0.65),
+    0 6px 18px rgba(251, 191, 36, 0.4);
   color: #ffffff;
 }
 .auto-leg-btn.del {
-  border-color: rgba(248, 113, 113, 0.35);
-  color: #fca5a5;
-  padding: 4px 7px;
+  border-color: rgba(255, 42, 75, 0.62);
+  color: #ff4d6d;
+  padding: 5px 8px;
 }
 .auto-leg-btn.del:hover {
-  border-color: #fda4af;
-  background: rgba(185, 28, 28, 0.38);
-  box-shadow: 0 0 14px rgba(248, 113, 113, 0.55);
+  border-color: #ff2a4b;
+  background: rgba(10, 18, 36, 0.98);
+  box-shadow:
+    0 0 10px rgba(255, 42, 75, 0.88),
+    0 0 24px rgba(255, 42, 75, 0.66),
+    0 6px 18px rgba(255, 42, 75, 0.42);
   color: #ffffff;
 }
 .masa-mkt-grid {
