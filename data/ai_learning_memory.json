@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2027-01-01T14:20:22.715Z",
+  "generatedAt": "2027-01-01T14:40:25.258Z",
   "architecture": "2-level-adaptive (L1: leagueProfiles + L2: leagueMarketWeights/marketSummary)",
   "leaguesAnalyzed": 61,
   "fetchedNewEuLeagues": 0,
-  "fixturesScanned": 8444,
-  "predictionsBacktested": 20101,
+  "fixturesScanned": 8446,
+  "predictionsBacktested": 20106,
   "marketsTracked": 22,
   "leagueProfiles": {
     "39": {
@@ -21,13 +21,13 @@
     "40": {
       "leagueId": 40,
       "season": 2026,
-      "matches": 288,
-      "avgGoals": 2.86,
-      "over15Pct": 76.7,
-      "over25Pct": 55.6,
-      "bttsPct": 59.4,
+      "matches": 289,
+      "avgGoals": 2.85,
+      "over15Pct": 76.8,
+      "over25Pct": 55.4,
+      "bttsPct": 59.2,
       "htOver05Pct": 74,
-      "dc1xPct": 70.8
+      "dc1xPct": 70.9
     },
     "41": {
       "leagueId": 41,
@@ -659,13 +659,13 @@
     "584": {
       "leagueId": 584,
       "season": 2026,
-      "matches": 121,
+      "matches": 122,
       "avgGoals": 2.31,
-      "over15Pct": 63.6,
-      "over25Pct": 38,
-      "bttsPct": 40.5,
-      "htOver05Pct": 60.7,
-      "dc1xPct": 70.2
+      "over15Pct": 63.9,
+      "over25Pct": 38.5,
+      "bttsPct": 41,
+      "htOver05Pct": 61,
+      "dc1xPct": 70.5
     },
     "887": {
       "leagueId": 887,
@@ -693,10 +693,10 @@
       "weightDelta": -0.0507
     },
     "MG_CASA_1_3": {
-      "won": 1246,
-      "total": 1780,
+      "won": 1248,
+      "total": 1782,
       "winRatePct": 70,
-      "weightDelta": -0.0084
+      "weightDelta": -0.0083
     },
     "DC_1X": {
       "won": 679,
@@ -741,10 +741,10 @@
       "weightDelta": 0.0078
     },
     "MG_MATCH_1_4": {
-      "won": 1388,
-      "total": 1794,
+      "won": 1389,
+      "total": 1795,
       "winRatePct": 77.4,
-      "weightDelta": 0.0225
+      "weightDelta": 0.0226
     },
     "MG_MATCH_1_3": {
       "won": 451,
@@ -753,10 +753,10 @@
       "weightDelta": -0.0279
     },
     "UNDER_3.5": {
-      "won": 733,
-      "total": 994,
-      "winRatePct": 73.7,
-      "weightDelta": 0.0073
+      "won": 734,
+      "total": 995,
+      "winRatePct": 73.8,
+      "weightDelta": 0.0074
     },
     "MG_AWAY_1_3": {
       "won": 611,
@@ -772,9 +772,9 @@
     },
     "DC_X2": {
       "won": 455,
-      "total": 591,
-      "winRatePct": 77,
-      "weightDelta": 0.021
+      "total": 592,
+      "winRatePct": 76.9,
+      "weightDelta": 0.0204
     },
     "MG_AWAY_2_5": {
       "won": 183,
@@ -3377,10 +3377,10 @@
       "weightDelta": -0.0517
     },
     "40|MG_MATCH_1_4": {
-      "won": 75,
-      "total": 96,
-      "winRatePct": 78.1,
-      "weightDelta": 0.0257
+      "won": 76,
+      "total": 97,
+      "winRatePct": 78.4,
+      "weightDelta": 0.0267
     },
     "40|MG_MATCH_1_3": {
       "won": 11,
@@ -3419,10 +3419,10 @@
       "weightDelta": 0.0218
     },
     "40|MG_CASA_1_3": {
-      "won": 72,
-      "total": 96,
-      "winRatePct": 75,
-      "weightDelta": 0.0126
+      "won": 73,
+      "total": 97,
+      "winRatePct": 75.3,
+      "weightDelta": 0.0137
     },
     "40|OVER_2.5": {
       "won": 16,
@@ -3450,9 +3450,9 @@
     },
     "40|DC_X2": {
       "won": 10,
-      "total": 17,
-      "winRatePct": 58.8,
-      "weightDelta": -0.0235
+      "total": 18,
+      "winRatePct": 55.6,
+      "weightDelta": -0.0311
     },
     "201|MG_MATCH_1_4": {
       "won": 19,
