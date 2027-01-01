@@ -447,9 +447,9 @@ function buildInvite7dUrl(days = 10) {
   const expMs = Date.now() + safeDays * 86400000;
   const nonce = Math.random().toString(36).slice(2, 7).toUpperCase();
   const code = signInviteExpiry(expMs, nonce);
-  const baseUrl = window.location.hostname.includes('github.io')
+  const baseUrl = (window.location.hostname.includes('pronosmart.com') || window.location.hostname.includes('github.io'))
     ? `${window.location.origin}${window.location.pathname}`
-    : 'https://alexroy75-stack.github.io/pronosmart-studio/';
+    : 'https://pronosmart.com/';
   return { url: `${baseUrl}?invite=${code}&days=${safeDays}`, expMs, days: safeDays };
 }
 

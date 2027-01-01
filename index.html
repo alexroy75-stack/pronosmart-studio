@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20261231_hc178" />
+  <link rel="stylesheet" href="./styles.css?v=20270101_hc184" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -59,6 +59,10 @@
 
       <div class="ps-sb-section-lbl">STRUMENTI &amp; ACCOUNT</div>
       <div class="ps-sb-nav">
+        <div class="ps-lang-switch sidebar-lang" role="group" aria-label="Language / Lingua">
+          <button type="button" class="ps-lang-btn active" data-ps-lang="it" aria-pressed="true">🇮🇹 IT</button>
+          <button type="button" class="ps-lang-btn" data-ps-lang="en" aria-pressed="false">🇬🇧 EN</button>
+        </div>
         <button id="btnPushAlerts" type="button" class="ps-sb-btn">
           <span>🔔 Avvisi Telefono</span>
           <span id="notifBadge" class="hidden ps-sb-badge">0</span>
@@ -113,7 +117,11 @@
               </div>
             </div>
 
-            <div class="ps-hero-top-right" style="display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap;">
+            <div class="ps-hero-top-right" style="display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+              <div class="ps-lang-switch" role="group" aria-label="Language / Lingua">
+                <button type="button" class="ps-lang-btn active" data-ps-lang="it" aria-pressed="true">🇮🇹 IT</button>
+                <button type="button" class="ps-lang-btn" data-ps-lang="en" aria-pressed="false">🇬🇧 EN</button>
+              </div>
               <button id="btnOpenStudioCoach" type="button" class="glow-btn t-green ps-studio-coach-btn" title="Parla a voce o scrivi all'Assistente Virtuale di PronoSmart Studio">
                 <span class="ps-sc-kicker"><span class="ps-sc-dot"></span> COACH AI VOCALE • 24/7</span>
                 <span class="ps-sc-title">🎙️ Assistente Virtuale</span>
@@ -1991,23 +1999,30 @@
 
     </main>
 
-    <!-- FOOTER LEGALE & GIOCO RESPONSABILE (HC-106: 18+ / ADM / AGCOM Delibera 132/19/CONS p. 5.6 / giocaresponsabile.it) -->
+    <!-- FOOTER LEGALE & GIOCO RESPONSABILE (HC-106 + HC-184: 18+ / ADM / AGCOM Delibera 132/19/CONS p. 5.6 / Contatti Ufficiali) -->
     <footer class="lunar-card t-slate ps-legal-footer" aria-label="Avvertenze Legali, Informativa AGCOM e Gioco Responsabile">
-      <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid rgba(148,163,184,0.18); font-size:12px; font-weight:700;">
-        <button type="button" style="background:none; border:none; color:#e2e8f0; cursor:pointer; padding:0; font-weight:700;" onclick="document.getElementById('privacyDocModal')?.classList.remove('hidden')">Privacy Policy</button>
-        <button type="button" style="background:none; border:none; color:#e2e8f0; cursor:pointer; padding:0; font-weight:700;" onclick="document.getElementById('privacyDocModal')?.classList.remove('hidden')">Cookie Policy</button>
-        <button type="button" style="background:none; border:none; color:#e2e8f0; cursor:pointer; padding:0; font-weight:700;" onclick="document.getElementById('privacyDocModal')?.classList.remove('hidden')">Disclaimer &amp; Termini</button>
-        <a href="https://www.giocaresponsabile.it" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:none;">www.giocaresponsabile.it</a>
+      <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid rgba(148,163,184,0.22); font-size:12.5px; font-weight:800;">
+        <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
+          <button type="button" style="background:none; border:none; color:#e2e8f0; cursor:pointer; padding:0; font-size:12.5px; font-weight:800;" onclick="window.openPsLegalModal ? window.openPsLegalModal('privacy') : document.getElementById('privacyDocModal')?.classList.remove('hidden')">Privacy Policy</button>
+          <button type="button" style="background:none; border:none; color:#e2e8f0; cursor:pointer; padding:0; font-size:12.5px; font-weight:800;" onclick="window.openPsLegalModal ? window.openPsLegalModal('cookie') : document.getElementById('privacyDocModal')?.classList.remove('hidden')">Cookie Policy</button>
+          <button type="button" style="background:none; border:none; color:#e2e8f0; cursor:pointer; padding:0; font-size:12.5px; font-weight:800;" onclick="window.openPsLegalModal ? window.openPsLegalModal('terms') : document.getElementById('privacyDocModal')?.classList.remove('hidden')">Termini &amp; Condizioni</button>
+          <button type="button" style="background:none; border:none; color:#e2e8f0; cursor:pointer; padding:0; font-size:12.5px; font-weight:800;" onclick="window.openPsLegalModal ? window.openPsLegalModal('disclaimer') : document.getElementById('privacyDocModal')?.classList.remove('hidden')">18+ &amp; AGCOM</button>
+          <a href="https://www.giocaresponsabile.it" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc; text-decoration:none; font-weight:800;">www.giocaresponsabile.it</a>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <a href="mailto:info@pronosmart.com" class="ps-footer-email-link">📧 info@pronosmart.com</a>
+          <a href="mailto:support@pronosmart.com" class="ps-footer-email-link">🛠️ support@pronosmart.com</a>
+        </div>
       </div>
       <div class="ps-legal-top">
         <span class="ps-badge-18">18+</span>
-        <span><strong>PronoSmart Studio raccomanda di giocare responsabilmente:</strong> il gioco d'azzardo è vietato ai minori di 18 anni e può portare con sé un rischio di dipendenza patologica con conseguenze per l'equilibrio psicologico ed economico dell'individuo. Per informazioni, test e supporto gratuito consulta <a href="https://www.giocaresponsabile.it" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;">www.giocaresponsabile.it</a> o chiama il <strong style="color:#38bdf8;">Numero Verde Nazionale ISS/ADM 800 558 822</strong>.</span>
+        <span><strong>PronoSmart Studio raccomanda di giocare responsabilmente:</strong> il gioco d'azzardo è vietato ai minori di 18 anni e può portare con sé un rischio di dipendenza patologica con conseguenze per l'equilibrio psicologico ed economico dell'individuo. Per informazioni, test e supporto gratuito consulta <a href="https://www.giocaresponsabile.it" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;">www.giocaresponsabile.it</a> o chiama il <strong style="color:#7dd3fc;">Numero Verde Nazionale ISS/ADM 800 558 822</strong>.</span>
       </div>
       <div class="ps-legal-bottom" style="flex-direction:column; align-items:flex-start; gap:6px; margin-top:8px;">
         <span><strong>Informativa AGCOM:</strong> PronoSmart Studio è una piattaforma di analisi statistica sportiva e comparazione informativa di quote relative a eventi offerti da operatori in possesso di regolare concessione rilasciata dall'<strong>ADM</strong> in Italia. Il servizio, come indicato dall'<strong>AGCOM al punto 5.6 delle proprie Linee Guida (allegate alla delibera 132/19/CONS)</strong>, ha finalità esclusivamente informative e statistiche, è effettuato nel rispetto dei principi di continenza, non ingannevolezza e trasparenza, e <strong>non costituisce pertanto una forma di pubblicità</strong> né invito al gioco. PronoSmart Studio non è un bookmaker, non raccoglie scommesse e non garantisce vincite.</span>
-        <div style="width:100%; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:4px; opacity:0.85; font-size:11.5px;">
-          <span>© 2026 <strong>PronoSmart Studio</strong> — Tutti i diritti riservati.</span>
-          <button type="button" class="mini-filter-btn" onclick="document.getElementById('privacyDocModal')?.classList.remove('hidden')">📄 Informativa Completa &amp; Termini</button>
+        <div style="width:100%; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:4px; font-size:12.5px; color:#cbd5e1;">
+          <span>© 2027 <strong>PronoSmart Studio</strong> (<a href="https://pronosmart.com" style="color:#7dd3fc; text-decoration:none; font-weight:800;">pronosmart.com</a>) — Tutti i diritti riservati.</span>
+          <button type="button" class="mini-filter-btn" onclick="window.openPsLegalModal ? window.openPsLegalModal('privacy') : document.getElementById('privacyDocModal')?.classList.remove('hidden')">📄 Informativa Completa &amp; Termini</button>
         </div>
       </div>
     </footer>
@@ -2131,32 +2146,123 @@
     </div>
   </div>
 
-  <!-- MODAL: DOCUMENTO INFORMATIVA 18+ & PRIVACY (DA APRIRE PRIMA DELLA SPUNTA) -->
+  <!-- MODAL: DOCUMENTI LEGALI COMPLETI (HC-184: PRIVACY GDPR • COOKIE • TERMINI STRIPE • 18+/AGCOM — BILINGUE IT/EN) -->
   <div id="privacyDocModal" class="modal-backdrop hidden" style="z-index:1200;">
-    <div class="lunar-card t-sky modal-box" style="max-width:600px; max-height:85vh; overflow-y:auto;">
+    <div class="lunar-card t-sky modal-box" style="max-width:740px; max-height:88vh; overflow-y:auto;">
       <div class="panel-head" style="padding-bottom:10px;">
-        <h3 style="color:#38bdf8;">📄 Informativa Utente, Termini &amp; Privacy (18+)</h3>
+        <h3 style="color:#7dd3fc;">📄 Documenti Legali, Privacy &amp; Termini (18+)</h3>
         <button id="closePrivacyDocBtn" type="button" class="glow-btn t-slate" style="padding:4px 10px;">✕</button>
       </div>
-      <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px; font-size:12.5px; color:#cbd5e1; line-height:1.55;">
-        <div class="sub-box" style="border-color:rgba(255,7,58,0.45);">
-          <strong style="color:#FF073A;">1. Divieto ai Minori (18+) &amp; Rischio Dipendenza Patologica</strong>
-          <p style="margin:4px 0 0;">Il gioco è vietato ai minori di <strong>18 anni</strong> e può causare <strong>dipendenza patologica</strong> (Disturbo da Gioco d'Azzardo). In caso di difficoltà o per ricevere supporto psicologico e sanitario gratuito e anonimo, contatta il <strong>Numero Verde Nazionale ISS/ADM: <span style="color:#38bdf8;">800 558 822</span></strong>.</p>
+
+      <div class="ps-legal-tabs" role="tablist" aria-label="Documenti Legali">
+        <button type="button" class="ps-legal-tab active" data-legal-tab-btn="privacy">🔒 Privacy Policy</button>
+        <button type="button" class="ps-legal-tab" data-legal-tab-btn="cookie">🍪 Cookie Policy</button>
+        <button type="button" class="ps-legal-tab" data-legal-tab-btn="terms">📜 Termini &amp; Condizioni</button>
+        <button type="button" class="ps-legal-tab" data-legal-tab-btn="disclaimer">🔞 18+ &amp; AGCOM</button>
+      </div>
+
+      <!-- TAB 1: PRIVACY POLICY (GDPR) -->
+      <div class="ps-legal-pane" data-legal-pane="privacy">
+        <div data-legal-lang="it" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="sub-box">
+            <strong style="color:#7dd3fc;">1. Titolare del Trattamento &amp; Contatti Ufficiali</strong>
+            <p style="margin:5px 0 0;"><strong>PronoSmart Studio</strong> (<a href="https://pronosmart.com" style="color:#7dd3fc;">https://pronosmart.com</a>) — Informazioni generali: <a href="mailto:info@pronosmart.com" style="color:#4ade80; font-weight:800;">info@pronosmart.com</a> • Supporto &amp; Richieste Privacy (GDPR): <a href="mailto:support@pronosmart.com" style="color:#4ade80; font-weight:800;">support@pronosmart.com</a>.</p>
+          </div>
+          <div class="sub-box">
+            <strong style="color:#38bdf8;">2. Dati Raccolti &amp; Finalità (Reg. UE 2016/679 — GDPR)</strong>
+            <p style="margin:5px 0 0;">Trattiamo esclusivamente i dati strettamente necessari all'erogazione del software SaaS: email, nome/nickname, preferenze di interfaccia, piani statistici salvati (Masaniello/Bankroll), sottoscrizioni Web Push facoltative e un identificativo tecnico anonimizzato anti-abuso per la prova gratuita. <strong>Nessuna credenziale bancaria o password di bookmaker</strong> viene mai richiesta o memorizzata.</p>
+          </div>
+          <div class="sub-box">
+            <strong style="color:#4ade80;">3. Pagamenti Sicuri &amp; Diritti dell'Interessato (Art. 15–22 GDPR)</strong>
+            <p style="margin:5px 0 0;">Eventuali pagamenti di abbonamenti sono elaborati su infrastrutture certificate PCI-DSS (es. <strong>Stripe</strong> / <strong>Nexi</strong>): PronoSmart Studio non memorizza mai i numeri completi delle carte. Puoi esercitare in ogni momento i diritti di accesso, rettifica, portabilità e cancellazione integrale scrivendo a <a href="mailto:support@pronosmart.com" style="color:#7dd3fc; font-weight:800;">support@pronosmart.com</a>.</p>
+          </div>
         </div>
-        <div class="sub-box" style="border-color:rgba(251,191,36,0.42);">
-          <strong style="color:#fbbf24;">2. Operatori Autorizzati ADM &amp; Esclusione Totale di Responsabilità</strong>
-          <p style="margin:4px 0 0;">PronoSmart Studio <strong>non è un bookmaker</strong>, non accetta scommesse, non gestisce denaro reale e non offre consulenza finanziaria. Tutti gli indici, le quote stimate, i pronostici e le progressioni (Masaniello, D'Alembert) hanno <strong>esclusivo scopo statistico e informativo</strong> e non garantiscono in alcun modo vincite o profitti. Eventuali giocate vanno effettuate responsabilmente solo su concessionari legali autorizzati <strong>ADM (Agenzia delle Dogane e dei Monopoli — adm.gov.it)</strong>, impostando limiti di spesa e tempo. Il sito e i suoi autori declinano ogni responsabilità per eventuali perdite economiche, variazioni di quote o decisioni prese dall'utente su piattaforme esterne.</p>
-        </div>
-        <div class="sub-box">
-          <strong style="color:#38bdf8;">3. Trattamento Dati (GDPR) &amp; Anti-Abuso Prova</strong>
-          <p style="margin:4px 0 0;">I dati inseriti (Nome, Cognome, Email e piani salvati) vengono utilizzati esclusivamente per erogare il servizio, salvare i tuoi piani Masaniello/D'Alembert e inviare le notifiche push richieste. Per prevenire duplicazioni della prova gratuita di 14 giorni viene registrato un identificativo tecnico anonimizzato del dispositivo/Telegram.</p>
-        </div>
-        <div class="sub-box">
-          <strong style="color:#4ade80;">4. Notifiche Push &amp; Cancellazione</strong>
-          <p style="margin:4px 0 0;">Le notifiche push sul dispositivo sono facoltative e attivabili/disattivabili in qualsiasi momento dal pulsante «🔔 Avvisi Telefono». Puoi richiedere in qualunque momento la cancellazione del tuo profilo e dei tuoi dati.</p>
+        <div data-legal-lang="en" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="sub-box">
+            <strong style="color:#7dd3fc;">1. Data Controller &amp; Official Contacts</strong>
+            <p style="margin:5px 0 0;"><strong>PronoSmart Studio</strong> (<a href="https://pronosmart.com" style="color:#7dd3fc;">https://pronosmart.com</a>) — General inquiries: <a href="mailto:info@pronosmart.com" style="color:#4ade80; font-weight:800;">info@pronosmart.com</a> • Support &amp; GDPR Requests: <a href="mailto:support@pronosmart.com" style="color:#4ade80; font-weight:800;">support@pronosmart.com</a>.</p>
+          </div>
+          <div class="sub-box">
+            <strong style="color:#38bdf8;">2. Data Processed &amp; Purpose (EU GDPR 2016/679)</strong>
+            <p style="margin:5px 0 0;">We only process data strictly required to provide the SaaS analytics platform: email, display name, UI preferences, saved bankroll/progression plans, optional Web Push subscriptions, and an anonymized anti-abuse device hash for free trials. <strong>No bookmaker passwords or banking credentials</strong> are ever requested or stored.</p>
+          </div>
+          <div class="sub-box">
+            <strong style="color:#4ade80;">3. Secure Payments &amp; User Rights (GDPR Art. 15–22)</strong>
+            <p style="margin:5px 0 0;">Subscription payments are processed via PCI-DSS certified providers (e.g. <strong>Stripe</strong>): PronoSmart Studio never stores full payment card details. You may request access, export, or full deletion of your account and personal data at any time via <a href="mailto:support@pronosmart.com" style="color:#7dd3fc; font-weight:800;">support@pronosmart.com</a>.</p>
+          </div>
         </div>
       </div>
-      <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+
+      <!-- TAB 2: COOKIE POLICY -->
+      <div class="ps-legal-pane hidden" data-legal-pane="cookie">
+        <div data-legal-lang="it" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="sub-box">
+            <strong style="color:#7dd3fc;">Solo Archiviazione &amp; Cookie Tecnici Essenziali</strong>
+            <p style="margin:5px 0 0;">PronoSmart Studio utilizza esclusivamente archiviazione locale tecnica (<code>localStorage</code> / token di sessione autenticazione) indispensabile per mantenere l'accesso, salvare la lingua scelta (<code>IT/EN</code>), i filtri, i temi e le preferenze operative. <strong>Non utilizziamo cookie pubblicitari o di profilazione di terze parti.</strong></p>
+          </div>
+          <div class="sub-box">
+            <strong style="color:#4ade80;">Gestione &amp; Notifiche Push</strong>
+            <p style="margin:5px 0 0;">Puoi cancellare in qualsiasi momento i dati locali dalle impostazioni del browser o disattivare le notifiche push dal pulsante <strong>🔔 Avvisi Telefono</strong>.</p>
+          </div>
+        </div>
+        <div data-legal-lang="en" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="sub-box">
+            <strong style="color:#7dd3fc;">Strictly Necessary Technical Storage Only</strong>
+            <p style="margin:5px 0 0;">PronoSmart Studio only uses essential technical browser storage (<code>localStorage</code> and session authentication tokens) to preserve sign-in state, language selection (<code>IT/EN</code>), filters, and user preferences. <strong>We do not use third-party advertising or tracking cookies.</strong></p>
+          </div>
+          <div class="sub-box">
+            <strong style="color:#4ade80;">Controls &amp; Push Notifications</strong>
+            <p style="margin:5px 0 0;">You may clear local storage from your browser settings or revoke push notifications at any time from the <strong>🔔 Phone Alerts</strong> button.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: TERMINI & CONDIZIONI (STRIPE-READY) -->
+      <div class="ps-legal-pane hidden" data-legal-pane="terms">
+        <div data-legal-lang="it" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="sub-box">
+            <strong style="color:#fbbf24;">1. Oggetto del Servizio Software (SaaS Statistico)</strong>
+            <p style="margin:5px 0 0;">PronoSmart Studio fornisce strumenti software di analisi statistica sportiva, calcolo matematico di progressioni e monitoraggio dati in tempo reale. L'accesso è riservato esclusivamente a utenti maggiorenni (<strong>18+</strong>). L'account è personale e non condivisibile.</p>
+          </div>
+          <div class="sub-box">
+            <strong style="color:#7dd3fc;">2. Abbonamenti, Disdetta &amp; Assistenza</strong>
+            <p style="margin:5px 0 0;">Eventuali piani a pagamento sono attivati istantaneamente dopo la conferma del pagamento su Stripe/Nexi. L'utente può disdire il rinnovo automatico in qualsiasi momento prima della scadenza del periodo in corso, mantenendo l'accesso fino al termine del ciclo già pagato. Per supporto o richieste di fatturazione scrivi a <a href="mailto:support@pronosmart.com" style="color:#4ade80; font-weight:800;">support@pronosmart.com</a>.</p>
+          </div>
+          <div class="sub-box">
+            <strong style="color:#4ade80;">3. Proprietà Intellettuale &amp; Limitazione di Responsabilità</strong>
+            <p style="margin:5px 0 0;">Tutti gli algoritmi, il codice, la grafica e i contenuti di PronoSmart Studio sono protetti da copyright. I dati statistici hanno esclusivo scopo informativo e non costituiscono consulenza finanziaria né garanzia di vincita.</p>
+          </div>
+        </div>
+        <div data-legal-lang="en" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="sub-box">
+            <strong style="color:#fbbf24;">1. Scope of Software Service (Statistical SaaS)</strong>
+            <p style="margin:5px 0 0;">PronoSmart Studio provides sports statistical analytics software, mathematical bankroll calculators, and real-time data monitoring. Access is strictly limited to adults (<strong>18+</strong>). Accounts are personal and non-transferable.</p>
+          </div>
+          <div class="sub-box">
+            <strong style="color:#7dd3fc;">2. Subscriptions, Cancellation &amp; Support</strong>
+            <p style="margin:5px 0 0;">Paid plans unlock immediately upon payment confirmation via Stripe. You may cancel auto-renewal at any time prior to the next billing date while retaining access through the end of your paid period. For billing or support inquiries, contact <a href="mailto:support@pronosmart.com" style="color:#4ade80; font-weight:800;">support@pronosmart.com</a>.</p>
+          </div>
+          <div class="sub-box">
+            <strong style="color:#4ade80;">3. Intellectual Property &amp; Limitation of Liability</strong>
+            <p style="margin:5px 0 0;">All algorithms, source code, UI assets, and content belong to PronoSmart Studio. Statistical outputs are for informational purposes only and do not constitute financial advice or a guarantee of profit.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: DISCLAIMER 18+ & AGCOM -->
+      <div class="ps-legal-pane hidden" data-legal-pane="disclaimer">
+        <div class="sub-box" style="border-color:rgba(255,7,58,0.45);">
+          <strong style="color:#FF073A;">1. Divieto ai Minori (18+) &amp; Rischio Dipendenza Patologica</strong>
+          <p style="margin:5px 0 0;">Il gioco è vietato ai minori di <strong>18 anni</strong> e può causare <strong>dipendenza patologica</strong> (Disturbo da Gioco d'Azzardo). In caso di difficoltà o per ricevere supporto psicologico e sanitario gratuito e anonimo, contatta il <strong>Numero Verde Nazionale ISS/ADM: <span style="color:#7dd3fc;">800 558 822</span></strong> o visita <a href="https://www.giocaresponsabile.it" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;">www.giocaresponsabile.it</a>.</p>
+        </div>
+        <div class="sub-box" style="border-color:rgba(251,191,36,0.42);">
+          <strong style="color:#fbbf24;">2. Operatori Autorizzati ADM, AGCOM Delibera 132/19/CONS &amp; Esclusione di Responsabilità</strong>
+          <p style="margin:5px 0 0;">PronoSmart Studio <strong>non è un bookmaker</strong>, non accetta scommesse, non gestisce denaro reale e non offre consulenza finanziaria. Tutti gli indici, le quote stimate, i pronostici e le progressioni hanno <strong>esclusivo scopo statistico e informativo</strong> ai sensi del punto 5.6 delle Linee Guida AGCOM (Delibera 132/19/CONS) e non garantiscono in alcun modo vincite o profitti. Eventuali giocate vanno effettuate responsabilmente solo su concessionari legali autorizzati <strong>ADM (adm.gov.it)</strong>.</p>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:14px; padding-top:10px; border-top:1px solid rgba(148,163,184,0.2);">
+        <span style="font-size:12px; color:#94a3b8;">Contatti: <a href="mailto:support@pronosmart.com" style="color:#7dd3fc; font-weight:700;">support@pronosmart.com</a> • <a href="mailto:info@pronosmart.com" style="color:#7dd3fc; font-weight:700;">info@pronosmart.com</a></span>
         <button id="confirmReadPrivacyBtn" type="button" class="glow-btn t-green" style="font-size:13px; padding:9px 16px;">✅ Ho letto l'Informativa — Conferma e Spunta</button>
       </div>
     </div>
@@ -2200,9 +2306,13 @@
           <strong style="color:#2dd4bf;">Progressione D'Alembert</strong>
           <p style="margin:6px 0 0; color:#cbd5e1; line-height:1.5;">Imposti cassa iniziale, unità base e quota di riferimento: la progressione aggiunge 1 unità dopo una giocata persa e scala 1 unità dopo una giocata vinta, regolando il calcolo sulla quota reale di giornata.</p>
         </div>
+        <div class="sub-box" style="border-color:rgba(74,222,128,0.38);">
+          <strong style="color:#4ade80;">📧 Contatti Ufficiali &amp; Supporto</strong>
+          <p style="margin:5px 0 0; color:#e2e8f0; line-height:1.55;">Informazioni generali: <a href="mailto:info@pronosmart.com" style="color:#7dd3fc; font-weight:800;">info@pronosmart.com</a> &nbsp;•&nbsp; Assistenza tecnica &amp; account: <a href="mailto:support@pronosmart.com" style="color:#7dd3fc; font-weight:800;">support@pronosmart.com</a> &nbsp;•&nbsp; Sito ufficiale: <a href="https://pronosmart.com" style="color:#4ade80; font-weight:800;">https://pronosmart.com</a></p>
+        </div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:4px;">
-          <p style="margin:0; font-size:11px; color:#fbbf24; line-height:1.45; flex:1 1 280px;"><strong>18+</strong> • Il gioco è vietato ai minori e può causare dipendenza patologica. Gioca responsabilmente solo su operatori autorizzati <strong>ADM</strong> (<em>adm.gov.it</em>). Strumento esclusivamente statistico: nessuna garanzia di vincita ed esclusione di responsabilità per eventuali perdite. Supporto gratuito: <strong>Numero Verde 800 558 822</strong>.</p>
-          <button type="button" class="glow-btn t-sky" style="font-size:11px; padding:6px 10px;" onclick="document.getElementById('privacyDocModal')?.classList.remove('hidden')">📄 Apri Informativa Completa</button>
+          <p style="margin:0; font-size:12px; color:#fbbf24; line-height:1.45; flex:1 1 280px;"><strong>18+</strong> • Il gioco è vietato ai minori e può causare dipendenza patologica. Gioca responsabilmente solo su operatori autorizzati <strong>ADM</strong> (<em>adm.gov.it</em>). Strumento esclusivamente statistico: nessuna garanzia di vincita ed esclusione di responsabilità per eventuali perdite. Supporto gratuito: <strong>Numero Verde 800 558 822</strong>.</p>
+          <button type="button" class="glow-btn t-sky" style="font-size:12px; padding:6px 12px;" onclick="window.openPsLegalModal ? window.openPsLegalModal('privacy') : document.getElementById('privacyDocModal')?.classList.remove('hidden')">📄 Apri Informativa Completa</button>
         </div>
       </div>
     </div>
@@ -2595,7 +2705,8 @@
     </div>
   </div>
 
-  <script type="module" src="./coach-3d-engine.js?v=20261231_hc178"></script>
-  <script type="module" src="./app.js?v=20261231_hc178"></script>
+  <script type="module" src="./i18n.js?v=20270101_hc184"></script>
+  <script type="module" src="./coach-3d-engine.js?v=20270101_hc184"></script>
+  <script type="module" src="./app.js?v=20270101_hc184"></script>
 </body>
 </html>

@@ -15,8 +15,14 @@ export const PRONOSMART_CONFIG = {
     brandName: 'PronoSmart Studio',
     brandShort: 'PronoSmart',
     tagline: 'Analisi Statistica Calcistica, Radar Live 24/7 & Progressioni Automatiche',
-    supportEmail: 'supporto@pronosmart.app',
-    domainUrl: 'https://alexroy75-stack.github.io/pronosmart-studio/',
+    supportEmail: 'support@pronosmart.com',
+    infoEmail: 'info@pronosmart.com',
+    domainUrl: 'https://pronosmart.com',
+    legalUrls: {
+      privacy: '', // Opzionale: incolla qui link iubenda se attivato
+      cookie: '',
+      terms: '',
+    },
     pricingPublished: false, // Imposta true quando inserisci le cifre definitive qui sotto
   },
 
