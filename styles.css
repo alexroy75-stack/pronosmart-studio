@@ -4651,12 +4651,35 @@ body.mb-full-open {
   width: 100%;
   background: linear-gradient(90deg, rgba(74, 222, 128, 0.45), rgba(56, 189, 248, 0.25), transparent);
 }
-.ps-unified-hero-bottom {
+.ps-hero-top-lang-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  margin-bottom: -4px;
+}
+.ps-unified-hero-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
   gap: 18px;
-  flex-wrap: wrap;
+}
+.ps-unified-hero-bottom .ps-hero-radar-card {
+  justify-self: center;
+}
+.ps-unified-hero-bottom .ps-hero-art {
+  justify-self: end;
+}
+@media (max-width: 1120px) {
+  .ps-unified-hero-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .ps-unified-hero-bottom .ps-hero-radar-card {
+    margin: 0 auto;
+  }
 }
 @media (max-width: 780px) {
   .ps-unified-hero {
@@ -4664,7 +4687,15 @@ body.mb-full-open {
   }
   .ps-unified-hero-bottom {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+  }
+  .ps-unified-hero-bottom .ps-hero-radar-card {
+    width: 100%;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+  .ps-unified-hero-bottom .ps-hero-art {
+    align-self: center;
   }
 }
 
@@ -5811,12 +5842,12 @@ body.mb-full-open {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-width: 255px;
-  max-width: 300px;
-  height: 102px;
-  padding: 12px 15px;
-  border-radius: 14px;
+  gap: 14px;
+  min-width: 280px;
+  max-width: 335px;
+  min-height: 118px;
+  padding: 16px 18px;
+  border-radius: 15px;
   background: radial-gradient(circle at 18% 50%, rgba(235, 0, 28, 0.28), rgba(12, 18, 34, 0.95) 75%);
   border: 1.5px solid rgba(255, 30, 56, 0.78);
   box-shadow: 0 0 22px rgba(255, 24, 48, 0.35), inset 0 0 18px rgba(255, 24, 48, 0.14);

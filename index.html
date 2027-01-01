@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>PronoSmart Studio — Multiple, SuperCombo &amp; Masaniello Pro</title>
-  <link rel="stylesheet" href="./styles.css?v=20270101_hc184" />
+  <link rel="stylesheet" href="./styles.css?v=20270101_hc185" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -93,8 +93,14 @@
     <div class="ps-main-shell">
       <div class="app-wrap">
 
-        <!-- HC-69: UNICA HERO CARD UNIFICATA (HEADER + OROLOGIO + ASSISTENTE + RADAR STAGIONALE) -->
+        <!-- HC-69 + HC-185: UNICA HERO CARD UNIFICATA (LINGUA ANGOLO ALTO SX + HEADER + OROLOGIO + ASSISTENTE + RADAR CENTRATO) -->
         <header class="lunar-card t-green ps-unified-hero" aria-label="PronoSmart Studio Overview">
+          <div class="ps-hero-top-lang-row">
+            <div class="ps-lang-switch" role="group" aria-label="Language / Lingua">
+              <button type="button" class="ps-lang-btn active" data-ps-lang="it" aria-pressed="true">🇮🇹 IT</button>
+              <button type="button" class="ps-lang-btn" data-ps-lang="en" aria-pressed="false">🇬🇧 EN</button>
+            </div>
+          </div>
           <div class="ps-unified-hero-top">
             <div class="header-left-group" style="flex-direction:row; align-items:center; gap:12px;">
               <button id="btnTogglePsSidebar" type="button" class="ps-sb-hamburger" title="Apri/Chiudi menu laterale" aria-label="Menu laterale">☰</button>
@@ -117,11 +123,7 @@
               </div>
             </div>
 
-            <div class="ps-hero-top-right" style="display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
-              <div class="ps-lang-switch" role="group" aria-label="Language / Lingua">
-                <button type="button" class="ps-lang-btn active" data-ps-lang="it" aria-pressed="true">🇮🇹 IT</button>
-                <button type="button" class="ps-lang-btn" data-ps-lang="en" aria-pressed="false">🇬🇧 EN</button>
-              </div>
+            <div class="ps-hero-top-right" style="display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap;">
               <button id="btnOpenStudioCoach" type="button" class="glow-btn t-green ps-studio-coach-btn" title="Parla a voce o scrivi all'Assistente Virtuale di PronoSmart Studio">
                 <span class="ps-sc-kicker"><span class="ps-sc-dot"></span> COACH AI VOCALE • 24/7</span>
                 <span class="ps-sc-title">🎙️ Assistente Virtuale</span>
@@ -145,10 +147,10 @@
             </div>
             <button type="button" id="heroRadarLiveBtn" class="ps-hero-radar-card">
               <span class="ps-radar-beacon" aria-hidden="true">🚨</span>
-              <span style="display:flex; flex-direction:column; gap:3px; min-width:0;">
-                <span style="font-size:10px; font-weight:900; letter-spacing:0.6px; color:#ff5c72; text-transform:uppercase;">● ALERT LIVE ATTIVO 24/7</span>
-                <strong style="font-size:14.5px; font-weight:900; color:#ffffff; line-height:1.15;">Radar Segnali Live</strong>
-                <span style="font-size:11px; color:#cbd5e1; line-height:1.25;">2 Rossi • Favorita a Zero Gol • Gol 1°T &amp; Assedio</span>
+              <span style="display:flex; flex-direction:column; gap:4px; min-width:0;">
+                <span style="font-size:11.5px; font-weight:900; letter-spacing:0.6px; color:#ff5c72; text-transform:uppercase;">● ALERT LIVE ATTIVO 24/7</span>
+                <strong style="font-size:16px; font-weight:900; color:#ffffff; line-height:1.15;">Radar Segnali Live</strong>
+                <span style="font-size:12.5px; color:#e2e8f0; line-height:1.3;">2 Rossi • Favorita a Zero Gol • Gol 1°T &amp; Assedio</span>
               </span>
               <span class="ps-hero-radar-tip" role="tooltip">
                 <strong style="display:block; color:#ff4d6d; font-size:11.5px; letter-spacing:0.4px; margin-bottom:3px;">🚨 SALA RADAR SEGNALI LIVE</strong>
@@ -2705,8 +2707,8 @@
     </div>
   </div>
 
-  <script type="module" src="./i18n.js?v=20270101_hc184"></script>
-  <script type="module" src="./coach-3d-engine.js?v=20270101_hc184"></script>
-  <script type="module" src="./app.js?v=20270101_hc184"></script>
+  <script type="module" src="./i18n.js?v=20270101_hc185"></script>
+  <script type="module" src="./coach-3d-engine.js?v=20270101_hc185"></script>
+  <script type="module" src="./app.js?v=20270101_hc185"></script>
 </body>
 </html>
