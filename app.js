@@ -5814,10 +5814,22 @@ function swapMasaLegAuto(legIdx) {
   return true;
 }
 
+function clearMasaPendingTicket() {
+  const m = state.activeMasa;
+  if (!m) return;
+  m.activeSlotLabel = '';
+  m.updatedAt = new Date().toISOString();
+  applyUpdatedPendingTicketToActiveMasa([]);
+}
+
 function removeMasaPendingLeg(legIdx) {
   const m = state.activeMasa;
-  if (!m || !Array.isArray(m.pendingTicket) || m.pendingTicket.length <= 1) return;
+  if (!m || !Array.isArray(m.pendingTicket) || !m.pendingTicket.length) return;
   const nextLegs = m.pendingTicket.filter((_, idx) => idx !== legIdx);
+  if (!nextLegs.length) {
+    clearMasaPendingTicket();
+    return;
+  }
   applyUpdatedPendingTicketToActiveMasa(nextLegs);
 }
 
@@ -7097,7 +7109,7 @@ function renderActiveMasa() {
                 <button type="button" class="auto-leg-btn mkt" data-masa-edit-mkt="${i}" title="Mantieni questa partita e cambia il mercato (es. Over 1.5, Multigol, 1X2)">🎯 Cambia Mercato</button>
                 <button type="button" class="auto-leg-btn swap" data-masa-quick-swap="${i}" title="Trova e sostituisci subito con un'altra partita (1 click)">🔄 Cambia Subito</button>
                 <button type="button" class="auto-leg-btn" data-masa-edit-match="${i}" title="Cerca e scegli manualmente un'altra partita">🔍 Scegli Partita</button>
-                ${m.pendingTicket.length > 1 ? `<button type="button" class="auto-leg-btn del" data-masa-del-leg="${i}" title="Rimuovi questa partita dalla schedina">✕</button>` : ''}
+                <button type="button" class="auto-leg-btn del" data-masa-del-leg="${i}" title="Cancella questa partita dalla schedina">✕ Cancella Partita</button>
               </div>
             ` : '';
             return `
@@ -7123,6 +7135,7 @@ function renderActiveMasa() {
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                 <strong style="font-size:14px; color:#7dd3fc; letter-spacing:0.03em;">📋 SCHEDINA GENERATA PER LA GIOCATA #${m.step}</strong>
                 <button type="button" id="btnMasaAddLeg" class="auto-leg-btn mkt" title="Aggiungi un'altra partita alla schedina">＋ Aggiungi Partita</button>
+                <button type="button" id="btnMasaClearAllLegs" class="auto-leg-btn del" title="Cancella l'intera schedina generata">🗑️ Cancella Schedina</button>
               </div>
               <span style="font-size:14px; font-weight:900; color:#fde047;">Quota Totale <span id="autoMasaTicketOdd">@${stepOdd.toFixed(2)}</span> • Puntata <span id="autoMasaTicketStake">${stake.toFixed(2)} €</span> • Sviluppo <span id="autoMasaTicketPayout" style="color:#4ade80;">${payout.toFixed(2)} €</span></span>
             </div>
@@ -7144,6 +7157,7 @@ function renderActiveMasa() {
             btn.addEventListener('click', () => removeMasaPendingLeg(Number(btn.dataset.masaDelLeg)));
           });
           ticketBox.querySelector('#btnMasaAddLeg')?.addEventListener('click', () => openMasaLegMatchPicker(-1));
+          ticketBox.querySelector('#btnMasaClearAllLegs')?.addEventListener('click', () => clearMasaPendingTicket());
         } else {
           ticketBox.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
