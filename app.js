@@ -1487,7 +1487,8 @@ function enrichMatchBookmakerOptions(m) {
       isTop4TestaCoda: false,
     });
   }
-  if (!hasRule('UNDER_3.5') && pU35 >= 68 && lt <= 3.10) {
+  const u35ClientRisk = hasClientUnder35OverflowRisk(m);
+  if (!u35ClientRisk && !hasRule('UNDER_3.5') && pU35 >= 74 && lt <= 2.55) {
     existing.push({
       sessionId: 'under_35',
       sessionTheme: 'sky',
@@ -1502,7 +1503,7 @@ function enrichMatchBookmakerOptions(m) {
       isTop4TestaCoda: false,
     });
   }
-  if (!hasRule('UNDER_2.5') && pU25 >= 52 && lt <= 2.48) {
+  if (!u35ClientRisk && !hasRule('UNDER_2.5') && pU25 >= 58 && lt <= 2.25) {
     existing.push({
       sessionId: 'under_25',
       sessionTheme: 'sky',
@@ -4201,9 +4202,10 @@ function runGenerator(rotate = false) {
           (activeBases.includes('top4') && o.sessionId === 'top4_testacoda')
         );
       if (!mktOk) continue;
-      // HC-87 + HC-88: Scudo Integrità Statistica (min 60%) + Scudo Anti 0-0 su Over 1.5/2.5!
+      // HC-87 + HC-88 + HC-208: Scudo Integrità Statistica (min 60%) + Scudo Anti 0-0 + Scudo Anti-Sforo Ultime 6 su Under 3.5/2.5!
       if (Number(o.probPct || 0) < 60) continue;
       if (isWeakAttackOverTrap(m, o)) continue;
+      if (isUnder35OverflowTrap(m, o)) continue;
       pool.push({
         fixtureId: m.fixtureId,
         leagueId: m.leagueId || null,
@@ -5245,6 +5247,58 @@ function getClientFusionNotes(m) {
   return notes;
 }
 
+// HC-208: Scudo Anti-Sforo Ultime 6 per Under 3.5 / 2.5 (es. Leeds vs Everton: squadre che sfiorano sempre i 3-4 gol)
+function hasClientUnder35OverflowRisk(m, rkPair = null) {
+  if (!m) return false;
+  if (m.under35OverflowRisk === true) return true;
+  const gH = Number(m?.goalHomeAvg ?? NaN);
+  const gcH = Number(m?.goalHomeConcededAvg ?? NaN);
+  const gA = Number(m?.goalAwayAvg ?? NaN);
+  const gcA = Number(m?.goalAwayConcededAvg ?? NaN);
+  if (Number.isFinite(gH) && Number.isFinite(gcH) && Number.isFinite(gA) && Number.isFinite(gcA)) {
+    const lt = (gH + gcH + gA + gcA) / 2;
+    if (lt > 2.55) return true;
+  }
+  let pair = rkPair;
+  if (!pair && m.fixtureId && Array.isArray(state.data?.teamSeasonRankings)) {
+    const rows = state.data.teamSeasonRankings.filter((r) => Number(r.fixtureId) === Number(m.fixtureId));
+    if (rows.length) {
+      pair = {
+        home: rows.find((r) => r.side === 'home') || null,
+        away: rows.find((r) => r.side === 'away') || null,
+      };
+    }
+  }
+  if (pair) {
+    const sides = [pair.home, pair.away].filter(Boolean);
+    for (const s of sides) {
+      if (s.under35OverflowRisk === true) return true;
+      const u35 = s.markets?.under_35;
+      const o25 = s.markets?.over_25;
+      const mg25 = s.markets?.mg_25;
+      const dcU35 = s.markets?.dc_under_35;
+      if (u35 && Number(u35.pct || 100) < 78) return true;
+      if (o25 && Number(o25.pct || 0) >= 50) return true;
+      if (mg25 && Number(mg25.matchPct || 0) >= 72 && ((o25 && Number(o25.matchPct || 0) >= 44) || Number(mg25.last || 0) === 0 || (u35 && Number(u35.last) === 0) || (dcU35 && Number(dcU35.last) === 0))) return true;
+      if (u35 && Number(u35.last) === 0 && ((o25 && Number(o25.pct || 0) >= 42) || (mg25 && Number(mg25.pct || 0) >= 70))) return true;
+    }
+  }
+  return false;
+}
+
+function isUnder35OverflowTrap(m, o, rkPair = null) {
+  const rc = String(o?.ruleCode || '').toUpperCase();
+  const sid = String(o?.sessionId || '').toLowerCase();
+  const isUnder35Or25 =
+    rc === 'UNDER_3.5' || rc === 'UNDER_2.5' ||
+    rc === '1X_UNDER_3.5' || rc === 'X2_UNDER_3.5' ||
+    rc === '1X_UNDER_2.5' || rc === 'X2_UNDER_2.5' ||
+    sid === 'under_35' || sid === 'under_25' ||
+    sid === 'combo_1x_under35' || sid === 'combo_x2_under35';
+  if (!isUnder35Or25) return false;
+  return hasClientUnder35OverflowRisk(m, rkPair);
+}
+
 function isWeakAttackOverTrap(m, o) {
   const rc = String(o?.ruleCode || '').toUpperCase();
   const sid = String(o?.sessionId || '').toLowerCase();
@@ -5390,13 +5444,22 @@ function buildAutoTicketForConfig(autoCfg, offset = 0, excludeFixtureIds = null)
       : null;
     const srMg15 = m?.fixtureId ? getSuperRicercheMatchStat(m.fixtureId, 'mg_15') : null;
 
+    const u35Overflow = hasClientUnder35OverflowRisk(m, rkPair);
     const opts = sourceOpts
       .filter((o) => matchOptionBelongsToAutoMarkets(m, o, marketsList, selectedMarketKeys))
       .filter((o) => !isWeakAttackOverTrap(m, o))
+      .filter((o) => !isUnder35OverflowTrap(m, o, rkPair))
       .map((o) => {
         const est = estimateLegOdd(o);
         const odd = Number(est.odd || 1.35);
-        const score = getStatisticalOptionScore(o, marketsList);
+        let score = getStatisticalOptionScore(o, marketsList);
+        // HC-208: Su partite a rischio sforo Under 3.5 (sempre sui 3 gol), premia Multigol 2-5 / 2-6 e Combo DC + Over 1.5
+        if (u35Overflow) {
+          const rcUp = String(o?.ruleCode || '').toUpperCase();
+          if (rcUp === 'MG_MATCH_2_5' || rcUp === 'MG_MATCH_2_6' || rcUp === '1X_OVER_1.5' || rcUp === 'X2_OVER_1.5' || rcUp === 'OVER_1.5') {
+            score += 6;
+          }
+        }
         return { match: m, opt: o, odd, score };
       })
       .filter((c) => {
