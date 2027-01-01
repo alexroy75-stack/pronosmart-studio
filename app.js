@@ -20528,6 +20528,19 @@ function initHistSearchTab() {
 
 bootstrap();
 initQuartzClock();
+
+// HC-197: Accensione neon live della scrollbar mentre l'utente scorre (pagina, sidebar, modali)
+(() => {
+  let scrollGlowTimer = null;
+  const flashScrollNeon = () => {
+    document.documentElement.classList.add('ps-scrolling');
+    if (scrollGlowTimer) clearTimeout(scrollGlowTimer);
+    scrollGlowTimer = setTimeout(() => {
+      document.documentElement.classList.remove('ps-scrolling');
+    }, 650);
+  };
+  window.addEventListener('scroll', flashScrollNeon, { passive: true, capture: true });
+})();
 initStudioCoach();
 initHistSearchTab();
 initAdminHealthEvents();
