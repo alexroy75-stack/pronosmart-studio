@@ -18517,14 +18517,105 @@ function initQuartzClock() {
   const hmEl = document.getElementById('psQcHm');
   const secEl = document.getElementById('psQcSec');
   const dateEl = document.getElementById('psQcDate');
+  const weatherBox = document.getElementById('psQcWeather');
+  const weatherIco = document.getElementById('psQcWeatherIcon');
+  const weatherTemp = document.getElementById('psQcWeatherTemp');
+  const weatherCity = document.getElementById('psQcWeatherCity');
   if (!hmEl || !secEl) return;
-  const days = ['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB'];
-  const months = ['GEN', 'FEB', 'MAR', 'APR', 'MAG', 'GIU', 'LUG', 'AGO', 'SET', 'OTT', 'NOV', 'DIC'];
+
+  const localTz = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Rome';
+    } catch {
+      return 'Europe/Rome';
+    }
+  })();
+  const tzCityFallback = String(localTz.split('/').pop() || 'LOCAL').replace(/_/g, ' ').toUpperCase();
+  const daysIt = ['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB'];
+  const monthsIt = ['GEN', 'FEB', 'MAR', 'APR', 'MAG', 'GIU', 'LUG', 'AGO', 'SET', 'OTT', 'NOV', 'DIC'];
+  const daysEn = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  const monthsEn = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  const wmoToIcon = (code, isDay = 1) => {
+    const c = Number(code);
+    if (c === 0) return isDay ? '☀️' : '🌙';
+    if (c <= 2) return isDay ? '⛅' : '☁️';
+    if (c === 3) return '☁️';
+    if (c === 45 || c === 48) return '🌫️';
+    if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return '🌧️';
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return '❄️';
+    if (c >= 95) return '⛈️';
+    return '🌤️';
+  };
+
+  let detectedZoneTag = localTz === 'Europe/Rome' ? 'IT' : tzCityFallback.slice(0, 10);
+
+  const renderWeather = (w) => {
+    if (!weatherBox || !w || !Number.isFinite(Number(w.temp))) return;
+    if (weatherIco) weatherIco.textContent = wmoToIcon(w.code, w.isDay);
+    if (weatherTemp) weatherTemp.textContent = `${Math.round(Number(w.temp))}°C`;
+    if (weatherCity) weatherCity.textContent = String(w.city || tzCityFallback).slice(0, 14);
+    if (w.countryCode) detectedZoneTag = String(w.countryCode).toUpperCase();
+    weatherBox.classList.remove('hidden');
+  };
+
+  // HC-195: Meteo locale automatico a 0€ (cache 30 min, zero popup GPS)
+  (async () => {
+    const WKEY = 'ps_local_weather_v1';
+    try {
+      const cached = JSON.parse(localStorage.getItem(WKEY) || 'null');
+      if (cached && Date.now() - Number(cached.ts || 0) < 30 * 60 * 1000) {
+        renderWeather(cached);
+        return;
+      }
+    } catch { /* ignore */ }
+    try {
+      let geo = null;
+      try {
+        const r1 = await fetch('https://get.geojs.io/v1/ip/geo.json');
+        if (r1.ok) {
+          const g = await r1.json();
+          if (g && g.latitude && g.longitude) {
+            geo = { lat: Number(g.latitude), lon: Number(g.longitude), city: g.city || tzCityFallback, countryCode: g.country_code || '' };
+          }
+        }
+      } catch { /* fallback below */ }
+      if (!geo) {
+        const r2 = await fetch('https://ipwho.is/');
+        if (r2.ok) {
+          const g = await r2.json();
+          if (g && g.success !== false && g.latitude && g.longitude) {
+            geo = { lat: Number(g.latitude), lon: Number(g.longitude), city: g.city || tzCityFallback, countryCode: g.country_code || '' };
+          }
+        }
+      }
+      if (!geo) return;
+      const wr = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&current_weather=true`);
+      if (!wr.ok) return;
+      const wd = await wr.json();
+      const cw = wd?.current_weather;
+      if (!cw || !Number.isFinite(Number(cw.temperature))) return;
+      const payload = {
+        temp: Number(cw.temperature),
+        code: Number(cw.weathercode || 0),
+        isDay: Number(cw.is_day ?? 1),
+        city: geo.city || tzCityFallback,
+        countryCode: geo.countryCode || '',
+        ts: Date.now(),
+      };
+      try { localStorage.setItem(WKEY, JSON.stringify(payload)); } catch { /* ignore */ }
+      renderWeather(payload);
+    } catch { /* silent fallback: clock still works 100% */ }
+  })();
+
   const tick = () => {
     const now = new Date();
+    const isEn = document.documentElement.lang === 'en';
+    const dArr = isEn ? daysEn : daysIt;
+    const mArr = isEn ? monthsEn : monthsIt;
     try {
-      const parts = new Intl.DateTimeFormat('it-IT', {
-        timeZone: 'Europe/Rome',
+      const parts = new Intl.DateTimeFormat(isEn ? 'en-GB' : 'it-IT', {
+        timeZone: localTz,
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
@@ -18541,17 +18632,17 @@ function initQuartzClock() {
       const dd = get('day').padStart(2, '0');
       const moIdx = Math.max(0, Math.min(11, Number(get('month')) - 1));
       const yy = get('year');
-      const wd = String(get('weekday') || '').replace('.', '').toUpperCase().slice(0, 3) || days[now.getDay()];
+      const wd = String(get('weekday') || '').replace('.', '').toUpperCase().slice(0, 3) || dArr[now.getDay()];
       hmEl.textContent = `${hh}:${mm}`;
       secEl.textContent = ss;
-      if (dateEl) dateEl.textContent = `${wd} ${dd} ${months[moIdx]} ${yy} • IT`;
+      if (dateEl) dateEl.textContent = `${wd} ${dd} ${mArr[moIdx]} ${yy} • ${detectedZoneTag}`;
     } catch {
       const hh = String(now.getHours()).padStart(2, '0');
       const mm = String(now.getMinutes()).padStart(2, '0');
       const ss = String(now.getSeconds()).padStart(2, '0');
       hmEl.textContent = `${hh}:${mm}`;
       secEl.textContent = ss;
-      if (dateEl) dateEl.textContent = `${days[now.getDay()]} ${String(now.getDate()).padStart(2, '0')} ${months[now.getMonth()]} ${now.getFullYear()}`;
+      if (dateEl) dateEl.textContent = `${dArr[now.getDay()]} ${String(now.getDate()).padStart(2, '0')} ${mArr[now.getMonth()]} ${now.getFullYear()}`;
     }
   };
   tick();
