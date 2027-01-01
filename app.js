@@ -11149,7 +11149,79 @@ function renderPalFormDots(formArr, teamName = '') {
     }
     return tipEl;
   };
+  let pinnedDot = null;
+  const clearPinnedDot = () => {
+    if (pinnedDot) {
+      pinnedDot.classList.remove('is-tip-active');
+      pinnedDot = null;
+    }
+    if (tipEl) {
+      tipEl.classList.remove('is-pinned');
+      tipEl.classList.add('hidden');
+    }
+  };
+  const showDotTip = (dot, pinned = false) => {
+    const el = ensureTip();
+    el.style.borderColor = '';
+    el.style.boxShadow = '';
+    const res = dot.dataset.tipRes || 'W';
+    const score = dot.dataset.tipScore || '';
+    const match = dot.dataset.tipMatch || '';
+    const date = dot.dataset.tipDate || '';
+    const extra = dot.dataset.tipExtra || '';
+    const closeBtnHtml = pinned
+      ? `<button type="button" class="ps-dot-tip-close" aria-label="Chiudi">✕</button>`
+      : '';
+    if (res === 'NEXT') {
+      el.className = `ps-dot-tooltip${pinned ? ' is-pinned' : ''}`;
+      el.style.borderColor = '#38bdf8';
+      el.style.boxShadow = '0 10px 28px rgba(0,0,0,0.82), 0 0 20px rgba(56,189,248,0.55)';
+      el.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:3px;">
+          <span style="font-size:10.5px; font-weight:900; letter-spacing:0.6px; color:#38bdf8; text-transform:uppercase;">🕒 PROSSIMA PARTITA IN PROGRAMMA</span>
+          ${closeBtnHtml}
+        </div>
+        <div style="font-weight:900; font-size:13.5px; color:#ffffff;">${esc(match)}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; font-size:11.5px; color:#cbd5e1; font-weight:700;">
+          <span>📅 ${esc(date)}</span>
+          <span style="color:#00ff7f;">👆 Clicca sul ? per bloccare</span>
+        </div>
+      `;
+    } else {
+      const sCol = res === 'W' ? '#00ff7f' : res === 'D' ? '#ff9f1a' : '#ff2a4b';
+      el.className = `ps-dot-tooltip ${res === 'W' ? 'tip-w' : res === 'D' ? 'tip-d' : 'tip-l'}${pinned ? ' is-pinned' : ''}`;
+      el.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+          <div style="font-weight:900; font-size:13.5px; color:#f8fafc; line-height:1.3;">
+            <span style="color:${sCol}; font-size:15px; margin-right:6px;">${esc(score)}</span>(${esc(match)})
+          </div>
+          ${closeBtnHtml}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:5px; font-size:12px; color:#cbd5e1; font-weight:700;">
+          <span>📅 ${esc(date)}</span>
+          <span style="color:#7dd3fc;">${esc(extra)}</span>
+        </div>
+      `;
+    }
+    el.style.visibility = 'hidden';
+    el.style.left = '0px';
+    el.style.top = '0px';
+    const rect = el.getBoundingClientRect();
+    const tw = Math.max(rect.width, 230);
+    const th = Math.max(rect.height, 68);
+    const r = dot.getBoundingClientRect();
+    const dotCenterX = r.left + r.width / 2;
+    const left = Math.max(12, Math.min(window.innerWidth - tw - 16, dotCenterX - tw / 2));
+    const top = (r.bottom + 14 + th > window.innerHeight) ? Math.max(10, r.top - th - 12) : (r.bottom + 12);
+    const arrowX = Math.max(16, Math.min(tw - 16, dotCenterX - left));
+    el.style.setProperty('--arrow-x', `${Math.round(arrowX)}px`);
+    el.style.left = `${Math.round(left)}px`;
+    el.style.top = `${Math.round(top)}px`;
+    el.style.visibility = 'visible';
+  };
   document.addEventListener('pointerover', (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    if (pinnedDot) return;
     const zoneBadge = e.target?.closest?.('.ps-zone-badge[data-zone-label]');
     if (zoneBadge) {
       const el = ensureTip();
@@ -11189,39 +11261,6 @@ function renderPalFormDots(formArr, teamName = '') {
     }
     const dot = e.target?.closest?.('.ps-form-dot[data-tip-match]');
     if (!dot) return;
-    const el = ensureTip();
-    el.style.borderColor = '';
-    el.style.boxShadow = '';
-    const res = dot.dataset.tipRes || 'W';
-    const score = dot.dataset.tipScore || '';
-    const match = dot.dataset.tipMatch || '';
-    const date = dot.dataset.tipDate || '';
-    const extra = dot.dataset.tipExtra || '';
-    if (res === 'NEXT') {
-      el.className = 'ps-dot-tooltip';
-      el.style.borderColor = '#38bdf8';
-      el.style.boxShadow = '0 10px 28px rgba(0,0,0,0.82), 0 0 20px rgba(56,189,248,0.55)';
-      el.innerHTML = `
-        <div style="font-size:10px; font-weight:900; letter-spacing:0.6px; color:#38bdf8; text-transform:uppercase; margin-bottom:3px;">🕒 PROSSIMA PARTITA IN PROGRAMMA</div>
-        <div style="font-weight:900; font-size:13.5px; color:#ffffff;">${esc(match)}</div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; font-size:11px; color:#cbd5e1; font-weight:700;">
-          <span>📅 ${esc(date)}</span>
-          <span style="color:#00ff7f;">👆 Clicca sul ? per bloccare</span>
-        </div>
-      `;
-    } else {
-      const sCol = res === 'W' ? '#00ff7f' : res === 'D' ? '#ff9f1a' : '#ff2a4b';
-      el.className = `ps-dot-tooltip ${res === 'W' ? 'tip-w' : res === 'D' ? 'tip-d' : 'tip-l'}`;
-      el.innerHTML = `
-        <div style="font-weight:900; font-size:13px; color:#f8fafc;">
-          <span style="color:${sCol}; font-size:14.5px; margin-right:6px;">${esc(score)}</span>(${esc(match)})
-        </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; font-size:11px; color:#94a3b8; font-weight:700;">
-          <span>${esc(date)}</span>
-          <span style="color:#7dd3fc;">${esc(extra)}</span>
-        </div>
-      `;
-    }
     // HC-126: Evidenziazione immediata delle 2 squadre dello scontro in classifica al passaggio su (?)
     if (dot.classList.contains('ps-dot-next')) {
       const tbl = dot.closest('.pal-standings-table');
@@ -11234,25 +11273,12 @@ function renderPalFormDots(formArr, teamName = '') {
         });
       }
     }
-    el.style.visibility = 'hidden';
-    el.style.left = '0px';
-    el.style.top = '0px';
-    const rect = el.getBoundingClientRect();
-    const tw = Math.max(rect.width, 220);
-    const th = Math.max(rect.height, 64);
-    const r = dot.getBoundingClientRect();
-    const dotCenterX = r.left + r.width / 2;
-    const left = Math.max(12, Math.min(window.innerWidth - tw - 18, dotCenterX - tw / 2));
-    const top = (r.bottom + 12 + th > window.innerHeight) ? Math.max(10, r.top - th - 12) : (r.bottom + 10);
-    const arrowX = Math.max(16, Math.min(tw - 16, dotCenterX - left));
-    el.style.setProperty('--arrow-x', `${Math.round(arrowX)}px`);
-    el.style.left = `${Math.round(left)}px`;
-    el.style.top = `${Math.round(top)}px`;
-    el.style.visibility = 'visible';
+    showDotTip(dot, false);
   }, { passive: true });
   document.addEventListener('pointerout', (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
     const dot = e.target?.closest?.('.ps-form-dot[data-tip-match], .ps-zone-badge[data-zone-label]');
-    if (dot && tipEl) tipEl.classList.add('hidden');
+    if (dot && tipEl && !pinnedDot) tipEl.classList.add('hidden');
     if (dot && dot.classList.contains('ps-dot-next')) {
       const tbl = dot.closest('.pal-standings-table');
       if (tbl && !tbl.dataset.pinnedTeamId) {
@@ -11262,6 +11288,32 @@ function renderPalFormDots(formArr, teamName = '') {
       }
     }
   }, { passive: true });
+  // HC-187: Tap/Click su pallino forma (V/P/S) tiene la scheda accesa fissa (perfetto per smartphone senza dito sopra!)
+  document.addEventListener('click', (e) => {
+    if (e.target?.closest?.('.ps-dot-tip-close')) {
+      e.stopPropagation();
+      e.preventDefault();
+      clearPinnedDot();
+      return;
+    }
+    const formDot = e.target?.closest?.('.ps-form-dot[data-tip-match]:not(.ps-dot-next)');
+    if (formDot) {
+      e.stopPropagation();
+      e.preventDefault();
+      if (pinnedDot === formDot) {
+        clearPinnedDot();
+      } else {
+        if (pinnedDot) pinnedDot.classList.remove('is-tip-active');
+        pinnedDot = formDot;
+        pinnedDot.classList.add('is-tip-active');
+        showDotTip(formDot, true);
+      }
+      return;
+    }
+    if (pinnedDot && !e.target?.closest?.('#psDotTooltip')) {
+      clearPinnedDot();
+    }
+  }, true);
   // HC-126d: Clic diretto sul pallino (?) blocca/sblocca le 2 barre in classifica + barra rapida "Vai all'avversaria"
   document.addEventListener('click', (e) => {
     const nextDot = e.target?.closest?.('.ps-dot-next');
@@ -11312,7 +11364,7 @@ function renderPalFormDots(formArr, teamName = '') {
     }
   });
   document.addEventListener('scroll', () => {
-    if (tipEl) tipEl.classList.add('hidden');
+    if (tipEl && !pinnedDot) tipEl.classList.add('hidden');
   }, { passive: true, capture: true });
 })();
 

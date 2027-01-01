@@ -5536,6 +5536,44 @@ body.mb-full-open {
   box-shadow: 0 0 16px rgba(255, 20, 40, 1), 0 0 26px rgba(220, 0, 20, 0.92);
   filter: brightness(1.15);
 }
+.ps-form-dot.is-tip-active {
+  transform: scale(1.28);
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: 0 0 18px rgba(0, 255, 127, 0.95);
+  z-index: 4;
+}
+.ps-dot-tooltip.is-pinned {
+  pointer-events: auto !important;
+  z-index: 2500 !important;
+}
+.ps-dot-tip-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: rgba(10, 18, 36, 0.95);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.ps-dot-tip-close:hover {
+  border-color: #00ff7f;
+  box-shadow: 0 0 12px rgba(0, 255, 127, 0.65);
+}
+@media (max-width: 780px) {
+  .ps-form-dot {
+    width: 24px;
+    height: 24px;
+    font-size: 11.5px;
+  }
+}
 
 /* HC-109 + HC-110c: Pixel-Perfect Palinsesto Grid (zero barra orizzontale, zero salti su hover) */
 .pal-grid-row {
