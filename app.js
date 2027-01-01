@@ -1969,7 +1969,7 @@ function buildClickableSlipMatchHtml(leg, compact = false, opts = {}) {
   const kickoffHtml = dtLbl
     ? `<span class="slip-kickoff-pill${compact ? ' compact' : ''}" title="Giorno e orario partita">🕒 ${esc(dtLbl)}</span>`
     : '';
-  return `<span class="slip-teams-pair${compact ? ' compact' : ''}">${mkBtn(homeName, hr)}<span class="vs-sep">vs</span>${mkBtn(awayName, ar)}${kickoffHtml}</span>`;
+  return `<span class="slip-teams-pair${compact ? ' compact' : ''}"><span class="slip-teams-row">${mkBtn(homeName, hr)}<span class="vs-sep">vs</span>${mkBtn(awayName, ar)}</span>${kickoffHtml}</span>`;
 }
 
 const TEAM_ARCHIVE_KEY = 'ps_team_sheet_archive_v1';
