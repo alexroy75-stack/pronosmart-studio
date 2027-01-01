@@ -27,7 +27,7 @@ const EXACT_IT_TO_EN = new Map([
   ['💎 Matched Betting PRO', '💎 Matched Betting PRO'],
   ['🔔 Avvisi Telefono', '🔔 Phone Alerts'],
   ['🔗 Invita Amici (Referral 10g)', '🔗 Invite Friends (10d Referral)'],
-  ['👤 Profilo & Pass 14g', '👤 Profile & 14d Pass'],
+  ['👤 Profilo & Pass 7g', '👤 Profile & 7d Pass'],
   ['ℹ️ Informazioni & Guida', 'ℹ️ Info & Guide'],
   ['🛡️ Area CEO / Admin', '🛡️ CEO / Admin Area'],
   ['↻ Aggiorna Quote & Partite', '↻ Refresh Odds & Matches'],

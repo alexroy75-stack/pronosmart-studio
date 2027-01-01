@@ -609,14 +609,14 @@ function renderAccessStatus() {
     gateBanner.classList.remove('hidden');
     mainArea.classList.remove('hidden');
   } else {
-    pill.textContent = state.inviteBlockedReason ? 'Link Invito Non Valido / Già Usato' : 'Pass non attivo — Prova 14g Gratis';
+    pill.textContent = state.inviteBlockedReason ? 'Link Invito Non Valido / Già Usato' : 'Pass non attivo — Prova 7g Gratis';
     pill.style.borderColor = state.inviteBlockedReason ? 'rgba(255, 7, 58, 0.75)' : 'rgba(251, 191, 36, 0.7)';
     pill.style.color = state.inviteBlockedReason ? '#FF073A' : '#fbbf24';
     if (state.inviteBlockedReason) {
       const gbTitle = gateBanner.querySelector('h3');
       const gbSub = gateBanner.querySelector('.subline');
       if (gbTitle) gbTitle.textContent = state.inviteBlockedReason;
-      if (gbSub) gbSub.textContent = 'Ogni link invito è personale e valido per un solo dispositivo. Puoi comunque richiedere una prova gratuita personale di 14 giorni.';
+      if (gbSub) gbSub.textContent = 'Ogni link invito è personale e valido per un solo dispositivo. Puoi comunque richiedere una prova gratuita personale di 7 giorni.';
     }
     gateBanner.classList.remove('hidden');
     mainArea.classList.add('hidden');
@@ -706,7 +706,7 @@ async function handleTrialSubmit(e) {
       }),
     });
     fb.style.color = '#4ade80';
-    fb.textContent = 'Ti abbiamo inviato un link di conferma via email: cliccalo per sbloccare i 14 giorni gratis.';
+    fb.textContent = 'Ti abbiamo inviato un link di conferma via email: cliccalo per sbloccare i 7 giorni gratis.';
   } catch (err) {
     fb.style.color = '#fb7185';
     fb.textContent = err.message || 'Errore durante la registrazione.';
