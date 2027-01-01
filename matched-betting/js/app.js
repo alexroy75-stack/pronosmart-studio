@@ -3809,6 +3809,15 @@ function attachMbCoachImageFile(file) {
         saveMbShotBoard(cur.slice(0, 6));
         renderMbShotBoard();
       } catch {}
+      // HC-205: Auto-Analisi immediata dello screenshot appena caricato/incollato/trascinato!
+      const typedNow = String(document.getElementById('mbCoachInput')?.value || '').trim();
+      setTimeout(() => {
+        if (mbCoachPendingImage) {
+          sendCoachMessage(
+            typedNow || '📸 Analizza subito questo screenshot (promo / T&C / schermata): dimmi se è Sport o Casinò, se conviene e spiegami in modo breve i passaggi esatti da fare.'
+          );
+        }
+      }, 120);
     };
     img.src = String(reader.result || '');
   };
