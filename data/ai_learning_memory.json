@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2027-01-01T16:40:26.948Z",
+  "generatedAt": "2027-01-01T17:00:34.281Z",
   "architecture": "2-level-adaptive (L1: leagueProfiles + L2: leagueMarketWeights/marketSummary)",
   "leaguesAnalyzed": 61,
   "fetchedNewEuLeagues": 0,
-  "fixturesScanned": 8458,
-  "predictionsBacktested": 20159,
+  "fixturesScanned": 8482,
+  "predictionsBacktested": 20263,
   "marketsTracked": 22,
   "leagueProfiles": {
     "39": {
@@ -21,35 +21,35 @@
     "40": {
       "leagueId": 40,
       "season": 2026,
-      "matches": 289,
-      "avgGoals": 2.85,
+      "matches": 298,
+      "avgGoals": 2.86,
       "over15Pct": 76.8,
-      "over25Pct": 55.4,
-      "bttsPct": 59.2,
-      "htOver05Pct": 74,
-      "dc1xPct": 70.9
+      "over25Pct": 55.7,
+      "bttsPct": 59.4,
+      "htOver05Pct": 74.5,
+      "dc1xPct": 70.8
     },
     "41": {
       "leagueId": 41,
       "season": 2026,
-      "matches": 256,
-      "avgGoals": 2.77,
-      "over15Pct": 79.3,
-      "over25Pct": 51.2,
-      "bttsPct": 57.4,
-      "htOver05Pct": 69.9,
-      "dc1xPct": 69.1
+      "matches": 263,
+      "avgGoals": 2.75,
+      "over15Pct": 79.1,
+      "over25Pct": 50.6,
+      "bttsPct": 57,
+      "htOver05Pct": 69.6,
+      "dc1xPct": 68.4
     },
     "42": {
       "leagueId": 42,
       "season": 2026,
-      "matches": 262,
+      "matches": 270,
       "avgGoals": 2.69,
       "over15Pct": 75.6,
       "over25Pct": 48.9,
-      "bttsPct": 56.9,
-      "htOver05Pct": 69.1,
-      "dc1xPct": 78.6
+      "bttsPct": 56.7,
+      "htOver05Pct": 69.6,
+      "dc1xPct": 77.8
     },
     "61": {
       "leagueId": 61,
@@ -681,46 +681,46 @@
   },
   "marketSummary": {
     "MG_CASA_2_5": {
-      "won": 472,
-      "total": 808,
-      "winRatePct": 58.4,
-      "weightDelta": -0.0571
+      "won": 473,
+      "total": 811,
+      "winRatePct": 58.3,
+      "weightDelta": -0.0574
     },
     "MG_CASA_2_6": {
-      "won": 485,
-      "total": 808,
-      "winRatePct": 60,
-      "weightDelta": -0.0503
+      "won": 486,
+      "total": 811,
+      "winRatePct": 59.9,
+      "weightDelta": -0.0507
     },
     "MG_CASA_1_3": {
-      "won": 1251,
-      "total": 1787,
+      "won": 1261,
+      "total": 1801,
       "winRatePct": 70,
-      "weightDelta": -0.0084
+      "weightDelta": -0.0083
     },
     "DC_1X": {
-      "won": 682,
-      "total": 787,
+      "won": 684,
+      "total": 789,
       "winRatePct": 86.7,
       "weightDelta": 0.06
     },
     "OVER_1.5": {
-      "won": 1518,
-      "total": 1915,
-      "winRatePct": 79.3,
-      "weightDelta": 0.0305
+      "won": 1526,
+      "total": 1927,
+      "winRatePct": 79.2,
+      "weightDelta": 0.0302
     },
     "MG_MATCH_2_5": {
-      "won": 1366,
-      "total": 1915,
+      "won": 1373,
+      "total": 1927,
       "winRatePct": 71.3,
-      "weightDelta": -0.0028
+      "weightDelta": -0.0031
     },
     "MG_MATCH_2_6": {
-      "won": 1451,
-      "total": 1915,
-      "winRatePct": 75.8,
-      "weightDelta": 0.0158
+      "won": 1458,
+      "total": 1927,
+      "winRatePct": 75.7,
+      "weightDelta": 0.0154
     },
     "OVER_2.5": {
       "won": 278,
@@ -729,63 +729,63 @@
       "weightDelta": -0.0597
     },
     "GG": {
-      "won": 263,
-      "total": 477,
-      "winRatePct": 55.1,
+      "won": 264,
+      "total": 478,
+      "winRatePct": 55.2,
       "weightDelta": -0.06
     },
     "HT_OVER_0.5": {
-      "won": 931,
-      "total": 1260,
-      "winRatePct": 73.9,
-      "weightDelta": 0.0079
+      "won": 936,
+      "total": 1268,
+      "winRatePct": 73.8,
+      "weightDelta": 0.0076
     },
     "MG_MATCH_1_4": {
-      "won": 1394,
-      "total": 1802,
+      "won": 1406,
+      "total": 1816,
       "winRatePct": 77.4,
-      "weightDelta": 0.0225
+      "weightDelta": 0.0228
     },
     "MG_MATCH_1_3": {
-      "won": 455,
-      "total": 694,
-      "winRatePct": 65.6,
-      "weightDelta": -0.027
+      "won": 458,
+      "total": 697,
+      "winRatePct": 65.7,
+      "weightDelta": -0.0264
     },
     "UNDER_3.5": {
-      "won": 739,
-      "total": 1000,
-      "winRatePct": 73.9,
-      "weightDelta": 0.008
+      "won": 741,
+      "total": 1002,
+      "winRatePct": 74,
+      "weightDelta": 0.0082
     },
     "MG_AWAY_1_3": {
-      "won": 612,
-      "total": 915,
+      "won": 613,
+      "total": 916,
       "winRatePct": 66.9,
-      "weightDelta": -0.0215
+      "weightDelta": -0.0213
     },
     "MG_MATCH_2_4": {
-      "won": 530,
-      "total": 846,
-      "winRatePct": 62.6,
-      "weightDelta": -0.0393
+      "won": 532,
+      "total": 849,
+      "winRatePct": 62.7,
+      "weightDelta": -0.0392
     },
     "DC_X2": {
-      "won": 455,
-      "total": 592,
-      "winRatePct": 76.9,
-      "weightDelta": 0.0204
+      "won": 459,
+      "total": 598,
+      "winRatePct": 76.8,
+      "weightDelta": 0.02
     },
     "MG_AWAY_2_5": {
-      "won": 183,
-      "total": 334,
-      "winRatePct": 54.8,
+      "won": 184,
+      "total": 335,
+      "winRatePct": 54.9,
       "weightDelta": -0.06
     },
     "MG_AWAY_2_6": {
-      "won": 191,
-      "total": 334,
-      "winRatePct": 57.2,
+      "won": 192,
+      "total": 335,
+      "winRatePct": 57.3,
       "weightDelta": -0.06
     },
     "UNDER_2.5": {
@@ -795,9 +795,9 @@
       "weightDelta": -0.06
     },
     "HT_OVER_1.5": {
-      "won": 193,
-      "total": 476,
-      "winRatePct": 40.5,
+      "won": 194,
+      "total": 478,
+      "winRatePct": 40.6,
       "weightDelta": -0.06
     },
     "NG": {
@@ -807,9 +807,9 @@
       "weightDelta": -0.06
     },
     "HT_MG_1_2": {
-      "won": 385,
-      "total": 678,
-      "winRatePct": 56.8,
+      "won": 388,
+      "total": 682,
+      "winRatePct": 56.9,
       "weightDelta": -0.06
     }
   },
@@ -2417,46 +2417,46 @@
       "weightDelta": -0.06
     },
     "41|DC_X2": {
-      "won": 16,
-      "total": 24,
+      "won": 18,
+      "total": 27,
       "winRatePct": 66.7,
-      "weightDelta": -0.0134
+      "weightDelta": -0.0151
     },
     "41|MG_CASA_1_3": {
-      "won": 45,
-      "total": 65,
-      "winRatePct": 69.2,
-      "weightDelta": -0.0116
+      "won": 46,
+      "total": 68,
+      "winRatePct": 67.6,
+      "weightDelta": -0.0183
     },
     "41|OVER_1.5": {
-      "won": 64,
-      "total": 79,
-      "winRatePct": 81,
-      "weightDelta": 0.0379
+      "won": 66,
+      "total": 83,
+      "winRatePct": 79.5,
+      "weightDelta": 0.0316
     },
     "41|MG_MATCH_2_5": {
-      "won": 62,
-      "total": 79,
-      "winRatePct": 78.5,
-      "weightDelta": 0.0272
+      "won": 64,
+      "total": 83,
+      "winRatePct": 77.1,
+      "weightDelta": 0.0215
     },
     "41|MG_MATCH_2_6": {
-      "won": 62,
-      "total": 79,
-      "winRatePct": 78.5,
-      "weightDelta": 0.0272
+      "won": 64,
+      "total": 83,
+      "winRatePct": 77.1,
+      "weightDelta": 0.0215
     },
     "41|MG_MATCH_2_4": {
-      "won": 27,
-      "total": 41,
-      "winRatePct": 65.9,
-      "weightDelta": -0.0258
+      "won": 28,
+      "total": 42,
+      "winRatePct": 66.7,
+      "weightDelta": -0.0224
     },
     "41|MG_MATCH_1_4": {
-      "won": 56,
-      "total": 66,
-      "winRatePct": 84.8,
-      "weightDelta": 0.054
+      "won": 61,
+      "total": 71,
+      "winRatePct": 85.9,
+      "weightDelta": 0.0584
     },
     "41|GG": {
       "won": 14,
@@ -2471,10 +2471,10 @@
       "weightDelta": -0.0143
     },
     "41|HT_OVER_0.5": {
-      "won": 20,
-      "total": 32,
-      "winRatePct": 62.5,
-      "weightDelta": -0.0319
+      "won": 21,
+      "total": 34,
+      "winRatePct": 61.8,
+      "weightDelta": -0.0365
     },
     "41|HT_OVER_1.5": {
       "won": 3,
@@ -2483,10 +2483,10 @@
       "weightDelta": -0.0517
     },
     "41|MG_MATCH_1_3": {
-      "won": 11,
-      "total": 19,
-      "winRatePct": 57.9,
-      "weightDelta": -0.0281
+      "won": 13,
+      "total": 21,
+      "winRatePct": 61.9,
+      "weightDelta": -0.0223
     },
     "41|UNDER_3.5": {
       "won": 24,
@@ -2495,10 +2495,10 @@
       "weightDelta": 0.0025
     },
     "41|HT_MG_1_2": {
-      "won": 15,
-      "total": 20,
-      "winRatePct": 75,
-      "weightDelta": 0.0063
+      "won": 16,
+      "total": 21,
+      "winRatePct": 76.2,
+      "weightDelta": 0.0092
     },
     "41|MG_CASA_2_5": {
       "won": 9,
@@ -3347,82 +3347,82 @@
       "weightDelta": -0.0218
     },
     "40|OVER_1.5": {
-      "won": 54,
-      "total": 74,
-      "winRatePct": 73,
-      "weightDelta": 0.0041
+      "won": 58,
+      "total": 79,
+      "winRatePct": 73.4,
+      "weightDelta": 0.006
     },
     "40|MG_MATCH_2_5": {
-      "won": 49,
-      "total": 74,
-      "winRatePct": 66.2,
-      "weightDelta": -0.0243
+      "won": 52,
+      "total": 79,
+      "winRatePct": 65.8,
+      "weightDelta": -0.0259
     },
     "40|MG_MATCH_2_6": {
-      "won": 52,
-      "total": 74,
-      "winRatePct": 70.3,
-      "weightDelta": -0.0073
+      "won": 55,
+      "total": 79,
+      "winRatePct": 69.6,
+      "weightDelta": -0.01
     },
     "40|HT_OVER_1.5": {
-      "won": 13,
-      "total": 30,
-      "winRatePct": 43.3,
+      "won": 14,
+      "total": 31,
+      "winRatePct": 45.2,
       "weightDelta": -0.06
     },
     "40|MG_MATCH_2_4": {
-      "won": 21,
-      "total": 36,
-      "winRatePct": 58.3,
-      "weightDelta": -0.0517
+      "won": 22,
+      "total": 38,
+      "winRatePct": 57.9,
+      "weightDelta": -0.0563
     },
     "40|MG_MATCH_1_4": {
-      "won": 76,
-      "total": 97,
-      "winRatePct": 78.4,
-      "weightDelta": 0.0267
+      "won": 82,
+      "total": 104,
+      "winRatePct": 78.8,
+      "weightDelta": 0.0288
     },
     "40|MG_MATCH_1_3": {
-      "won": 11,
-      "total": 13,
-      "winRatePct": 84.6,
-      "weightDelta": 0.0172
+      "won": 12,
+      "total": 14,
+      "winRatePct": 85.7,
+      "weightDelta": 0.0202
     },
     "40|UNDER_3.5": {
-      "won": 15,
-      "total": 19,
-      "winRatePct": 78.9,
-      "weightDelta": 0.0139
+      "won": 17,
+      "total": 21,
+      "winRatePct": 81,
+      "weightDelta": 0.0197
     },
     "40|GG": {
-      "won": 16,
-      "total": 37,
-      "winRatePct": 43.2,
+      "won": 17,
+      "total": 38,
+      "winRatePct": 44.7,
       "weightDelta": -0.06
     },
     "40|HT_OVER_0.5": {
-      "won": 64,
-      "total": 86,
+      "won": 67,
+      "total": 90,
       "winRatePct": 74.4,
-      "weightDelta": 0.0102
+      "weightDelta": 0.0103
     },
     "40|HT_MG_1_2": {
-      "won": 20,
-      "total": 43,
-      "winRatePct": 46.5,
+      "won": 21,
+      "total": 45,
+      "winRatePct": 46.7,
       "weightDelta": -0.06
     },
     "40|DC_1X": {
-      "won": 28,
-      "total": 36,
-      "winRatePct": 77.8,
-      "weightDelta": 0.0218
+      "won": 30,
+      "total": 38,
+      "winRatePct": 78.9,
+      "weightDelta": 0.0277
     },
     "40|MG_CASA_1_3": {
-      "won": 73,
-      "total": 97,
-      "winRatePct": 75.3,
-      "weightDelta": 0.0137
+      "won": 77,
+      "total": 102,
+      "winRatePct": 75.5,
+      "weightDelta": 0.0147
     },
     "40|OVER_2.5": {
       "won": 16,
@@ -3431,28 +3431,40 @@
       "weightDelta": -0.06
     },
     "40|MG_AWAY_1_3": {
-      "won": 20,
-      "total": 34,
-      "winRatePct": 58.8,
-      "weightDelta": -0.047
+      "won": 21,
+      "total": 35,
+      "winRatePct": 60,
+      "weightDelta": -0.0441
     },
     "40|MG_CASA_2_5": {
-      "won": 20,
-      "total": 40,
+      "won": 21,
+      "total": 42,
       "winRatePct": 50,
       "weightDelta": -0.06
     },
     "40|MG_CASA_2_6": {
-      "won": 20,
-      "total": 40,
+      "won": 21,
+      "total": 42,
       "winRatePct": 50,
       "weightDelta": -0.06
     },
+    "40|MG_AWAY_2_5": {
+      "won": 3,
+      "total": 10,
+      "winRatePct": 30,
+      "weightDelta": -0.0441
+    },
+    "40|MG_AWAY_2_6": {
+      "won": 4,
+      "total": 10,
+      "winRatePct": 40,
+      "weightDelta": -0.0336
+    },
     "40|DC_X2": {
-      "won": 10,
-      "total": 18,
-      "winRatePct": 55.6,
-      "weightDelta": -0.0311
+      "won": 11,
+      "total": 19,
+      "winRatePct": 57.9,
+      "weightDelta": -0.0281
     },
     "201|MG_MATCH_1_4": {
       "won": 19,
@@ -4853,28 +4865,28 @@
       "weightDelta": -0.0441
     },
     "42|OVER_1.5": {
-      "won": 58,
-      "total": 71,
-      "winRatePct": 81.7,
-      "weightDelta": 0.0407
+      "won": 60,
+      "total": 74,
+      "winRatePct": 81.1,
+      "weightDelta": 0.0381
     },
     "42|MG_MATCH_2_5": {
-      "won": 55,
-      "total": 71,
-      "winRatePct": 77.5,
-      "weightDelta": 0.023
+      "won": 57,
+      "total": 74,
+      "winRatePct": 77,
+      "weightDelta": 0.0211
     },
     "42|MG_MATCH_2_6": {
-      "won": 57,
-      "total": 71,
-      "winRatePct": 80.3,
-      "weightDelta": 0.0348
+      "won": 59,
+      "total": 74,
+      "winRatePct": 79.7,
+      "weightDelta": 0.0325
     },
     "42|MG_MATCH_1_4": {
-      "won": 63,
-      "total": 80,
-      "winRatePct": 78.8,
-      "weightDelta": 0.0284
+      "won": 64,
+      "total": 82,
+      "winRatePct": 78,
+      "weightDelta": 0.0254
     },
     "42|UNDER_3.5": {
       "won": 25,
@@ -4883,10 +4895,10 @@
       "weightDelta": -0.0021
     },
     "42|MG_CASA_1_3": {
-      "won": 57,
-      "total": 80,
-      "winRatePct": 71.3,
-      "weightDelta": -0.0031
+      "won": 62,
+      "total": 86,
+      "winRatePct": 72.1,
+      "weightDelta": 0.0004
     },
     "42|MG_AWAY_1_3": {
       "won": 12,
@@ -4901,16 +4913,16 @@
       "weightDelta": -0.0252
     },
     "42|DC_X2": {
-      "won": 10,
-      "total": 17,
-      "winRatePct": 58.8,
-      "weightDelta": -0.0235
+      "won": 11,
+      "total": 19,
+      "winRatePct": 57.9,
+      "weightDelta": -0.0281
     },
     "42|HT_OVER_0.5": {
-      "won": 25,
-      "total": 36,
-      "winRatePct": 69.4,
-      "weightDelta": -0.0097
+      "won": 26,
+      "total": 38,
+      "winRatePct": 68.4,
+      "weightDelta": -0.0143
     },
     "42|MG_MATCH_2_4": {
       "won": 25,
@@ -4926,15 +4938,15 @@
     },
     "42|HT_OVER_1.5": {
       "won": 6,
-      "total": 11,
-      "winRatePct": 54.5,
-      "weightDelta": -0.0202
+      "total": 12,
+      "winRatePct": 50,
+      "weightDelta": -0.0277
     },
     "42|HT_MG_1_2": {
-      "won": 14,
-      "total": 23,
-      "winRatePct": 60.9,
-      "weightDelta": -0.0269
+      "won": 15,
+      "total": 24,
+      "winRatePct": 62.5,
+      "weightDelta": -0.0239
     },
     "42|DC_1X": {
       "won": 21,
@@ -4944,14 +4956,14 @@
     },
     "42|MG_CASA_2_5": {
       "won": 12,
-      "total": 25,
-      "winRatePct": 48,
+      "total": 26,
+      "winRatePct": 46.2,
       "weightDelta": -0.06
     },
     "42|MG_CASA_2_6": {
       "won": 12,
-      "total": 25,
-      "winRatePct": 48,
+      "total": 26,
+      "winRatePct": 46.2,
       "weightDelta": -0.06
     }
   },
