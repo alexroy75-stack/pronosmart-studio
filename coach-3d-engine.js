@@ -900,7 +900,8 @@ class RealtimeVoiceCall {
           }
         } else if (t === 'conversation.item.input_audio_transcription.completed') {
           const txt = String(msg?.transcript || '').trim();
-          if (txt) {
+          const isWhisperGhost = /^(sottotitoli creati|amara\.org|al prossimo episodio|grazie a tutti|ci vediamo alla prossima|grazie per la visione|\.+)$/i.test(txt);
+          if (txt && txt.length >= 2 && !isWhisperGhost) {
             try { onTranscript('user', txt); } catch {}
           }
         } else if (t === 'response.function_call_arguments.done') {
@@ -980,6 +981,16 @@ class RealtimeVoiceCall {
       try { this.opts.onEnd(null); } catch {}
     }
   }
+  setMuted(muted) {
+    this.muted = Boolean(muted);
+    try {
+      this.stream?.getAudioTracks?.().forEach((tr) => { tr.enabled = !this.muted; });
+    } catch {}
+    return this.muted;
+  }
+  isMuted() {
+    return Boolean(this.muted);
+  }
   injectText(text, triggerReply = true) {
     const clean = String(text || '').trim().slice(0, 6000);
     if (!clean || !this.active || !this.dc || this.dc.readyState !== 'open') return false;
@@ -1012,6 +1023,12 @@ const PronoSmartCoach3D = {
   SilentMicVAD,
   startLiveCall(opts) {
     return activeLiveCall.start(opts);
+  },
+  setLiveMuted(muted) {
+    return activeLiveCall.setMuted(muted);
+  },
+  isLiveMuted() {
+    return activeLiveCall.isMuted();
   },
   stopLiveCall() {
     activeLiveCall.stop();

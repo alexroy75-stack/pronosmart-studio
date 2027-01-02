@@ -4614,23 +4614,68 @@ document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
     `${t.operatore}: stato=${t.stage} (${t.bonus_type || 'Bonus'}${t.bonus_amount ? ` ${t.bonus_amount}€` : ''}${t.note ? ` — ${t.note}` : ''})`
   ).join(' | ') || 'Nessuna promo in corso registrata.';
   const memSummary = (Array.isArray(state.coachMemory) ? state.coachMemory.slice(-6) : []).join(' | ') || 'Nessuna nota salvata.';
+  const userNameHint = String(document.getElementById('mbSidebarUserName')?.textContent || '').trim().split(/\s+/)[0] || '';
+  const muteBtn = document.getElementById('btnCoachLiveMute');
+  const setLivePauseUi = (paused) => {
+    window.PronoSmartCoach3D?.setLiveMuted?.(paused);
+    if (muteBtn) {
+      muteBtn.classList.remove('hidden');
+      muteBtn.textContent = paused ? '🎙️ In Attesa — Premi per Riprendere' : '⏸️ Metti in Pausa';
+      muteBtn.style.borderColor = paused ? '#00ff7f' : '#facc15';
+      muteBtn.style.color = paused ? '#00ff7f' : '#fde047';
+      muteBtn.style.background = paused ? 'rgba(0,255,127,0.16)' : 'rgba(250,204,21,0.14)';
+    }
+    if (stEl) stEl.textContent = paused ? '⏸️ In pausa silenziosa (microfono spento)' : '📞 In linea Live — parla liberamente!';
+  };
+  if (muteBtn) {
+    muteBtn.classList.remove('hidden');
+    muteBtn.onclick = () => {
+      const nextPaused = !window.PronoSmartCoach3D?.isLiveMuted?.();
+      setLivePauseUi(nextPaused);
+    };
+  }
+  const updatePinnedCalcBar = (title, layEur, layOdd, liabEur, netEur, commPct, extraLine = '') => {
+    const bar = document.getElementById('mbCoachPinnedCalc');
+    if (!bar) return;
+    bar.classList.remove('hidden');
+    bar.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px;">
+        <strong style="font-size:12px; color:#00ff7f; letter-spacing:0.3px;">📌 ${title}</strong>
+        <button type="button" id="btnClosePinnedCalc" style="background:transparent; border:1px solid rgba(148,163,184,0.4); color:#cbd5e1; border-radius:6px; padding:1px 7px; font-size:11px; cursor:pointer;">✕</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; font-size:13px; color:#f8fafc;">
+        <span>Banca: <strong style="color:#fde047; font-size:15px;">${Number(layEur).toFixed(2)} €</strong> <span style="color:#7dd3fc;">@${Number(layOdd).toFixed(2)}</span> <small style="color:#94a3b8;">(comm. ${commPct}%)</small></span>
+        <span>Resp.: <strong style="color:#f472b6;">${Number(liabEur).toFixed(2)} €</strong></span>
+        <span>Netto: <strong style="color:${Number(netEur) >= 0 ? '#00ff7f' : '#fb7185'};">${Number(netEur) >= 0 ? '+' : ''}${Number(netEur).toFixed(2)} €</strong></span>
+      </div>
+      ${extraLine ? `<div style="font-size:11.5px; color:#cbd5e1; margin-top:4px;">${extraLine}</div>` : ''}
+    `;
+    document.getElementById('btnClosePinnedCalc')?.addEventListener('click', () => bar.classList.add('hidden'));
+  };
   window.PronoSmartCoach3D?.startLiveCall?.({
     scope: 'mb',
     persona: activeCoachPersona || 'elena',
-    contextHint: `Capitale libero: ${getPoolStats().free}€. CONTI ADM (${(state.operators || []).length}): ${accountsSummary}. PROMO IN DASHBOARD (${allPromos.length}): ${promosSummary}. SCHEDA PROMO CLIENTE: ${trackerSummary}. QUOTE EXCHANGE LIVE: ${exSummary}. MEMORIA CLIENTE: ${memSummary}. (Non inventare mai promo o quote non presenti!)`,
+    contextHint: `${userNameHint ? `NOME CLIENTE: ${userNameHint}. ` : ''}DATA OGGI: ${new Date().toLocaleDateString('it-IT', { timeZone: 'Europe/Rome' })}. Capitale libero: ${getPoolStats().free}€. CONTI ADM (${(state.operators || []).length}): ${accountsSummary}. PROMO IN DASHBOARD (${allPromos.length}): ${promosSummary}. SCHEDA PROMO CLIENTE: ${trackerSummary}. QUOTE EXCHANGE LIVE: ${exSummary}. MEMORIA CLIENTE: ${memSummary}. (Non inventare mai promo o quote non presenti!)`,
     onState: (st) => setCoachAvatarState(st),
-    onStatus: (msg) => { if (stEl) stEl.textContent = msg; },
+    onStatus: (msg) => { if (stEl && !window.PronoSmartCoach3D?.isLiveMuted?.()) stEl.textContent = msg; },
     onTranscript: (role, txt) => {
       if (!txt) return;
       appendCoachBubble(role === 'user' ? 'user' : 'assistant', txt, role === 'user' ? '🎙️ Tu (Voce)' : '🎙️ Live');
     },
     onToolCall: async (name, args) => {
+      if (name === 'mb_pause_listening') {
+        setTimeout(() => setLivePauseUi(true), 1800);
+        return { ok: true, paused: true, note: 'Microfono messo in pausa silenziosa.' };
+      }
       if (name === 'mb_find_exchange_matches') {
         const sp = String(args?.sport || 'all').toLowerCase();
         const minO = Number(args?.min_odd || 1.2);
         const maxO = Number(args?.max_odd || 50);
+        const dFlt = String(args?.date_filter || 'all').toLowerCase();
         const isBsk = (x) => /nba|euroleg|basket/i.test(`${x.sport || ''} ${x.competition || x.league || ''}`);
         const isTen = (x) => /tennis|atp|wta/i.test(`${x.sport || ''} ${x.competition || x.league || ''}`);
+        const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+        const tomorrowIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(Date.now() + 86400000));
         // HC-215: Elena aggiorna DA SOLA le quote Exchange live se il pool è vuoto o manca lo sport richiesto (NBA/Tennis)!
         const curPool = Array.isArray(exchangeOddsPool) ? exchangeOddsPool : [];
         const needSportSync =
@@ -4643,30 +4688,58 @@ document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
           try { await loadLiveExchangeOdds(true); } catch {}
         }
         const pool = Array.isArray(exchangeOddsPool) ? exchangeOddsPool : [];
+        const computeRealRating = (bo, lo) => {
+          if (bo <= 1.01 || lo <= 1.01) return 0;
+          const laySt = bo / (lo - 0.05);
+          return Number(((1 + (laySt * 0.95 - 1)) * 100).toFixed(1));
+        };
+        const getEventRomeDate = (x) => {
+          const iso = x.startTime || x.start_time_utc || x.commenceTime || '';
+          if (!iso) return '';
+          try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(iso)); } catch { return ''; }
+        };
+        const getEventTimeLabel = (x) => {
+          const iso = x.startTime || x.start_time_utc || x.commenceTime || '';
+          if (!iso) return '';
+          try {
+            const d = new Date(iso);
+            return d.toLocaleString('it-IT', { timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+          } catch { return ''; }
+        };
         const filtered = pool
           .filter((x) => {
             const bo = Number(x.backOdd || 0);
             const lo = Number(x.layOdd || 0);
             if (bo < minO || bo > maxO || lo <= 1.05) return false;
-            if (sp === 'basketball') return isBsk(x);
-            if (sp === 'tennis') return isTen(x);
-            if (sp === 'soccer') return !isBsk(x) && !isTen(x);
+            if (sp === 'basketball' && !isBsk(x)) return false;
+            if (sp === 'tennis' && !isTen(x)) return false;
+            if (sp === 'soccer' && (isBsk(x) || isTen(x))) return false;
+            if (dFlt === 'today' || dFlt === 'tomorrow') {
+              const evDay = getEventRomeDate(x);
+              if (evDay && evDay !== (dFlt === 'today' ? todayIso : tomorrowIso)) return false;
+            }
             return true;
           })
-          .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
-          .slice(0, 5)
-          .map((x) => ({
-            sport: isBsk(x) ? 'Basket' : isTen(x) ? 'Tennis' : 'Calcio',
-            match: x.match || `${x.home || ''} - ${x.away || ''}`,
-            lega: x.competition || x.league || '',
-            esito: x.selection || x.outcome || '',
-            punta: Number(x.backOdd || 0),
-            banca: Number(x.layOdd || 0),
-            rating_pct: Number(x.rating || 0),
-          }));
+          .map((x) => {
+            const bo = Number(x.backOdd || 0);
+            const lo = Number(x.layOdd || 0);
+            const rt = Number(x.rating || x.rating_pct || 0) > 10 ? Number(x.rating || x.rating_pct) : computeRealRating(bo, lo);
+            return {
+              sport: isBsk(x) ? 'Basket' : isTen(x) ? 'Tennis' : 'Calcio',
+              match: x.match || `${x.home || ''} - ${x.away || ''}`,
+              lega: x.competition || x.league || '',
+              data_ora: getEventTimeLabel(x),
+              esito: x.selection || x.outcome || '',
+              punta: bo,
+              banca: lo,
+              rating_pct: rt,
+            };
+          })
+          .sort((a, b) => b.rating_pct - a.rating_pct)
+          .slice(0, 5);
         if (filtered.length) {
-          const lines = filtered.map((m) => `• **${m.match}** (${m.lega}) — ${m.esito} • Punta **@${m.punta}** / Banca **@${m.banca}** (Rating **${m.rating_pct}%**)`);
-          appendCoachBubble('assistant', `🔍 **Partite trovate sull'Exchange:**\n${lines.join('\n')}`, 'Quote Live');
+          const lines = filtered.map((m) => `• **${m.match}** (${m.lega}${m.data_ora ? ` • ${m.data_ora}` : ''}) — ${m.esito} • Punta **@${m.punta}** / Banca **@${m.banca}** (Rating **${m.rating_pct}%**)`);
+          appendCoachBubble('assistant', `🔍 **Partite trovate sull'Exchange${dFlt === 'today' ? ' (Oggi)' : ''}:**\n${lines.join('\n')}`, 'Quote Live');
         }
         return { ok: true, count: filtered.length, matches: filtered };
       }
@@ -4685,14 +4758,53 @@ document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
           return { layStake, liability, profitBook, profitExch, netProfit: Math.min(profitBook, profitExch) };
         };
         const commPct = Number(args?.commission_pct ?? 5);
-        const r1 = calcOne(args?.mode, args?.stake, args?.back_odd, args?.lay_odd, commPct);
+        const c = Math.max(0, Math.min(10, commPct)) / 100;
+        const alreadyLay = Math.max(0, Number(args?.already_layed_stake || 0));
+        const alreadyOdd = Number(args?.already_layed_odd || args?.lay_odd || 0);
+        const bo = Math.max(1.01, Number(args?.back_odd || 1.01));
+        const lo = Math.max(1.01, Number(args?.lay_odd || 1.01));
+        const S = Math.max(0, Number(args?.stake || 0));
+
+        // HC-216: BANCATA PARZIALE ESATTA (es. già abbinati 20€ @3.15, calcola subito la parte residua @3.20!)
+        if (alreadyLay > 0 && alreadyOdd > 1.01) {
+          const isSnr = String(args?.mode) === 'snr';
+          const isReal = String(args?.mode) === 'real_bonus';
+          const bookWinGross = isSnr ? S * (bo - 1) : S * bo;
+          const liab1 = alreadyLay * (alreadyOdd - 1);
+          const exchWin1 = alreadyLay * (1 - c);
+          // Bilancia i due esiti: (bookWinGross - liab1 - lay2*(lo-1)) == (exchWin1 + lay2*(1-c) - (isSnr||isReal ? 0 : S))
+          const rhsBase = isSnr || isReal ? exchWin1 : (exchWin1 - S);
+          const remLay = Math.max(0, (bookWinGross - liab1 - rhsBase) / (lo - c));
+          const remLiab = remLay * (lo - 1);
+          const totalNet = Math.min(bookWinGross - liab1 - remLiab, rhsBase + remLay * (1 - c));
+          const outObj = {
+            ok: true,
+            tipo: 'bancata_parziale_residua',
+            gia_abbinati_eur: Number(alreadyLay.toFixed(2)),
+            gia_abbinati_quota: Number(alreadyOdd.toFixed(2)),
+            bancata_residua_eur: Number(remLay.toFixed(2)),
+            responsabilita_residua_eur: Number(remLiab.toFixed(2)),
+            profitto_netto_totale_eur: Number(totalNet.toFixed(2)),
+            commissione_pct: commPct,
+          };
+          const extra = `Già abbinati ${alreadyLay.toFixed(2)} € @${alreadyOdd.toFixed(2)} → Completa ora bancando ${outObj.bancata_residua_eur.toFixed(2)} € @${lo.toFixed(2)}`;
+          updatePinnedCalcBar('BANCATA RESIDUA (PARZIALE)', outObj.bancata_residua_eur, lo, outObj.responsabilita_residua_eur, outObj.profitto_netto_totale_eur, commPct, extra);
+          appendCoachBubble(
+            'assistant',
+            `🧮 **Bancata Residua Esatta (Parziale):**\n• Già abbinati: **${alreadyLay.toFixed(2)} €** @${alreadyOdd.toFixed(2)}\n• **Banca ORA il residuo:** **${outObj.bancata_residua_eur.toFixed(2)} €** @${lo.toFixed(2)} (comm. ${commPct}%)\n• **Responsabilità residua:** **${outObj.responsabilita_residua_eur.toFixed(2)} €**\n• **Esito netto totale garantito:** **${outObj.profitto_netto_totale_eur >= 0 ? '+' : ''}${outObj.profitto_netto_totale_eur.toFixed(2)} €**`,
+            'Calcolatore Parziale'
+          );
+          return outObj;
+        }
+
+        const r1 = calcOne(args?.mode, S, bo, lo, commPct);
         let totalLay = r1.layStake;
         let totalLiab = r1.liability;
         let totalNet = r1.netProfit;
         let combined = false;
         if (Number(args?.second_stake || 0) > 0) {
           combined = true;
-          const r2 = calcOne(args?.second_mode || args?.mode, args?.second_stake, args?.second_back_odd || args?.back_odd, args?.lay_odd, commPct);
+          const r2 = calcOne(args?.second_mode || args?.mode, args?.second_stake, args?.second_back_odd || bo, lo, commPct);
           totalLay += r2.layStake;
           totalLiab += r2.liability;
           totalNet += r2.netProfit;
@@ -4705,9 +4817,18 @@ document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
           multi_bonus_combinati: combined,
           commissione_pct: commPct,
         };
+        updatePinnedCalcBar(
+          combined ? 'CALCOLO ATTIVO (BANCATA UNICA 2 BONUS)' : 'CALCOLO ATTIVO IN PRIMO PIANO',
+          outObj.bancata_unica_eur,
+          lo,
+          outObj.responsabilita_eur,
+          outObj.profitto_netto_eur,
+          commPct,
+          `Punta ${S.toFixed(0)} € @${bo.toFixed(2)}${combined ? ` + ${Number(args.second_stake).toFixed(0)} € @${Number(args.second_back_odd || bo).toFixed(2)}` : ''}`
+        );
         appendCoachBubble(
           'assistant',
-          `🧮 **Calcolo Esatto${combined ? ' (Bancata Unica 2 Bonus)' : ''}:**\n• **Banca sull'Exchange:** **${outObj.bancata_unica_eur.toFixed(2)} €** @${Number(args?.lay_odd || 0).toFixed(2)} (comm. ${commPct}%)\n• **Responsabilità richiesta:** **${outObj.responsabilita_eur.toFixed(2)} €**\n• **Esito netto garantito:** **${outObj.profitto_netto_eur >= 0 ? '+' : ''}${outObj.profitto_netto_eur.toFixed(2)} €**`,
+          `🧮 **Calcolo Esatto${combined ? ' (Bancata Unica 2 Bonus)' : ''}:**\n• **Banca sull'Exchange:** **${outObj.bancata_unica_eur.toFixed(2)} €** @${lo.toFixed(2)} (comm. ${commPct}%)\n• **Responsabilità richiesta:** **${outObj.responsabilita_eur.toFixed(2)} €**\n• **Esito netto garantito:** **${outObj.profitto_netto_eur >= 0 ? '+' : ''}${outObj.profitto_netto_eur.toFixed(2)} €**`,
           'Calcolatore Esatto'
         );
         return outObj;
@@ -4754,6 +4875,7 @@ document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
     onEnd: () => {
       const curName = getCoachShortName(activeCoachPersona);
       if (btn) btn.textContent = `📞 Parla Live con ${curName}`;
+      if (muteBtn) muteBtn.classList.add('hidden');
       setCoachAvatarState('idle');
     },
   });
