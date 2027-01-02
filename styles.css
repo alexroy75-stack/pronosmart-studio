@@ -7303,11 +7303,11 @@ html.ps-scrolling::-webkit-scrollbar-thumb {
 .seg-btn.active,
 .filter-chip.on {
   background: rgba(10, 18, 36, 0.97) !important;
-  border-color: #00ff7f !important;
+  border-color: var(--rim-bright, #00ff7f) !important;
   color: #ffffff !important;
   box-shadow:
-    0 0 10px rgba(0, 255, 127, 0.72),
-    0 0 20px rgba(0, 255, 127, 0.5) !important;
+    0 0 10px var(--glow, rgba(0, 255, 127, 0.72)),
+    0 0 22px var(--glow, rgba(0, 255, 127, 0.55)) !important;
 }
 .leg-swap:hover {
   background: rgba(10, 18, 36, 0.98) !important;
