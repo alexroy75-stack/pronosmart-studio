@@ -4629,9 +4629,20 @@ document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
         const sp = String(args?.sport || 'all').toLowerCase();
         const minO = Number(args?.min_odd || 1.2);
         const maxO = Number(args?.max_odd || 50);
-        const pool = Array.isArray(exchangeOddsPool) ? exchangeOddsPool : [];
         const isBsk = (x) => /nba|euroleg|basket/i.test(`${x.sport || ''} ${x.competition || x.league || ''}`);
         const isTen = (x) => /tennis|atp|wta/i.test(`${x.sport || ''} ${x.competition || x.league || ''}`);
+        // HC-215: Elena aggiorna DA SOLA le quote Exchange live se il pool è vuoto o manca lo sport richiesto (NBA/Tennis)!
+        const curPool = Array.isArray(exchangeOddsPool) ? exchangeOddsPool : [];
+        const needSportSync =
+          !curPool.length ||
+          (sp === 'basketball' && !curPool.some(isBsk)) ||
+          (sp === 'tennis' && !curPool.some(isTen)) ||
+          (sp === 'all' && !curPool.some(isBsk));
+        if (needSportSync && typeof loadLiveExchangeOdds === 'function') {
+          appendCoachBubble('assistant', '📡 Aggiorno al volo le quote live di Calcio, NBA e Tennis sull\'Exchange...', 'Sync Live');
+          try { await loadLiveExchangeOdds(true); } catch {}
+        }
+        const pool = Array.isArray(exchangeOddsPool) ? exchangeOddsPool : [];
         const filtered = pool
           .filter((x) => {
             const bo = Number(x.backOdd || 0);
