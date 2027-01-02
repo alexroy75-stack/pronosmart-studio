@@ -13802,7 +13802,7 @@ async function bootstrap() {
   document.getElementById('btnClearDalForm')?.addEventListener('click', clearDalForm);
   window.addEventListener('message', (ev) => {
     if (ev?.data?.type === 'PRONOM_BACK_HOME') {
-      switchMainTab('generator');
+      switchMainTab('home');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   });
