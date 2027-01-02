@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2027-01-02T13:21:01.259Z",
+  "generatedAt": "2027-01-02T13:40:51.063Z",
   "architecture": "2-level-adaptive (L1: leagueProfiles + L2: leagueMarketWeights/marketSummary)",
   "leaguesAnalyzed": 72,
   "fetchedNewEuLeagues": 0,
-  "fixturesScanned": 9848,
-  "predictionsBacktested": 22614,
+  "fixturesScanned": 9849,
+  "predictionsBacktested": 22618,
   "marketsTracked": 22,
   "leagueProfiles": {
     "39": {
@@ -186,13 +186,13 @@
     "135": {
       "leagueId": 135,
       "season": 2026,
-      "matches": 160,
+      "matches": 161,
       "avgGoals": 3.11,
-      "over15Pct": 82.5,
-      "over25Pct": 60.6,
-      "bttsPct": 55,
-      "htOver05Pct": 73.1,
-      "dc1xPct": 65.6
+      "over15Pct": 82.6,
+      "over25Pct": 60.9,
+      "bttsPct": 55.3,
+      "htOver05Pct": 73.3,
+      "dc1xPct": 65.8
     },
     "136": {
       "leagueId": 136,
@@ -862,22 +862,22 @@
       "weightDelta": 0.0074
     },
     "MG_MATCH_1_4": {
-      "won": 1628,
-      "total": 2097,
+      "won": 1629,
+      "total": 2098,
       "winRatePct": 77.6,
       "weightDelta": 0.0237
     },
     "MG_MATCH_1_3": {
-      "won": 538,
-      "total": 822,
+      "won": 539,
+      "total": 823,
       "winRatePct": 65.5,
-      "weightDelta": -0.0275
+      "weightDelta": -0.0273
     },
     "UNDER_3.5": {
-      "won": 899,
-      "total": 1207,
+      "won": 900,
+      "total": 1208,
       "winRatePct": 74.5,
-      "weightDelta": 0.0104
+      "weightDelta": 0.0105
     },
     "MG_MATCH_2_4": {
       "won": 589,
@@ -923,8 +923,8 @@
     },
     "NG": {
       "won": 91,
-      "total": 201,
-      "winRatePct": 45.3,
+      "total": 202,
+      "winRatePct": 45,
       "weightDelta": -0.06
     },
     "HT_MG_1_2": {
@@ -3894,22 +3894,22 @@
       "weightDelta": 0.0038
     },
     "135|MG_MATCH_1_4": {
-      "won": 29,
-      "total": 33,
-      "winRatePct": 87.9,
-      "weightDelta": 0.055
+      "won": 30,
+      "total": 34,
+      "winRatePct": 88.2,
+      "weightDelta": 0.058
     },
     "135|MG_MATCH_1_3": {
-      "won": 11,
-      "total": 13,
-      "winRatePct": 84.6,
-      "weightDelta": 0.0172
+      "won": 12,
+      "total": 14,
+      "winRatePct": 85.7,
+      "weightDelta": 0.0202
     },
     "135|UNDER_3.5": {
-      "won": 12,
-      "total": 13,
-      "winRatePct": 92.3,
-      "weightDelta": 0.0277
+      "won": 13,
+      "total": 14,
+      "winRatePct": 92.9,
+      "weightDelta": 0.0307
     },
     "135|DC_X2": {
       "won": 11,
