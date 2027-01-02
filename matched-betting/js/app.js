@@ -3518,22 +3518,43 @@ function upsertClientPromoStage({ operatore, stage, bonus_type = '', bonus_amoun
   return entry;
 }
 
-function getCoachExchangeLiveSummary(limit = 8) {
+function getCoachExchangeLiveSummary(limit = 18) {
   const pool = Array.isArray(exchangeOddsPool) ? exchangeOddsPool : [];
   if (!pool.length) return [];
-  return pool
+  const valid = pool
     .filter((x) => Number(x.backOdd) > 1.2 && Number(x.layOdd) > 1.2)
-    .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
-    .slice(0, limit)
-    .map((x) => ({
-      match: x.match || `${x.home || ''} - ${x.away || ''}`.trim(),
-      lega: x.competition || x.league || '',
-      esito: x.selection || x.outcome || '1X2',
-      punta: Number(x.backOdd || 0),
-      banca: Number(x.layOdd || 0),
-      rating_pct: Number(x.rating || 0),
-      liquidita_eur: Number(x.liquidity || x.layLiquidity || 0),
-    }));
+    .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
+  const picked = [];
+  const seen = new Set();
+  const addItems = (arr, maxN) => {
+    let added = 0;
+    for (const x of arr) {
+      if (added >= maxN || picked.length >= limit) break;
+      const key = `${x.match || ''}|${x.selection || x.outcome || ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      picked.push(x);
+      added += 1;
+    }
+  };
+  const isBsk = (x) => /nba|euroleg|basket/i.test(`${x.sport || ''} ${x.competition || x.league || ''}`);
+  const isTen = (x) => /tennis|atp|wta/i.test(`${x.sport || ''} ${x.competition || x.league || ''}`);
+  // Garantisce a Elena mix bilanciato: Calcio + NBA/Basket + Tennis + Quote Alte (>= 3.00 per Freebet/Bet365)
+  addItems(valid.filter(isBsk), 5);
+  addItems(valid.filter(isTen), 4);
+  addItems(valid.filter((x) => Number(x.backOdd) >= 3.0), 4);
+  addItems(valid.filter((x) => !isBsk(x) && !isTen(x)), 6);
+  addItems(valid, limit);
+  return picked.map((x) => ({
+    sport: isBsk(x) ? 'Basket' : isTen(x) ? 'Tennis' : 'Calcio',
+    match: x.match || `${x.home || ''} - ${x.away || ''}`.trim(),
+    lega: x.competition || x.league || '',
+    esito: x.selection || x.outcome || '1X2',
+    punta: Number(x.backOdd || 0),
+    banca: Number(x.layOdd || 0),
+    rating_pct: Number(x.rating || 0),
+    liquidita_eur: Number(x.liquidity || x.layLiquidity || 0),
+  }));
 }
 
 function buildCoachUserContext() {
@@ -3582,7 +3603,7 @@ function buildCoachUserContext() {
     },
     promo_attive_convenienti: activePromos,
     scheda_promo_cliente: Array.isArray(state.promoTracker) ? state.promoTracker.slice(0, 12) : [],
-    quote_exchange_live: getCoachExchangeLiveSummary(8),
+    quote_exchange_live: getCoachExchangeLiveSummary(18),
     memoria_coach: Array.isArray(state.coachMemory) ? state.coachMemory.slice(-12) : [],
   };
 }
