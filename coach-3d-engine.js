@@ -1055,9 +1055,10 @@ const PronoSmartCoach3D = {
   get(key) {
     return instances.get(key) || null;
   },
-  async speakDirect(text, { persona = 'marco', onStart, onDone, onStatus } = {}) {
+  unlockAudio,
+  async speakDirect(text, { persona = 'marco', voiceOverride = '', onStart, onDone, onStatus } = {}) {
     const temp = new LivingCoachInstance(null, { persona });
-    return temp.speak(text, { persona, onStart, onDone, onStatus });
+    return temp.speak(text, { persona, voiceOverride, onStart, onDone, onStatus });
   },
   fetchHdTts,
 };

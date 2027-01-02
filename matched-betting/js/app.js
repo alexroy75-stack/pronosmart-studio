@@ -4136,6 +4136,7 @@ async function sendCoachMessage(rawText) {
     const data = await res.json().catch(() => ({}));
     thinkingEl?.remove();
     if (!res.ok || !data?.ok) {
+      coachIsBusySpeakingOrThinking = false;
       setCoachAvatarState('idle');
       const errTxt = String(data?.error || '');
       if (res.status === 429 || /quota|limit|esaurit|resource_exhausted/i.test(errTxt)) {
@@ -4148,6 +4149,7 @@ async function sendCoachMessage(rawText) {
         } catch {}
       }
       appendCoachBubble('assistant', data?.error || 'Errore temporaneo del Coach AI. Riprova tra qualche secondo.');
+      scheduleHandsFreeResume(800);
       return;
     }
     try {
@@ -4182,8 +4184,10 @@ async function sendCoachMessage(rawText) {
     }
   } catch {
     thinkingEl?.remove();
+    coachIsBusySpeakingOrThinking = false;
     setCoachAvatarState('idle');
     appendCoachBubble('assistant', 'Errore di rete durante la connessione al Coach AI. Riprova tra un attimo.');
+    scheduleHandsFreeResume(800);
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Invia →'; }
   }
@@ -4521,8 +4525,12 @@ async function animateAndSpeakCoachReply(rawText) {
     } catch {}
   }
 
-  const durMs = Math.min(7200, Math.max(3200, cleanText.length * 16));
-  coachTalkTimer = setTimeout(() => setCoachAvatarState('idle'), durMs);
+  const durMs = Math.min(7200, Math.max(2200, cleanText.length * 14));
+  coachTalkTimer = setTimeout(() => {
+    coachIsBusySpeakingOrThinking = false;
+    setCoachAvatarState('idle');
+    scheduleHandsFreeResume(480);
+  }, durMs);
 }
 
 function selectCoachPersona(personaId) {
@@ -4654,6 +4662,7 @@ if (voiceSelEl) {
   voiceSelEl.addEventListener('change', () => localStorage.setItem('mb_coach_voice_override_v2', voiceSelEl.value));
 }
 document.getElementById('btnTestCoachVoice')?.addEventListener('click', () => {
+  try { window.PronoSmartCoach3D?.unlockAudio?.(); } catch {}
   coachVoiceEnabled = true;
   localStorage.setItem('mb_coach_voice_v1', '1');
   syncCoachVoiceUi();
@@ -4694,6 +4703,7 @@ function updateHandsFreeUi() {
 }
 
 const startCoachVoiceDictation = (fromHandsFreeAuto = false) => {
+  try { window.PronoSmartCoach3D?.unlockAudio?.(); } catch {}
   try { window.speechSynthesis?.getVoices(); window.speechSynthesis?.resume(); } catch {}
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const micBtn = document.getElementById('btnCoachMic');
@@ -4805,6 +4815,7 @@ const startCoachVoiceDictation = (fromHandsFreeAuto = false) => {
 };
 // HC-226: Pulsante principale "Parla con Elena" -> Conversazione SEMPRE ATTIVA (microfono si riapre da solo dopo ogni risposta di Elena!) + tasto Pausa fisico
 document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
+  try { window.PronoSmartCoach3D?.unlockAudio?.(); } catch {}
   if (coachHandsFreeActive) {
     coachHandsFreeActive = false;
     coachHandsFreePaused = false;
