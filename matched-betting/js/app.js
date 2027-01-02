@@ -4422,7 +4422,7 @@ async function animateAndSpeakCoachReply(rawText) {
       || (slot ? window.PronoSmartCoach3D.mount('mb', slot, { assetBase: '../assets/', persona: personaKey }) : null);
     const statusEl = document.getElementById('mbCoachStageStatus');
     document.getElementById('btnCoachVoiceStop')?.classList.remove('hidden');
-    const voiceOverride = document.getElementById('mbCoachVoiceSelect')?.value || localStorage.getItem('mb_coach_voice_override_v1') || 'Aoede';
+    const voiceOverride = document.getElementById('mbCoachVoiceSelect')?.value || localStorage.getItem('mb_coach_voice_override_v2') || 'fish';
     const okHd = c3d
       ? await c3d.speak(cleanText, {
           persona: personaKey,
@@ -4628,9 +4628,9 @@ if (brainSelEl) {
   brainSelEl.addEventListener('change', () => localStorage.setItem('mb_coach_brain_v2', brainSelEl.value));
 }
 if (voiceSelEl) {
-  const savedVoice = localStorage.getItem('mb_coach_voice_override_v1') || 'Aoede';
+  const savedVoice = localStorage.getItem('mb_coach_voice_override_v2') || 'fish';
   voiceSelEl.value = savedVoice;
-  voiceSelEl.addEventListener('change', () => localStorage.setItem('mb_coach_voice_override_v1', voiceSelEl.value));
+  voiceSelEl.addEventListener('change', () => localStorage.setItem('mb_coach_voice_override_v2', voiceSelEl.value));
 }
 document.getElementById('btnTestCoachVoice')?.addEventListener('click', () => {
   coachVoiceEnabled = true;
