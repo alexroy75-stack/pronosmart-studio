@@ -817,6 +817,7 @@ class RealtimeVoiceCall {
       onState = () => {},
       onStatus = () => {},
       onToolCall = async () => ({ ok: true }),
+      onTranscript = () => {},
       onEnd = () => {},
     } = this.opts;
 
@@ -892,6 +893,16 @@ class RealtimeVoiceCall {
           this._resetIdleTimer();
           onState('idle');
           onStatus('📞 In linea Live — parla liberamente!');
+        } else if (t === 'response.output_audio_transcript.done' || t === 'response.audio_transcript.done') {
+          const txt = String(msg?.transcript || '').trim();
+          if (txt) {
+            try { onTranscript('assistant', txt); } catch {}
+          }
+        } else if (t === 'conversation.item.input_audio_transcription.completed') {
+          const txt = String(msg?.transcript || '').trim();
+          if (txt) {
+            try { onTranscript('user', txt); } catch {}
+          }
         } else if (t === 'response.function_call_arguments.done') {
           this._resetIdleTimer();
           const fnName = String(msg.name || '');

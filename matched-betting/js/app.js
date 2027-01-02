@@ -4620,7 +4620,87 @@ document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
     contextHint: `Capitale libero: ${getPoolStats().free}€. CONTI ADM (${(state.operators || []).length}): ${accountsSummary}. PROMO IN DASHBOARD (${allPromos.length}): ${promosSummary}. SCHEDA PROMO CLIENTE: ${trackerSummary}. QUOTE EXCHANGE LIVE: ${exSummary}. MEMORIA CLIENTE: ${memSummary}. (Non inventare mai promo o quote non presenti!)`,
     onState: (st) => setCoachAvatarState(st),
     onStatus: (msg) => { if (stEl) stEl.textContent = msg; },
+    onTranscript: (role, txt) => {
+      if (!txt) return;
+      appendCoachBubble(role === 'user' ? 'user' : 'assistant', txt, role === 'user' ? '🎙️ Tu (Voce)' : '🎙️ Live');
+    },
     onToolCall: async (name, args) => {
+      if (name === 'mb_find_exchange_matches') {
+        const sp = String(args?.sport || 'all').toLowerCase();
+        const minO = Number(args?.min_odd || 1.2);
+        const maxO = Number(args?.max_odd || 50);
+        const pool = Array.isArray(exchangeOddsPool) ? exchangeOddsPool : [];
+        const isBsk = (x) => /nba|euroleg|basket/i.test(`${x.sport || ''} ${x.competition || x.league || ''}`);
+        const isTen = (x) => /tennis|atp|wta/i.test(`${x.sport || ''} ${x.competition || x.league || ''}`);
+        const filtered = pool
+          .filter((x) => {
+            const bo = Number(x.backOdd || 0);
+            const lo = Number(x.layOdd || 0);
+            if (bo < minO || bo > maxO || lo <= 1.05) return false;
+            if (sp === 'basketball') return isBsk(x);
+            if (sp === 'tennis') return isTen(x);
+            if (sp === 'soccer') return !isBsk(x) && !isTen(x);
+            return true;
+          })
+          .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
+          .slice(0, 5)
+          .map((x) => ({
+            sport: isBsk(x) ? 'Basket' : isTen(x) ? 'Tennis' : 'Calcio',
+            match: x.match || `${x.home || ''} - ${x.away || ''}`,
+            lega: x.competition || x.league || '',
+            esito: x.selection || x.outcome || '',
+            punta: Number(x.backOdd || 0),
+            banca: Number(x.layOdd || 0),
+            rating_pct: Number(x.rating || 0),
+          }));
+        if (filtered.length) {
+          const lines = filtered.map((m) => `• **${m.match}** (${m.lega}) — ${m.esito} • Punta **@${m.punta}** / Banca **@${m.banca}** (Rating **${m.rating_pct}%**)`);
+          appendCoachBubble('assistant', `🔍 **Partite trovate sull'Exchange:**\n${lines.join('\n')}`, 'Quote Live');
+        }
+        return { ok: true, count: filtered.length, matches: filtered };
+      }
+      if (name === 'mb_calculate_bet') {
+        const calcOne = (mode, stake, bo, lo, comm) => {
+          const S = Math.max(0, Number(stake || 0));
+          const B = Math.max(1.01, Number(bo || 1.01));
+          const L = Math.max(1.01, Number(lo || 1.01));
+          const c = Math.max(0, Math.min(10, Number(comm ?? 5))) / 100;
+          const isSnr = String(mode) === 'snr';
+          const isReal = String(mode) === 'real_bonus';
+          const layStake = isSnr ? (S * (B - 1)) / (L - c) : (S * B) / (L - c);
+          const liability = layStake * (L - 1);
+          const profitBook = isSnr ? (S * (B - 1) - liability) : isReal ? (S * B - liability) : (S * (B - 1) - liability);
+          const profitExch = isSnr || isReal ? (layStake * (1 - c)) : (layStake * (1 - c) - S);
+          return { layStake, liability, profitBook, profitExch, netProfit: Math.min(profitBook, profitExch) };
+        };
+        const commPct = Number(args?.commission_pct ?? 5);
+        const r1 = calcOne(args?.mode, args?.stake, args?.back_odd, args?.lay_odd, commPct);
+        let totalLay = r1.layStake;
+        let totalLiab = r1.liability;
+        let totalNet = r1.netProfit;
+        let combined = false;
+        if (Number(args?.second_stake || 0) > 0) {
+          combined = true;
+          const r2 = calcOne(args?.second_mode || args?.mode, args?.second_stake, args?.second_back_odd || args?.back_odd, args?.lay_odd, commPct);
+          totalLay += r2.layStake;
+          totalLiab += r2.liability;
+          totalNet += r2.netProfit;
+        }
+        const outObj = {
+          ok: true,
+          bancata_unica_eur: Number(totalLay.toFixed(2)),
+          responsabilita_eur: Number(totalLiab.toFixed(2)),
+          profitto_netto_eur: Number(totalNet.toFixed(2)),
+          multi_bonus_combinati: combined,
+          commissione_pct: commPct,
+        };
+        appendCoachBubble(
+          'assistant',
+          `🧮 **Calcolo Esatto${combined ? ' (Bancata Unica 2 Bonus)' : ''}:**\n• **Banca sull'Exchange:** **${outObj.bancata_unica_eur.toFixed(2)} €** @${Number(args?.lay_odd || 0).toFixed(2)} (comm. ${commPct}%)\n• **Responsabilità richiesta:** **${outObj.responsabilita_eur.toFixed(2)} €**\n• **Esito netto garantito:** **${outObj.profitto_netto_eur >= 0 ? '+' : ''}${outObj.profitto_netto_eur.toFixed(2)} €**`,
+          'Calcolatore Esatto'
+        );
+        return outObj;
+      }
       if (name === 'mb_open_section' && args?.tab) {
         switchTab(String(args.tab));
         if (String(args.tab) === 'promos') fetchCloudPromos().catch(() => {});
