@@ -220,7 +220,7 @@ function base64ToBlobUrl(b64, mime = 'audio/wav') {
   return URL.createObjectURL(new Blob([bytes.buffer], { type: mime }));
 }
 
-async function fetchHdTts(text, persona = 'marco', signal = null) {
+async function fetchHdTts(text, persona = 'marco', signal = null, voiceOverride = '') {
   const clean = String(text || '')
     .replace(/\[\[[^\]]+\]\]/g, '')
     .replace(/[*_`#>~]/g, '')
@@ -231,7 +231,8 @@ async function fetchHdTts(text, persona = 'marco', signal = null) {
   if (!clean) return null;
 
   const pKey = String(persona || 'marco').toLowerCase();
-  const cacheKey = `${pKey}::${clean}`;
+  const vKey = String(voiceOverride || '').trim();
+  const cacheKey = `${pKey}:${vKey}::${clean}`;
   if (ttsCache.has(cacheKey)) return ttsCache.get(cacheKey);
 
   // HC-83: Cache permanente IndexedDB (0 ms, 0 chiamate API, sopravvive al reload!)
@@ -243,14 +244,14 @@ async function fetchHdTts(text, persona = 'marco', signal = null) {
 
   const attemptFetch = async () => {
     const ctrl = new AbortController();
-    const timeout = setTimeout(() => ctrl.abort(), 6500);
+    const timeout = setTimeout(() => ctrl.abort(), 9000);
     const onExternalAbort = () => ctrl.abort();
     if (signal) signal.addEventListener('abort', onExternalAbort, { once: true });
     try {
       const resp = await fetch(TTS_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: clean, persona: pKey }),
+        body: JSON.stringify({ text: clean, persona: pKey, voiceOverride: vKey || undefined }),
         signal: ctrl.signal,
       });
       if (!resp.ok) throw new Error(`TTS HTTP ${resp.status}`);
@@ -493,7 +494,7 @@ class LivingCoachInstance {
     this.setState('idle');
   }
 
-  async speak(text, { persona, onStart, onDone, onStatus } = {}) {
+  async speak(text, { persona, voiceOverride, onStart, onDone, onStatus } = {}) {
     this.stop();
     const usePersona = persona || this.persona || 'marco';
     const ctrl = new AbortController();
@@ -502,8 +503,8 @@ class LivingCoachInstance {
 
     try {
       this.setState('thinking');
-      if (typeof onStatus === 'function') onStatus('✨ Un attimo...');
-      const tts = await fetchHdTts(text, usePersona, ctrl.signal);
+      if (typeof onStatus === 'function') onStatus('✨ Preparo la voce calda...');
+      const tts = await fetchHdTts(text, usePersona, ctrl.signal, voiceOverride || '');
       if (!this.speaking || ctrl.signal.aborted || !tts) return false;
 
       const blobUrl = base64ToBlobUrl(tts.audioBase64, tts.mimeType || 'audio/wav');
