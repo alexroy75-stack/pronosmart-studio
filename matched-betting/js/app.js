@@ -4127,7 +4127,7 @@ async function sendCoachMessage(rawText) {
         message: msg,
         imageBase64: attachedImg?.base64 || undefined,
         imageMime: attachedImg?.mime || undefined,
-        preferredBrain: document.getElementById('mbCoachBrainSelect')?.value || localStorage.getItem('mb_coach_brain_v1') || 'deepseek-r1',
+        preferredBrain: document.getElementById('mbCoachBrainSelect')?.value || localStorage.getItem('mb_coach_brain_v2') || 'deepseek-v3',
         history: mbCoachHistory.slice(-10),
         context: buildCoachUserContext(),
         inviteCode: inviteCode || undefined,
@@ -4619,13 +4619,13 @@ document.getElementById('btnStartBeginnerCoachVoice')?.addEventListener('click',
   sendCoachMessage('Ciao! Sono principiante e parto da zero: salutami per nome, guidami subito sul budget e sul Simulatore 41 Book per vedere quanto posso ricavare e chiedimi quali bookmaker ho già aperti.');
 });
 
-// HC-223: Banco Prova Cervellone & Voce Calda (Zero OpenAI)
+// HC-224: Banco Prova Cervellone & Voce Calda (Zero OpenAI — default DeepSeek V3 veloce 1-2s!)
 const brainSelEl = document.getElementById('mbCoachBrainSelect');
 const voiceSelEl = document.getElementById('mbCoachVoiceSelect');
 if (brainSelEl) {
-  const savedBrain = localStorage.getItem('mb_coach_brain_v1') || 'deepseek-r1';
+  const savedBrain = localStorage.getItem('mb_coach_brain_v2') || 'deepseek-v3';
   brainSelEl.value = savedBrain;
-  brainSelEl.addEventListener('change', () => localStorage.setItem('mb_coach_brain_v1', brainSelEl.value));
+  brainSelEl.addEventListener('change', () => localStorage.setItem('mb_coach_brain_v2', brainSelEl.value));
 }
 if (voiceSelEl) {
   const savedVoice = localStorage.getItem('mb_coach_voice_override_v1') || 'Aoede';
@@ -4648,6 +4648,8 @@ document.getElementById('btnTopOpenCoach')?.addEventListener('click', () => {
 });
 
 let activeVoiceRecognition = null;
+let voiceSilenceTimer = null;
+let voiceTranscriptBuf = '';
 const startCoachVoiceDictation = () => {
   // Pre-sblocca audio + sintesi sul gesto utente (0 € Web Speech API — zero OpenAI!)
   try { window.speechSynthesis?.getVoices(); window.speechSynthesis?.resume(); } catch {}
@@ -4658,51 +4660,88 @@ const startCoachVoiceDictation = () => {
   const inp = document.getElementById('mbCoachInput');
   const shortName = getCoachShortName(activeCoachPersona);
   if (activeVoiceRecognition) {
+    if (voiceSilenceTimer) { clearTimeout(voiceSilenceTimer); voiceSilenceTimer = null; }
+    const toSend = String(voiceTranscriptBuf || inp?.value || '').trim();
+    voiceTranscriptBuf = '';
     try { activeVoiceRecognition.stop(); } catch {}
     activeVoiceRecognition = null;
+    if (toSend) sendCoachMessage(toSend);
     return;
   }
   if (!SR) {
     appendCoachBubble('assistant', 'La dettatura vocale è supportata su Chrome, Edge e Safari aggiornati. Puoi comunque scrivere la domanda normalmente qui sotto!');
     return;
   }
-  const setListeningUi = (on) => {
+  const setListeningUi = (on, statusOverride = '') => {
     micBtn?.classList.toggle('is-listening', on);
     stageMicBtn?.classList.toggle('is-listening', on);
     if (micBtn) micBtn.textContent = on ? '🔴' : '🎤';
-    if (stageMicBtn) stageMicBtn.textContent = on ? '🔴 Sto ascoltando... parla ora!' : `🎙️ Parla con ${shortName}`;
-    if (stEl) stEl.textContent = on ? '🎤 Ti ascolto — parla pure con calma!' : '🟢 Pronto ad ascoltarti';
+    if (stageMicBtn) stageMicBtn.textContent = on ? '🔴 Sto ascoltando... (clicca per inviare)' : `🎙️ Parla con ${shortName}`;
+    if (stEl) stEl.textContent = statusOverride || (on ? '🎤 Microfono aperto — parla pure con calma!' : '🟢 Pronto ad ascoltarti');
   };
   try {
     stopCoachSpeech();
     coachVoiceEnabled = true;
     localStorage.setItem('mb_coach_voice_v1', '1');
     syncCoachVoiceUi();
+    voiceTranscriptBuf = '';
+    if (voiceSilenceTimer) { clearTimeout(voiceSilenceTimer); voiceSilenceTimer = null; }
     const rec = new SR();
     activeVoiceRecognition = rec;
     rec.lang = 'it-IT';
-    rec.interimResults = false;
+    rec.continuous = true;
+    rec.interimResults = true;
     rec.maxAlternatives = 1;
     setListeningUi(true);
     rec.onresult = (ev) => {
-      const txt = String(ev?.results?.[0]?.[0]?.transcript || '').trim();
-      if (txt) {
-        if (inp) inp.value = txt;
-        sendCoachMessage(txt);
+      let full = '';
+      for (let i = 0; i < ev.results.length; i++) {
+        full += (ev.results[i]?.[0]?.transcript || '') + ' ';
+      }
+      const clean = full.replace(/\s+/g, ' ').trim();
+      voiceTranscriptBuf = clean;
+      if (inp) inp.value = clean;
+      if (voiceSilenceTimer) clearTimeout(voiceSilenceTimer);
+      // Invia automaticamente dopo 1.8s di pausa naturale a fine frase
+      if (clean) {
+        voiceSilenceTimer = setTimeout(() => {
+          const finalTxt = String(voiceTranscriptBuf || '').trim();
+          voiceTranscriptBuf = '';
+          if (activeVoiceRecognition) {
+            try { activeVoiceRecognition.stop(); } catch {}
+            activeVoiceRecognition = null;
+          }
+          setListeningUi(false);
+          if (finalTxt) sendCoachMessage(finalTxt);
+        }, 1850);
+      }
+    };
+    rec.onerror = (ev) => {
+      const code = String(ev?.error || '');
+      if (voiceSilenceTimer) { clearTimeout(voiceSilenceTimer); voiceSilenceTimer = null; }
+      activeVoiceRecognition = null;
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        setListeningUi(false, '⚠️ Permesso microfono bloccato — consenti il microfono nel browser (lucchetto in alto)');
+      } else if (code === 'audio-capture') {
+        setListeningUi(false, '⚠️ Nessun microfono rilevato sul PC');
+      } else if (code !== 'no-speech' && code !== 'aborted') {
+        setListeningUi(false, `⚠️ Errore microfono (${code})`);
+      } else {
+        setListeningUi(false);
       }
     };
     rec.onend = () => {
+      if (voiceSilenceTimer) { clearTimeout(voiceSilenceTimer); voiceSilenceTimer = null; }
+      const leftover = String(voiceTranscriptBuf || '').trim();
+      voiceTranscriptBuf = '';
       activeVoiceRecognition = null;
       setListeningUi(false);
-    };
-    rec.onerror = () => {
-      activeVoiceRecognition = null;
-      setListeningUi(false);
+      if (leftover) sendCoachMessage(leftover);
     };
     rec.start();
-  } catch {
+  } catch (e) {
     activeVoiceRecognition = null;
-    setListeningUi(false);
+    setListeningUi(false, `⚠️ Microfono non avviato: ${e?.message || 'riprova'}`);
   }
 };
 // HC-223: Il pulsante principale "Parla con Elena" ora usa il Microfono Pulito 0€ + Cervellone DeepSeek R1 + Voce Calda Gemini HD (ZERO OpenAI gpt-realtime!)
