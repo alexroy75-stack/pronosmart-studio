@@ -4396,16 +4396,37 @@ function setCoachAvatarState(mode) {
   }
 }
 
-function stopCoachSpeech() {
+let coachHandsFreeActive = false;
+let coachHandsFreePaused = false;
+let coachIsBusySpeakingOrThinking = false;
+
+function scheduleHandsFreeResume(delayMs = 500) {
+  if (!coachHandsFreeActive || coachHandsFreePaused || coachIsBusySpeakingOrThinking) return;
+  setTimeout(() => {
+    if (coachHandsFreeActive && !coachHandsFreePaused && !coachIsBusySpeakingOrThinking && !activeVoiceRecognition) {
+      startCoachVoiceDictation(true);
+    }
+  }, delayMs);
+}
+
+function stopCoachSpeech(resumeHandsFree = false) {
   if (coachTalkTimer) { clearTimeout(coachTalkTimer); coachTalkTimer = null; }
   try { window.PronoSmartCoach3D?.get('mb')?.stop(); } catch {}
   try { window.speechSynthesis?.cancel(); } catch {}
   document.getElementById('btnCoachVoiceStop')?.classList.add('hidden');
+  coachIsBusySpeakingOrThinking = false;
   setCoachAvatarState('idle');
+  if (resumeHandsFree) scheduleHandsFreeResume(480);
 }
 
 async function animateAndSpeakCoachReply(rawText) {
-  stopCoachSpeech();
+  stopCoachSpeech(false);
+  coachIsBusySpeakingOrThinking = true;
+  // Chiude temporaneamente il microfono mentre Elena parla (zero eco!)
+  if (activeVoiceRecognition) {
+    try { activeVoiceRecognition.stop(); } catch {}
+    activeVoiceRecognition = null;
+  }
   setCoachAvatarState('talking');
   const cleanText = String(rawText || '')
     .replace(/\[\[(?:OPEN_TAB|AUTO_OPEN|SAVE_MEM|SCROLL_TO):[^\]]+\]\]/gi, '')
@@ -4432,12 +4453,12 @@ async function animateAndSpeakCoachReply(rawText) {
             setCoachAvatarState('talking');
             if (statusEl) statusEl.textContent = `🗣️ ${prov || 'Voce Calda HD attiva'}`;
           },
-          onDone: () => stopCoachSpeech(),
+          onDone: () => stopCoachSpeech(true),
         })
       : await window.PronoSmartCoach3D.speakDirect(cleanText, {
           persona: personaKey,
           voiceOverride,
-          onDone: () => stopCoachSpeech(),
+          onDone: () => stopCoachSpeech(true),
         });
     if (okHd) return;
   }
@@ -4490,8 +4511,8 @@ async function animateAndSpeakCoachReply(rawText) {
           utter.pitch = 1.0;
           if (pickedVoice) utter.voice = pickedVoice;
           if (idx === chunks.length - 1) {
-            utter.onend = () => stopCoachSpeech();
-            utter.onerror = () => stopCoachSpeech();
+            utter.onend = () => stopCoachSpeech(true);
+            utter.onerror = () => stopCoachSpeech(true);
           }
           synth.speak(utter);
         });
@@ -4650,16 +4671,35 @@ document.getElementById('btnTopOpenCoach')?.addEventListener('click', () => {
 let activeVoiceRecognition = null;
 let voiceSilenceTimer = null;
 let voiceTranscriptBuf = '';
-const startCoachVoiceDictation = () => {
-  // Pre-sblocca audio + sintesi sul gesto utente (0 € Web Speech API — zero OpenAI!)
+
+function updateHandsFreeUi() {
+  const stageMicBtn = document.getElementById('btnCoachLiveCall');
+  const muteBtn = document.getElementById('btnCoachLiveMute');
+  const stEl = document.getElementById('mbCoachStageStatus');
+  const shortName = getCoachShortName(activeCoachPersona);
+  if (stageMicBtn) {
+    stageMicBtn.classList.toggle('is-listening', coachHandsFreeActive && !coachHandsFreePaused);
+    stageMicBtn.textContent = coachHandsFreeActive ? '🔴 Chiudi Conversazione' : `🎙️ Parla con ${shortName}`;
+  }
+  if (muteBtn) {
+    muteBtn.classList.toggle('hidden', !coachHandsFreeActive);
+    muteBtn.textContent = coachHandsFreePaused ? '🎙️ Riprendi Ascolto' : '⏸️ Metti in Pausa';
+    muteBtn.style.borderColor = coachHandsFreePaused ? '#00ff7f' : '#facc15';
+    muteBtn.style.color = coachHandsFreePaused ? '#00ff7f' : '#fde047';
+    muteBtn.style.background = coachHandsFreePaused ? 'rgba(0,255,127,0.16)' : 'rgba(250,204,21,0.14)';
+  }
+  if (stEl && coachHandsFreeActive && coachHandsFreePaused) {
+    stEl.textContent = '⏸️ In pausa silenziosa (microfono spento)';
+  }
+}
+
+const startCoachVoiceDictation = (fromHandsFreeAuto = false) => {
   try { window.speechSynthesis?.getVoices(); window.speechSynthesis?.resume(); } catch {}
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const micBtn = document.getElementById('btnCoachMic');
-  const stageMicBtn = document.getElementById('btnCoachLiveCall');
   const stEl = document.getElementById('mbCoachStageStatus');
   const inp = document.getElementById('mbCoachInput');
-  const shortName = getCoachShortName(activeCoachPersona);
-  if (activeVoiceRecognition) {
+  if (!fromHandsFreeAuto && activeVoiceRecognition) {
     if (voiceSilenceTimer) { clearTimeout(voiceSilenceTimer); voiceSilenceTimer = null; }
     const toSend = String(voiceTranscriptBuf || inp?.value || '').trim();
     voiceTranscriptBuf = '';
@@ -4674,13 +4714,12 @@ const startCoachVoiceDictation = () => {
   }
   const setListeningUi = (on, statusOverride = '') => {
     micBtn?.classList.toggle('is-listening', on);
-    stageMicBtn?.classList.toggle('is-listening', on);
     if (micBtn) micBtn.textContent = on ? '🔴' : '🎤';
-    if (stageMicBtn) stageMicBtn.textContent = on ? '🔴 Sto ascoltando... (clicca per inviare)' : `🎙️ Parla con ${shortName}`;
-    if (stEl) stEl.textContent = statusOverride || (on ? '🎤 Microfono aperto — parla pure con calma!' : '🟢 Pronto ad ascoltarti');
+    if (stEl) stEl.textContent = statusOverride || (on ? '🟢 Microfono sempre attivo — parla pure!' : (coachHandsFreePaused ? '⏸️ In pausa silenziosa' : '🟢 Pronto ad ascoltarti'));
+    updateHandsFreeUi();
   };
   try {
-    stopCoachSpeech();
+    if (!fromHandsFreeAuto) stopCoachSpeech(false);
     coachVoiceEnabled = true;
     localStorage.setItem('mb_coach_voice_v1', '1');
     syncCoachVoiceUi();
@@ -4702,7 +4741,6 @@ const startCoachVoiceDictation = () => {
       voiceTranscriptBuf = clean;
       if (inp) inp.value = clean;
       if (voiceSilenceTimer) clearTimeout(voiceSilenceTimer);
-      // Invia automaticamente dopo 1.8s di pausa naturale a fine frase
       if (clean) {
         voiceSilenceTimer = setTimeout(() => {
           const finalTxt = String(voiceTranscriptBuf || '').trim();
@@ -4711,9 +4749,19 @@ const startCoachVoiceDictation = () => {
             try { activeVoiceRecognition.stop(); } catch {}
             activeVoiceRecognition = null;
           }
-          setListeningUi(false);
-          if (finalTxt) sendCoachMessage(finalTxt);
-        }, 1850);
+          setListeningUi(false, '🤔 Elaboro la risposta...');
+          if (finalTxt) {
+            // Comando vocale diretto "mettiti in attesa / pausa / fermati" -> mette in pausa fisica!
+            if (/\b(mettiti in attesa|metti in attesa|mettiti in pausa|fermati un attimo|aspetta un attimo)\b/i.test(finalTxt)) {
+              coachHandsFreePaused = true;
+              updateHandsFreeUi();
+              appendCoachBubble('assistant', '⏸️ Perfetto, mi sono messa in pausa silenziosa. Premi **Riprendi Ascolto** quando sei pronto!', 'Pausa Silenziosa');
+              return;
+            }
+            coachIsBusySpeakingOrThinking = true;
+            sendCoachMessage(finalTxt);
+          }
+        }, 1650);
       }
     };
     rec.onerror = (ev) => {
@@ -4721,13 +4769,18 @@ const startCoachVoiceDictation = () => {
       if (voiceSilenceTimer) { clearTimeout(voiceSilenceTimer); voiceSilenceTimer = null; }
       activeVoiceRecognition = null;
       if (code === 'not-allowed' || code === 'service-not-allowed') {
-        setListeningUi(false, '⚠️ Permesso microfono bloccato — consenti il microfono nel browser (lucchetto in alto)');
+        coachHandsFreeActive = false;
+        coachHandsFreePaused = false;
+        setListeningUi(false, '⚠️ Permesso microfono bloccato — consenti il microfono nel browser');
       } else if (code === 'audio-capture') {
-        setListeningUi(false, '⚠️ Nessun microfono rilevato sul PC');
-      } else if (code !== 'no-speech' && code !== 'aborted') {
-        setListeningUi(false, `⚠️ Errore microfono (${code})`);
-      } else {
+        coachHandsFreeActive = false;
+        setListeningUi(false, '⚠️ Nessun microfono rilevato sul dispositivo');
+      } else if (code === 'no-speech' || code === 'aborted') {
         setListeningUi(false);
+        scheduleHandsFreeResume(350);
+      } else {
+        setListeningUi(false, `⚠️ Errore microfono (${code})`);
+        scheduleHandsFreeResume(900);
       }
     };
     rec.onend = () => {
@@ -4735,8 +4788,14 @@ const startCoachVoiceDictation = () => {
       const leftover = String(voiceTranscriptBuf || '').trim();
       voiceTranscriptBuf = '';
       activeVoiceRecognition = null;
-      setListeningUi(false);
-      if (leftover) sendCoachMessage(leftover);
+      if (leftover) {
+        setListeningUi(false, '🤔 Elaboro la risposta...');
+        coachIsBusySpeakingOrThinking = true;
+        sendCoachMessage(leftover);
+      } else {
+        setListeningUi(false);
+        scheduleHandsFreeResume(350);
+      }
     };
     rec.start();
   } catch (e) {
@@ -4744,9 +4803,41 @@ const startCoachVoiceDictation = () => {
     setListeningUi(false, `⚠️ Microfono non avviato: ${e?.message || 'riprova'}`);
   }
 };
-// HC-223: Il pulsante principale "Parla con Elena" ora usa il Microfono Pulito 0€ + Cervellone DeepSeek R1 + Voce Calda Gemini HD (ZERO OpenAI gpt-realtime!)
+// HC-226: Pulsante principale "Parla con Elena" -> Conversazione SEMPRE ATTIVA (microfono si riapre da solo dopo ogni risposta di Elena!) + tasto Pausa fisico
 document.getElementById('btnCoachLiveCall')?.addEventListener('click', () => {
-  startCoachVoiceDictation();
+  if (coachHandsFreeActive) {
+    coachHandsFreeActive = false;
+    coachHandsFreePaused = false;
+    if (voiceSilenceTimer) { clearTimeout(voiceSilenceTimer); voiceSilenceTimer = null; }
+    voiceTranscriptBuf = '';
+    if (activeVoiceRecognition) {
+      try { activeVoiceRecognition.stop(); } catch {}
+      activeVoiceRecognition = null;
+    }
+    stopCoachSpeech(false);
+    updateHandsFreeUi();
+    return;
+  }
+  coachHandsFreeActive = true;
+  coachHandsFreePaused = false;
+  updateHandsFreeUi();
+  startCoachVoiceDictation(false);
+});
+document.getElementById('btnCoachLiveMute')?.addEventListener('click', () => {
+  if (!coachHandsFreeActive) return;
+  coachHandsFreePaused = !coachHandsFreePaused;
+  if (coachHandsFreePaused) {
+    if (voiceSilenceTimer) { clearTimeout(voiceSilenceTimer); voiceSilenceTimer = null; }
+    voiceTranscriptBuf = '';
+    if (activeVoiceRecognition) {
+      try { activeVoiceRecognition.stop(); } catch {}
+      activeVoiceRecognition = null;
+    }
+    stopCoachSpeech(false);
+  } else {
+    startCoachVoiceDictation(true);
+  }
+  updateHandsFreeUi();
 });
 document.getElementById('btnCloseCoachTab')?.addEventListener('click', () => {
   stopCoachSpeech();
