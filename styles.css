@@ -520,8 +520,8 @@ body {
   gap: 7px;
   padding: 8px 12px;
   border-radius: 10px;
-  background: rgba(12, 16, 25, 0.78);
-  border: 1px solid var(--border-sub);
+  background: rgba(12, 16, 25, 0.88);
+  border: 1.5px solid var(--rim, rgba(148, 163, 184, 0.35));
   color: #cbd5e1;
   font-size: 12px;
   font-weight: 700;
@@ -7164,13 +7164,15 @@ html.ps-scrolling::-webkit-scrollbar-thumb {
   height: 0;
 }
 
-/* ==================== HC-203: LEGGE UNIVERSALE NEON ESTERNO SU TUTTA L'APP (INTERNO SCURO + PURO ALONE ESTERNO DEL COLORE DELLA CARD) ==================== */
-.t-slate  { --rim: rgba(125, 211, 252, 0.42); --rim-bright: #7dd3fc; --glow: rgba(125, 211, 252, 0.68); }
-.t-amber  { --rim: rgba(251, 191, 36, 0.52);  --rim-bright: #fde047; --glow: rgba(251, 191, 36, 0.76); }
-.t-sky    { --rim: rgba(56, 189, 248, 0.52);  --rim-bright: #38bdf8; --glow: rgba(56, 189, 248, 0.76); }
-.t-violet { --rim: rgba(192, 132, 252, 0.52); --rim-bright: #c084fc; --glow: rgba(192, 132, 252, 0.76); }
-.t-indigo { --rim: rgba(129, 140, 248, 0.52); --rim-bright: #818cf8; --glow: rgba(129, 140, 248, 0.76); }
-.t-teal   { --rim: rgba(45, 212, 191, 0.52);  --rim-bright: #2dd4bf; --glow: rgba(45, 212, 191, 0.76); }
+/* ==================== HC-203 + HC-222: LEGGE UNIVERSALE NEON ESTERNO + BORDINO NITIDO DEL COLORE CARD ==================== */
+.t-slate  { --rim: rgba(125, 211, 252, 0.45); --rim-bright: #7dd3fc; --glow: rgba(125, 211, 252, 0.62); }
+.t-amber  { --rim: rgba(251, 191, 36, 0.52);  --rim-bright: #fde047; --glow: rgba(251, 191, 36, 0.68); }
+.t-sky    { --rim: rgba(56, 189, 248, 0.52);  --rim-bright: #38bdf8; --glow: rgba(56, 189, 248, 0.68); }
+.t-violet { --rim: rgba(192, 132, 252, 0.52); --rim-bright: #c084fc; --glow: rgba(192, 132, 252, 0.68); }
+.t-indigo { --rim: rgba(129, 140, 248, 0.52); --rim-bright: #818cf8; --glow: rgba(129, 140, 248, 0.68); }
+.t-teal   { --rim: rgba(45, 212, 191, 0.52);  --rim-bright: #2dd4bf; --glow: rgba(45, 212, 191, 0.68); }
+.t-green  { --rim: rgba(0, 255, 127, 0.48);   --rim-bright: #00ff7f; --glow: rgba(0, 255, 127, 0.68); }
+.t-coral  { --rim: rgba(255, 42, 75, 0.52);   --rim-bright: #ff2a4b; --glow: rgba(255, 42, 75, 0.70); }
 
 /* 1) Tutti i .glow-btn ovunque nell'app (Masaniello, D'Alembert, Progressioni, Sistemi, Trading, Bankroll, Modali) */
 .glow-btn,
@@ -7204,12 +7206,12 @@ html.ps-scrolling::-webkit-scrollbar-thumb {
 .masa-action-bar .glow-btn.active {
   transform: translateY(-2px) !important;
   background: rgba(10, 18, 36, 0.97) !important;
+  border-width: 1.8px !important;
   border-color: var(--rim-bright, #00ff7f) !important;
   color: #ffffff !important;
   box-shadow:
-    0 0 10px var(--glow, rgba(0, 255, 127, 0.75)),
-    0 0 24px var(--glow, rgba(0, 255, 127, 0.68)),
-    0 6px 20px var(--glow, rgba(0, 255, 127, 0.42)) !important;
+    0 0 8px var(--glow, rgba(0, 255, 127, 0.68)),
+    0 0 20px var(--glow, rgba(0, 255, 127, 0.52)) !important;
   position: relative;
   z-index: 4;
 }
@@ -7292,22 +7294,24 @@ html.ps-scrolling::-webkit-scrollbar-thumb {
 .seg-btn:hover,
 .filter-chip:hover {
   background: rgba(10, 18, 36, 0.97) !important;
+  border-width: 1.8px !important;
   border-color: var(--rim-bright, #38bdf8) !important;
   color: #ffffff !important;
   box-shadow:
-    0 0 10px var(--glow, rgba(56, 189, 248, 0.72)),
-    0 0 22px var(--glow, rgba(56, 189, 248, 0.55)) !important;
+    0 0 8px var(--glow, rgba(56, 189, 248, 0.65)),
+    0 0 18px var(--glow, rgba(56, 189, 248, 0.48)) !important;
   position: relative;
   z-index: 4;
 }
 .seg-btn.active,
 .filter-chip.on {
   background: rgba(10, 18, 36, 0.97) !important;
+  border-width: 1.8px !important;
   border-color: var(--rim-bright, #00ff7f) !important;
   color: #ffffff !important;
   box-shadow:
-    0 0 10px var(--glow, rgba(0, 255, 127, 0.72)),
-    0 0 22px var(--glow, rgba(0, 255, 127, 0.55)) !important;
+    0 0 8px var(--glow, rgba(0, 255, 127, 0.65)),
+    0 0 18px var(--glow, rgba(0, 255, 127, 0.48)) !important;
 }
 .leg-swap:hover {
   background: rgba(10, 18, 36, 0.98) !important;
