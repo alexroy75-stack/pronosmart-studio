@@ -10382,6 +10382,8 @@ function hasMatchedBettingAccess() {
   const p = state.profile;
   if (!p) return false;
   if (p.is_admin || p.role === 'admin' || p.role === 'invite') return true;
+  // HC-219: Ogni utente registrato con prova 7g o pass attivo accede subito a Matched Betting PRO (3 Bonus Gratuiti Principiante)
+  if (p.email) return true;
   const tier = String(p.plan_tier || p.tier || '').toLowerCase();
   return Boolean(p.matched_betting_enabled || tier === 'vip' || tier === 'all_in' || tier === 'matched_betting');
 }
